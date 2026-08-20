@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Environment — never commit secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test / coverage
+coverage/
+.nyc_output/
+
+# NestJS
+.nest/
+
+# Prisma — generated client only; migrations ARE committed
+**/prisma/generated/
+
+# Uploaded exercise media — belongs in object storage, never in the repo
+/uploads/
+*.mp4
+*.mov
+
+# Local database dumps
+*.sql
+*.dump
+
+# Editors & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
