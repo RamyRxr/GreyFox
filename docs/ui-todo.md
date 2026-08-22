@@ -48,6 +48,21 @@ The worst category, because the screen gives no hint that it is inert.
 | 4.2 | **No keyboard dismissal.** Nothing closed the keyboard on tapping away. | fixed |
 | 4.3 | **Numeric fields used the text keyboard** in places, making entry slow. | fixed |
 
+## 4b · The store selectors looped
+
+Reported on device as `Maximum update depth exceeded`, pointing at
+`today/_layout.tsx` — which had nothing to do with it.
+
+Zustand compares the previous and next selector result with `Object.is`. Every
+selector that *built* something — `.filter()`, `.sort()`, `?? {}`, a fresh
+object — returned a new reference each call, so the store looked changed on
+every render, which re-rendered, which built another new reference.
+
+Selectors now return a raw slice of state and nothing else; all filtering and
+shaping happens in a `useMemo` keyed on that slice. The rule is written at the
+top of `features/hours/index.ts`, where it is most likely to be read before the
+mistake is repeated.
+
 ## 5 · Deferred — blocked on later work
 
 | # | Issue | Blocked on |

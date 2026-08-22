@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 import { useAppData } from '@/stores/app-data';
 import { todayKey } from '@/lib';
 import type { DateKey, HourCategory } from '@/types';
@@ -9,12 +11,29 @@ import type { DateKey, HourCategory } from '@/types';
  * `useLiveQuery`. The signatures are what stay fixed — that is the point.
  */
 
+/**
+ * A note on how these read the store, because it bit once already.
+ *
+ * Zustand compares the previous and next selector result with `Object.is`. A
+ * selector that builds something — `.filter()`, `.sort()`, `?? {}`, a new
+ * object — returns a fresh reference every call, so the store looks changed on
+ * every render, which re-renders, which builds another fresh reference. That
+ * is an infinite loop, and it reports as "Maximum update depth exceeded"
+ * somewhere unrelated to the actual cause.
+ *
+ * So: selectors return a raw slice of state and nothing else, and any
+ * filtering, sorting or shaping happens in a `useMemo` keyed on that slice.
+ */
+
 /** Live categories, in sort order. Archived ones are hidden from entry screens. */
 export function useHourCategories(): HourCategory[] {
-  return useAppData((state) =>
-    state.hourCategories
-      .filter((category) => !category.archivedAt && !category.deletedAt)
-      .sort((a, b) => a.sortOrder - b.sortOrder),
+  const categories = useAppData((state) => state.hourCategories);
+  return useMemo(
+    () =>
+      categories
+        .filter((category) => !category.archivedAt && !category.deletedAt)
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [categories],
   );
 }
 
@@ -23,9 +42,16 @@ export function useAllHourCategories(): HourCategory[] {
   return useAppData((state) => state.hourCategories);
 }
 
+/** Archived categories, for the restore list in Settings. */
+export function useArchivedHourCategories(): HourCategory[] {
+  const categories = useAppData((state) => state.hourCategories);
+  return useMemo(() => categories.filter((category) => category.archivedAt), [categories]);
+}
+
 /** categoryId -> hours for one day. A missing key means "not logged". */
 export function useHourEntries(date: DateKey = todayKey()): Record<string, number> {
-  return useAppData((state) => state.hourEntries[date] ?? {});
+  const entries = useAppData((state) => state.hourEntries);
+  return useMemo(() => entries[date] ?? {}, [entries, date]);
 }
 
 export function useSetHourEntry() {
@@ -38,11 +64,6 @@ export function useAddHourCategory() {
 
 export function useArchiveHourCategory() {
   return useAppData((state) => state.archiveHourCategory);
-}
-
-/** Archived categories, for the restore list in Settings. */
-export function useArchivedHourCategories(): HourCategory[] {
-  return useAppData((state) => state.hourCategories.filter((c) => c.archivedAt));
 }
 
 export function useRestoreHourCategory() {

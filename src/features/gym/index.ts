@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 import { useAppData } from '@/stores/app-data';
 import { exerciseHistory, lastSessionSummary } from '@/mocks';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
@@ -6,19 +8,27 @@ import type {
   WorkoutTemplate,
 } from '@/types';
 
+/** See the note in `features/hours` on why selectors never build anything. */
+
 export function useMuscleGroups(): MuscleGroup[] {
-  return useAppData((state) =>
-    [...state.muscleGroups].sort((a, b) => a.sortOrder - b.sortOrder),
+  const groups = useAppData((state) => state.muscleGroups);
+  return useMemo(
+    () => [...groups].sort((a, b) => a.sortOrder - b.sortOrder),
+    [groups],
   );
 }
 
 export function useExercises(): Exercise[] {
-  return useAppData((state) => state.exercises.filter((item) => !item.archivedAt));
+  const exercises = useAppData((state) => state.exercises);
+  return useMemo(() => exercises.filter((item) => !item.archivedAt), [exercises]);
 }
 
 export function useExercisesByGroup(groupId: string): Exercise[] {
-  return useAppData((state) =>
-    state.exercises.filter((item) => item.muscleGroupId === groupId && !item.archivedAt),
+  const exercises = useAppData((state) => state.exercises);
+  return useMemo(
+    () =>
+      exercises.filter((item) => item.muscleGroupId === groupId && !item.archivedAt),
+    [exercises, groupId],
   );
 }
 
@@ -30,19 +40,22 @@ export function useExercisesByGroup(groupId: string): Exercise[] {
  * list it was supposed to describe.
  */
 export function useExerciseCounts(): Record<string, number> {
-  return useAppData((state) => {
+  const groups = useAppData((state) => state.muscleGroups);
+  const exercises = useAppData((state) => state.exercises);
+  return useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const group of state.muscleGroups) counts[group.id] = 0;
-    for (const exercise of state.exercises) {
+    for (const group of groups) counts[group.id] = 0;
+    for (const exercise of exercises) {
       if (exercise.archivedAt) continue;
       counts[exercise.muscleGroupId] = (counts[exercise.muscleGroupId] ?? 0) + 1;
     }
     return counts;
-  });
+  }, [groups, exercises]);
 }
 
 export function useExercise(id: string | undefined): Exercise | undefined {
-  return useAppData((state) => state.exercises.find((item) => item.id === id));
+  const exercises = useAppData((state) => state.exercises);
+  return useMemo(() => exercises.find((item) => item.id === id), [exercises, id]);
 }
 
 export function useWorkoutTemplates(): WorkoutTemplate[] {
@@ -54,8 +67,10 @@ export function useWorkout() {
 }
 
 export function useWorkoutEntry(exerciseId: string | undefined): WorkoutEntry | undefined {
-  return useAppData((state) =>
-    state.workout.entries.find((entry) => entry.exerciseId === exerciseId),
+  const workout = useAppData((state) => state.workout);
+  return useMemo(
+    () => workout.entries.find((entry) => entry.exerciseId === exerciseId),
+    [workout, exerciseId],
   );
 }
 
@@ -63,6 +78,11 @@ export function useMoveMuscleGroup() {
   return useAppData((state) => state.moveMuscleGroup);
 }
 
+/**
+ * Actions are stable references — Zustand never replaces them — so selecting
+ * them individually is safe. The object wrapper is rebuilt each render, but it
+ * is a return value rather than a selector result, so nothing compares it.
+ */
 export function useGymActions() {
   const addExercise = useAppData((state) => state.addExercise);
   const startWorkoutFromTemplate = useAppData((state) => state.startWorkoutFromTemplate);
@@ -95,7 +115,10 @@ export function toWorkoutSets(entry: WorkoutEntry | undefined): WorkoutSet[] {
 }
 
 /** A one-line summary of what has been logged for an exercise today. */
-export function summariseEntry(entry: WorkoutEntry, exercise: Exercise | undefined): string | null {
+export function summariseEntry(
+  entry: WorkoutEntry,
+  exercise: Exercise | undefined,
+): string | null {
   const sets = toWorkoutSets(entry);
   if (sets.length === 0) return null;
   const reps = sets.map((set) => set.reps).join('/');
@@ -107,8 +130,6 @@ export function summariseEntry(entry: WorkoutEntry, exercise: Exercise | undefin
   return `${sets.length} set${sets.length === 1 ? '' : 's'} · ${reps} · ${weight}`;
 }
 
-export { volumeKg, topSetKg };
-
 /**
  * Past sessions for one exercise.
  *
@@ -117,10 +138,12 @@ export { volumeKg, topSetKg };
  * the swap to a Drizzle query touches this file alone.
  */
 export function useExerciseHistory(exerciseId: string | undefined): ExerciseHistoryEntry[] {
-  return exerciseId ? exerciseHistory : [];
+  return useMemo(() => (exerciseId ? exerciseHistory : []), [exerciseId]);
 }
 
 /** The "Last: 3×8 · 40 kg" line under an exercise not yet logged today. */
 export function useLastSessionSummary(): Record<string, string> {
   return lastSessionSummary;
 }
+
+export { volumeKg, topSetKg };
