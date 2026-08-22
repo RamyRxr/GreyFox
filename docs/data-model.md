@@ -1,0 +1,410 @@
+# GreyFox — data model
+
+The database is a single SQLite file on the device. This document is the source of truth for its shape.
+
+It is written before any code, because migrations are permanent: version 1.2 must open a database that version 1.0 created on a real phone, full of real data. There is no reset. Everything here should be settled before the first migration ships.
+
+Derived from the 24-screen prototype in `Final UI.dc.html`. Where the prototype implies something the schema needs, the screen is cited by name (`set-logger`, `stats-gym`, …) so the reasoning can be traced back. [`screens.md`](screens.md) maps every name to its prototype id and route.
+
+---
+
+## Conventions
+
+SQLite has a small type system, so several conventions do the work that column types would do elsewhere.
+
+| Concept | Stored as | Why |
+|---|---|---|
+| Primary key | `TEXT` UUID | See below |
+| Boolean | `INTEGER` 0/1 | SQLite has no boolean |
+| Calendar day | `TEXT` `'YYYY-MM-DD'` | Sorts and compares correctly as a string |
+| Timestamp | `TEXT` ISO 8601 UTC | Same reason |
+| Decimal | `REAL` | Only arithmetic is summation; error is ~1e-13 over a year |
+| Duration | `INTEGER` seconds | No ambiguity, no parsing |
+| Distance | `INTEGER` meters | One canonical unit |
+| Weight | `REAL` kilograms | One canonical unit |
+
+**Every table carries these four columns**, and they are omitted from the listings below to avoid repeating them fifteen times:
+
+```
+id          TEXT     PRIMARY KEY     -- UUID
+created_at  TEXT     NOT NULL        -- ISO 8601
+updated_at  TEXT     NOT NULL        -- ISO 8601
+deleted_at  TEXT                     -- nullable tombstone
+```
+
+### Why UUIDs instead of auto-increment integers
+
+Sync is not being built in v1. This is about not closing the door on it.
+
+With auto-increment integers, two devices both create "row 7" and there is no way to reconcile them — adding sync later would be a schema rewrite across every table. UUIDs are generated independently and never collide, `updated_at` answers "which version is newer", and tombstones let a deletion propagate instead of a deleted row reappearing from the other device.
+
+The cost today is roughly zero. The cost of retrofitting it is the whole schema.
+
+### `archived_at` vs `deleted_at`
+
+Two different ideas, both needed:
+
+- **`archived_at`** — a *user-facing* state. "Hide this from the Today screen and from pickers, but keep it in historical charts." Deleting an hours category logged against for 200 days destroys 200 days of history; archiving does not. Offer real deletion only when a thing has zero entries.
+- **`deleted_at`** — *bookkeeping*. The row is gone from the user's perspective entirely, but the record survives so a future sync knows it was deleted rather than never existing.
+
+### Soft deletes and unique constraints
+
+A subtlety worth getting right up front. `hour_entries` is unique on `(category_id, entry_date)`. If a row is soft-deleted and the user logs that category again on that date, a plain unique constraint rejects the insert — the tombstone is still occupying the slot.
+
+**Every unique constraint in this document is a partial index**, scoped to live rows:
+
+```sql
+CREATE UNIQUE INDEX ux_hour_entries_cat_date
+  ON hour_entries (category_id, entry_date)
+  WHERE deleted_at IS NULL;
+```
+
+SQLite supports partial indexes. Without the `WHERE`, this bites the first time a category is cleared and re-entered on the same day.
+
+---
+
+## Config
+
+### `settings`
+
+Exactly one row. One source of truth for preferences — nothing split into a separate key-value store.
+
+```
+theme                 TEXT      -- 'dark' | 'light' | 'system'
+language              TEXT      -- 'en' | ...
+start_of_week         INTEGER   -- 0 = Sunday, 1 = Monday
+default_graph_view    TEXT      -- 'week' | 'month' | 'year'
+rest_timer_seconds    INTEGER   -- default 90
+seeded_at             TEXT      -- nullable; guards the first-run seed
+```
+
+**The app is metric-only.** Kilograms, grams, meters, kilometres, hours, min/km. No pounds, no miles, no imperial anything — so there are no unit-preference columns here, and the "Unit preferences" row on `settings-general`, "Default weight unit" on `settings-gym`, and "Distance unit" / "Pace format" on `settings-cardio` all come out of Settings.
+
+This costs nothing to reverse later, and that is entirely because of the storage convention above. Values are already canonical kg and meters, so adding a display toggle one day is three nullable columns and some formatting code — no data migration, no historical values to reinterpret. Storing "whatever unit was active at logging time" is what would have made this expensive, and we are not doing that.
+
+Screens: `settings-general`, `settings-gym`, `settings-cardio`, `settings-home`.
+
+---
+
+## Hours
+
+### `hour_categories`
+
+```
+name                    TEXT     NOT NULL
+color                   TEXT     NOT NULL   -- '#9184d9'
+target_hours_per_day    REAL                -- nullable; draws the goal line
+show_on_graph           INTEGER  NOT NULL   -- 0/1
+sort_order              INTEGER  NOT NULL
+archived_at             TEXT
+```
+
+Maps 1:1 onto `settings-home`, which is the only screen that configures these — an on-graph toggle, a color, and a target per day.
+
+> **Changed from the earlier draft:** `target_hours_per_week` is dropped. It is redundant with the daily target and no screen shows it. An unused column rots — nobody remembers whether it is maintained, and it eventually gets read by mistake.
+
+### `hour_entries`
+
+```
+category_id   TEXT   NOT NULL   -> hour_categories.id
+entry_date    TEXT   NOT NULL   -- 'YYYY-MM-DD'
+hours         REAL   NOT NULL
+
+UNIQUE (category_id, entry_date) WHERE deleted_at IS NULL
+```
+
+That unique constraint is the upsert key: logging hours for a category on a date either inserts or updates, never duplicates.
+
+**A day is a local calendar date, not a timestamp.** Logging at 11pm or 1am must land on the day the user believes it is. Storing a timestamp makes every weekly rollup drift by timezone. Dates in, dates out, no timezone math anywhere.
+
+---
+
+## Nutrition
+
+Deliberately separate from hours. The two look similar — user-defined list, one number per day — but they carry different attributes, and folding them into one table with a `kind` column would make every column nullable and every query filter on `kind`.
+
+**Share the code, not the tables.** One generic "manage a list of user-defined things" screen and hook, reused three times.
+
+### `nutrition_fields`
+
+```
+name           TEXT      NOT NULL   -- 'Protein'
+unit           TEXT      NOT NULL   -- 'g', 'kcal'
+daily_target   REAL                 -- nullable
+sort_order     INTEGER   NOT NULL
+archived_at    TEXT
+```
+
+> **Note:** `daily_target` has no screen in the prototype — `today` shows raw values with no goal. It is kept because it is the only target this domain can have and a protein goal is an obvious future want, but it needs a row in Settings. Nutrition currently has no Settings screen at all; it is only editable inline from `today-edit`.
+
+### `nutrition_entries`
+
+```
+field_id     TEXT   NOT NULL   -> nutrition_fields.id
+entry_date   TEXT   NOT NULL
+value        REAL   NOT NULL
+
+UNIQUE (field_id, entry_date) WHERE deleted_at IS NULL
+```
+
+---
+
+## Gym
+
+The deepest domain: library → media → templates → workouts → sets.
+
+### `muscle_groups`
+
+```
+name          TEXT      NOT NULL
+sort_order    INTEGER   NOT NULL
+```
+
+Seeded with seven rows: Chest, Back, Biceps, Triceps, Shoulders, Forearms, Legs.
+
+> **Decision — this was previously a hardcoded list, not a table.** `settings-gym` has a "Manage / reorder categories" row, and `muscle-groups` shows them in a specific order. Reordering needs a `sort_order` that lives somewhere, and a hardcoded array cannot hold one.
+>
+> A table gives ordering and renaming for free, and `exercises` gets a real foreign key. The list stays closed in v1 — **reorder and rename, no add or delete** — which is exactly what the prototype shows. Anatomy does not change; the ordering preference does.
+
+### `exercises`
+
+The personal library. Starts empty on a fresh install — a fake starter library is clutter that would just be deleted.
+
+```
+name                TEXT   NOT NULL   -- 'Weighted Dips'
+muscle_group_id     TEXT   NOT NULL   -> muscle_groups.id
+description         TEXT              -- 'Lean forward, elbows ~45°...'
+equipment           TEXT              -- 'Bodyweight + belt', 'Barbell'
+measurement_kind    TEXT   NOT NULL   -- see below
+archived_at         TEXT
+```
+
+`equipment` and `measurement_kind` are both new — `exercise-new` has a field for each.
+
+**`measurement_kind`** is the important one, and the easiest to get quietly wrong. `set-logger` logs Dips as **`+10 kg`** and Bench Press as **`75 kg`**. Those are different meanings sharing one column. Values:
+
+| Value | Meaning | `weight_kg` holds |
+|---|---|---|
+| `weight_reps` | Barbell, dumbbell, machine | The weight lifted |
+| `bodyweight` | Push-ups, pull-ups | `0` |
+| `bodyweight_plus` | Weighted dips, weighted pull-ups | The **added** weight only |
+
+Without this, the "12.4 tonnes this week" on `stats-gym` silently mixes two different quantities and nothing reports an error.
+
+### `exercise_media`
+
+Unlimited images and videos per exercise.
+
+```
+exercise_id   TEXT      NOT NULL   -> exercises.id
+kind          TEXT      NOT NULL   -- 'image' | 'video'
+filename      TEXT      NOT NULL   -- RELATIVE. see below
+sort_order    INTEGER   NOT NULL
+```
+
+**`filename` is relative, never an absolute path.** This is native-specific and it will bite otherwise. The image picker returns a *temporary* URI the OS is free to purge, so the file must be copied into the app's permanent document directory first. And iOS changes the app's container path between updates, so an absolute path silently breaks every image after an app update. Store the filename only; resolve the full path at render time from the document directory.
+
+### `workout_templates` and `workout_template_exercises`
+
+```
+-- workout_templates
+name          TEXT      NOT NULL   -- 'Push Day'
+sort_order    INTEGER   NOT NULL
+archived_at   TEXT
+
+-- workout_template_exercises   (join table, own UUID id, not a composite key)
+template_id    TEXT      NOT NULL   -> workout_templates.id
+exercise_id    TEXT      NOT NULL   -> exercises.id
+sort_order     INTEGER   NOT NULL
+```
+
+Templates are named ordered lists (`settings-gym`). They are **not** assigned to weekdays — there is no schedule table, because the prototype has no schedule UI.
+
+### `workouts`
+
+One gym session.
+
+```
+workout_date   TEXT   NOT NULL   -- 'YYYY-MM-DD'
+template_id    TEXT              -- nullable -> workout_templates.id
+notes          TEXT              -- whole-session note
+finished_at    TEXT              -- nullable; null = still in progress
+```
+
+`stats-gym` colors bars as *"purple = planned session · grey = extra"*. Since templates carry no weekday schedule, **planned simply means `template_id IS NOT NULL`** — the session came from a saved template rather than being assembled ad hoc.
+
+### `workout_exercises`
+
+**A new table, and the one most likely to be questioned.**
+
+`workout-active` lists six exercises for today's session, and three of them have **no sets logged yet** — Dips shows "Tap to log", Overhead Press shows "Last: 3×8 · 40 kg". If a workout's exercises existed only implicitly through `workout_sets`, an exercise with zero sets could not appear on the screen at all. The workout needs its own ordered list, independent of whether anything has been logged.
+
+```
+workout_id    TEXT      NOT NULL   -> workouts.id
+exercise_id   TEXT      NOT NULL   -> exercises.id
+sort_order    INTEGER   NOT NULL
+note          TEXT                 -- nullable
+
+UNIQUE (workout_id, exercise_id) WHERE deleted_at IS NULL
+```
+
+It also solves the second problem: `set-logger` writes a note — *"Felt strong — try +12.5 kg next session."* — and `exercise-detail` shows that note against **one exercise within one session** (*"Paused reps, felt solid"*). That note has no home on `workouts` (whole session) or `workout_sets` (single set). It belongs here.
+
+The "3/6 done" progress on `workout-active` is derived: exercises in this workout that have at least one set, over the total.
+
+### `workout_sets`
+
+```
+workout_exercise_id   TEXT      NOT NULL   -> workout_exercises.id
+set_number            INTEGER   NOT NULL
+reps                  INTEGER   NOT NULL
+weight_kg             REAL      NOT NULL   -- meaning depends on measurement_kind
+```
+
+Hanging off `workout_exercises` rather than carrying both `workout_id` and `exercise_id` keeps a set from ever referring to an exercise that is not in the workout.
+
+---
+
+## Cardio
+
+### `cardio_types`
+
+Called "sections" in the prototype (`cardio-types`, `cardio-type-new`).
+
+```
+name                       TEXT      NOT NULL   -- 'Running'
+description                TEXT                 -- new; 1l has a field for it
+is_default                 INTEGER   NOT NULL   -- 0/1
+weekly_distance_goal_m     INTEGER              -- nullable
+weekly_session_goal        INTEGER              -- nullable
+sort_order                 INTEGER   NOT NULL
+archived_at                TEXT
+```
+
+### `cardio_sessions`
+
+```
+cardio_type_id              TEXT      NOT NULL   -> cardio_types.id
+session_date                TEXT      NOT NULL   -- 'YYYY-MM-DD', local day of start
+status                      TEXT      NOT NULL   -- 'recording' | 'paused' | 'completed'
+started_at                  TEXT      NOT NULL   -- ISO 8601
+ended_at                    TEXT                 -- nullable until finished
+duration_seconds            INTEGER   NOT NULL   -- moving time, excludes pauses
+distance_m                  REAL      NOT NULL
+calories                    INTEGER              -- nullable
+notes                       TEXT
+
+-- optional per-record targets, set on 1m before starting
+target_distance_m           REAL
+target_duration_seconds     INTEGER
+target_calories             INTEGER
+target_pace_s_per_km        INTEGER
+```
+
+Three things worth calling out:
+
+**`status` exists so a run survives the app being killed.** A 45-minute recording that lives only in memory is lost the moment Android decides to reclaim the process — which Samsung does aggressively. The row is written on "Start" and updated as it goes, so the app can reopen and find a session still `recording`.
+
+**Pace is not stored.** It is `duration ÷ distance`, computed on read. A stored pace column goes stale the first time a session's distance is edited, and nothing reports it.
+
+**The four `target_*` columns** come from `record-setup`, which sets optional targets before starting. `record-live` renders progress against them (`3.2 / 5.0 km`). These are per-record targets and are unrelated to the weekly goals on `cardio_types`.
+
+### `cardio_track_points`
+
+The GPS trace. One row per position fix.
+
+```
+session_id     TEXT   NOT NULL   -> cardio_sessions.id
+recorded_at    TEXT   NOT NULL   -- ISO 8601
+latitude       REAL   NOT NULL
+longitude      REAL   NOT NULL
+altitude_m     REAL
+accuracy_m     REAL              -- used to reject bad fixes
+speed_mps      REAL              -- as reported by the OS
+```
+
+> **Decision — a table of points, rather than an encoded polyline on the session row.**
+>
+> A polyline is far smaller and simpler to back up, but it has to be rewritten in full on every fix while recording, and it loses the raw accuracy values that distance filtering depends on. A table appends one row per second and survives a crash mid-run.
+>
+> Size is not a real objection: a 45-minute run at one fix per second is ~2,700 rows; four runs a week for a year is ~560,000 rows, on the order of 35 MB. That is fine for SQLite. If backup archives ever get uncomfortable, points can be downsampled on finish — but compressing before there is a problem is the kind of optimization that causes one.
+>
+> `deleted_at` is carried for consistency but points are never individually deleted; they go when their session does.
+
+---
+
+## Nothing derived is ever stored
+
+Every value below is computed on read. None of them gets a column.
+
+| Value | Screen | Computed from |
+|---|---|---|
+| Pace (`6:16 /km`) | `cardio-type-detail`, `stats-cardio` | `duration_seconds ÷ distance_m` |
+| Gym volume (`12.4 t`) | `home`, `stats-gym` | `Σ reps × weight_kg` |
+| Times done / best weight / avg reps | `exercise-detail` | Aggregates over that exercise's sets |
+| "Last: 3×8 · 40 kg" | `workout-active`, `set-logger` | Most recent prior session for that exercise |
+| "3/6 done" | `today`, `workout-active` | Exercises with ≥1 set, over total |
+| Monthly totals (`9 sessions · 31.4 km`) | `cardio-types` | Aggregates over `cardio_sessions` |
+| Live speed / pace | `record-live` | Smoothed window over recent track points |
+| Streak (🔥 12) | every root screen | See below |
+
+### Two of these need a rule, not just a formula
+
+**Volume, for bodyweight exercises.** `weight_kg` holds the *external* load: the plates on the belt for `bodyweight_plus`, and zero for `bodyweight`. So volume undercounts bodyweight work — thirty push-ups contribute nothing to the weekly tonnage.
+
+The alternative is storing the user's body weight in `settings` and folding it in. That is more accurate but introduces a number that changes over time and would have to be versioned to keep history correct.
+
+**Recommendation for v1: count external load only**, and label the stat "volume" rather than implying it is total work moved. It is at least *consistent*, which a half-applied body weight would not be. Revisit if the number feels wrong in use.
+
+**Streak.** The prototype shows `🔥 12` on every root screen but never defines it. It needs a product decision before it can be computed.
+
+**Recommendation:** a day counts if **any** entry exists for it in any domain — hours, nutrition, a workout, or a cardio session. The streak is the run of consecutive counting days ending today, or ending yesterday if today has nothing logged yet (so it does not read as broken at 9am).
+
+---
+
+## Indexes
+
+Beyond the primary keys and the partial unique indexes already listed:
+
+```
+hour_entries          (entry_date)
+nutrition_entries     (entry_date)
+exercises             (muscle_group_id)
+workouts              (workout_date)
+workout_exercises     (workout_id)
+workout_sets          (workout_exercise_id)
+cardio_sessions       (session_date)
+cardio_sessions       (cardio_type_id, session_date)
+cardio_track_points   (session_id, recorded_at)
+```
+
+Everything is read by date range — Home rolls up a week, a month, or a year — so the date columns carry the load.
+
+---
+
+## First-run seed
+
+A fresh install must be usable immediately. Guarded by `settings.seeded_at`.
+
+| Table | Seeded with |
+|---|---|
+| `settings` | One row of defaults |
+| `muscle_groups` | The seven, in order |
+| `hour_categories` | Dev, Gym, Sleep — with colors |
+| `nutrition_fields` | Kcal, Protein (g), Carbs (g), Fat (g) |
+| `cardio_types` | Walking and Running, both `is_default` |
+| `exercises` | **Nothing.** The library is personal. |
+
+Seeding is a normal insert on first run, **not a migration**. Migrations must stay idempotent across versions; seed content is allowed to change between releases without rewriting history.
+
+---
+
+## What this schema does not cover yet
+
+Known gaps, recorded so they are not rediscovered as surprises:
+
+1. **Logging a past day.** Every entry table supports any `entry_date`, so the data side is fine — but no screen offers it. `today` is always today and `day-details` is read-only. This will be wanted.
+2. **Nutrition configuration.** No Settings screen; `daily_target`, `unit` and ordering have nowhere to be edited.
+3. **Backup and restore.** `settings-general` has a row with nothing behind it. The export is the SQLite file plus the media directory; `cardio_track_points` is the part that will dominate its size.
+4. **Empty states.** On day one the library is empty, the charts have no data, and `muscle-groups` shows seven groups with zero exercises each. Undesigned.
+5. **Map tiles.** `cardio_track_points` stores the route; drawing it needs a maps library and a Google Maps Android API key, which is a build-time concern rather than a schema one.
