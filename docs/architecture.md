@@ -95,7 +95,7 @@ During the UI pass those hooks return hardcoded arrays from `src/mocks/`. Later 
 
 The rule that keeps the seam intact, and it is worth enforcing with a lint rule:
 
-> A file under `app/` or `src/components/` may **never** import `drizzle-orm`, `expo-sqlite`, or anything under `src/db/`. It talks to `src/features/*` hooks and nothing else.
+> A file under `src/app/` or `src/components/` may **never** import `drizzle-orm`, `expo-sqlite`, or anything under `src/db/`. It talks to `src/features/*` hooks and nothing else.
 
 Hooks are the seam rather than query builders, deliberately — returning a Drizzle query object from a repository would leak the ORM into the component and defeat the whole thing.
 
@@ -161,50 +161,56 @@ Three deliberate choices in that picture:
 Every screen in the prototype shows the tab bar, including the deep ones — so nothing lives outside the tabs. Each tab is its own stack, and sub-screens nest inside the tab they belong to.
 
 ```
-app/
+src/app/
 ├── _layout.tsx                     migrations gate → seed → theme → stores
+├── index.tsx                       redirects to /today
 └── (tabs)/
     ├── _layout.tsx                 Today · Gym · Home · Cardio · Settings
     │
-    ├── (today)/
+    ├── today/                      the write surface
     │   ├── index.tsx               today          (+ today-edit, a flag)
+    │   ├── backfill/[date].tsx     log-past-day
     │   ├── workout/
     │   │   ├── index.tsx           workout-empty / workout-active
     │   │   └── [exerciseId].tsx    set-logger
-    │   └── cardio/
+    │   └── record/
     │       ├── new.tsx             record-setup
-    │       └── recording.tsx       record-live
+    │       └── live.tsx            record-live
     │
-    ├── (gym)/
+    ├── gym/                        the exercise library
     │   ├── index.tsx               muscle-groups
-    │   ├── [groupId].tsx           exercise-list
+    │   ├── group/[groupId].tsx     exercise-list
     │   └── exercise/
-    │       ├── [id].tsx            exercise-detail
-    │       └── new.tsx             exercise-new
+    │       ├── new.tsx             exercise-new
+    │       └── [id].tsx            exercise-detail
     │
-    ├── (home)/
+    ├── home/                       read-only analytics
     │   ├── index.tsx               home
-    │   ├── hours.tsx               stats-hours    ─┐
-    │   ├── gym.tsx                 stats-gym       ├ chart screens
-    │   ├── cardio.tsx              stats-cardio   ─┘
+    │   ├── hours.tsx               stats-hours
+    │   ├── gym.tsx                 stats-gym
+    │   ├── cardio.tsx              stats-cardio
     │   └── day/[date].tsx          day-details
     │
-    ├── (cardio)/
+    ├── cardio/                     activity types and history
     │   ├── index.tsx               cardio-types
-    │   ├── [typeId].tsx            cardio-type-detail
-    │   └── new-section.tsx         cardio-type-new
+    │   └── type/
+    │       ├── new.tsx             cardio-type-new
+    │       └── [typeId].tsx        cardio-type-detail
     │
-    └── (settings)/
+    └── settings/
         ├── index.tsx               settings
         ├── general.tsx             settings-general
         ├── gym.tsx                 settings-gym
         ├── cardio.tsx              settings-cardio
-        └── home.tsx                settings-home
+        ├── home.tsx                settings-home
+        ├── nutrition.tsx           settings-nutrition   (added)
+        └── backup.tsx              settings-backup      (added)
 ```
 
 Notes:
 
-- **`today-edit` is not a route.** It is `today` with an edit flag from Zustand. Making it a route would duplicate the screen.
+- **Tab folders are named, not route groups.** An earlier draft used `(today)`, `(gym)` and so on. That collapses every tab's sub-routes onto the root, so `(gym)/[groupId]`, `(cardio)/[typeId]` and `(today)/[date]` all resolved to `/[param]` and collided — as did `/gym` and `/cardio`, which existed in two groups each. Named folders give every screen a unique, readable path.
+- **`today-edit` is not a route.** It is `today` with an edit flag. Making it a route would duplicate the screen.
 - **The root layout is a gate.** Pending migrations apply before anything renders; the first-run seed follows if `settings.seeded_at` is null. Nothing else may run before both finish, or a screen will query a table that does not exist yet.
 - **Cardio logging lives under `(today)`**, matching the prototype's tab highlighting and the principle at the top of this document.
 
@@ -214,9 +220,9 @@ Notes:
 
 ```
 GreyFox/
-├── app/                      routes only — thin files, layout and composition
-│                             no queries, no business logic
 ├── src/
+│   ├── app/                  routes only — thin files, layout and composition
+│   │                         no queries, no business logic
 │   ├── components/           shared presentational components
 │   │                         ScreenHeader, Card, StatTile, SegmentedControl…
 │   ├── features/             one folder per domain, the app's real substance
@@ -243,7 +249,7 @@ GreyFox/
 
 Two things worth saying about it:
 
-**`app/` stays thin.** A route file composes components and calls a hook. The moment it contains a query or a calculation, that belongs in `features/` or `lib/` instead. This is what keeps route files readable and testable.
+**`src/app/` stays thin.** A route file composes components and calls a hook. The moment it contains a query or a calculation, that belongs in `features/` or `lib/` instead. This is what keeps route files readable and testable.
 
 **`features/` is organised by domain, not by type.** Not `hooks/`, `components/`, `utils/` at the top level — everything about hours lives together. The reason is concrete: the domains are genuinely independent, and when you are working on cardio you want every cardio file in one place, not scattered across five type-named folders.
 
@@ -255,7 +261,7 @@ Two things worth saying about it:
 
 Logging 7.5 hours of sleep, end to end:
 
-1. `app/(tabs)/(today)/index.tsx` renders. It calls `useHourCategories()` and `useTodayHourEntries()` from `src/features/hours/`, and knows nothing else.
+1. `src/app/(tabs)/today/index.tsx` renders. It calls `useHourCategories()` and `useTodayHourEntries()` from `src/features/hours/`, and knows nothing else.
 2. Those hooks run `useLiveQuery` against Drizzle queries defined in `src/db/repositories/hours.ts`.
 3. The user types into the Sleep cell. The screen calls `upsertHourEntry(sleepId, '2026-08-22', 7.5)`.
 4. The repository writes one row, upserting on `(category_id, entry_date)` — the partial unique index makes this exact rather than a read-then-write.

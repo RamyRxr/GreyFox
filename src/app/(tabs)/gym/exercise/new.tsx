@@ -1,0 +1,165 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageIcon, PlusIcon, VideoCameraIcon } from 'phosphor-react-native';
+
+import {
+  Button, Card, CardLabel, Chip, ChipRow, Field, Screen, ScreenHeader,
+} from '@/components';
+import { muscleGroups } from '@/mocks';
+import { colors, radius, spacing, typography } from '@/theme';
+import type { MeasurementKind } from '@/types';
+
+const MEASUREMENTS: { kind: MeasurementKind; label: string; hint: string }[] = [
+  { kind: 'weight_reps', label: 'kg × reps', hint: 'Barbell, dumbbell, machine' },
+  { kind: 'bodyweight', label: 'Bodyweight', hint: 'Push-ups, pull-ups' },
+  { kind: 'bodyweight_plus', label: 'Bodyweight + kg', hint: 'Weighted dips or pull-ups' },
+];
+
+/**
+ * `exercise-new` — create a library entry.
+ *
+ * `measurementKind` is the field that matters most and is easiest to skip
+ * past. It decides whether a logged weight means the total load or only the
+ * plates added to bodyweight, which in turn decides whether weekly volume
+ * adds up to anything meaningful.
+ */
+export default function NewExerciseScreen() {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [groupId, setGroupId] = useState(muscleGroups[0].id);
+  const [measurement, setMeasurement] = useState<MeasurementKind>('weight_reps');
+  const [equipment, setEquipment] = useState('');
+  const [description, setDescription] = useState('');
+
+  return (
+    <Screen>
+      <ScreenHeader back kicker="Gym" title="New exercise" />
+
+      <Card>
+        <CardLabel>Details</CardLabel>
+        <View style={[styles.pad, styles.fields]}>
+          <Field label="Name" value={name} onChangeText={setName} placeholder="Weighted Dips" />
+          <Field
+            label="Equipment"
+            value={equipment}
+            onChangeText={setEquipment}
+            placeholder="Bodyweight + belt"
+          />
+        </View>
+      </Card>
+
+      <Card>
+        <CardLabel>Muscle group</CardLabel>
+        <View style={styles.pad}>
+          <ChipRow>
+            {muscleGroups.map((group) => (
+              <Chip
+                key={group.id}
+                label={group.name}
+                selected={group.id === groupId}
+                onPress={() => setGroupId(group.id)}
+              />
+            ))}
+          </ChipRow>
+        </View>
+      </Card>
+
+      <Card>
+        <CardLabel>Measured in</CardLabel>
+        <View style={[styles.pad, styles.measurements]}>
+          {MEASUREMENTS.map((option) => {
+            const selected = option.kind === measurement;
+            return (
+              <Pressable
+                key={option.kind}
+                onPress={() => setMeasurement(option.kind)}
+                style={[styles.measurement, selected && styles.measurementSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+              >
+                <Text style={[styles.measureLabel, selected && { color: colors.accent }]}>
+                  {option.label}
+                </Text>
+                <Text style={styles.measureHint}>{option.hint}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Card>
+
+      <Card>
+        <CardLabel>Media</CardLabel>
+        <View style={[styles.pad, styles.media]}>
+          <MediaSlot icon={<ImageIcon size={18} color={colors.textMuted} />} label="Photo" />
+          <MediaSlot icon={<VideoCameraIcon size={18} color={colors.textMuted} />} label="Video" />
+          <MediaSlot icon={<PlusIcon size={18} color={colors.textMuted} />} label="Add" />
+        </View>
+        <Text style={styles.mediaHint}>
+          As many as you like. Files are copied into the app so the originals
+          can be deleted safely.
+        </Text>
+      </Card>
+
+      <View style={styles.pad}>
+        <Field
+          label="Description"
+          multiline
+          value={description}
+          onChangeText={setDescription}
+          placeholder="Lean forward, elbows ~45°, full depth."
+        />
+      </View>
+
+      <Button label="Save exercise" onPress={() => router.back()} />
+    </Screen>
+  );
+}
+
+function MediaSlot({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <Pressable style={styles.slot} accessibilityRole="button">
+      {icon}
+      <Text style={styles.slotLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  pad: { paddingHorizontal: 12, paddingBottom: 12 },
+  fields: { gap: spacing.md },
+  measurements: { gap: 6 },
+  measurement: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.inset,
+    gap: 2,
+  },
+  measurementSelected: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  measureLabel: { ...typography.row, color: colors.text },
+  measureHint: { ...typography.caption, color: colors.textMuted },
+  media: { flexDirection: 'row', gap: spacing.sm },
+  slot: {
+    flex: 1,
+    height: 72,
+    borderRadius: radius.xl,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.divider,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  slotLabel: { ...typography.caption, color: colors.textMuted },
+  mediaHint: {
+    ...typography.caption,
+    color: colors.textFaint,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    lineHeight: 15,
+  },
+});

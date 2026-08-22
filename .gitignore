@@ -66,3 +66,11 @@ coverage/
 Thumbs.db
 desktop.ini
 
+
+# Metro / Expo tooling caches
+.metro-health-check*
+.kotlin/
+
+# Certificates and keys of any kind
+*.key
+*.pem

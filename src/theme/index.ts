@@ -1,0 +1,132 @@
+/**
+ * Design tokens.
+ *
+ * Every value here is lifted from the prototype in `design/`, not invented.
+ * Nothing else in the app should contain a raw hex code, a magic padding
+ * number, or a font size — if a screen needs one, it belongs here first.
+ *
+ * The app is dark-only, so there is a single palette rather than a light/dark
+ * pair. That is a deliberate simplification, not an oversight.
+ */
+
+/**
+ * Surfaces stack from darkest to lightest as they come *forward*:
+ *
+ *   bg        the screen behind everything
+ *   surface   cards and the tab bar, lifted off the background
+ *   inset     cells and inputs pressed back into a card
+ *
+ * An input sitting inside a cell inside a card drops back to `bg`, which is
+ * why the same value appears at both ends of the stack.
+ */
+const palette = {
+  bg: '#161826',
+  surface: '#232532',
+  inset: '#1d1f2b',
+
+  // Neutral ramp — higher number is darker, matching the prototype's usage.
+  neutral200: '#e9e9ed',
+  neutral300: '#b2b6ca',
+  neutral400: '#9397ab',
+  neutral500: '#75798c',
+  neutral600: '#595d6c',
+  neutral700: '#4c4f63',
+  neutral800: '#3f424d',
+
+  accent: '#9184d9',
+  accentBright: '#b3a9e6',
+  accentMuted: '#2b2741',
+} as const;
+
+export const colors = {
+  ...palette,
+
+  // Semantic names. Prefer these in components — they survive a palette change.
+  text: palette.neutral200,
+  textSecondary: palette.neutral400,
+  textMuted: palette.neutral500,
+  textFaint: palette.neutral600,
+  divider: palette.neutral800,
+
+  /** Text and icons drawn on top of an accent-filled surface. */
+  onAccent: palette.bg,
+} as const;
+
+/**
+ * Colours assigned to user-created things — hours categories today, and
+ * anything else that needs to be visually distinguishable later.
+ *
+ * Deliberately muted rather than saturated: a Today screen showing six of
+ * these at once should read as one palette, not a set of warning lights.
+ * New categories cycle through this list by index.
+ */
+export const categoryColors = [
+  '#9184d9', // purple
+  '#7ab8b0', // teal
+  '#7a9fd9', // blue
+  '#d98fa8', // pink
+  '#d9b784', // gold
+] as const;
+
+/**
+ * Spacing scale. The prototype uses a small number of values consistently,
+ * so this is a real scale rather than a rounded-off approximation of one.
+ */
+export const spacing = {
+  xs: 4,
+  sm: 7,
+  md: 10,
+  lg: 14,
+  xl: 16,
+  xxl: 24,
+} as const;
+
+export const radius = {
+  sm: 8, // inputs, back button
+  md: 10, // grid cells
+  lg: 14, // cards
+  xl: 12, // media thumbnails
+  pill: 999,
+} as const;
+
+/**
+ * Type scale.
+ *
+ * `tabular` matters more than it looks: without it, digits have varying
+ * widths and a number that updates in place — a running clock, a live
+ * distance — visibly jitters as it counts.
+ */
+export const typography = {
+  title: { fontSize: 21, fontWeight: '500', letterSpacing: -0.3 },
+
+  /** Small uppercase line above a title. Always accent-coloured. */
+  kicker: { fontSize: 9.5, fontWeight: '500', letterSpacing: 1.3 },
+
+  /** Uppercase label at the top of a card. */
+  cardLabel: { fontSize: 10, fontWeight: '500', letterSpacing: 1 },
+
+  row: { fontSize: 14, fontWeight: '400' },
+  value: { fontSize: 13, fontWeight: '400' },
+  label: { fontSize: 12, fontWeight: '400' },
+  caption: { fontSize: 11, fontWeight: '400' },
+  tabLabel: { fontSize: 9.5, fontWeight: '500' },
+} as const;
+
+export const layout = {
+  /** Horizontal padding on every screen body. */
+  screenPadding: spacing.xl,
+  /** Vertical gap between cards in a screen body. */
+  cardGap: spacing.md,
+  tabIconSize: 21,
+} as const;
+
+export const theme = {
+  colors,
+  categoryColors,
+  spacing,
+  radius,
+  typography,
+  layout,
+} as const;
+
+export type Theme = typeof theme;
