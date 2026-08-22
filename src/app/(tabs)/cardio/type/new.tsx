@@ -1,26 +1,46 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import {
   Button, Card, CardLabel, Chip, ChipRow, Field, Screen, ScreenHeader,
 } from '@/components';
-import { cardioPresets } from '@/mocks';
+import { useAddCardioType, useCardioPresets } from '@/features/cardio';
+import { parseNumber } from '@/lib';
 import { spacing } from '@/theme';
 
 /**
  * `cardio-type-new` — add an activity, from a preset or from scratch.
  *
- * Weekly goals live here rather than on the session, because "15 km a week"
- * is a property of the activity. Per-session targets are a separate idea and
- * are set in `record-setup`.
+ * Weekly goals live here rather than on the session, because "15 km a week" is
+ * a property of the activity. Per-session targets are a separate idea, set in
+ * `record-setup`.
  */
 export default function NewCardioTypeScreen() {
   const router = useRouter();
+  const addCardioType = useAddCardioType();
+  const cardioPresets = useCardioPresets();
+
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [distanceGoal, setDistanceGoal] = useState('');
   const [sessionGoal, setSessionGoal] = useState('');
+
+  const save = () => {
+    if (name.trim().length === 0) {
+      Alert.alert('Name required', 'Give the activity a name before saving.');
+      return;
+    }
+    const km = parseNumber(distanceGoal);
+    addCardioType({
+      name: name.trim(),
+      description: description.trim(),
+      // Goals are stored in metres — the canonical unit — not kilometres.
+      weeklyDistanceGoalM: km === null ? null : Math.round(km * 1000),
+      weeklySessionGoal: parseNumber(sessionGoal),
+    });
+    router.back();
+  };
 
   return (
     <Screen>
@@ -47,10 +67,7 @@ export default function NewCardioTypeScreen() {
         <View style={[styles.pad, styles.fields]}>
           <Field label="Name" value={name} onChangeText={setName} placeholder="Running" />
           <Field
-            label="Description"
-            multiline
-            value={description}
-            onChangeText={setDescription}
+            label="Description" multiline value={description} onChangeText={setDescription}
             placeholder="Easy pace, usually evenings."
           />
         </View>
@@ -60,25 +77,17 @@ export default function NewCardioTypeScreen() {
         <CardLabel>Weekly goals — optional</CardLabel>
         <View style={[styles.pad, styles.fields]}>
           <Field
-            label="Distance"
-            suffix="km"
-            keyboardType="decimal-pad"
-            value={distanceGoal}
-            onChangeText={setDistanceGoal}
-            placeholder="15"
+            label="Distance" suffix="km" keyboardType="decimal-pad"
+            value={distanceGoal} onChangeText={setDistanceGoal} placeholder="15"
           />
           <Field
-            label="Sessions"
-            suffix="per week"
-            keyboardType="numeric"
-            value={sessionGoal}
-            onChangeText={setSessionGoal}
-            placeholder="4"
+            label="Sessions" suffix="per week" keyboardType="numeric"
+            value={sessionGoal} onChangeText={setSessionGoal} placeholder="4"
           />
         </View>
       </Card>
 
-      <Button label="Save activity" onPress={() => router.back()} />
+      <Button label="Save activity" onPress={save} />
     </Screen>
   );
 }

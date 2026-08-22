@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useRestTimer } from '@/stores/rest-timer';
 import { colors } from '@/theme';
 
 /**
@@ -13,6 +15,8 @@ import { colors } from '@/theme';
  * exist yet.
  */
 export default function RootLayout() {
+  useRestTimerTick();
+
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
@@ -26,4 +30,22 @@ export default function RootLayout() {
       </Stack>
     </SafeAreaProvider>
   );
+}
+
+/**
+ * Drives the rest timer from the root, so it keeps counting no matter which
+ * screen is mounted — the whole point of a rest timer is that you can leave
+ * the set-logger and come back to it.
+ *
+ * The interval only exists while a timer is actually running.
+ */
+function useRestTimerTick() {
+  const running = useRestTimer((state) => state.remaining !== null);
+  const tick = useRestTimer((state) => state.tick);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [running, tick]);
 }

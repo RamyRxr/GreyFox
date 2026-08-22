@@ -173,6 +173,27 @@ export interface Settings {
   seededAt: Timestamp | null;
 }
 
+/* ------------------------------------------------- editing (pre-persistence) */
+
+/**
+ * A set while it is being typed.
+ *
+ * Fields are strings, not numbers, because a half-typed value is not a number:
+ * "7." and "" both have to survive a render, and coercing them early makes the
+ * cursor jump and the field fight the user.
+ */
+export interface DraftSet {
+  reps: string;
+  weightKg: string;
+}
+
+/** One exercise inside today's workout, with its draft sets and note. */
+export interface WorkoutEntry {
+  exerciseId: string;
+  sets: DraftSet[];
+  note: string;
+}
+
 /* ---------------------------------------------- view models used by screens */
 
 /** One exercise inside today's workout, with its sets already attached. */

@@ -1,23 +1,34 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AddButton, Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
-import { Toggle } from '@/components/toggle';
-import { hourCategories } from '@/mocks';
+import {
+  AddButton, Card, CardLabel, NameDialog, Row, Screen, ScreenHeader, Toggle,
+} from '@/components';
+import {
+  useAddHourCategory, useAllHourCategories, useArchiveHourCategory,
+  useArchivedHourCategories, useRestoreHourCategory,
+} from '@/features/hours';
 import { categoryColors, colors, spacing, typography } from '@/theme';
 
 /**
  * `settings-home` — the hours categories.
  *
- * Archiving rather than deleting is the important behaviour here. Deleting a
+ * Archiving rather than deleting is the important behaviour. Deleting a
  * category logged against for months would take those months of history with
  * it; archiving hides it from Today and from pickers while every past chart
- * stays intact. Real deletion is offered only when a category has no entries.
+ * stays intact, and it can be brought back.
  */
 export default function HomeSettingsScreen() {
-  const [visible, setVisible] = useState<Record<string, boolean>>(
-    Object.fromEntries(hourCategories.map((category) => [category.id, category.showOnGraph])),
-  );
+  const all = useAllHourCategories();
+  const archived = useArchivedHourCategories();
+  const addCategory = useAddHourCategory();
+  const archiveCategory = useArchiveHourCategory();
+  const restoreCategory = useRestoreHourCategory();
+
+  const [adding, setAdding] = useState(false);
+  const [onGraph, setOnGraph] = useState<Record<string, boolean>>({});
+
+  const live = all.filter((category) => !category.archivedAt);
 
   return (
     <Screen>
@@ -25,7 +36,7 @@ export default function HomeSettingsScreen() {
 
       <Card>
         <CardLabel>Categories</CardLabel>
-        {hourCategories.map((category) => (
+        {live.map((category) => (
           <Row
             key={category.id}
             label={category.name}
@@ -37,9 +48,9 @@ export default function HomeSettingsScreen() {
             icon={<View style={[styles.dot, { backgroundColor: category.color }]} />}
             right={
               <Toggle
-                value={visible[category.id]}
+                value={onGraph[category.id] ?? category.showOnGraph}
                 onValueChange={(value) =>
-                  setVisible((current) => ({ ...current, [category.id]: value }))
+                  setOnGraph((current) => ({ ...current, [category.id]: value }))
                 }
                 label={`Show ${category.name} on graph`}
               />
@@ -48,7 +59,31 @@ export default function HomeSettingsScreen() {
         ))}
       </Card>
 
-      <AddButton label="Add category" />
+      <AddButton label="Add category" onPress={() => setAdding(true)} />
+
+      <Card>
+        <CardLabel>Archive</CardLabel>
+        {archived.length === 0 ? (
+          <Row label="Nothing archived" sub="Archived categories keep their history" />
+        ) : (
+          archived.map((category) => (
+            <Row
+              key={category.id}
+              label={category.name}
+              sub="Hidden from Today, still in history"
+              value="Restore"
+              onPress={() => restoreCategory(category.id)}
+            />
+          ))
+        )}
+        {live.length > 1 ? (
+          <Row
+            label={`Archive ${live[live.length - 1].name}`}
+            danger
+            onPress={() => archiveCategory(live[live.length - 1].id)}
+          />
+        ) : null}
+      </Card>
 
       <Card>
         <CardLabel>Palette</CardLabel>
@@ -63,15 +98,17 @@ export default function HomeSettingsScreen() {
         </Text>
       </Card>
 
-      <Card>
-        <CardLabel>Archive</CardLabel>
-        <Row
-          label="Archived categories"
-          sub="Hidden from Today, still shown in history"
-          value="0"
-          onPress={() => {}}
-        />
-      </Card>
+      <NameDialog
+        visible={adding}
+        title="New hours category"
+        label="Name"
+        placeholder="Reading"
+        onCancel={() => setAdding(false)}
+        onSubmit={(name) => {
+          addCategory(name, categoryColors[live.length % categoryColors.length]);
+          setAdding(false);
+        }}
+      />
     </Screen>
   );
 }

@@ -8,7 +8,7 @@ interface Props {
   onPress?: () => void;
   variant?: 'primary' | 'secondary' | 'danger';
   icon?: React.ReactNode;
-  style?: ViewStyle;
+  style?: ViewStyle | ViewStyle[] | (ViewStyle | false | undefined)[];
 }
 
 export function Button({ label, onPress, variant = 'primary', icon, style }: Props) {

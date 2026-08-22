@@ -23,8 +23,11 @@ interface Props {
 
 /**
  * The workhorse list row. Rows stack inside a Card and draw their own top
- * border from the second one onward, which is what produces the divider
- * lines in the design without a separate separator component.
+ * border, which produces the divider lines without a separate separator.
+ *
+ * A row without `onPress` is deliberately not pressable — no ripple, no
+ * chevron. Rows that look tappable and swallow the tap are worse than rows
+ * that plainly display something.
  */
 export function Row({
   label, sub, value, icon, right, onPress, chevron, accent, danger,
@@ -54,22 +57,15 @@ export function Row({
   );
 
   if (!onPress) return content;
+
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
-      {({ pressed }) => (
-        <View style={pressed && styles.pressed}>{content}</View>
-      )}
+      {({ pressed }) => <View style={pressed && styles.pressed}>{content}</View>}
     </Pressable>
   );
 }
 
-/** Wraps a run of Rows and paints the dividers between them. */
-export function RowGroup({ children }: { children: ReactNode }) {
-  return <View style={styles.group}>{children}</View>;
-}
-
 const styles = StyleSheet.create({
-  group: { borderTopWidth: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

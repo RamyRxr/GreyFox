@@ -1,0 +1,91 @@
+/**
+ * Display formatting. Pure functions — no React, no store, no database.
+ *
+ * Storage is canonical: kilograms, metres, seconds. Nothing here changes what
+ * is stored; it only decides how a stored value is read out. The app is
+ * metric-only, so there is no unit branching.
+ */
+
+/** `7.5` -> `"7.5 h"`. Null means nothing logged, which reads as an em dash. */
+export function formatHours(hours: number | null | undefined): string | null {
+  if (hours === null || hours === undefined) return null;
+  return `${hours.toFixed(1)} h`;
+}
+
+/**
+ * Weight, always kilograms.
+ *
+ * Large totals get thousands separators rather than being converted to tonnes:
+ * sets are logged in kg, so reporting volume in anything else forces the reader
+ * to do arithmetic to relate the total back to what they lifted.
+ */
+export function formatKg(kg: number): string {
+  const rounded = Math.round(kg * 10) / 10;
+  const decimals = Number.isInteger(rounded) ? 0 : 1;
+  return `${rounded.toLocaleString(undefined, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })} kg`;
+}
+
+/** Metres in, kilometres out. */
+export function formatKm(meters: number, decimals = 2): string {
+  return `${(meters / 1000).toFixed(decimals)} km`;
+}
+
+/** Seconds -> `"HH:MM:SS"`, for a clock that is counting. */
+export function formatClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+/** Seconds -> `"32 min"`, for a duration being read rather than watched. */
+export function formatDuration(totalSeconds: number): string {
+  const minutes = Math.round(totalSeconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours} h ${minutes % 60} min`;
+}
+
+/**
+ * Pace is always derived — duration divided by distance, computed on read.
+ * Storing it would go stale the first time a session's distance was corrected,
+ * and nothing would report the staleness.
+ */
+export function paceSecondsPerKm(durationSeconds: number, distanceM: number): number | null {
+  if (distanceM <= 0 || durationSeconds <= 0) return null;
+  return (durationSeconds / distanceM) * 1000;
+}
+
+export function formatPace(secondsPerKm: number | null, suffix = ''): string {
+  if (secondsPerKm === null || !Number.isFinite(secondsPerKm) || secondsPerKm <= 0) {
+    return '—';
+  }
+  const minutes = Math.floor(secondsPerKm / 60);
+  const seconds = Math.round(secondsPerKm % 60);
+  return `${minutes}:${String(seconds).padStart(2, '0')}${suffix}`;
+}
+
+/**
+ * Rough energy estimate while a session is recording.
+ *
+ * Deliberately crude and deliberately derived rather than stored: without a
+ * heart rate strap there is no honest way to do better, and a made-up number
+ * that persists is worse than one that visibly tracks effort.
+ */
+export function estimateCalories(durationSeconds: number, distanceM: number): number {
+  const km = distanceM / 1000;
+  const minutes = durationSeconds / 60;
+  return Math.round(km * 62 + minutes * 1.4);
+}
+
+/** Parses user input that may be blank, comma-decimalled, or nonsense. */
+export function parseNumber(text: string): number | null {
+  const cleaned = text.replace(',', '.').trim();
+  if (cleaned === '') return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) ? value : null;
+}

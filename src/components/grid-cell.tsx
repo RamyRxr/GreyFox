@@ -1,47 +1,72 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MinusCircleIcon, PlusIcon } from 'phosphor-react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';
 
 interface Props {
   label: string;
-  /** Display value. Pass null for "not logged yet", which renders an em dash. */
-  value: string | null;
+  /** The raw number as text. Empty string means nothing logged. */
+  value: string;
+  onChangeValue: (text: string) => void;
+  /** Rendered inside the field after the number — "h", "g", "kcal". */
+  unit?: string;
   /** Colour dot before the label, used by hours categories. */
   color?: string;
-  /** Shows a remove button instead of the dot, for edit mode. */
+  /** Swaps the dot for a remove button. */
   editing?: boolean;
   onRemove?: () => void;
-  onPress?: () => void;
 }
 
 /**
  * One cell of the two-column grid on `today` — a labelled number the user
- * taps to edit. The value sits in its own inset box so it reads as a field
- * rather than as text.
+ * types directly into.
+ *
+ * This is the app's primary write surface, so the value is a real `TextInput`.
+ * The first version rendered a `<Text>` inside a `Pressable`, which looked
+ * identical and accepted nothing; the screen appeared to work and silently
+ * discarded every tap.
  */
-export function GridCell({ label, value, color, editing, onRemove, onPress }: Props) {
+export function GridCell({
+  label, value, onChangeValue, unit, color, editing, onRemove,
+}: Props) {
   return (
-    <Pressable style={styles.cell} onPress={onPress} accessibilityRole="button">
+    <View style={styles.cell}>
       <View style={styles.labelRow}>
         {editing ? (
-          <Pressable onPress={onRemove} hitSlop={8} accessibilityLabel={`Remove ${label}`}>
-            <MinusCircleIcon size={15} color={colors.textSecondary} weight="fill" />
+          <Pressable
+            onPress={onRemove}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove ${label}`}
+          >
+            <MinusCircleIcon size={15} color="#d98fa8" weight="fill" />
           </Pressable>
         ) : color ? (
           <View style={[styles.dot, { backgroundColor: color }]} />
         ) : null}
         <Text style={styles.label} numberOfLines={1}>{label}</Text>
       </View>
+
       <View style={styles.valueBox}>
-        <Text style={styles.value}>{value ?? '—'}</Text>
+        <TextInput
+          style={styles.value}
+          value={value}
+          onChangeText={onChangeValue}
+          placeholder="—"
+          placeholderTextColor={colors.textFaint}
+          keyboardType="decimal-pad"
+          returnKeyType="done"
+          selectTextOnFocus
+          accessibilityLabel={label}
+        />
+        {unit && value !== '' ? <Text style={styles.unit}>{unit}</Text> : null}
       </View>
-    </Pressable>
+    </View>
   );
 }
 
-/** The dashed "Add category" cell that closes the grid. */
+/** The dashed "Add …" cell that closes the grid. */
 export function AddCell({ label, onPress }: { label: string; onPress?: () => void }) {
   return (
     <Pressable style={[styles.cell, styles.addCell]} onPress={onPress} accessibilityRole="button">
@@ -65,7 +90,7 @@ const styles = StyleSheet.create({
     paddingBottom: 11,
   },
   cell: {
-    // Two per row, accounting for the 7px gap between them.
+    // Two per row once the 7px gap is accounted for.
     width: '48%',
     flexGrow: 1,
     backgroundColor: colors.inset,
@@ -82,7 +107,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 54,
+    minHeight: 62,
   },
   addLabel: { ...typography.label, color: colors.textMuted },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -90,7 +115,9 @@ const styles = StyleSheet.create({
   label: { ...typography.label, color: colors.textSecondary, flex: 1 },
   valueBox: {
     marginTop: 4,
-    paddingVertical: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 9,
     backgroundColor: colors.bg,
     borderWidth: 1,
@@ -98,8 +125,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   value: {
+    flex: 1,
+    paddingVertical: 4,
     ...typography.value,
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
+  unit: { ...typography.caption, color: colors.textMuted },
 });

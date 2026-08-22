@@ -1,38 +1,48 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MapPinIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import {
   Button, Card, CardLabel, ProgressBar, Screen, ScreenHeader, StatRow, StatTile,
 } from '@/components';
+import { useCardioType, useSaveCardioSession } from '@/features/cardio';
+import {
+  estimateCalories, formatClock, formatPace, paceSecondsPerKm, parseNumber, todayKey,
+} from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 
-const TARGET_M = 5000;
+/** Stand-in pace until GPS is wired: a steady 6:15 per kilometre. */
+const SIMULATED_METRES_PER_SECOND = 1000 / 375;
 
 /**
  * `record-live` — the running session.
  *
- * Two deliberate differences from the prototype artboard:
+ * Two deliberate differences from the prototype artboard: no BPM tile, because
+ * a phone cannot read heart rate and heart rate is out of scope for v1; and a
+ * map, which the artboard is missing despite the route being the whole point.
  *
- *   - No BPM tile. A phone cannot read heart rate, and heart rate is out of
- *     scope for v1, so the tile had no data source.
- *   - A map, which the artboard is missing despite the route being the whole
- *     point of GPS tracking.
+ * The map stays a placeholder through the UI pass — a real one needs
+ * `react-native-maps`, a Google Maps key and a development build.
  *
- * The map is a placeholder here. It stays a placeholder through the UI pass
- * because rendering a real one needs `react-native-maps`, a Google Maps API
- * key, and a development build — none of which the UI pass requires.
- *
- * The clock below ticks from local state. In the real screen this comes from
- * the Zustand recording store, not from the database: writing a row per second
- * and reading it back through a live query would re-run every subscribed
- * component once a second for the length of the run.
+ * Distance advances with the clock so pace holds steady. An earlier version
+ * kept distance constant while the timer ran, which made the pace figure climb
+ * forever — the kind of wrong that looks plausible for the first ten seconds.
+ * When GPS lands, this simulation is replaced by accumulated track points and
+ * everything downstream stays as it is.
  */
 export default function RecordingScreen() {
   const router = useRouter();
-  const [seconds, setSeconds] = useState(1458);
+  const params = useLocalSearchParams<{
+    typeId?: string; distance?: string; duration?: string; calories?: string;
+  }>();
+
+  const type = useCardioType(params.typeId);
+  const saveSession = useSaveCardioSession();
+
+  const [seconds, setSeconds] = useState(0);
   const [running, setRunning] = useState(true);
+  const startedAt = useRef(new Date().toISOString());
 
   useEffect(() => {
     if (!running) return;
@@ -40,12 +50,44 @@ export default function RecordingScreen() {
     return () => clearInterval(id);
   }, [running]);
 
-  const distanceM = 3200;
-  const paceSPerKm = distanceM > 0 ? (seconds / distanceM) * 1000 : 0;
+  const distanceM = seconds * SIMULATED_METRES_PER_SECOND;
+  const pace = paceSecondsPerKm(seconds, distanceM);
+  const calories = estimateCalories(seconds, distanceM);
+
+  const targetKm = parseNumber(params.distance ?? '');
+  const targetM = targetKm === null ? null : targetKm * 1000;
+
+  const finish = () => {
+    saveSession({
+      id: `cs-${Date.now()}`,
+      createdAt: startedAt.current,
+      updatedAt: new Date().toISOString(),
+      deletedAt: null,
+      cardioTypeId: type?.id ?? '',
+      sessionDate: todayKey(),
+      status: 'completed',
+      startedAt: startedAt.current,
+      endedAt: new Date().toISOString(),
+      title: type ? `${type.name} session` : 'Session',
+      durationSeconds: seconds,
+      distanceM: Math.round(distanceM),
+      calories,
+      notes: null,
+      targetDistanceM: targetM,
+      targetDurationSeconds: null,
+      targetCalories: null,
+      targetPaceSPerKm: null,
+    });
+    router.dismissTo('/today');
+  };
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Recording · Running" title={formatClock(seconds)} />
+      <ScreenHeader
+        back
+        kicker={`Recording · ${type?.name ?? 'Session'}`}
+        title={formatClock(seconds)}
+      />
 
       <View style={styles.map}>
         <MapPinIcon size={22} color={colors.textFaint} />
@@ -57,30 +99,30 @@ export default function RecordingScreen() {
 
       <StatRow>
         <StatTile value={(distanceM / 1000).toFixed(2)} label="km" accent />
-        <StatTile value={formatPace(paceSPerKm)} label="min/km" />
-        <StatTile value="248" label="kcal" />
+        <StatTile value={formatPace(pace)} label="min/km" />
+        <StatTile value={String(calories)} label="kcal" />
       </StatRow>
 
-      <Card>
-        <CardLabel>Target · 5.0 km</CardLabel>
-        <View style={styles.progressWrap}>
-          <ProgressBar progress={distanceM / TARGET_M} />
-          <Text style={styles.progressLabel}>
-            {(distanceM / 1000).toFixed(1)} / {(TARGET_M / 1000).toFixed(1)} km
-          </Text>
-        </View>
-      </Card>
+      {targetM !== null ? (
+        <Card>
+          <CardLabel>Target · {targetKm?.toFixed(1)} km</CardLabel>
+          <View style={styles.progressWrap}>
+            <ProgressBar progress={distanceM / targetM} />
+            <Text style={styles.progressLabel}>
+              {(distanceM / 1000).toFixed(2)} / {targetKm?.toFixed(1)} km
+            </Text>
+          </View>
+        </Card>
+      ) : null}
 
       <View style={styles.controls}>
         <Button
           variant="secondary"
-          label={running ? 'PauseIcon' : 'Resume'}
+          label={running ? 'Pause' : 'Resume'}
           icon={
-            running ? (
-              <PauseIcon size={15} color={colors.text} weight="fill" />
-            ) : (
-              <PlayIcon size={15} color={colors.text} weight="fill" />
-            )
+            running
+              ? <PauseIcon size={15} color={colors.text} weight="fill" />
+              : <PlayIcon size={15} color={colors.text} weight="fill" />
           }
           onPress={() => setRunning((value) => !value)}
           style={styles.control}
@@ -88,31 +130,22 @@ export default function RecordingScreen() {
         <Button
           label="Finish & save"
           icon={<StopIcon size={15} color={colors.onAccent} weight="fill" />}
-          onPress={() => router.back()}
+          onPress={finish}
           style={styles.control}
         />
       </View>
+
+      <Text style={styles.hint}>
+        Distance is simulated at a steady pace until GPS is wired up. Finishing
+        saves the session to the activity's history.
+      </Text>
     </Screen>
   );
 }
 
-function formatClock(totalSeconds: number): string {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
-}
-
-function formatPace(secondsPerKm: number): string {
-  if (!Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return '—';
-  const minutes = Math.floor(secondsPerKm / 60);
-  const seconds = Math.round(secondsPerKm % 60);
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
-}
-
 const styles = StyleSheet.create({
   map: {
-    height: 190,
+    height: 180,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -132,4 +165,10 @@ const styles = StyleSheet.create({
   },
   controls: { flexDirection: 'row', gap: spacing.sm },
   control: { flex: 1 },
+  hint: {
+    ...typography.caption,
+    color: colors.textFaint,
+    textAlign: 'center',
+    lineHeight: 15,
+  },
 });

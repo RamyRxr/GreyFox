@@ -3,9 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 
 import {
-  Card, CardLabel, Screen, ScreenHeader, Segmented, StatRow, StatTile,
+  Card, CardLabel, EmptyState, Screen, ScreenHeader, Segmented, StatRow, StatTile,
 } from '@/components';
-import { weekGymVolume, weekLabel } from '@/mocks';
+import { useWeekGymVolume, useWeekLabel } from '@/features/home';
+import { formatKg } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
@@ -16,29 +17,31 @@ const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * `stats-gym` — volume per day, with planned sessions distinguished from extras.
  *
  * "Planned" means the workout came from a saved template. There is no weekday
- * schedule in the data model, so this is the only definition available — and
- * it is the useful one anyway.
+ * schedule in the data model, so that is the only definition available — and
+ * the useful one anyway.
  *
- * Volume counts external load only: bodyweight work contributes the plates on
- * the belt and nothing else. That undercounts, but it is at least consistent,
- * which a half-applied bodyweight figure would not be.
+ * Volume is kilograms, not tonnes. Sets are logged in kg, and reporting the
+ * total in a different unit forces the reader to do arithmetic to relate it
+ * back to what they actually lifted.
  */
 export default function GymStatsScreen() {
   const [view, setView] = useState<GraphView>('week');
+  const weekGymVolume = useWeekGymVolume();
+  const weekLabel = useWeekLabel();
 
   const bars = weekGymVolume.map((day, index) => ({
-    value: day.tonnes,
+    value: day.kg,
     label: DAYS[index],
-    frontColor: day.tonnes === 0
+    frontColor: day.kg === 0
       ? colors.inset
       : day.planned
         ? colors.accent
         : colors.neutral700,
   }));
 
-  const total = weekGymVolume.reduce((sum, day) => sum + day.tonnes, 0);
-  const sessions = weekGymVolume.filter((day) => day.tonnes > 0).length;
-  const best = Math.max(...weekGymVolume.map((day) => day.tonnes));
+  const total = weekGymVolume.reduce((sum, day) => sum + day.kg, 0);
+  const sessions = weekGymVolume.filter((day) => day.kg > 0).length;
+  const best = Math.max(...weekGymVolume.map((day) => day.kg));
 
   return (
     <Screen>
@@ -48,36 +51,42 @@ export default function GymStatsScreen() {
         <CardLabel action={<Segmented options={VIEWS} value={view} onChange={setView} />}>
           Volume
         </CardLabel>
-        <View style={styles.chart}>
-          <BarChart
-            data={bars}
-            barWidth={18}
-            barBorderRadius={4}
-            spacing={16}
-            initialSpacing={10}
-            height={130}
-            hideRules
-            hideYAxisText
-            yAxisColor="transparent"
-            xAxisColor={colors.divider}
-            xAxisLabelTextStyle={styles.axisLabel}
-          />
-        </View>
-        <View style={styles.legend}>
-          <LegendItem color={colors.accent} label="Planned session" />
-          <LegendItem color={colors.neutral700} label="Extra" />
-        </View>
+        {total === 0 ? (
+          <EmptyState title="No sessions this week" hint="Log a workout from the Today tab." />
+        ) : (
+          <>
+            <View style={styles.chart}>
+              <BarChart
+                data={bars}
+                barWidth={18}
+                barBorderRadius={4}
+                spacing={16}
+                initialSpacing={10}
+                height={130}
+                hideRules
+                hideYAxisText
+                yAxisColor="transparent"
+                xAxisColor={colors.divider}
+                xAxisLabelTextStyle={styles.axisLabel}
+              />
+            </View>
+            <View style={styles.legend}>
+              <LegendItem color={colors.accent} label="Planned session" />
+              <LegendItem color={colors.neutral700} label="Extra" />
+            </View>
+          </>
+        )}
       </Card>
 
       <StatRow>
-        <StatTile value={`${total.toFixed(1)} t`} label="total volume" accent />
+        <StatTile value={formatKg(total)} label="total volume" accent />
         <StatTile value={String(sessions)} label="sessions" />
-        <StatTile value={`${best.toFixed(1)} t`} label="best day" />
+        <StatTile value={formatKg(best)} label="best day" />
       </StatRow>
 
       <Text style={styles.note}>
-        Volume is reps × weight lifted. Bodyweight exercises count only the
-        weight you added.
+        Volume is reps × weight lifted, in kilograms. Bodyweight exercises count
+        only the weight you added.
       </Text>
     </Screen>
   );

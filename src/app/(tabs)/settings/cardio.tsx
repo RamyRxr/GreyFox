@@ -1,7 +1,9 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
 
 import { AddButton, Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
-import { cardioTypes } from '@/mocks';
+import { useCardioTypes } from '@/features/cardio';
+import { formatKm } from '@/lib';
 import { colors, typography } from '@/theme';
 
 /**
@@ -12,23 +14,26 @@ import { colors, typography } from '@/theme';
  * min/km, with nothing to configure.
  */
 export default function CardioSettingsScreen() {
+  const router = useRouter();
+  const types = useCardioTypes();
+
   return (
     <Screen>
       <ScreenHeader back kicker="Settings" title="Cardio" />
 
       <Card>
         <CardLabel>Activities</CardLabel>
-        {cardioTypes.map((type) => (
+        {types.map((type) => (
           <Row
             key={type.id}
             label={type.name}
             sub={describeGoals(type.weeklyDistanceGoalM, type.weeklySessionGoal)}
-            onPress={() => {}}
+            onPress={() => router.push(`/cardio/type/${type.id}`)}
           />
         ))}
       </Card>
 
-      <AddButton label="Add activity" />
+      <AddButton label="Add activity" onPress={() => router.push('/cardio/type/new')} />
 
       <Card>
         <CardLabel>Recording</CardLabel>
@@ -46,7 +51,7 @@ export default function CardioSettingsScreen() {
 
       <Text style={styles.note}>
         Distances are kilometres and pace is min/km throughout — the app is
-        metric only.
+        metric only. The recording options take effect once GPS is wired up.
       </Text>
     </Screen>
   );
@@ -54,7 +59,7 @@ export default function CardioSettingsScreen() {
 
 function describeGoals(distanceM: number | null, sessions: number | null): string {
   const parts: string[] = [];
-  if (distanceM) parts.push(`${(distanceM / 1000).toFixed(0)} km/week`);
+  if (distanceM) parts.push(`${formatKm(distanceM, 0)}/week`);
   if (sessions) parts.push(`${sessions} sessions/week`);
   return parts.length > 0 ? parts.join(' · ') : 'No weekly goal';
 }

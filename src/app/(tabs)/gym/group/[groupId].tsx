@@ -4,7 +4,7 @@ import { BarbellIcon } from 'phosphor-react-native';
 import {
   AddButton, Card, CardLabel, EmptyState, Row, Screen, ScreenHeader,
 } from '@/components';
-import { exercises, muscleGroups } from '@/mocks';
+import { useExercisesByGroup, useMuscleGroups } from '@/features/gym';
 import { colors } from '@/theme';
 
 /** `exercise-list` — the exercises filed under one muscle group. */
@@ -12,8 +12,8 @@ export default function ExerciseListScreen() {
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
 
-  const group = muscleGroups.find((item) => item.id === groupId);
-  const list = exercises.filter((exercise) => exercise.muscleGroupId === groupId);
+  const group = useMuscleGroups().find((item) => item.id === groupId);
+  const list = useExercisesByGroup(groupId ?? '');
 
   return (
     <Screen>

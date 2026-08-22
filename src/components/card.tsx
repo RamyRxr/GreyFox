@@ -25,12 +25,20 @@ interface CardLabelProps {
   action?: ReactNode;
 }
 
-/** The small uppercase heading inside a card. */
+/**
+ * The small uppercase heading inside a card.
+ *
+ * Uppercasing is done with `textTransform`, not by calling `String()` on the
+ * children. An earlier version did the latter, which worked for a plain string
+ * and printed `HOURS · ,18.0, H` the moment a value was interpolated into the
+ * label — React hands you an array of children, and stringifying an array
+ * inserts commas.
+ */
 export function CardLabel({ children, icon, action }: CardLabelProps) {
   return (
     <View style={styles.labelRow}>
       {icon}
-      <Text style={styles.label}>{String(children).toUpperCase()}</Text>
+      <Text style={styles.label} numberOfLines={1}>{children}</Text>
       {action ? <View style={styles.action}>{action}</View> : null}
     </View>
   );
@@ -51,6 +59,11 @@ const styles = StyleSheet.create({
     paddingBottom: 5,
     paddingHorizontal: 12,
   },
-  label: { ...typography.cardLabel, color: colors.textMuted },
+  label: {
+    ...typography.cardLabel,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    flexShrink: 1,
+  },
   action: { marginLeft: 'auto' },
 });

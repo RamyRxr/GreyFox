@@ -15,6 +15,7 @@ import type {
   MuscleGroup,
   NutritionField,
   Settings,
+  WorkoutEntry,
   WorkoutTemplate,
 } from '@/types';
 
@@ -76,16 +77,6 @@ export const muscleGroups: MuscleGroup[] = [
   { ...entity('mg-legs'), name: 'Legs', sortOrder: 6 },
 ];
 
-export const exerciseCountByGroup: Record<string, number> = {
-  'mg-chest': 6,
-  'mg-back': 5,
-  'mg-biceps': 4,
-  'mg-triceps': 4,
-  'mg-shoulders': 5,
-  'mg-forearms': 3,
-  'mg-legs': 7,
-};
-
 export const exercises: Exercise[] = [
   { ...entity('ex-bench'), name: 'Bench Press', muscleGroupId: 'mg-chest', description: 'Flat barbell press. Shoulder blades retracted, controlled descent.', equipment: 'Barbell · flat bench', measurementKind: 'weight_reps', archivedAt: null },
   { ...entity('ex-incline'), name: 'Incline DB Press', muscleGroupId: 'mg-chest', description: null, equipment: 'Dumbbell · 30° incline', measurementKind: 'weight_reps', archivedAt: null },
@@ -100,26 +91,35 @@ export const workoutTemplates: WorkoutTemplate[] = [
   { ...entity('wt-pull'), name: 'Pull Day', sortOrder: 1, archivedAt: null, exerciseIds: [] },
 ];
 
-/** Today's workout as the prototype shows it: three done, three still to log. */
-export interface TodayExerciseRow {
-  exerciseId: string;
-  name: string;
-  /** Formatted summary of sets already logged today, or null if none yet. */
-  done: string | null;
-  /** Formatted summary of the previous session, shown when nothing is logged. */
-  last: string | null;
-}
+/**
+ * Today's workout: three exercises logged, three still to do.
+ *
+ * Sets are draft strings because that is what the editor works with — the same
+ * shape the user's own typing produces.
+ */
+export const todayWorkoutEntries: WorkoutEntry[] = [
+  { exerciseId: 'ex-bench', note: 'Paused reps, felt solid', sets: [
+    { reps: '8', weightKg: '75' }, { reps: '8', weightKg: '75' },
+    { reps: '6', weightKg: '77.5' }, { reps: '6', weightKg: '77.5' },
+  ] },
+  { exerciseId: 'ex-incline', note: '', sets: [
+    { reps: '10', weightKg: '26' }, { reps: '9', weightKg: '26' },
+    { reps: '8', weightKg: '26' },
+  ] },
+  { exerciseId: 'ex-fly', note: '', sets: [
+    { reps: '12', weightKg: '15' }, { reps: '12', weightKg: '15' },
+    { reps: '10', weightKg: '15' },
+  ] },
+  { exerciseId: 'ex-dips', note: '', sets: [] },
+  { exerciseId: 'ex-ohp', note: '', sets: [] },
+  { exerciseId: 'ex-lateral', note: '', sets: [] },
+];
 
-export const todayWorkout = {
-  templateName: 'Push Day',
-  rows: [
-    { exerciseId: 'ex-bench', name: 'Bench Press', done: '4 sets · 8/8/6/6 · 75 kg', last: null },
-    { exerciseId: 'ex-incline', name: 'Incline DB Press', done: '3 sets · 10/9/8 · 26 kg', last: null },
-    { exerciseId: 'ex-fly', name: 'Cable Fly', done: '3 sets · 12/12/10 · 15 kg', last: null },
-    { exerciseId: 'ex-dips', name: 'Weighted Dips', done: null, last: null },
-    { exerciseId: 'ex-ohp', name: 'Overhead Press', done: null, last: '3×8 · 40 kg' },
-    { exerciseId: 'ex-lateral', name: 'Lateral Raise', done: null, last: '3×12 · 10 kg' },
-  ] as TodayExerciseRow[],
+/** What each exercise looked like last session, for the "Last: …" line. */
+export const lastSessionSummary: Record<string, string> = {
+  'ex-dips': '3×8 · +10 kg',
+  'ex-ohp': '3×8 · 40 kg',
+  'ex-lateral': '3×12 · 10 kg',
 };
 
 export const exerciseHistory: ExerciseHistoryEntry[] = [
@@ -180,15 +180,18 @@ export const weekHoursByCategory: Record<string, number[]> = {
   'hc-design': [2, 1.5, 2.5, 2, 1, 3, 2],
 };
 
-/** Gym volume in tonnes per day; `planned` marks a session from a template. */
+/**
+ * Gym volume per day, in kilograms — the unit sets are logged in.
+ * `planned` marks a session that came from a saved template.
+ */
 export const weekGymVolume = [
-  { day: 1, tonnes: 2.4, planned: true },
-  { day: 2, tonnes: 0, planned: false },
-  { day: 3, tonnes: 3.1, planned: true },
-  { day: 4, tonnes: 1.2, planned: false },
-  { day: 5, tonnes: 3.4, planned: true },
-  { day: 6, tonnes: 0, planned: false },
-  { day: 7, tonnes: 2.3, planned: true },
+  { day: 1, kg: 2400, planned: true },
+  { day: 2, kg: 0, planned: false },
+  { day: 3, kg: 3100, planned: true },
+  { day: 4, kg: 1200, planned: false },
+  { day: 5, kg: 3400, planned: true },
+  { day: 6, kg: 0, planned: false },
+  { day: 7, kg: 2300, planned: true },
 ];
 
 /** Kilometres per day for the current week. */
@@ -206,6 +209,3 @@ export const settings: Settings = {
   restTimerSeconds: 90,
   seededAt: NOW,
 };
-
-/** Consecutive days with at least one entry in any domain. */
-export const streak = 12;

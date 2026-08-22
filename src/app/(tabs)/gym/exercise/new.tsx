@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ImageIcon, PlusIcon, VideoCameraIcon } from 'phosphor-react-native';
 
 import {
   Button, Card, CardLabel, Chip, ChipRow, Field, Screen, ScreenHeader,
 } from '@/components';
-import { muscleGroups } from '@/mocks';
+import { useGymActions, useMuscleGroups } from '@/features/gym';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { MeasurementKind } from '@/types';
 
@@ -19,18 +19,32 @@ const MEASUREMENTS: { kind: MeasurementKind; label: string; hint: string }[] = [
 /**
  * `exercise-new` — create a library entry.
  *
- * `measurementKind` is the field that matters most and is easiest to skip
- * past. It decides whether a logged weight means the total load or only the
- * plates added to bodyweight, which in turn decides whether weekly volume
- * adds up to anything meaningful.
+ * `measurementKind` is the field that matters most and is easiest to skip past.
+ * It decides whether a logged weight means the total load or only the plates
+ * added to bodyweight, which decides whether weekly volume means anything.
  */
 export default function NewExerciseScreen() {
   const router = useRouter();
+  const groups = useMuscleGroups();
+  const { addExercise } = useGymActions();
+
   const [name, setName] = useState('');
-  const [groupId, setGroupId] = useState(muscleGroups[0].id);
-  const [measurement, setMeasurement] = useState<MeasurementKind>('weight_reps');
+  const [groupId, setGroupId] = useState(groups[0]?.id ?? '');
+  const [measurementKind, setMeasurementKind] = useState<MeasurementKind>('weight_reps');
   const [equipment, setEquipment] = useState('');
   const [description, setDescription] = useState('');
+
+  const save = () => {
+    if (name.trim().length === 0) {
+      Alert.alert('Name required', 'Give the exercise a name before saving.');
+      return;
+    }
+    addExercise({
+      name: name.trim(), muscleGroupId: groupId, equipment: equipment.trim(),
+      description: description.trim(), measurementKind,
+    });
+    router.back();
+  };
 
   return (
     <Screen>
@@ -41,9 +55,7 @@ export default function NewExerciseScreen() {
         <View style={[styles.pad, styles.fields]}>
           <Field label="Name" value={name} onChangeText={setName} placeholder="Weighted Dips" />
           <Field
-            label="Equipment"
-            value={equipment}
-            onChangeText={setEquipment}
+            label="Equipment" value={equipment} onChangeText={setEquipment}
             placeholder="Bodyweight + belt"
           />
         </View>
@@ -53,7 +65,7 @@ export default function NewExerciseScreen() {
         <CardLabel>Muscle group</CardLabel>
         <View style={styles.pad}>
           <ChipRow>
-            {muscleGroups.map((group) => (
+            {groups.map((group) => (
               <Chip
                 key={group.id}
                 label={group.name}
@@ -69,11 +81,11 @@ export default function NewExerciseScreen() {
         <CardLabel>Measured in</CardLabel>
         <View style={[styles.pad, styles.measurements]}>
           {MEASUREMENTS.map((option) => {
-            const selected = option.kind === measurement;
+            const selected = option.kind === measurementKind;
             return (
               <Pressable
                 key={option.kind}
-                onPress={() => setMeasurement(option.kind)}
+                onPress={() => setMeasurementKind(option.kind)}
                 style={[styles.measurement, selected && styles.measurementSelected]}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -96,32 +108,29 @@ export default function NewExerciseScreen() {
           <MediaSlot icon={<PlusIcon size={18} color={colors.textMuted} />} label="Add" />
         </View>
         <Text style={styles.mediaHint}>
-          As many as you like. Files are copied into the app so the originals
-          can be deleted safely.
+          Picking media needs the file system and the image picker, which arrive
+          with persistence — these are placeholders for now.
         </Text>
       </Card>
 
       <View style={styles.pad}>
         <Field
-          label="Description"
-          multiline
-          value={description}
-          onChangeText={setDescription}
+          label="Description" multiline value={description} onChangeText={setDescription}
           placeholder="Lean forward, elbows ~45°, full depth."
         />
       </View>
 
-      <Button label="Save exercise" onPress={() => router.back()} />
+      <Button label="Save exercise" onPress={save} />
     </Screen>
   );
 }
 
 function MediaSlot({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
-    <Pressable style={styles.slot} accessibilityRole="button">
+    <View style={styles.slot}>
       {icon}
       <Text style={styles.slotLabel}>{label}</Text>
-    </Pressable>
+    </View>
   );
 }
 
@@ -153,6 +162,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
+    opacity: 0.5,
   },
   slotLabel: { ...typography.caption, color: colors.textMuted },
   mediaHint: {

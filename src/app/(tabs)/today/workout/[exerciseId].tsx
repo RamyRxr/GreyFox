@@ -1,88 +1,107 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PlusIcon, TimerIcon, TrashIcon } from 'phosphor-react-native';
 
 import { Button, Card, CardLabel, Field, Screen, ScreenHeader } from '@/components';
-import { exercises } from '@/mocks';
+import { useExercise, useGymActions, useWorkoutEntry } from '@/features/gym';
+import { useSettings } from '@/features/settings';
+import { useRestTimer } from '@/stores/rest-timer';
+import { formatClock } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
-
-interface DraftSet {
-  reps: string;
-  weight: string;
-}
+import type { DraftSet } from '@/types';
 
 /**
  * `set-logger` — reps and weight for one exercise.
  *
- * The weight column means different things depending on the exercise's
- * `measurementKind`: an absolute load for `weight_reps`, and *added* weight
- * for `bodyweight_plus`. The header suffix makes that visible so the number
- * is never ambiguous at the point it is typed.
+ * The weight column means different things depending on `measurementKind`: an
+ * absolute load for `weight_reps`, and *added* weight for `bodyweight_plus`.
+ * The header and the "+" prefix make that visible at the point the number is
+ * typed, so the value is never ambiguous.
  */
 export default function SetLoggerScreen() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
-  const exercise = exercises.find((item) => item.id === exerciseId) ?? exercises[0];
+  const exercise = useExercise(exerciseId);
+  const entry = useWorkoutEntry(exerciseId);
+  const { setWorkoutSets, setWorkoutNote } = useGymActions();
+  const settings = useSettings();
 
+  const remaining = useRestTimer((state) => state.remaining);
+  const startTimer = useRestTimer((state) => state.start);
+  const stopTimer = useRestTimer((state) => state.stop);
+
+  if (!exercise || !entry || !exerciseId) {
+    return (
+      <Screen>
+        <ScreenHeader back kicker="Gym" title="Exercise" />
+        <Text style={styles.missing}>This exercise is not in today's workout.</Text>
+      </Screen>
+    );
+  }
+
+  const bodyweight = exercise.measurementKind === 'bodyweight';
   const added = exercise.measurementKind === 'bodyweight_plus';
-  const [sets, setSets] = useState<DraftSet[]>([
-    { reps: '8', weight: added ? '10' : '75' },
-    { reps: '8', weight: added ? '10' : '75' },
-    { reps: '6', weight: added ? '12.5' : '77.5' },
-  ]);
-  const [note, setNote] = useState('');
+  const sets = entry.sets;
 
-  const addSet = () =>
-    setSets((current) => [...current, current[current.length - 1] ?? { reps: '', weight: '' }]);
+  const update = (index: number, key: keyof DraftSet, text: string) =>
+    setWorkoutSets(exerciseId, sets.map((set, i) => (i === index ? { ...set, [key]: text } : set)));
+
+  const addSet = () => {
+    // Carry the previous set forward — the common case is repeating it.
+    const previous = sets[sets.length - 1] ?? { reps: '', weightKg: '' };
+    setWorkoutSets(exerciseId, [...sets, { ...previous }]);
+    startTimer(settings.restTimerSeconds);
+  };
 
   const removeSet = (index: number) =>
-    setSets((current) => current.filter((_, i) => i !== index));
-
-  const update = (index: number, key: keyof DraftSet, value: string) =>
-    setSets((current) =>
-      current.map((set, i) => (i === index ? { ...set, [key]: value } : set)),
-    );
+    setWorkoutSets(exerciseId, sets.filter((_, i) => i !== index));
 
   return (
     <Screen>
       <ScreenHeader back kicker={exercise.equipment ?? 'Exercise'} title={exercise.name} />
 
       <Card>
-        <CardLabel
-          action={<Text style={styles.unit}>{added ? 'added kg' : 'kg'}</Text>}
-        >
+        <CardLabel action={<Text style={styles.unit}>{weightHeader(bodyweight, added)}</Text>}>
           Sets
         </CardLabel>
 
         <View style={styles.head}>
-          <Text style={[styles.headCell, styles.numberCol]}>Set</Text>
+          <Text style={[styles.headCell, styles.numberCol]}>#</Text>
           <Text style={styles.headCell}>Reps</Text>
-          <Text style={styles.headCell}>Weight</Text>
+          {bodyweight ? null : <Text style={styles.headCell}>Weight</Text>}
           <View style={styles.trashCol} />
         </View>
 
-        {sets.map((set, index) => (
-          <View key={index} style={styles.setRow}>
-            <Text style={[styles.index, styles.numberCol]}>{index + 1}</Text>
-            <TextCell
-              value={set.reps}
-              onChangeText={(text) => update(index, 'reps', text)}
-            />
-            <TextCell
-              value={set.weight}
-              onChangeText={(text) => update(index, 'weight', text)}
-              prefix={added ? '+' : undefined}
-            />
-            <Pressable
-              style={styles.trashCol}
-              onPress={() => removeSet(index)}
-              hitSlop={8}
-              accessibilityLabel={`Remove set ${index + 1}`}
-            >
-              <TrashIcon size={15} color={colors.textFaint} />
-            </Pressable>
-          </View>
-        ))}
+        {sets.length === 0 ? (
+          <Text style={styles.noSets}>No sets yet — add the first one below.</Text>
+        ) : (
+          sets.map((set, index) => (
+            <View key={index} style={styles.setRow}>
+              <Text style={[styles.index, styles.numberCol]}>{index + 1}</Text>
+              <NumberCell
+                value={set.reps}
+                onChangeText={(text) => update(index, 'reps', text)}
+                label={`Set ${index + 1} reps`}
+              />
+              {bodyweight ? null : (
+                <NumberCell
+                  value={set.weightKg}
+                  onChangeText={(text) => update(index, 'weightKg', text)}
+                  prefix={added ? '+' : undefined}
+                  label={`Set ${index + 1} weight in kilograms`}
+                />
+              )}
+              <Pressable
+                style={styles.trashCol}
+                onPress={() => removeSet(index)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove set ${index + 1}`}
+              >
+                <TrashIcon size={15} color={colors.textFaint} />
+              </Pressable>
+            </View>
+          ))
+        )}
 
         <Pressable style={styles.addSet} onPress={addSet} accessibilityRole="button">
           <PlusIcon size={13} color={colors.accent} />
@@ -91,44 +110,76 @@ export default function SetLoggerScreen() {
       </Card>
 
       <Card>
-        <View style={styles.timerRow}>
-          <TimerIcon size={17} color={colors.accent} />
+        <Pressable
+          style={styles.timerRow}
+          onPress={() => (remaining === null ? startTimer(settings.restTimerSeconds) : stopTimer())}
+          accessibilityRole="button"
+        >
+          <TimerIcon
+            size={17}
+            color={remaining === null ? colors.textSecondary : colors.accent}
+          />
           <Text style={styles.timerLabel}>Rest timer</Text>
-          <Text style={styles.timerValue}>1:30</Text>
-        </View>
+          <Text style={[styles.timerValue, remaining !== null && { color: colors.accent }]}>
+            {remaining === null ? formatClock(settings.restTimerSeconds) : formatClock(remaining)}
+          </Text>
+          <Text style={styles.timerHint}>{remaining === null ? 'Start' : 'Stop'}</Text>
+        </Pressable>
       </Card>
 
-      <View style={styles.noteWrap}>
-        <Field
-          label="Note"
-          multiline
-          value={note}
-          onChangeText={setNote}
-          placeholder="Felt strong — try +12.5 kg next session"
-        />
-      </View>
+      <Field
+        label="Note"
+        multiline
+        value={entry.note}
+        onChangeText={(text) => setWorkoutNote(exerciseId, text)}
+        placeholder="Felt strong — try +2.5 kg next session"
+      />
 
-      <Button label="Save sets" />
+      <Text style={styles.hint}>
+        Sets save as you type. The timer keeps running if you leave this screen.
+      </Text>
     </Screen>
   );
 }
 
-function TextCell({
-  value, onChangeText, prefix,
-}: {
+function weightHeader(bodyweight: boolean, added: boolean): string {
+  if (bodyweight) return 'bodyweight';
+  return added ? 'added kg' : 'kg';
+}
+
+interface CellProps {
   value: string;
   onChangeText: (text: string) => void;
   prefix?: string;
-}) {
+  label: string;
+}
+
+/**
+ * A real input.
+ *
+ * The first version of this component accepted `value` and `onChangeText` and
+ * rendered a `<Text>`, so the whole set editor looked finished and silently
+ * discarded every keystroke.
+ */
+function NumberCell({ value, onChangeText, prefix, label }: CellProps) {
   return (
     <View style={styles.cell}>
       {prefix ? <Text style={styles.prefix}>{prefix}</Text> : null}
-      <Text style={styles.cellValue}>{value}</Text>
+      <TextInput
+        style={styles.cellValue}
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType="decimal-pad"
+        returnKeyType="done"
+        selectTextOnFocus
+        accessibilityLabel={label}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  missing: { ...typography.row, color: colors.textMuted, textAlign: 'center', paddingTop: 40 },
   unit: { ...typography.caption, color: colors.textMuted },
   head: {
     flexDirection: 'row',
@@ -138,8 +189,14 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   headCell: { flex: 1, ...typography.caption, color: colors.textFaint, textAlign: 'center' },
-  numberCol: { flex: 0, width: 24 },
+  numberCol: { flex: 0, width: 20 },
   trashCol: { width: 24, alignItems: 'center' },
+  noSets: {
+    ...typography.caption,
+    color: colors.textMuted,
+    textAlign: 'center',
+    paddingVertical: spacing.lg,
+  },
   setRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -155,15 +212,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 1,
-    paddingVertical: 5,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.divider,
     borderRadius: radius.sm,
+    paddingHorizontal: 6,
   },
   prefix: { ...typography.value, color: colors.textMuted },
   cellValue: {
+    flex: 1,
+    paddingVertical: 6,
+    textAlign: 'center',
     ...typography.value,
     color: colors.text,
     fontVariant: ['tabular-nums'],
@@ -188,8 +247,14 @@ const styles = StyleSheet.create({
   timerLabel: { ...typography.row, color: colors.text, flex: 1 },
   timerValue: {
     ...typography.row,
-    color: colors.accent,
+    color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  noteWrap: { paddingHorizontal: 2 },
+  timerHint: { ...typography.caption, color: colors.textFaint, width: 36, textAlign: 'right' },
+  hint: {
+    ...typography.caption,
+    color: colors.textFaint,
+    textAlign: 'center',
+    lineHeight: 15,
+  },
 });

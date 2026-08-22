@@ -2,40 +2,40 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AddButton, Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
-import { cardioMonthlyTotals, cardioTypes, streak } from '@/mocks';
+import { useCardioTypes, useMonthlyTotals } from '@/features/cardio';
+import { useStreak } from '@/features/settings';
+import { formatKm } from '@/lib';
 import { colors, typography } from '@/theme';
 
 /**
- * `cardio-types` — the activity types and their monthly totals.
+ * `cardio-types` — the activity types and their totals.
  *
  * The prototype calls these "sections"; the schema calls them types. One word
  * is better than two, so the app says types everywhere.
  */
 export default function CardioTypesScreen() {
   const router = useRouter();
+  const types = useCardioTypes();
+  const totals = useMonthlyTotals();
+  const streak = useStreak();
 
-  const monthDistanceM = Object.values(cardioMonthlyTotals)
-    .reduce((sum, total) => sum + total.distanceM, 0);
+  const totalM = Object.values(totals).reduce((sum, total) => sum + total.distanceM, 0);
 
   return (
     <Screen>
-      <ScreenHeader
-        kicker={`This month · ${(monthDistanceM / 1000).toFixed(1)} km`}
-        title="Cardio"
-        streak={streak}
-      />
+      <ScreenHeader kicker={`This month · ${formatKm(totalM, 1)}`} title="Cardio" streak={streak} />
 
       <Card>
         <CardLabel>Activities</CardLabel>
-        {cardioTypes.map((type) => {
-          const totals = cardioMonthlyTotals[type.id];
+        {types.map((type) => {
+          const total = totals[type.id];
           return (
             <Row
               key={type.id}
               label={type.name}
               sub={
-                totals
-                  ? `${totals.sessions} sessions · ${(totals.distanceM / 1000).toFixed(1)} km this month`
+                total
+                  ? `${total.sessions} session${total.sessions === 1 ? '' : 's'} · ${formatKm(total.distanceM, 1)}`
                   : 'No sessions yet'
               }
               onPress={() => router.push(`/cardio/type/${type.id}`)}

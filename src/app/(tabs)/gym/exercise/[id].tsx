@@ -2,33 +2,44 @@ import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 
-import {
-  Card, CardLabel, Screen, ScreenHeader, StatRow, StatTile,
-} from '@/components';
-import { exerciseHistory, exercises } from '@/mocks';
+import { Card, CardLabel, EmptyState, Screen, ScreenHeader, StatRow, StatTile } from '@/components';
+import { useExercise, useExerciseHistory } from '@/features/gym';
+import { formatKg, topSetKg } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 
 /**
- * `exercise-detail` — stats and full history for one exercise.
+ * `exercise-detail` — stats and history for one exercise.
  *
- * Every number on this screen is derived, never stored: times done, best
- * weight and average reps are aggregates over the exercise's sets. A stored
- * "best weight" column would go stale the first time an old set was edited,
- * and nothing would report it.
+ * Every number here is derived, never stored: times done, best set and average
+ * reps are aggregates over the exercise's sets. A stored "best weight" column
+ * would go stale the first time an old set was corrected, and nothing would
+ * report it.
  */
 export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const exercise = exercises.find((item) => item.id === id) ?? exercises[0];
+  const exercise = useExercise(id);
+  const history = useExerciseHistory(exercise?.id);
 
-  const timesDone = exerciseHistory.length;
-  const bestKg = Math.max(...exerciseHistory.map((entry) => entry.topSetKg));
-  const allSets = exerciseHistory.flatMap((entry) => entry.sets);
-  const avgReps = allSets.reduce((sum, set) => sum + set.reps, 0) / allSets.length;
+  if (!exercise) {
+    return (
+      <Screen>
+        <ScreenHeader back kicker="Gym" title="Exercise" />
+        <Card>
+          <EmptyState title="Exercise not found" hint="It may have been archived." />
+        </Card>
+      </Screen>
+    );
+  }
+
+  const timesDone = history.length;
+  const allSets = history.flatMap((entry) => entry.sets);
+  const best = allSets.length > 0 ? topSetKg(allSets) : 0;
+  const avgReps = allSets.length > 0
+    ? allSets.reduce((sum, set) => sum + set.reps, 0) / allSets.length
+    : 0;
 
   // Oldest first, so the line reads left to right as progress over time.
-  const points = [...exerciseHistory]
-    .reverse()
-    .map((entry) => ({ value: entry.topSetKg }));
+  const points = [...history].reverse().map((entry) => ({ value: entry.topSetKg }));
 
   return (
     <Screen>
@@ -36,29 +47,35 @@ export default function ExerciseDetailScreen() {
 
       <StatRow>
         <StatTile value={String(timesDone)} label="times done" />
-        <StatTile value={`${bestKg} kg`} label="best set" accent />
+        <StatTile value={formatKg(best)} label="best set" accent />
         <StatTile value={avgReps.toFixed(1)} label="avg reps" />
       </StatRow>
 
       <Card>
         <CardLabel>Top set over time</CardLabel>
-        <View style={styles.chart}>
-          <LineChart
-            data={points}
-            curved
-            thickness={2}
-            color={colors.accent}
-            dataPointsColor={colors.accent}
-            hideRules
-            hideYAxisText
-            yAxisColor="transparent"
-            xAxisColor={colors.divider}
-            initialSpacing={12}
-            spacing={64}
-            height={110}
-            adjustToWidth
+        {points.length < 2 ? (
+          <EmptyState
+            title="Not enough history"
+            hint="Log this exercise a few times and a trend appears here."
           />
-        </View>
+        ) : (
+          <View style={styles.chart}>
+            <LineChart
+              data={points}
+              curved
+              thickness={2}
+              color={colors.accent}
+              dataPointsColor={colors.accent}
+              hideRules
+              hideYAxisText
+              yAxisColor="transparent"
+              xAxisColor={colors.divider}
+              initialSpacing={12}
+              height={110}
+              adjustToWidth
+            />
+          </View>
+        )}
       </Card>
 
       {exercise.description ? (
@@ -70,18 +87,22 @@ export default function ExerciseDetailScreen() {
 
       <Card>
         <CardLabel>History</CardLabel>
-        {exerciseHistory.map((entry) => (
-          <View key={entry.date} style={styles.entry}>
-            <View style={styles.entryHead}>
-              <Text style={styles.entryDate}>{entry.date}</Text>
-              <Text style={styles.entryTop}>{entry.topSetKg} kg top</Text>
+        {history.length === 0 ? (
+          <EmptyState title="No sessions yet" hint="Log it from the Today tab." />
+        ) : (
+          history.map((entry) => (
+            <View key={entry.date} style={styles.entry}>
+              <View style={styles.entryHead}>
+                <Text style={styles.entryDate}>{entry.date}</Text>
+                <Text style={styles.entryTop}>{formatKg(entry.topSetKg)} top</Text>
+              </View>
+              <Text style={styles.entrySets}>
+                {entry.sets.map((set) => `${set.reps}×${set.weightKg}`).join('   ')}
+              </Text>
+              {entry.note ? <Text style={styles.entryNote}>{entry.note}</Text> : null}
             </View>
-            <Text style={styles.entrySets}>
-              {entry.sets.map((set) => `${set.reps}×${set.weightKg}`).join('   ')}
-            </Text>
-            {entry.note ? <Text style={styles.entryNote}>{entry.note}</Text> : null}
-          </View>
-        ))}
+          ))
+        )}
       </Card>
     </Screen>
   );

@@ -1,0 +1,74 @@
+# UI pass — issues and fixes
+
+Audit of the UI build after the first run on a real device. Ordered by severity.
+
+Status is kept current as items land: **fixed** · **open** · **deferred** (blocked on
+something that has not been built yet).
+
+---
+
+## 1 · Things that look interactive and do nothing
+
+The worst category, because the screen gives no hint that it is inert.
+
+| # | Issue | Status |
+|---|---|---|
+| 1.1 | **`set-logger` sets cannot be edited.** `TextCell` accepts `value` and `onChangeText` and renders a `<Text>`. Typing is impossible and the `update()` handler is dead code. | fixed |
+| 1.2 | **`today` grid cells cannot be edited.** `GridCell` wraps a `<Text>` in a `Pressable` whose `onPress` was never passed. The app's main write surface accepted no input at all. | fixed |
+| 1.3 | **Edit mode's remove buttons do nothing.** `onRemove` was never wired. | fixed |
+| 1.4 | **Nine `onPress={() => {}}` rows** across Settings — tappable-looking rows that swallow the tap. | fixed |
+| 1.5 | **Every "Add …" affordance is inert** — add category, add exercise, add field, new template, add activity. | fixed |
+| 1.6 | **Rest timer is static text.** `1:30` never counts down. | fixed |
+
+## 2 · Wrong output
+
+| # | Issue | Status |
+|---|---|---|
+| 2.1 | **Volume shown in tonnes.** Should be kilograms — the unit everything else in the app uses, and the unit sets are logged in. | fixed |
+| 2.2 | **`CardLabel` prints garbage for interpolated titles.** It called `String(children)` on a React children array, so `day-details` rendered `HOURS · ,18.0, H`. | fixed |
+| 2.3 | **Mock data contradicts itself.** `exerciseCountByGroup` claims Chest has 6 exercises; the `exercises` array has 4. Tapping Chest showed a different number than the tile. | fixed |
+| 2.4 | **`record-live` pace climbs forever.** Distance was a constant while the clock ticked, so pace rose every second instead of holding. | fixed |
+| 2.5 | **`record-live` calories hardcoded** to 248 regardless of duration. | fixed |
+| 2.6 | **Streak hardcoded to 12** on every root screen. | fixed |
+
+## 3 · Unreachable or dishonest UI
+
+| # | Issue | Status |
+|---|---|---|
+| 3.1 | **`workout-empty` was unreachable.** `started` was initialised `true` and nothing set it false, so the empty state existed but could never render. | fixed |
+| 3.2 | **`day-details` always drew a cardio card**, even for a day with no session. | fixed |
+| 3.3 | **`RowGroup`** was exported and did nothing. | fixed |
+| 3.4 | **Charts had no empty state.** A week with no data drew an empty axis with no explanation. | fixed |
+
+## 4 · Native behaviour that was missing
+
+| # | Issue | Status |
+|---|---|---|
+| 4.1 | **The keyboard covered inputs.** No `KeyboardAvoidingView`, so the note field on `set-logger` and the lower fields on every form were hidden once focused. | fixed |
+| 4.2 | **No keyboard dismissal.** Nothing closed the keyboard on tapping away. | fixed |
+| 4.3 | **Numeric fields used the text keyboard** in places, making entry slow. | fixed |
+
+## 5 · Deferred — blocked on later work
+
+| # | Issue | Blocked on |
+|---|---|---|
+| 5.1 | Goal lines on `stats-hours` | Drawn now from `targetHoursPerDay`, but only for the week view — month and year need real bucketing from `src/lib/dates.ts` |
+| 5.2 | Tap a chart point to open `day-details` | Real data; the chart library's touch handler needs a date per point |
+| 5.3 | The map on `record-live` | `react-native-maps`, an API key, and a development build |
+| 5.4 | Real persistence | SQLite + Drizzle. Everything currently lives in an in-memory store that resets when the app restarts. |
+| 5.5 | Form validation | React Hook Form + Zod, which land with persistence |
+| 5.6 | Drag to reorder | No drag library yet; rows show their order and can be moved with arrows |
+
+---
+
+## What "working" means during the UI pass
+
+There is no database yet, so every edit lives in an in-memory store
+(`src/stores/app-data.ts`) that resets when the app restarts. That is expected.
+
+The important part is the **seam**: screens never touch that store directly. They
+call hooks in `src/features/*`, exactly as described in `architecture.md`. When
+SQLite arrives, those hooks change and the screens do not.
+
+That seam is the actual deliverable of this pass — the working inputs are how we
+prove it holds.

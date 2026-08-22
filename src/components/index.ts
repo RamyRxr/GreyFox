@@ -1,7 +1,7 @@
 export { Screen } from './screen';
 export { ScreenHeader } from './screen-header';
 export { Card, CardLabel } from './card';
-export { Row, RowGroup } from './row';
+export { Row } from './row';
 export { Grid, GridCell, AddCell } from './grid-cell';
 export { StatTile, StatRow } from './stat-tile';
 export { Segmented } from './segmented';
@@ -11,3 +11,4 @@ export { ProgressBar } from './progress-bar';
 export { EmptyState } from './empty-state';
 export { Field } from './field';
 export { Toggle } from './toggle';
+export { NameDialog } from './name-dialog';

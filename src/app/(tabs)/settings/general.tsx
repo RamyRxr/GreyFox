@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { Card, CardLabel, Row, Screen, ScreenHeader, Segmented } from '@/components';
-import { Toggle } from '@/components/toggle';
-import { settings } from '@/mocks';
+import {
+  Card, CardLabel, Row, Screen, ScreenHeader, Segmented, Toggle,
+} from '@/components';
+import { useSettings, useUpdateSettings } from '@/features/settings';
 import { colors, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
 const VIEWS = ['week', 'month', 'year'] as const;
 const WEEK_START = ['sunday', 'monday'] as const;
+const LANGUAGES = ['English', 'Français'] as const;
 
 /**
  * `settings-general`.
@@ -18,11 +20,9 @@ const WEEK_START = ['sunday', 'monday'] as const;
  * there is nothing to choose and no columns behind them.
  */
 export default function GeneralSettingsScreen() {
+  const settings = useSettings();
+  const update = useUpdateSettings();
   const [reminders, setReminders] = useState(false);
-  const [weekStart, setWeekStart] = useState<'sunday' | 'monday'>(
-    settings.startOfWeek === 1 ? 'monday' : 'sunday',
-  );
-  const [defaultView, setDefaultView] = useState<GraphView>(settings.defaultGraphView);
 
   return (
     <Screen>
@@ -30,7 +30,16 @@ export default function GeneralSettingsScreen() {
 
       <Card>
         <CardLabel>Appearance</CardLabel>
-        <Row label="Language" value={settings.language} onPress={() => {}} />
+        <Row
+          label="Language"
+          right={
+            <Segmented
+              options={LANGUAGES}
+              value={settings.language as (typeof LANGUAGES)[number]}
+              onChange={(language) => update({ language })}
+            />
+          }
+        />
         <Row label="Theme" value="Dark" />
       </Card>
 
@@ -38,11 +47,23 @@ export default function GeneralSettingsScreen() {
         <CardLabel>Weeks and graphs</CardLabel>
         <Row
           label="Week starts on"
-          right={<Segmented options={WEEK_START} value={weekStart} onChange={setWeekStart} />}
+          right={
+            <Segmented
+              options={WEEK_START}
+              value={settings.startOfWeek === 1 ? 'monday' : 'sunday'}
+              onChange={(day) => update({ startOfWeek: day === 'monday' ? 1 : 0 })}
+            />
+          }
         />
         <Row
           label="Default graph view"
-          right={<Segmented options={VIEWS} value={defaultView} onChange={setDefaultView} />}
+          right={
+            <Segmented
+              options={VIEWS}
+              value={settings.defaultGraphView}
+              onChange={(defaultGraphView: GraphView) => update({ defaultGraphView })}
+            />
+          }
         />
       </Card>
 
@@ -57,7 +78,8 @@ export default function GeneralSettingsScreen() {
 
       <Text style={styles.note}>
         Week start affects every rollup on the Home tab. Changing it re-buckets
-        history rather than altering it.
+        history rather than altering it. Reminders need expo-notifications and
+        are not wired up yet.
       </Text>
     </Screen>
   );

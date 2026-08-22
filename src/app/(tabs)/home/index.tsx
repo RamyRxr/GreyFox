@@ -1,28 +1,37 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, CaretRightIcon, ClockIcon, SneakerMoveIcon } from 'phosphor-react-native';
+import { BarbellIcon, CaretRightIcon, ChartLineUpIcon, ClockIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import { Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
+import { useStreak } from '@/features/settings';
+import { useHourCategories } from '@/features/hours';
 import {
-  streak, weekCardioKm, weekGymVolume, weekHoursByCategory, weekLabel,
-} from '@/mocks';
+  useWeekCardioKm, useWeekGymVolume, useWeekHours, useWeekLabel,
+} from '@/features/home';
+import { formatKg, formatKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 
 /**
  * `home` — three summary cards, one per domain, for the current week.
  *
- * This tab never writes. It is the only part of the app whose job is purely
- * to look backwards, which is why every figure on it is an aggregate computed
- * on read rather than a stored total.
+ * This tab never writes. It is the only part of the app whose job is purely to
+ * look backwards, which is why every figure on it is an aggregate computed on
+ * read rather than a stored total.
  */
 export default function HomeScreen() {
   const router = useRouter();
+  const streak = useStreak();
+  const categories = useHourCategories();
+  const weekHoursByCategory = useWeekHours();
+  const weekGymVolume = useWeekGymVolume();
+  const weekCardioKm = useWeekCardioKm();
+  const weekLabel = useWeekLabel();
 
   const totalHours = Object.values(weekHoursByCategory)
     .flat()
     .reduce((sum, hours) => sum + hours, 0);
-  const totalTonnes = weekGymVolume.reduce((sum, day) => sum + day.tonnes, 0);
-  const sessions = weekGymVolume.filter((day) => day.tonnes > 0).length;
+  const totalKg = weekGymVolume.reduce((sum, day) => sum + day.kg, 0);
+  const gymSessions = weekGymVolume.filter((day) => day.kg > 0).length;
   const totalKm = weekCardioKm.reduce((sum, km) => sum + km, 0);
   const runs = weekCardioKm.filter((km) => km > 0).length;
 
@@ -34,20 +43,20 @@ export default function HomeScreen() {
         icon={<ClockIcon size={17} color={colors.accent} />}
         label="Hours"
         value={`${totalHours.toFixed(1)} h`}
-        sub={`${Object.keys(weekHoursByCategory).length} categories tracked`}
+        sub={`${categories.length} categories tracked`}
         onPress={() => router.push('/home/hours')}
       />
       <SummaryCard
         icon={<BarbellIcon size={17} color={colors.accent} />}
         label="Gym"
-        value={`${totalTonnes.toFixed(1)} t`}
-        sub={`${sessions} sessions this week`}
+        value={formatKg(totalKg)}
+        sub={`${gymSessions} sessions this week`}
         onPress={() => router.push('/home/gym')}
       />
       <SummaryCard
         icon={<SneakerMoveIcon size={17} color={colors.accent} />}
         label="Cardio"
-        value={`${totalKm.toFixed(1)} km`}
+        value={formatKm(totalKm * 1000, 1)}
         sub={`${runs} sessions this week`}
         onPress={() => router.push('/home/cardio')}
       />
@@ -57,7 +66,8 @@ export default function HomeScreen() {
         <Row
           label="Day details"
           sub="Everything logged on a single day"
-          onPress={() => router.push('/home/day/2026-08-19')}
+          icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
+          onPress={() => router.push(`/home/day/${todayKey()}`)}
         />
       </Card>
     </Screen>
@@ -101,7 +111,7 @@ const styles = StyleSheet.create({
   label: { ...typography.row, color: colors.text },
   sub: { ...typography.caption, color: colors.textMuted },
   value: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
     color: colors.accent,
     fontVariant: ['tabular-nums'],

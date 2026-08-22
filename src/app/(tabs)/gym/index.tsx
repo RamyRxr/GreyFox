@@ -2,29 +2,39 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
-import { exerciseCountByGroup, muscleGroups, streak } from '@/mocks';
+import { useExerciseCounts, useExercises, useMuscleGroups, useWorkoutTemplates } from '@/features/gym';
+import { useStreak } from '@/features/settings';
 import { colors, radius, spacing, typography } from '@/theme';
 
 /**
  * `muscle-groups` — the entry point to the exercise library.
  *
  * The Gym tab is a *catalogue*: it says which exercises exist, never what was
- * done today. Logging lives in the Today tab. Keeping that boundary is what
- * stops write paths spreading across the app.
+ * done today. Logging lives in the Today tab, which keeps every write path in
+ * one place.
  *
  * The seven groups are a closed list — reorderable and renameable from
- * `settings-gym`, but not extendable. Anatomy does not change.
+ * `settings-gym`, but not extendable.
  */
 export default function MuscleGroupsScreen() {
   const router = useRouter();
+  const groups = useMuscleGroups();
+  const counts = useExerciseCounts();
+  const exercises = useExercises();
+  const templates = useWorkoutTemplates();
+  const streak = useStreak();
 
   return (
     <Screen>
-      <ScreenHeader kicker="7 muscle groups" title="Gym" streak={streak} />
+      <ScreenHeader
+        kicker={`${exercises.length} exercises · ${groups.length} groups`}
+        title="Gym"
+        streak={streak}
+      />
 
       <View style={styles.grid}>
-        {muscleGroups.map((group) => {
-          const count = exerciseCountByGroup[group.id] ?? 0;
+        {groups.map((group) => {
+          const count = counts[group.id] ?? 0;
           return (
             <Pressable
               key={group.id}
@@ -44,7 +54,11 @@ export default function MuscleGroupsScreen() {
       <Card>
         <CardLabel>Library</CardLabel>
         <Row label="New exercise" accent onPress={() => router.push('/gym/exercise/new')} />
-        <Row label="Workout templates" value="2" onPress={() => router.push('/settings/gym')} />
+        <Row
+          label="Workout templates"
+          value={String(templates.length)}
+          onPress={() => router.push('/settings/gym')}
+        />
       </Card>
     </Screen>
   );

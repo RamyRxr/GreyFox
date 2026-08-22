@@ -91,7 +91,18 @@ export function useHourCategories(): HourCategory[]
 export function useUpsertHourEntry(): (categoryId: string, date: string, hours: number) => Promise<void>
 ```
 
-During the UI pass those hooks return hardcoded arrays from `src/mocks/`. Later they wrap `useLiveQuery` and Drizzle. **The screen does not change.** The type `HourCategory` is written now, from `data-model.md`, and is still true afterwards — which is exactly why the schema had to come first.
+During the UI pass those hooks read `src/stores/app-data.ts`, an in-memory
+Zustand store seeded from `src/mocks/`. Later they wrap `useLiveQuery` and
+Drizzle. **The screen does not change.**
+
+The store is the stand-in for the database, and it is what makes the UI pass
+genuinely interactive rather than a set of pictures: typing into a cell, adding
+a category, archiving a field and reordering muscle groups all work today. The
+one behaviour that changes when SQLite lands is that the data survives a
+restart.
+
+The rule is enforced, not aspirational: no file under `src/app/` imports
+`@/mocks` or `@/stores` — every screen goes through `src/features/*`. The type `HourCategory` is written now, from `data-model.md`, and is still true afterwards — which is exactly why the schema had to come first.
 
 The rule that keeps the seam intact, and it is worth enforcing with a lint rule:
 
