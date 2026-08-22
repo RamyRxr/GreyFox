@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CheckCircleIcon, CircleIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, Card, CardLabel, EmptyState, ProgressBar, Row, Screen, ScreenHeader,
+  AddButton, Button, Card, CardLabel, EmptyState, ProgressBar, RestTimerChip, Row,
+  Screen, ScreenHeader,
 } from '@/components';
 import {
   summariseEntry, toWorkoutSets, useExercises, useGymActions, useLastSessionSummary,
@@ -12,6 +13,9 @@ import {
 } from '@/features/gym';
 import { formatKg } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
+
+/** Rough minutes per remaining exercise, for the "time left" estimate. */
+const MINUTES_PER_EXERCISE = 5;
 
 /**
  * `workout-empty` and `workout-active` are one route.
@@ -26,8 +30,8 @@ export default function WorkoutScreen() {
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
-  const { startWorkoutFromTemplate, addExerciseToWorkout, clearWorkout } = useGymActions();
   const lastSessionSummary = useLastSessionSummary();
+  const { startWorkoutFromTemplate, addExerciseToWorkout, clearWorkout } = useGymActions();
   const [picking, setPicking] = useState(false);
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
@@ -35,7 +39,7 @@ export default function WorkoutScreen() {
   if (workout.entries.length === 0) {
     return (
       <Screen>
-        <ScreenHeader back kicker="Today" title="Today's workout" />
+        <ScreenHeader variant="page" kicker="Today" title="Today's workout" />
         <Card>
           <EmptyState
             icon={<BarbellIcon size={30} color={colors.textFaint} />}
@@ -43,16 +47,22 @@ export default function WorkoutScreen() {
             hint="Start from one of your templates, or add exercises one at a time."
           />
         </Card>
+
+        {/*
+          The most recently used template goes first and is styled as the
+          primary action — repeating the last session is the common case.
+        */}
         <View style={styles.actions}>
-          {templates.map((template) => (
+          {templates.map((template, index) => (
             <Button
               key={template.id}
-              variant="secondary"
-              label={`Start ${template.name}`}
+              variant={index === 0 ? 'primary' : 'secondary'}
+              label={index === 0 ? `Continue ${template.name}` : `Start ${template.name}`}
               onPress={() => startWorkoutFromTemplate(template.id)}
             />
           ))}
         </View>
+
         <Card>
           <CardLabel>Or add one exercise</CardLabel>
           {exercises.slice(0, 6).map((exercise) => (
@@ -69,6 +79,7 @@ export default function WorkoutScreen() {
   }
 
   const done = workout.entries.filter((entry) => entry.sets.length > 0).length;
+  const remaining = workout.entries.length - done;
   const totalKg = workout.entries.reduce((sum, entry) => {
     const exercise = byId.get(entry.exerciseId);
     return sum + volumeKg(toWorkoutSets(entry), exercise?.measurementKind ?? 'weight_reps');
@@ -77,10 +88,12 @@ export default function WorkoutScreen() {
   return (
     <Screen>
       <ScreenHeader
-        back
+        variant="page"
         kicker={`${workout.templateName ?? 'Workout'} · ${done}/${workout.entries.length} done`}
         title="Today's workout"
       />
+
+      <RestTimerChip />
 
       <Card>
         <CardLabel action={<Text style={styles.volume}>{formatKg(totalKg)}</Text>}>
@@ -88,7 +101,13 @@ export default function WorkoutScreen() {
         </CardLabel>
         <View style={styles.progressWrap}>
           <ProgressBar progress={done / workout.entries.length} />
+          <Text style={styles.progressLabel}>
+            {remaining === 0
+              ? 'All exercises logged'
+              : `${remaining} left · about ${remaining * MINUTES_PER_EXERCISE} min`}
+          </Text>
         </View>
+
         {workout.entries.map((entry) => {
           const exercise = byId.get(entry.exerciseId);
           const summary = summariseEntry(entry, exercise);
@@ -135,8 +154,8 @@ export default function WorkoutScreen() {
 
       <Button label="Finish workout" onPress={() => { clearWorkout(); router.back(); }} />
       <Text style={styles.hint}>
-        Finishing clears today's session. Volume counts the weight you lifted —
-        bodyweight exercises contribute only what you added.
+        Volume counts the weight you lifted — bodyweight exercises contribute
+        only what you added.
       </Text>
     </Screen>
   );
@@ -144,7 +163,8 @@ export default function WorkoutScreen() {
 
 const styles = StyleSheet.create({
   actions: { gap: spacing.sm },
-  progressWrap: { paddingHorizontal: 12, paddingBottom: spacing.md },
+  progressWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, gap: 6 },
+  progressLabel: { ...typography.caption, color: colors.textMuted },
   volume: { ...typography.caption, color: colors.accent },
   hint: {
     ...typography.caption,

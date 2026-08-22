@@ -36,6 +36,21 @@ const palette = {
   accent: '#9184d9',
   accentBright: '#b3a9e6',
   accentMuted: '#2b2741',
+
+  /**
+   * A second accent, for achievement only.
+   *
+   * Purple was doing every job at once — progress, selection, buttons, the
+   * streak flame. Splitting achievement out means the two read as separate
+   * systems: purple is "active / in progress", gold is "you did a thing".
+   * The flame was already this colour, so the language was half there.
+   */
+  gold: '#d9b784',
+  goldBright: '#efd4a6',
+  goldMuted: '#33291c',
+
+  /** Regression, and the destructive action colour. */
+  warm: '#d98fa8',
 } as const;
 
 export const colors = {
@@ -50,6 +65,15 @@ export const colors = {
 
   /** Text and icons drawn on top of an accent-filled surface. */
   onAccent: palette.bg,
+
+  /**
+   * A 1px lighter top edge on raised surfaces.
+   *
+   * Cards read as flat panels without it. This is the cheapest possible way to
+   * suggest a light source above the screen, and it costs one border property
+   * rather than a shadow that Android renders differently anyway.
+   */
+  edgeHighlight: 'rgba(255,255,255,0.055)',
 } as const;
 
 /**
@@ -97,6 +121,14 @@ export const radius = {
  * distance — visibly jitters as it counts.
  */
 export const typography = {
+  /**
+   * The single most important number on a screen — a streak count, a PR, a
+   * live distance. Deliberately a different weight class from `statValue` so
+   * "the big number" is unmistakable rather than merely the largest text.
+   */
+  hero: { fontSize: 44, fontWeight: '700', letterSpacing: -1.5 },
+  statValue: { fontSize: 19, fontWeight: '600', letterSpacing: -0.2 },
+
   title: { fontSize: 21, fontWeight: '500', letterSpacing: -0.3 },
 
   /** Small uppercase line above a title. Always accent-coloured. */
@@ -110,6 +142,22 @@ export const typography = {
   label: { fontSize: 12, fontWeight: '400' },
   caption: { fontSize: 11, fontWeight: '400' },
   tabLabel: { fontSize: 9.5, fontWeight: '500' },
+} as const;
+
+/**
+ * Motion.
+ *
+ * Durations are short because this is a logging app — every animation sits
+ * between the user and the thing they came to do. Easing is where the quality
+ * is: `out` decelerates into place so a bar "arrives" instead of stopping
+ * dead, and `spring` gives a check mark a little overshoot so it reads as a
+ * small win rather than a state change.
+ */
+export const motion = {
+  fast: 140,
+  normal: 240,
+  slow: 420,
+  celebrate: 900,
 } as const;
 
 export const layout = {

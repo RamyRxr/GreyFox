@@ -27,7 +27,7 @@ export default function NutritionSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Settings" title="Nutrition" />
+      <ScreenHeader variant="page" kicker="Settings" title="Nutrition" />
 
       <Card>
         <CardLabel>Fields</CardLabel>

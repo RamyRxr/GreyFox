@@ -55,12 +55,18 @@ export default function HoursStatsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker={weekLabel} title="Hours" />
+      <ScreenHeader variant="page" kicker={weekLabel} title="Hours" />
+
+      {/*
+        The period switch sits in its own full-width row rather than
+        crammed into the header. Three options across a 30px sliver was
+        an unreliable tap target, and all three stats screens now put it
+        in the same place.
+      */}
+      <Segmented options={VIEWS} value={view} onChange={setView} full />
 
       <Card>
-        <CardLabel action={<Segmented options={VIEWS} value={view} onChange={setView} />}>
-          Trend
-        </CardLabel>
+        <CardLabel>Trend</CardLabel>
         {series.length === 0 ? (
           <EmptyState
             title="Nothing to chart yet"
@@ -81,6 +87,8 @@ export default function HoursStatsScreen() {
                 color4={visible[3]?.color}
                 color5={colors.neutral700}
                 strokeDashArray5={[4, 4]}
+                isAnimated
+                animationDuration={700}
                 thickness={2}
                 curved
                 hideDataPoints

@@ -63,6 +63,52 @@ shaping happens in a `useMemo` keyed on that slice. The rule is written at the
 top of `features/hours/index.ts`, where it is most likely to be read before the
 mistake is repeated.
 
+## 6 · Polish pass — headers, streak strip, rewards
+
+Applied from the three design prompts. See [`design-system.md`](design-system.md)
+for the rules these established.
+
+**Structure**
+- Headers standardised into `root` / `page` / `modal`. The streak flame is now
+  root-only; it was on the workout and running screens where it meant nothing.
+- `day-details` got a real `‹ Tue, Aug 19 ›` stepper instead of a lone chevron
+  that read as a disclosure arrow.
+- The Week/Month/Year control moved out of the stats headers into its own
+  full-width row, identically on all three screens.
+- **New `DayStrip`** — seven day circles with streak states, week stepping, and
+  tap-to-open. Used on Today *and* as the day picker on `day-details`, replacing
+  two different day-selector patterns with one component.
+
+**Information that existed but was never shown**
+- Hours as a stacked bar above the editable grid — glanceable, without giving
+  up the ability to type.
+- Per-set delta chips on `set-logger`, against the best previously recorded.
+- Last-performed date and weight on every exercise row.
+- Per-group volume bars on the muscle-group tiles.
+- Weekly-goal progress on each cardio activity — the goal was collected in
+  Settings and never visualised anywhere.
+- Week-over-week delta chips and sparklines on Home.
+- PR badges on gym history and on cardio records; a trophy row on exercise
+  detail.
+- Time-remaining estimate on the workout screen.
+- Version, streak and last-backup status at the top of Settings.
+
+**Reward and motion**
+- Gold as a second accent, so purple stops meaning four things at once.
+- A full PR celebration — light burst, gold pulse, auto-dismiss.
+- The rest timer is finally visible: a chip that follows you across screens.
+- Streak as a hero number that counts up, with the day circles beneath it.
+- Weekly recap card on Today, dismissible.
+- Day circles light with a flame sweeping up from the bottom; an unlogged today
+  pulses gently.
+- Eased progress bars, animated chart draw-in, set-complete bounce.
+- A 1px light top edge on every raised surface.
+
+**Lap splits** on the recording screen, stored as elapsed times so each lap is a
+subtraction rather than a second clock that could drift.
+
+---
+
 ## 5 · Deferred — blocked on later work
 
 | # | Issue | Blocked on |

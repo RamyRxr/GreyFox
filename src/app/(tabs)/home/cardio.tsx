@@ -39,18 +39,26 @@ export default function CardioStatsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker={weekLabel} title="Cardio" />
+      <ScreenHeader variant="page" kicker={weekLabel} title="Cardio" />
+
+      {/*
+        The period switch sits in its own full-width row rather than
+        crammed into the header. Three options across a 30px sliver was
+        an unreliable tap target, and all three stats screens now put it
+        in the same place.
+      */}
+      <Segmented options={VIEWS} value={view} onChange={setView} full />
 
       <Card>
-        <CardLabel action={<Segmented options={VIEWS} value={view} onChange={setView} />}>
-          Distance
-        </CardLabel>
+        <CardLabel>Distance</CardLabel>
         {totalKm === 0 ? (
           <EmptyState title="Nothing this week" hint="Record a session from the Today tab." />
         ) : (
           <View style={styles.chart}>
             <BarChart
               data={bars}
+              isAnimated
+              animationDuration={700}
               barWidth={18}
               barBorderRadius={4}
               spacing={16}

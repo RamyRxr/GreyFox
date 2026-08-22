@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useAppData } from '@/stores/app-data';
-import { exerciseHistory, lastSessionSummary } from '@/mocks';
+import { exerciseHistory, lastPerformed, lastSessionSummary } from '@/mocks';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
 import type {
   Exercise, ExerciseHistoryEntry, MuscleGroup, WorkoutEntry, WorkoutSet,
@@ -147,3 +147,36 @@ export function useLastSessionSummary(): Record<string, string> {
 }
 
 export { volumeKg, topSetKg };
+
+/** When an exercise was last done, and the heaviest set that day. */
+export function useLastPerformed(
+  exerciseId: string | undefined,
+): { date: string; topKg: number } | undefined {
+  return exerciseId ? lastPerformed[exerciseId] : undefined;
+}
+
+/**
+ * Volume per muscle group from today's workout.
+ *
+ * Surfacing it on the group tiles is what turns the Gym tab from a directory
+ * into something that shows which groups are being neglected. It covers today
+ * only until history is persisted — the label says so rather than implying a
+ * week of data that does not exist yet.
+ */
+export function useVolumeByGroup(): Record<string, number> {
+  const workout = useAppData((state) => state.workout);
+  const exercises = useAppData((state) => state.exercises);
+
+  return useMemo(() => {
+    const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+    const totals: Record<string, number> = {};
+    for (const entry of workout.entries) {
+      const exercise = byId.get(entry.exerciseId);
+      if (!exercise) continue;
+      const kg = volumeKg(toWorkoutSets(entry), exercise.measurementKind);
+      if (kg <= 0) continue;
+      totals[exercise.muscleGroupId] = (totals[exercise.muscleGroupId] ?? 0) + kg;
+    }
+    return totals;
+  }, [workout, exercises]);
+}

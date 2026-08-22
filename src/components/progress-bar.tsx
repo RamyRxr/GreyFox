@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { colors, motion, radius } from '@/theme';
 
 interface Props {
   /** 0–1. Values outside the range are clamped so a beaten target cannot overflow. */
@@ -9,12 +10,40 @@ interface Props {
   height?: number;
 }
 
+/**
+ * A filling bar.
+ *
+ * The fill eases out rather than moving linearly, so it decelerates into
+ * place — the bar "arrives" instead of stopping dead. Width cannot use the
+ * native driver, which is fine at this size; the alternative is animating
+ * `scaleX` on a full-width child, which distorts the rounded end cap.
+ */
 export function ProgressBar({ progress, color = colors.accent, height = 8 }: Props) {
   const clamped = Math.max(0, Math.min(1, progress));
+  const width = useRef(new Animated.Value(clamped)).current;
+
+  useEffect(() => {
+    Animated.timing(width, {
+      toValue: clamped,
+      duration: motion.slow,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [clamped, width]);
+
   return (
     <View style={[styles.track, { height }]}>
-      <View
-        style={[styles.fill, { width: `${clamped * 100}%`, backgroundColor: color }]}
+      <Animated.View
+        style={[
+          styles.fill,
+          {
+            backgroundColor: color,
+            width: width.interpolate({
+              inputRange: [0, 1],
+              outputRange: ['0%', '100%'],
+            }),
+          },
+        ]}
       />
     </View>
   );

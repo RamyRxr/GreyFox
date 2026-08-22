@@ -1,5 +1,5 @@
 import {
-  weekCardioKm, weekGymVolume, weekHoursByCategory, weekLabel,
+  previousWeek, weekCardioKm, weekGymVolume, weekHoursByCategory, weekLabel,
 } from '@/mocks';
 
 /**
@@ -30,4 +30,9 @@ export function useWeekCardioKm(): number[] {
 /** The human label for the period being shown, e.g. "Aug 12 – 18". */
 export function useWeekLabel(): string {
   return weekLabel;
+}
+
+/** Last week's totals, for the week-over-week deltas on Home. */
+export function usePreviousWeek(): { hours: number; gymKg: number; cardioKm: number } {
+  return previousWeek;
 }

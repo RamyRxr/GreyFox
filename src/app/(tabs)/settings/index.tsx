@@ -5,15 +5,28 @@ import {
 } from 'phosphor-react-native';
 
 import { Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
+import { useStreak } from '@/features/settings';
 import { colors } from '@/theme';
 
 /** `settings` — the hub. Each domain configures itself on its own screen. */
 export default function SettingsScreen() {
   const router = useRouter();
+  const streak = useStreak();
 
   return (
     <Screen>
-      <ScreenHeader kicker="Preferences" title="Settings" />
+      <ScreenHeader variant="root" kicker="Preferences" title="Settings" />
+
+      {/*
+        A status line at the top. The screen went straight into functional
+        groups with no sense of what state the app was actually in.
+      */}
+      <Card>
+        <CardLabel>GreyFox</CardLabel>
+        <Row label="Version" value="1.0.0" />
+        <Row label="Current streak" value={`${streak} day${streak === 1 ? '' : 's'}`} />
+        <Row label="Last backup" value="Never" sub="Nothing is stored on disk yet" />
+      </Card>
 
       <Card>
         <CardLabel>App</CardLabel>

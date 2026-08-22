@@ -34,7 +34,7 @@ export default function LogPastDayScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Backfill" title={date} />
+      <ScreenHeader variant="page" kicker="Backfill" title={date} />
       <Text style={styles.note}>
         Anything already logged for this date is shown and can be corrected.
         Clearing a field removes the entry rather than storing a zero.

@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, ClockIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, AddCell, Card, CardLabel, Grid, GridCell, NameDialog, Screen, ScreenHeader,
+  AddButton, AddCell, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, NameDialog,
+  Screen, ScreenHeader, StackedBar, WeeklyRecap, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
@@ -14,22 +15,28 @@ import {
   useAddNutritionField, useArchiveNutritionField, useNutritionEntries,
   useNutritionFields, useSetNutritionEntry,
 } from '@/features/nutrition';
-import { useWorkout } from '@/features/gym';
-import { useStreak } from '@/features/settings';
+import { useWeek } from '@/features/days';
+import { useGymActions, useWorkout, useWorkoutTemplates } from '@/features/gym';
+import { useSettings, useStreak } from '@/features/settings';
 import { parseNumber, todayKey } from '@/lib';
 import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 
 /**
  * `today` — the app's home screen and its only real write surface.
  *
+ * The order is deliberate: the streak opens the screen, then the week strip
+ * places today in context, then the things you came here to type. The streak
+ * used to be a badge in the header corner despite being the emotional core of
+ * the app; the header badge is still there on the other tabs, but here it gets
+ * the room it deserves.
+ *
  * `today-edit` in the prototype is not a separate screen: it is this one with
  * `editing` flipped, which swaps each cell's colour dot for a remove button.
- * Keeping it as state avoids maintaining two copies of a screen that differ by
- * one affordance.
  */
 export default function TodayScreen() {
   const router = useRouter();
   const date = todayKey();
+  const settings = useSettings();
 
   const categories = useHourCategories();
   const hourEntries = useHourEntries(date);
@@ -44,25 +51,79 @@ export default function TodayScreen() {
   const archiveField = useArchiveNutritionField();
 
   const workout = useWorkout();
+  const templates = useWorkoutTemplates();
+  const { startWorkoutFromTemplate } = useGymActions();
   const streak = useStreak();
+  const week = useWeek(date, settings.startOfWeek);
 
   const [editingHours, setEditingHours] = useState(false);
   const [editingNutrition, setEditingNutrition] = useState(false);
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
+  const [recapDismissed, setRecapDismissed] = useState(false);
 
+  const activeDays = week.filter((day) => day.state === 'completed').length;
   const loggedExercises = workout.entries.filter((entry) => entry.sets.length > 0).length;
+
+  const hourSegments: Segment[] = categories.map((category) => ({
+    id: category.id,
+    label: category.name,
+    value: hourEntries[category.id] ?? 0,
+    color: category.color,
+  }));
+  const totalHours = hourSegments.reduce((sum, segment) => sum + segment.value, 0);
+
+  const kcalField = fields.find((field) => field.unit === 'kcal');
+  const kcal = kcalField ? nutritionEntries[kcalField.id] ?? 0 : 0;
+  const kcalTarget = kcalField?.dailyTarget ?? null;
 
   return (
     <Screen>
-      <ScreenHeader kicker={formatToday(date)} title={greeting()} streak={streak} />
+      <ScreenHeader variant="root" kicker={formatToday(date)} title={greeting()} streak={streak} />
+
+      <HeroStreak
+        streak={streak}
+        caption={
+          streak === 0
+            ? 'Log anything today to start a streak'
+            : `${activeDays} of 7 days active this week`
+        }
+      />
+
+      <DayStrip onSelectDay={(day) => router.push(`/home/day/${day}`)} />
+
+      {!recapDismissed && streak > 0 ? (
+        <WeeklyRecap
+          title="A quick look back"
+          stats={[
+            { label: 'days active', value: `${activeDays}/7` },
+            { label: 'hours logged', value: totalHours.toFixed(1) },
+            { label: 'exercises', value: String(loggedExercises) },
+          ]}
+          onDismiss={() => setRecapDismissed(true)}
+        />
+      ) : null}
 
       <Card highlighted={editingHours}>
         <CardLabel
           icon={<ClockIcon size={14} color={colors.textMuted} />}
           action={<EditToggle editing={editingHours} onPress={() => setEditingHours((v) => !v)} />}
         >
-          Hours
+          Hours · {totalHours.toFixed(1)} h
         </CardLabel>
+
+        {/*
+          The bar is for reading, the grid below is for writing. Four numbers in
+          four boxes have to be read four times; the same four as proportions of
+          one bar is a single glance.
+        */}
+        <View style={styles.barWrap}>
+          <StackedBar
+            segments={hourSegments}
+            total={24}
+            caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
+          />
+        </View>
+
         <Grid>
           {categories.map((category) => (
             <GridCell
@@ -90,8 +151,23 @@ export default function TodayScreen() {
             />
           }
         >
-          Nutrition
+          Nutrition{kcalTarget ? ` · ${kcal} / ${kcalTarget} kcal` : ''}
         </CardLabel>
+
+        {kcalTarget ? (
+          <View style={styles.barWrap}>
+            <StackedBar
+              segments={[{ id: 'kcal', label: 'Eaten', value: kcal, color: colors.accent }]}
+              total={kcalTarget}
+              caption={
+                kcal >= kcalTarget
+                  ? 'target reached'
+                  : `${Math.round(kcalTarget - kcal)} kcal left`
+              }
+            />
+          </View>
+        ) : null}
+
         <Grid>
           {fields.map((field) => (
             <GridCell
@@ -126,6 +202,32 @@ export default function TodayScreen() {
           onPress={() => router.push('/today/record/new')}
         />
       </View>
+
+      {/*
+        Starting a template from here saves a trip into the workout screen just
+        to press the same button.
+      */}
+      {workout.entries.length === 0 && templates.length > 0 ? (
+        <Card>
+          <CardLabel>Quick start</CardLabel>
+          <View style={styles.quick}>
+            {templates.map((template) => (
+              <Pressable
+                key={template.id}
+                style={styles.quickButton}
+                accessibilityRole="button"
+                onPress={() => {
+                  startWorkoutFromTemplate(template.id);
+                  router.push('/today/workout');
+                }}
+              >
+                <BarbellIcon size={14} color={colors.accent} />
+                <Text style={styles.quickLabel}>Start {template.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       <AddButton label="Log a past day" onPress={() => router.push(`/today/backfill/${date}`)} />
 
@@ -203,15 +305,31 @@ function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
 
 const styles = StyleSheet.create({
   link: { ...typography.label, color: colors.accent },
+  barWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, paddingTop: 2 },
   pair: { flexDirection: 'row', gap: spacing.sm },
   summary: {
     flex: 1,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
     paddingVertical: 9,
     paddingHorizontal: 12,
     gap: 2,
   },
   summaryTitle: { fontSize: 13.5, fontWeight: '500', color: colors.text, marginTop: 4 },
   summarySub: { ...typography.caption, color: colors.textMuted },
+  quick: { paddingHorizontal: 12, paddingBottom: 12, gap: 6 },
+  quickButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  quickLabel: { ...typography.row, color: colors.accent, fontWeight: '500' },
 });

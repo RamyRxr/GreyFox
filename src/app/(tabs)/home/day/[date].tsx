@@ -1,23 +1,28 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   BarbellIcon, ClockIcon, ForkKnifeIcon, PencilSimpleIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
-import { Card, CardLabel, EmptyState, Row, Screen, ScreenHeader } from '@/components';
+import {
+  Card, CardLabel, DayStepper, DayStrip, EmptyState, Row, Screen, ScreenHeader,
+} from '@/components';
 import { useHourCategories, useHourEntries } from '@/features/hours';
 import { useNutritionEntries, useNutritionFields } from '@/features/nutrition';
 import { useCardioSessions } from '@/features/cardio';
 import { summariseEntry, useExercises, useWorkout } from '@/features/gym';
 import { formatDuration, formatKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
+import type { DateKey } from '@/types';
 
 /**
  * `day-details` — everything logged on one day, across all four domains.
  *
- * Reached by tapping a point on any chart. Read-only in the prototype; the
- * pencil here routes to the backfill screen, which is what makes a missed or
- * mistyped day fixable at all.
+ * The day strip here is the same component used on Today, deliberately: the
+ * prototype had two different day-selector patterns, and unifying them means
+ * the streak's visual language is reinforced every time a specific day is
+ * opened rather than only on the Today root.
  *
  * Each card renders only if that domain has something for the day. An earlier
  * version always drew a cardio card, which claimed a session on days with none.
@@ -25,7 +30,7 @@ import { colors, spacing, typography } from '@/theme';
 export default function DayDetailsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ date: string }>();
-  const date = params.date ?? todayKey();
+  const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
 
   const categories = useHourCategories();
   const hourEntries = useHourEntries(date);
@@ -49,27 +54,16 @@ export default function DayDetailsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader
-        back
-        kicker="Day details"
-        title={date}
-        action={
-          <Pressable
-            onPress={() => router.push(`/today/backfill/${date}`)}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Edit this day"
-          >
-            <PencilSimpleIcon size={18} color={colors.accent} />
-          </Pressable>
-        }
-      />
+      <ScreenHeader variant="page" kicker="Home · day" title="Day details" />
+
+      <DayStepper date={date} onChange={setDate} />
+      <DayStrip selected={date} onSelectDay={setDate} />
 
       {empty ? (
         <Card>
           <EmptyState
             title="Nothing logged on this day"
-            hint="Tap the pencil to fill it in."
+            hint={isToday ? 'Log something from Today.' : 'Fill it in with the button below.'}
           />
         </Card>
       ) : null}
@@ -144,8 +138,19 @@ export default function DayDetailsScreen() {
         </Card>
       ) : null}
 
+      <Card>
+        <CardLabel>Corrections</CardLabel>
+        <Row
+          label="Edit this day"
+          sub="Add or fix hours and nutrition"
+          icon={<PencilSimpleIcon size={17} color={colors.accent} />}
+          onPress={() => router.push(`/today/backfill/${date}`)}
+        />
+      </Card>
+
       <Text style={styles.hint}>
-        Tap the pencil to correct anything logged on this day.
+        Tap a circle above to jump to another day, or the arrows to step one at
+        a time.
       </Text>
     </Screen>
   );
@@ -158,5 +163,6 @@ const styles = StyleSheet.create({
     color: colors.textFaint,
     textAlign: 'center',
     paddingTop: spacing.xs,
+    lineHeight: 15,
   },
 });

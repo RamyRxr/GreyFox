@@ -33,7 +33,7 @@ export default function NewRecordScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Cardio" title="New record" />
+      <ScreenHeader variant="modal" kicker="Cardio" title="New record" />
 
       <Card>
         <CardLabel>Activity</CardLabel>

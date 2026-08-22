@@ -32,7 +32,7 @@ export default function HomeSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Settings" title="Hours & graphs" />
+      <ScreenHeader variant="page" kicker="Settings" title="Hours & graphs" />
 
       <Card>
         <CardLabel>Categories</CardLabel>

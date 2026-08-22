@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, CaretRightIcon, ChartLineUpIcon, ClockIcon, SneakerMoveIcon } from 'phosphor-react-native';
+import {
+  BarbellIcon, CaretRightIcon, ChartLineUpIcon, ClockIcon, SneakerMoveIcon,
+} from 'phosphor-react-native';
 
-import { Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
+import { Card, CardLabel, DeltaChip, Row, Screen, ScreenHeader, Sparkline } from '@/components';
 import { useStreak } from '@/features/settings';
 import { useHourCategories } from '@/features/hours';
 import {
-  useWeekCardioKm, useWeekGymVolume, useWeekHours, useWeekLabel,
+  usePreviousWeek, useWeekCardioKm, useWeekGymVolume, useWeekHours, useWeekLabel,
 } from '@/features/home';
 import { formatKg, formatKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
@@ -17,6 +19,10 @@ import { colors, spacing, typography } from '@/theme';
  * This tab never writes. It is the only part of the app whose job is purely to
  * look backwards, which is why every figure on it is an aggregate computed on
  * read rather than a stored total.
+ *
+ * The delta chips are the point of the redesign: the charts always showed the
+ * trend line, but never the actual week-over-week change. A shape tells you
+ * the direction; the chip tells you the amount.
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -26,6 +32,7 @@ export default function HomeScreen() {
   const weekGymVolume = useWeekGymVolume();
   const weekCardioKm = useWeekCardioKm();
   const weekLabel = useWeekLabel();
+  const previous = usePreviousWeek();
 
   const totalHours = Object.values(weekHoursByCategory)
     .flat()
@@ -35,15 +42,22 @@ export default function HomeScreen() {
   const totalKm = weekCardioKm.reduce((sum, km) => sum + km, 0);
   const runs = weekCardioKm.filter((km) => km > 0).length;
 
+  // Daily totals across every category, so the sparkline shows overall shape.
+  const hoursPerDay = Array.from({ length: 7 }, (_, index) =>
+    Object.values(weekHoursByCategory).reduce((sum, series) => sum + (series[index] ?? 0), 0),
+  );
+
   return (
     <Screen>
-      <ScreenHeader kicker={weekLabel} title="Home" streak={streak} />
+      <ScreenHeader variant="root" kicker={weekLabel} title="Home" streak={streak} />
 
       <SummaryCard
         icon={<ClockIcon size={17} color={colors.accent} />}
         label="Hours"
         value={`${totalHours.toFixed(1)} h`}
         sub={`${categories.length} categories tracked`}
+        spark={hoursPerDay}
+        delta={<DeltaChip current={totalHours} previous={previous.hours} unit="h" />}
         onPress={() => router.push('/home/hours')}
       />
       <SummaryCard
@@ -51,6 +65,8 @@ export default function HomeScreen() {
         label="Gym"
         value={formatKg(totalKg)}
         sub={`${gymSessions} sessions this week`}
+        spark={weekGymVolume.map((day) => day.kg)}
+        delta={<DeltaChip current={totalKg} previous={previous.gymKg} unit="kg" />}
         onPress={() => router.push('/home/gym')}
       />
       <SummaryCard
@@ -58,6 +74,8 @@ export default function HomeScreen() {
         label="Cardio"
         value={formatKm(totalKm * 1000, 1)}
         sub={`${runs} sessions this week`}
+        spark={weekCardioKm}
+        delta={<DeltaChip current={totalKm} previous={previous.cardioKm} unit="km" />}
         onPress={() => router.push('/home/cardio')}
       />
 
@@ -79,19 +97,25 @@ interface SummaryProps {
   label: string;
   value: string;
   sub: string;
+  spark: number[];
+  delta: React.ReactNode;
   onPress: () => void;
 }
 
-function SummaryCard({ icon, label, value, sub, onPress }: SummaryProps) {
+function SummaryCard({ icon, label, value, sub, spark, delta, onPress }: SummaryProps) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button">
       <Card>
         <View style={styles.card}>
           {icon}
           <View style={styles.texts}>
-            <Text style={styles.label}>{label}</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.label}>{label}</Text>
+              {delta}
+            </View>
             <Text style={styles.sub}>{sub}</Text>
           </View>
+          <Sparkline values={spark} />
           <Text style={styles.value}>{value}</Text>
           <CaretRightIcon size={15} color={colors.textFaint} />
         </View>
@@ -108,10 +132,11 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   texts: { flex: 1, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { ...typography.row, color: colors.text },
   sub: { ...typography.caption, color: colors.textMuted },
   value: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
     color: colors.accent,
     fontVariant: ['tabular-nums'],

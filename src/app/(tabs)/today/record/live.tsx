@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MapPinIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
+import { FlagIcon, MapPinIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import {
-  Button, Card, CardLabel, ProgressBar, Screen, ScreenHeader, StatRow, StatTile,
+  Button, Card, CardLabel, ProgressBar, Row, Screen, ScreenHeader, StatRow, StatTile,
 } from '@/components';
 import { useCardioType, useSaveCardioSession } from '@/features/cardio';
 import {
@@ -42,6 +42,8 @@ export default function RecordingScreen() {
 
   const [seconds, setSeconds] = useState(0);
   const [running, setRunning] = useState(true);
+  /** Elapsed seconds at each split, so laps are derived rather than tracked. */
+  const [splits, setSplits] = useState<number[]>([]);
   const startedAt = useRef(new Date().toISOString());
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function RecordingScreen() {
   return (
     <Screen>
       <ScreenHeader
-        back
+        variant="page"
         kicker={`Recording · ${type?.name ?? 'Session'}`}
         title={formatClock(seconds)}
       />
@@ -112,6 +114,31 @@ export default function RecordingScreen() {
               {(distanceM / 1000).toFixed(2)} / {targetKm?.toFixed(1)} km
             </Text>
           </View>
+        </Card>
+      ) : null}
+
+      {/*
+        Splits, for interval sessions. Storing the elapsed time at each tap
+        means every lap duration is a subtraction rather than a second clock
+        that could drift out of step with the first.
+      */}
+      <Button
+        variant="secondary"
+        label="Lap"
+        icon={<FlagIcon size={15} color={colors.text} />}
+        onPress={() => setSplits((current) => [...current, seconds])}
+      />
+
+      {splits.length > 0 ? (
+        <Card>
+          <CardLabel>Splits</CardLabel>
+          {splits.map((split, index) => (
+            <Row
+              key={index}
+              label={`Lap ${index + 1}`}
+              value={formatClock(split - (splits[index - 1] ?? 0))}
+            />
+          ))}
         </Card>
       ) : null}
 

@@ -1,5 +1,5 @@
 export { Screen } from './screen';
-export { ScreenHeader } from './screen-header';
+export { ScreenHeader, type HeaderVariant } from './screen-header';
 export { Card, CardLabel } from './card';
 export { Row } from './row';
 export { Grid, GridCell, AddCell } from './grid-cell';
@@ -12,3 +12,15 @@ export { EmptyState } from './empty-state';
 export { Field } from './field';
 export { Toggle } from './toggle';
 export { NameDialog } from './name-dialog';
+
+// Added in the polish pass.
+export { DayStrip } from './day-strip';
+export { DayStepper } from './day-stepper';
+export { DeltaChip } from './delta-chip';
+export { Badge } from './badge';
+export { StackedBar, type Segment } from './stacked-bar';
+export { Sparkline } from './sparkline';
+export { HeroStreak } from './hero-streak';
+export { Celebration } from './celebration';
+export { RestTimerChip } from './rest-timer-chip';
+export { WeeklyRecap, type RecapStat } from './weekly-recap';

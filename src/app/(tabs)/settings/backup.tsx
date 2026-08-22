@@ -21,7 +21,7 @@ export default function BackupSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Settings" title="Backup & restore" />
+      <ScreenHeader variant="page" kicker="Settings" title="Backup & restore" />
 
       <Card>
         <CardLabel icon={<WarningIcon size={14} color="#d9b784" />}>

@@ -45,12 +45,18 @@ export default function GymStatsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker={weekLabel} title="Gym" />
+      <ScreenHeader variant="page" kicker={weekLabel} title="Gym" />
+
+      {/*
+        The period switch sits in its own full-width row rather than
+        crammed into the header. Three options across a 30px sliver was
+        an unreliable tap target, and all three stats screens now put it
+        in the same place.
+      */}
+      <Segmented options={VIEWS} value={view} onChange={setView} full />
 
       <Card>
-        <CardLabel action={<Segmented options={VIEWS} value={view} onChange={setView} />}>
-          Volume
-        </CardLabel>
+        <CardLabel>Volume</CardLabel>
         {total === 0 ? (
           <EmptyState title="No sessions this week" hint="Log a workout from the Today tab." />
         ) : (
@@ -58,6 +64,8 @@ export default function GymStatsScreen() {
             <View style={styles.chart}>
               <BarChart
                 data={bars}
+                isAnimated
+                animationDuration={700}
                 barWidth={18}
                 barBorderRadius={4}
                 spacing={16}

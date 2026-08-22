@@ -49,6 +49,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     overflow: 'hidden',
+    // A single lighter pixel along the top edge implies a light source above
+    // the screen. Cheaper and more consistent across platforms than a shadow,
+    // which Android renders differently from iOS.
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
   },
   highlighted: { borderWidth: 1, borderColor: colors.accent },
   labelRow: {

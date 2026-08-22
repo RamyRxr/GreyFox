@@ -4,11 +4,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 
 import {
-  Button, Card, CardLabel, EmptyState, Row, Screen, ScreenHeader, Segmented,
+  Badge, Button, Card, CardLabel, EmptyState, Row, Screen, ScreenHeader, Segmented,
 } from '@/components';
 import { useCardioSessions, useCardioType } from '@/features/cardio';
 import { useWeekCardioKm } from '@/features/home';
-import { formatDuration, formatKm, formatPace, paceSecondsPerKm } from '@/lib';
+import {
+  findCardioRecords, formatDuration, formatKm, formatPace, paceSecondsPerKm,
+} from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
@@ -25,6 +27,11 @@ export default function CardioTypeScreen() {
   const sessions = useCardioSessions(typeId);
   const weekCardioKm = useWeekCardioKm();
 
+  // Records are derived by comparing sessions against each other, never
+  // stored — the same reasoning as gym PRs. Gold marks achievement here
+  // too, so the two tabs share one reward language.
+  const records = findCardioRecords(sessions);
+
   const bars = weekCardioKm.map((km, index) => ({
     value: km,
     label: DAYS[index],
@@ -35,7 +42,7 @@ export default function CardioTypeScreen() {
   if (!type) {
     return (
       <Screen>
-        <ScreenHeader back kicker="Cardio" title="Activity" />
+        <ScreenHeader variant="page" kicker="Cardio" title="Activity" />
         <Card><EmptyState title="Activity not found" /></Card>
       </Screen>
     );
@@ -43,7 +50,7 @@ export default function CardioTypeScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Cardio" title={type.name} />
+      <ScreenHeader variant="page" kicker="Cardio" title={type.name} />
 
       <Card>
         <CardLabel action={<Segmented options={VIEWS} value={view} onChange={setView} />}>
@@ -53,6 +60,8 @@ export default function CardioTypeScreen() {
           <View style={styles.chart}>
             <BarChart
               data={bars}
+              isAnimated
+              animationDuration={700}
               barWidth={18}
               barBorderRadius={4}
               spacing={16}
@@ -79,12 +88,19 @@ export default function CardioTypeScreen() {
           />
         ) : (
           sessions.map((session) => (
-            <Row
-              key={session.id}
-              label={session.title ?? session.sessionDate}
-              sub={`${session.sessionDate} · ${formatDuration(session.durationSeconds)}`}
-              value={`${formatKm(session.distanceM)} · ${formatPace(paceSecondsPerKm(session.durationSeconds, session.distanceM), ' /km')}`}
-            />
+            <View key={session.id}>
+              <Row
+                label={session.title ?? session.sessionDate}
+                sub={`${session.sessionDate} · ${formatDuration(session.durationSeconds)}`}
+                value={`${formatKm(session.distanceM)} · ${formatPace(paceSecondsPerKm(session.durationSeconds, session.distanceM), ' /km')}`}
+              />
+              {session.id === records.longestId || session.id === records.fastestId ? (
+                <View style={styles.badges}>
+                  {session.id === records.longestId ? <Badge label="Longest" /> : null}
+                  {session.id === records.fastestId ? <Badge label="Fastest" /> : null}
+                </View>
+              ) : null}
+            </View>
           ))
         )}
       </Card>
@@ -101,6 +117,12 @@ export default function CardioTypeScreen() {
 }
 
 const styles = StyleSheet.create({
+  badges: {
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
   chart: { paddingHorizontal: 10, paddingBottom: spacing.md },
   axisLabel: { color: colors.textFaint, fontSize: 10 },
   goal: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },

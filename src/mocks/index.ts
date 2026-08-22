@@ -122,6 +122,21 @@ export const lastSessionSummary: Record<string, string> = {
   'ex-lateral': '3×12 · 10 kg',
 };
 
+/**
+ * When each exercise was last performed, and at what weight.
+ *
+ * The single most useful thing to know before tapping into an exercise, and
+ * the exercise list previously showed only the equipment type.
+ */
+export const lastPerformed: Record<string, { date: string; topKg: number }> = {
+  'ex-bench': { date: '2026-08-19', topKg: 77.5 },
+  'ex-incline': { date: '2026-08-19', topKg: 26 },
+  'ex-fly': { date: '2026-08-19', topKg: 15 },
+  'ex-dips': { date: '2026-08-15', topKg: 10 },
+  'ex-ohp': { date: '2026-08-15', topKg: 40 },
+  'ex-lateral': { date: '2026-08-12', topKg: 10 },
+};
+
 export const exerciseHistory: ExerciseHistoryEntry[] = [
   { date: '2026-08-19', topSetKg: 77.5, note: 'Paused reps, felt solid', sets: [
     { ...entity('s1'), workoutExerciseId: 'we1', setNumber: 1, reps: 8, weightKg: 75 },
@@ -198,6 +213,19 @@ export const weekGymVolume = [
 export const weekCardioKm = [4.2, 0, 5.1, 3.3, 0, 4.4, 4.2];
 
 export const weekLabel = 'Aug 12 – 18';
+
+/**
+ * Last week's totals, so this week has something to be compared against.
+ *
+ * Sample data until history is persisted — the delta chips need a previous
+ * value to mean anything, and inventing one here is more honest than hiding
+ * the comparison until the database lands.
+ */
+export const previousWeek = {
+  hours: 106.5,
+  gymKg: 10_800,
+  cardioKm: 17.4,
+};
 
 /* --------------------------------------------------------------- settings */
 

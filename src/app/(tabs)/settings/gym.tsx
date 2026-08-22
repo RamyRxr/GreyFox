@@ -18,7 +18,7 @@ export default function GymSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Settings" title="Gym" />
+      <ScreenHeader variant="page" kicker="Settings" title="Gym" />
 
       <Card>
         <CardLabel>Workout templates</CardLabel>

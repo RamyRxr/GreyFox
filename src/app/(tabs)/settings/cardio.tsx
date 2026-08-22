@@ -19,7 +19,7 @@ export default function CardioSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader back kicker="Settings" title="Cardio" />
+      <ScreenHeader variant="page" kicker="Settings" title="Cardio" />
 
       <Card>
         <CardLabel>Activities</CardLabel>
