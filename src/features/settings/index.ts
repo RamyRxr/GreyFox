@@ -20,7 +20,7 @@ export function useUpdateSettings() {
  */
 export function useStreak(): number {
   const hourEntries = useAppData((state) => state.hourEntries);
-  const nutritionEntries = useAppData((state) => state.nutritionEntries);
+  const meals = useAppData((state) => state.meals);
   const sessions = useAppData((state) => state.cardioSessions);
 
   return useMemo(() => {
@@ -28,10 +28,10 @@ export function useStreak(): number {
     for (const [date, day] of Object.entries(hourEntries)) {
       if (Object.keys(day).length > 0) dates.add(date);
     }
-    for (const [date, day] of Object.entries(nutritionEntries)) {
-      if (Object.keys(day).length > 0) dates.add(date);
+    for (const [date, day] of Object.entries(meals)) {
+      if (day.length > 0) dates.add(date);
     }
     for (const session of sessions) dates.add(session.sessionDate);
     return calculateStreak(dates, todayKey());
-  }, [hourEntries, nutritionEntries, sessions]);
+  }, [hourEntries, meals, sessions]);
 }

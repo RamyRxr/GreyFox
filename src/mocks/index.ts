@@ -14,6 +14,7 @@ import type {
   HourCategory,
   MuscleGroup,
   NutritionField,
+  Meal,
   Settings,
   TodoItem,
   WorkoutEntry,
@@ -67,12 +68,29 @@ export const nutritionFields: NutritionField[] = [
   { ...entity('nf-fat'), name: 'Fat', unit: 'g', dailyTarget: null, sortOrder: 3, archivedAt: null },
 ];
 
-export const todayNutrition: Record<string, number> = {
-  'nf-kcal': 2140,
-  'nf-protein': 146,
-  'nf-carbs': 210,
-  'nf-fat': 72,
-};
+/**
+ * Today's meals.
+ *
+ * Totals are summed from these rather than stored separately, so the number on
+ * the Today screen can never disagree with the meals behind it.
+ */
+export const todayMeals: Meal[] = [
+  {
+    id: 'meal-1',
+    description: 'Eggs, Greek yoghurt, oats',
+    values: { 'nf-kcal': 620, 'nf-protein': 48, 'nf-carbs': 55, 'nf-fat': 22 },
+  },
+  {
+    id: 'meal-2',
+    description: 'Chicken, rice, broccoli',
+    values: { 'nf-kcal': 780, 'nf-protein': 62, 'nf-carbs': 88, 'nf-fat': 18 },
+  },
+  {
+    id: 'meal-3',
+    description: 'Whey shake and a banana',
+    values: { 'nf-kcal': 340, 'nf-protein': 30, 'nf-carbs': 42, 'nf-fat': 6 },
+  },
+];
 
 /* -------------------------------------------------------------------- gym */
 

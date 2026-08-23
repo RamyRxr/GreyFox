@@ -1,19 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, ClockIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
+import { BarbellIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  AddCell, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, NameDialog,
-  Screen, ScreenHeader, StackedBar, TodoCard, type Segment,
+  AddCell, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, MealsSheet,
+  NameDialog, PanelCard, Screen, ScreenHeader, StackedBar, TodoCard, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
   useSetHourEntry,
 } from '@/features/hours';
 import {
-  useAddNutritionField, useArchiveNutritionField, useNutritionEntries,
-  useNutritionFields, useSetNutritionEntry,
+  useAddNutritionField, useArchiveNutritionField, useMealActions, useMeals,
+  useNutritionFields, useNutritionTotals,
 } from '@/features/nutrition';
 import { useWeek } from '@/features/days';
 import { useAddTodo, useRemoveTodo, useTodos, useToggleTodo } from '@/features/todos';
@@ -57,8 +57,9 @@ export default function TodayScreen() {
   const archiveCategory = useArchiveHourCategory();
 
   const fields = useNutritionFields();
-  const nutritionEntries = useNutritionEntries(date);
-  const setNutritionEntry = useSetNutritionEntry();
+  const nutritionTotals = useNutritionTotals(date);
+  const meals = useMeals(date);
+  const { addMeal, updateMeal, removeMeal } = useMealActions();
   const addField = useAddNutritionField();
   const archiveField = useArchiveNutritionField();
 
@@ -76,6 +77,7 @@ export default function TodayScreen() {
   const [editingHours, setEditingHours] = useState(false);
   const [editingNutrition, setEditingNutrition] = useState(false);
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
+  const [mealsOpen, setMealsOpen] = useState(false);
 
   const activeDays = week.filter((day) => day.state === 'completed').length;
   const doneExercises = workout.entries.filter(isEntryComplete).length;
@@ -89,7 +91,7 @@ export default function TodayScreen() {
   const totalHours = hourSegments.reduce((sum, segment) => sum + segment.value, 0);
 
   const kcalField = fields.find((field) => field.unit === 'kcal');
-  const kcal = kcalField ? nutritionEntries[kcalField.id] ?? 0 : 0;
+  const kcal = kcalField ? nutritionTotals[kcalField.id] ?? 0 : 0;
   const kcalTarget = kcalField?.dailyTarget ?? null;
 
   return (
@@ -135,18 +137,16 @@ export default function TodayScreen() {
         onRemove={(id) => removeTodo(date, id)}
       />
 
-      <Card highlighted={editingHours}>
-        <CardLabel
-          icon={<ClockIcon size={14} color={colors.textMuted} />}
-          action={<EditToggle editing={editingHours} onPress={() => setEditingHours((v) => !v)} />}
-        >
-          Hours · {totalHours.toFixed(1)} h
-        </CardLabel>
-
+      <PanelCard
+        title="Hours"
+        subtitle={`${totalHours.toFixed(1)} h of 24 accounted for`}
+        editing={editingHours}
+        onToggleEdit={() => setEditingHours((value) => !value)}
+      >
         {/*
-          The bar is for reading, the grid below is for writing. Four numbers in
-          four boxes have to be read four times; the same four as proportions of
-          one bar is a single glance.
+          The bar is for reading, the grid below is for writing. Several numbers
+          in several boxes have to be read one at a time; the same numbers as
+          proportions of one bar is a single glance.
         */}
         {totalHours > 0 ? (
           <View style={styles.barWrap}>
@@ -171,23 +171,22 @@ export default function TodayScreen() {
               onChangeValue={(text) => setHourEntry(category.id, date, parseNumber(text))}
             />
           ))}
-          <AddCell label="Add category" onPress={() => setDialog('category')} />
+          {editingHours ? (
+            <AddCell label="Add category" onPress={() => setDialog('category')} />
+          ) : null}
         </Grid>
-      </Card>
+      </PanelCard>
 
-      <Card highlighted={editingNutrition}>
-        <CardLabel
-          icon={<ForkKnifeIcon size={14} color={colors.textMuted} />}
-          action={
-            <EditToggle
-              editing={editingNutrition}
-              onPress={() => setEditingNutrition((v) => !v)}
-            />
-          }
-        >
-          Nutrition{kcalTarget ? ` · ${kcal} / ${kcalTarget} kcal` : ''}
-        </CardLabel>
-
+      <PanelCard
+        title="Nutrition"
+        subtitle={
+          meals.length === 0
+            ? 'No meals logged yet'
+            : `${meals.length} meal${meals.length === 1 ? '' : 's'}${kcalTarget ? ` · ${Math.round(kcal)} / ${kcalTarget} kcal` : ''}`
+        }
+        editing={editingNutrition}
+        onToggleEdit={() => setEditingNutrition((value) => !value)}
+      >
         {kcalTarget && kcal > 0 ? (
           <View style={styles.barWrap}>
             <StackedBar
@@ -202,6 +201,11 @@ export default function TodayScreen() {
           </View>
         ) : null}
 
+        {/*
+          These totals are the sum of the day's meals, so the cells open the
+          meal list rather than accepting a number that would have nothing
+          behind it.
+        */}
         <Grid>
           {fields.map((field) => (
             <GridCell
@@ -210,13 +214,31 @@ export default function TodayScreen() {
               unit={field.unit === 'kcal' ? undefined : field.unit}
               editing={editingNutrition}
               onRemove={() => archiveField(field.id)}
-              value={valueToText(nutritionEntries[field.id])}
-              onChangeValue={(text) => setNutritionEntry(field.id, date, parseNumber(text))}
+              readOnly
+              onPress={() => setMealsOpen(true)}
+              value={
+                nutritionTotals[field.id] === undefined
+                  ? ''
+                  : String(Math.round(nutritionTotals[field.id]))
+              }
             />
           ))}
-          <AddCell label="Add field" onPress={() => setDialog('field')} />
+          {editingNutrition ? (
+            <AddCell label="Add field" onPress={() => setDialog('field')} />
+          ) : null}
         </Grid>
-      </Card>
+
+        <Pressable
+          style={styles.mealsButton}
+          onPress={() => setMealsOpen(true)}
+          accessibilityRole="button"
+        >
+          <ForkKnifeIcon size={14} color={colors.accent} />
+          <Text style={styles.mealsLabel}>
+            {meals.length === 0 ? 'Add a meal' : `Meals · ${meals.length}`}
+          </Text>
+        </Pressable>
+      </PanelCard>
 
       {/*
         Sessions are only meaningful on the day they happen, so the gym and
@@ -268,6 +290,17 @@ export default function TodayScreen() {
         </>
       ) : null}
 
+      <MealsSheet
+        visible={mealsOpen}
+        date={date}
+        fields={fields}
+        meals={meals}
+        onClose={() => setMealsOpen(false)}
+        onAdd={(description, values) => addMeal(date, description, values)}
+        onUpdate={(id, description, values) => updateMeal(date, id, description, values)}
+        onRemove={(id) => removeMeal(date, id)}
+      />
+
       <NameDialog
         visible={dialog === 'category'}
         title="New hours category"
@@ -302,14 +335,6 @@ function valueToText(value: number | undefined): string {
   return value === undefined ? '' : String(value);
 }
 
-function EditToggle({ editing, onPress }: { editing: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button">
-      <Text style={styles.link}>{editing ? 'Done' : 'Edit'}</Text>
-    </Pressable>
-  );
-}
-
 function greeting(): string {
   const hour = new Date().getHours();
   if (hour < 12) return 'Good morning';
@@ -335,7 +360,20 @@ function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
 }
 
 const styles = StyleSheet.create({
-  link: { ...typography.label, color: colors.accent },
+  mealsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginHorizontal: 11,
+    marginBottom: 11,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  mealsLabel: { ...typography.label, color: colors.accent, fontWeight: '500' },
   barWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, paddingTop: 2 },
   pair: { flexDirection: 'row', gap: spacing.sm },
   contextNote: {

@@ -45,6 +45,22 @@ export default function HomeScreen() {
   const data = usePeriodData(period, offset);
   const sessions = useCardioSessions();
 
+  /**
+   * Which date a bar stands for.
+   *
+   * Only the week and month views have one day per bar; a year bar is a month
+   * and a day-view bar is a category, so neither has a single day to open.
+   */
+  const openDay = (index: number) => {
+    if (period !== 'week' && period !== 'month') return;
+    const [year, month, day] = todayKey().split('-').map(Number);
+    const start = period === 'week'
+      ? new Date(Date.UTC(year, month - 1, day + offset * 7 - ((new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7)))
+      : new Date(Date.UTC(year, month - 1 + offset, 1));
+    start.setUTCDate(start.getUTCDate() + index);
+    router.push(`/home/day/${start.toISOString().slice(0, 10)}`);
+  };
+
   const axisLabels = data.buckets.map((bucket) =>
     bucket.showLabel ? bucket.label : '',
   );
@@ -117,7 +133,26 @@ export default function HomeScreen() {
   const totalMeters = sessions.reduce((sum, s) => sum + s.distanceM, 0);
   const avgPace = paceSecondsPerKm(totalSeconds, totalMeters);
 
-  const unit = period === 'week' ? 'day' : period === 'month' ? 'day' : 'month';
+  const unit = period === 'year' ? 'month' : period === 'day' ? 'category' : 'day';
+
+  /**
+   * Charts had labelled x axes and a bare y, so a bar's height meant nothing
+   * without tapping it. Each chart now names its own scale, rounded up to a
+   * clean step so the gridline labels are readable numbers rather than
+   * whatever the maximum happened to be.
+   */
+  const axisSteps = (peak: number, step: number) => {
+    const top = Math.max(step, Math.ceil(peak / step) * step);
+    return { maxValue: top, noOfSections: Math.min(5, Math.max(2, top / step)) };
+  };
+
+  const hoursPeak = Math.max(
+    ...Object.values(data.hoursByCategory).flat(),
+    1,
+  );
+  const hoursAxis = axisSteps(hoursPeak, 2);
+  const timeAxis = axisSteps(Math.max(...data.gym.map((day) => day.minutes), 1), 30);
+  const cardioAxis = axisSteps(Math.max(...data.cardioKm, 1), 2);
 
   return (
     <Screen>
@@ -129,6 +164,8 @@ export default function HomeScreen() {
         label={data.label}
         onStep={(direction) => setOffset((current) => current + direction)}
         canGoForward={data.canGoForward}
+        onNow={() => setOffset(0)}
+        atNow={offset === 0}
       />
 
       {/* ------------------------------------------------------------ hours */}
@@ -169,13 +206,16 @@ export default function HomeScreen() {
                 curved
                 hideDataPoints
                 hideRules
-                hideYAxisText
-                yAxisColor="transparent"
                 xAxisColor={colors.divider}
                 xAxisLabelTextStyle={styles.axisLabel}
                 initialSpacing={10}
                 height={140}
                 adjustToWidth
+                yAxisTextStyle={styles.axisLabel}
+                yAxisColor="transparent"
+                yAxisLabelSuffix=" h"
+                maxValue={hoursAxis.maxValue}
+                noOfSections={hoursAxis.noOfSections}
               />
             </View>
 
@@ -224,8 +264,11 @@ export default function HomeScreen() {
 
       <Card>
         <CardLabel>Time at the gym</CardLabel>
-        {totalMinutes === 0 ? (
-          <EmptyState title="No sessions here" hint="Log a workout from the Today tab." />
+        {period === 'day' || totalMinutes === 0 ? (
+          <EmptyState
+            title={period === "day" ? `${formatMinutes(totalMinutes)} trained` : "No sessions here"}
+            hint={period === "day" ? "Switch to Week to see it charted." : "Log a workout from the Today tab."}
+          />
         ) : (
           <>
             <View style={styles.chart}>
@@ -238,7 +281,6 @@ export default function HomeScreen() {
                 initialSpacing={8}
                 height={130}
                 hideRules
-                hideYAxisText
                 yAxisColor="transparent"
                 xAxisColor={colors.divider}
                 xAxisLabelTextStyle={styles.axisLabel}
@@ -255,8 +297,11 @@ export default function HomeScreen() {
 
       <Card>
         <CardLabel>Exercises done</CardLabel>
-        {totalExercises === 0 ? (
-          <EmptyState title="Nothing logged here" hint="Log a workout from the Today tab." />
+        {period === 'day' || totalExercises === 0 ? (
+          <EmptyState
+            title={period === "day" ? `${totalExercises} exercises` : "Nothing logged here"}
+            hint={period === "day" ? "Switch to Week to see it charted." : "Log a workout from the Today tab."}
+          />
         ) : (
           <>
             <View style={styles.chart}>
@@ -269,7 +314,6 @@ export default function HomeScreen() {
                 initialSpacing={8}
                 height={110}
                 hideRules
-                hideYAxisText
                 yAxisColor="transparent"
                 xAxisColor={colors.divider}
                 xAxisLabelTextStyle={styles.axisLabel}
@@ -314,10 +358,14 @@ export default function HomeScreen() {
               initialSpacing={8}
               height={130}
               hideRules
-              hideYAxisText
               yAxisColor="transparent"
+              yAxisTextStyle={styles.axisLabel}
+              yAxisLabelSuffix=" km"
+              maxValue={cardioAxis.maxValue}
+              noOfSections={cardioAxis.noOfSections}
               xAxisColor={colors.divider}
               xAxisLabelTextStyle={styles.axisLabel}
+              onPress={(_item: unknown, index: number) => openDay(index)}
             />
           </View>
         )}

@@ -118,8 +118,8 @@ export default function NewExerciseScreen() {
           <MediaSlot icon={<PlusIcon size={18} color={colors.textMuted} />} label="Add" />
         </View>
         <Text style={styles.mediaHint}>
-          Picking media needs the file system and the image picker, which arrive
-          with persistence — these are placeholders for now.
+          Save the exercise first, then add photos and videos from its edit
+          screen — they attach to an exercise that exists.
         </Text>
       </Card>
 

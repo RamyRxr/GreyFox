@@ -8,7 +8,7 @@ interface Props {
   label: string;
   /** The raw number as text. Empty string means nothing logged. */
   value: string;
-  onChangeValue: (text: string) => void;
+  onChangeValue?: (text: string) => void;
   /** Rendered inside the field after the number — "h", "g", "kcal". */
   unit?: string;
   /** Colour dot before the label, used by hours categories. */
@@ -16,6 +16,15 @@ interface Props {
   /** Swaps the dot for a remove button. */
   editing?: boolean;
   onRemove?: () => void;
+  /**
+   * Render the value as a tappable summary rather than an input.
+   *
+   * Nutrition uses this: its totals are the sum of the day's meals, so the
+   * cell opens the meal list instead of accepting a number that would have
+   * nothing behind it.
+   */
+  readOnly?: boolean;
+  onPress?: () => void;
 }
 
 /**
@@ -28,10 +37,16 @@ interface Props {
  * discarded every tap.
  */
 export function GridCell({
-  label, value, onChangeValue, unit, color, editing, onRemove,
+  label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
 }: Props) {
+  const Container = readOnly ? Pressable : View;
   return (
-    <View style={styles.cell}>
+    <Container
+      style={styles.cell}
+      onPress={readOnly ? onPress : undefined}
+      accessibilityRole={readOnly ? 'button' : undefined}
+      accessibilityLabel={readOnly ? `${label}, ${value || 'nothing logged'}` : undefined}
+    >
       <View style={styles.labelRow}>
         {editing ? (
           <Pressable
@@ -49,20 +64,26 @@ export function GridCell({
       </View>
 
       <View style={styles.valueBox}>
-        <TextInput
-          style={styles.value}
-          value={value}
-          onChangeText={onChangeValue}
-          placeholder="—"
-          placeholderTextColor={colors.textFaint}
-          keyboardType="decimal-pad"
-          returnKeyType="done"
-          selectTextOnFocus
-          accessibilityLabel={label}
-        />
+        {readOnly ? (
+          <Text style={[styles.value, value === '' && { color: colors.textFaint }]}>
+            {value === '' ? '—' : value}
+          </Text>
+        ) : (
+          <TextInput
+            style={styles.value}
+            value={value}
+            onChangeText={onChangeValue}
+            placeholder="—"
+            placeholderTextColor={colors.textFaint}
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            selectTextOnFocus
+            accessibilityLabel={label}
+          />
+        )}
         {unit && value !== '' ? <Text style={styles.unit}>{unit}</Text> : null}
       </View>
-    </View>
+    </Container>
   );
 }
 

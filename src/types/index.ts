@@ -51,6 +51,23 @@ export interface NutritionField extends Entity {
   archivedAt: Timestamp | null;
 }
 
+/**
+ * One thing eaten, with what it contained.
+ *
+ * Nutrition used to be a single number per field per day — 2,140 kcal typed in
+ * once, with no record of where it came from. A day is actually a handful of
+ * meals, and totals are the *sum* of them: storing the meals means the total
+ * can never disagree with its parts, and "what did I eat" becomes answerable.
+ *
+ * `values` is keyed by nutrition field id, so a user-defined field like Fibre
+ * works the same as Kcal with no schema change.
+ */
+export interface Meal {
+  id: string;
+  description: string;
+  values: Record<string, number>;
+}
+
 export interface NutritionEntry extends Entity {
   fieldId: string;
   entryDate: DateKey;
@@ -79,6 +96,21 @@ export interface Exercise extends Entity {
   equipment: string | null;
   measurementKind: MeasurementKind;
   archivedAt: Timestamp | null;
+}
+
+/**
+ * A photo or clip attached to an exercise, while the app still holds it in
+ * memory.
+ *
+ * `uri` is what the picker hands back — a temporary location the OS may purge.
+ * When persistence lands, the file gets copied into the app's document
+ * directory and only the filename is kept, because iOS changes the container
+ * path between updates and an absolute path silently breaks every image.
+ */
+export interface DraftMedia {
+  id: string;
+  kind: 'image' | 'video';
+  uri: string;
 }
 
 export interface ExerciseMedia extends Entity {
@@ -161,7 +193,7 @@ export interface TrackPoint {
 
 /* --------------------------------------------------------------- settings */
 
-export type GraphView = 'week' | 'month' | 'year';
+export type GraphView = 'day' | 'week' | 'month' | 'year';
 
 export interface Settings {
   theme: 'dark';

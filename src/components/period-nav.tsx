@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
+import { ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
 
 import { Segmented } from './segmented';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
-const VIEWS = ['week', 'month', 'year'] as const;
+const VIEWS = ['day', 'week', 'month', 'year'] as const;
 
 interface Props {
   period: GraphView;
@@ -14,6 +14,9 @@ interface Props {
   label: string;
   onStep: (direction: -1 | 1) => void;
   canGoForward: boolean;
+  /** Jump back to the current period. Hidden when already there. */
+  onNow: () => void;
+  atNow: boolean;
 }
 
 /**
@@ -25,7 +28,7 @@ interface Props {
  * is what makes the control mean something.
  */
 export function PeriodNav({
-  period, onPeriodChange, label, onStep, canGoForward,
+  period, onPeriodChange, label, onStep, canGoForward, onNow, atNow,
 }: Props) {
   return (
     <View style={styles.wrap}>
@@ -41,6 +44,24 @@ export function PeriodNav({
           label={`Next ${period}`}
         />
       </View>
+
+      {/*
+        Stepping back through history is easy and getting home was not. The
+        button only exists when there is somewhere to go back to.
+      */}
+      {!atNow ? (
+        <Pressable
+          style={styles.now}
+          onPress={onNow}
+          accessibilityRole="button"
+          accessibilityLabel={`Back to this ${period}`}
+        >
+          <ArrowUUpLeftIcon size={13} color={colors.today} />
+          <Text style={styles.nowLabel}>
+            {period === 'day' ? 'Back to today' : `Back to this ${period}`}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -82,6 +103,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   label: { ...typography.row, fontWeight: '500', color: colors.text },
+  now: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.today + '55',
+  },
+  nowLabel: { ...typography.label, color: colors.today, fontWeight: '500' },
   step: {
     width: 32, height: 32, borderRadius: 16,
     alignItems: 'center', justifyContent: 'center',

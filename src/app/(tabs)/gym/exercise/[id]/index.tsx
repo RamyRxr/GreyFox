@@ -6,7 +6,7 @@ import {
   Badge, Card, CardLabel, DeltaChip, EmptyState, MediaStrip, Screen, ScreenHeader,
   SetHistoryChart, StatRow, StatTile,
 } from '@/components';
-import { useExercise, useExerciseHistory } from '@/features/gym';
+import { useExercise, useExerciseHistory, useExerciseMedia } from '@/features/gym';
 import { formatKg, milestones, topSetKg } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 
@@ -27,6 +27,7 @@ export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const exercise = useExercise(id);
   const history = useExerciseHistory(exercise?.id);
+  const media = useExerciseMedia(id);
 
   if (!exercise) {
     return (
@@ -121,7 +122,7 @@ export default function ExerciseDetailScreen() {
 
       <Card>
         <CardLabel>Photos & videos</CardLabel>
-        <MediaStrip />
+        <MediaStrip media={media} />
       </Card>
 
       <Card>

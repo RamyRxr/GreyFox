@@ -6,7 +6,9 @@ import {
   Button, Card, CardLabel, Chip, ChipRow, EmptyState, Field, MediaStrip, Screen,
   ScreenHeader,
 } from '@/components';
-import { useExercise, useGymActions, useMuscleGroups } from '@/features/gym';
+import {
+  useExercise, useExerciseMedia, useGymActions, useMediaActions, useMuscleGroups,
+} from '@/features/gym';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { MeasurementKind } from '@/types';
 
@@ -33,6 +35,8 @@ export default function EditExerciseScreen() {
   const exercise = useExercise(id);
   const groups = useMuscleGroups();
   const { updateExercise, archiveExercise } = useGymActions();
+  const media = useExerciseMedia(id);
+  const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
 
   const [name, setName] = useState(exercise?.name ?? '');
   const [groupId, setGroupId] = useState(exercise?.muscleGroupId ?? groups[0]?.id ?? '');
@@ -143,7 +147,12 @@ export default function EditExerciseScreen() {
 
       <Card>
         <CardLabel>Photos & videos</CardLabel>
-        <MediaStrip />
+        <MediaStrip
+          media={media}
+          editable
+          onAdd={(kind, uri) => id && addExerciseMedia(id, kind, uri)}
+          onRemove={(mediaId) => id && removeExerciseMedia(id, mediaId)}
+        />
       </Card>
 
       <Button label="Save changes" onPress={save} />

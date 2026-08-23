@@ -29,7 +29,7 @@ export interface Day {
  */
 export function useLoggedDates(): Set<DateKey> {
   const hourEntries = useAppData((state) => state.hourEntries);
-  const nutritionEntries = useAppData((state) => state.nutritionEntries);
+  const meals = useAppData((state) => state.meals);
   const sessions = useAppData((state) => state.cardioSessions);
 
   return useMemo(() => {
@@ -37,12 +37,12 @@ export function useLoggedDates(): Set<DateKey> {
     for (const [date, day] of Object.entries(hourEntries)) {
       if (Object.keys(day).length > 0) dates.add(date);
     }
-    for (const [date, day] of Object.entries(nutritionEntries)) {
-      if (Object.keys(day).length > 0) dates.add(date);
+    for (const [date, day] of Object.entries(meals)) {
+      if (day.length > 0) dates.add(date);
     }
     for (const session of sessions) dates.add(session.sessionDate);
     return dates;
-  }, [hourEntries, nutritionEntries, sessions]);
+  }, [hourEntries, meals, sessions]);
 }
 
 /** The seven days of a week, each tagged with how its circle should render. */

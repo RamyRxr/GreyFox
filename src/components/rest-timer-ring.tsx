@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon } from 'phosphor-react-native';
 
@@ -8,7 +9,11 @@ import { colors, radius, spacing, typography } from '@/theme';
 
 const SIZE = 132;
 const STROKE = 7;
-const STEP = 15;
+const STEP = 5;
+
+const RADIUS = (SIZE - STROKE) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 interface Props {
   /** The duration to start from when nothing is running. */
@@ -19,35 +24,53 @@ interface Props {
 /**
  * The rest timer, as a ring that empties.
  *
- * Two deliberate behaviours:
+ * **Performance shape matters here.** An earlier version rebuilt the whole SVG
+ * on every tick, because the component read `remaining` from the store and
+ * re-rendered once a second — one second of work for a circle that only needed
+ * to move continuously. Now the arc runs a single `Animated.timing` for the
+ * whole duration and never re-renders, and the only thing that updates per
+ * second is the clock text, isolated in its own component so nothing around it
+ * re-renders either.
  *
  * **It never starts on its own.** It used to fire the moment a set was added,
- * which is wrong — the rest starts when you rack the bar, not when you type the
- * number, and those can be minutes apart. Only the play button starts it.
+ * which is wrong — rest begins when the bar is racked, not when the number is
+ * typed, and those can be minutes apart.
  *
- * **The duration is adjustable in place.** −15 / +15 change the running clock
- * *and* the remembered default, so the timer you actually use becomes the one
- * you get next time without a trip to Settings.
- *
- * The arc is drawn with `strokeDashoffset` against the circumference, so the
- * ring depletes clockwise from twelve — the same read as a kitchen timer.
+ * **The duration adjusts in place.** −5 / +5 change the running clock *and* the
+ * remembered default, so the timer you actually use becomes the one you get
+ * next time without a trip to Settings.
  */
 export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
-  const remaining = useRestTimer((state) => state.remaining);
+  // Subscribing to booleans and the duration only — never to `remaining`, so
+  // this component renders on start/stop rather than on every tick.
+  const running = useRestTimer((state) => state.remaining !== null);
   const duration = useRestTimer((state) => state.duration);
   const start = useRestTimer((state) => state.start);
   const stop = useRestTimer((state) => state.stop);
 
-  const running = remaining !== null;
-  const shown = remaining ?? defaultSeconds;
-  const total = running ? duration : defaultSeconds;
+  const progress = useRef(new Animated.Value(1)).current;
 
-  const radiusPx = (SIZE - STROKE) / 2;
-  const circumference = 2 * Math.PI * radiusPx;
-  const fraction = total > 0 ? Math.max(0, Math.min(1, shown / total)) : 0;
+  useEffect(() => {
+    progress.stopAnimation();
+    if (!running) {
+      progress.setValue(1);
+      return;
+    }
+    progress.setValue(1);
+    Animated.timing(progress, {
+      toValue: 0,
+      duration: duration * 1000,
+      easing: Easing.linear,
+      // strokeDashoffset is not a native-driver property; the animation is a
+      // single interpolation rather than per-frame JS, so the cost is one
+      // timing driver rather than a render loop.
+      useNativeDriver: false,
+    }).start();
+  }, [running, duration, progress]);
 
   const adjust = (delta: number) => {
-    const next = Math.max(15, Math.min(600, shown + delta));
+    const base = running ? duration : defaultSeconds;
+    const next = Math.max(5, Math.min(600, base + delta));
     if (running) start(next);
     else onChangeDefault(next);
   };
@@ -59,29 +82,30 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
           <Circle
             cx={SIZE / 2}
             cy={SIZE / 2}
-            r={radiusPx}
+            r={RADIUS}
             fill="none"
             stroke={colors.inset}
             strokeWidth={STROKE}
           />
-          <Circle
+          <AnimatedCircle
             cx={SIZE / 2}
             cy={SIZE / 2}
-            r={radiusPx}
+            r={RADIUS}
             fill="none"
             stroke={running ? colors.accent : colors.neutral700}
             strokeWidth={STROKE}
             strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - fraction)}
+            strokeDasharray={CIRCUMFERENCE}
+            strokeDashoffset={progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: [CIRCUMFERENCE, 0],
+            })}
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
           />
         </Svg>
 
         <View style={styles.center}>
-          <Text style={[styles.clock, running && { color: colors.accent }]}>
-            {formatClock(shown)}
-          </Text>
+          <TimerText fallback={defaultSeconds} running={running} />
           <Text style={styles.caption}>{running ? 'resting' : 'rest timer'}</Text>
         </View>
       </View>
@@ -120,6 +144,21 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
         <Text style={styles.hint}>Starts only when you press play</Text>
       )}
     </View>
+  );
+}
+
+/**
+ * The only thing that re-renders each second.
+ *
+ * Isolating the subscription here is what keeps the ring, the controls and the
+ * screen behind them still while the clock counts.
+ */
+function TimerText({ fallback, running }: { fallback: number; running: boolean }) {
+  const remaining = useRestTimer((state) => state.remaining);
+  return (
+    <Text style={[styles.clock, running && { color: colors.accent }]}>
+      {formatClock(remaining ?? fallback)}
+    </Text>
   );
 }
 

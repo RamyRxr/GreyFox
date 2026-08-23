@@ -6,7 +6,9 @@ import { PlusIcon, TrashIcon } from 'phosphor-react-native';
 import {
   Card, CardLabel, Celebration, Field, MediaStrip, RestTimerRing, Screen, ScreenHeader,
 } from '@/components';
-import { useExercise, useExerciseHistory, useGymActions, useWorkoutEntry } from '@/features/gym';
+import {
+  useExercise, useExerciseHistory, useExerciseMedia, useGymActions, useWorkoutEntry,
+} from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import { formatKg, isWeightRecord, parseNumber, topSetKg } from '@/lib';
 import { colors, motion, radius, spacing, typography } from '@/theme';
@@ -28,6 +30,7 @@ export default function SetLoggerScreen() {
   const exercise = useExercise(exerciseId);
   const entry = useWorkoutEntry(exerciseId);
   const history = useExerciseHistory(exerciseId);
+  const media = useExerciseMedia(exerciseId);
   const { setWorkoutSets, setWorkoutNote } = useGymActions();
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
@@ -152,7 +155,7 @@ export default function SetLoggerScreen() {
             technique cues are what you forget between sessions.
           </Text>
         )}
-        <MediaStrip />
+        <MediaStrip media={media} />
       </Card>
 
       <Text style={styles.hint}>

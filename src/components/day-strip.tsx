@@ -142,7 +142,9 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
     ? colors.gold
     : isToday
       ? colors.today
-      : colors.textMuted;
+      : future
+        ? colors.textSecondary
+        : colors.textMuted;
 
   return (
     <Pressable
@@ -244,7 +246,9 @@ const styles = StyleSheet.create({
     width: 34, height: 34, borderRadius: 17,
     alignItems: 'center', justifyContent: 'center',
   },
-  future: { opacity: 0.35 },
+  // Future days are dimmer than the rest, but still readable — a date you
+  // cannot make out is no use for planning ahead.
+  future: { opacity: 0.7 },
   number: {
     ...typography.caption,
     fontSize: 12,
@@ -253,7 +257,7 @@ const styles = StyleSheet.create({
   },
   // Keeps every cell the same height whether or not it carries a flame.
   flamePlaceholder: { height: 9 },
-  dim: { opacity: 0.5 },
+  dim: { opacity: 0.85 },
   jump: {
     flexDirection: 'row',
     alignItems: 'center',

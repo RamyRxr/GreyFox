@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, Card, CardLabel, EmptyState, Screen, ScreenHeader,
+  AddButton, EmptyState, PanelCard, Screen, ScreenHeader,
 } from '@/components';
 import {
   useBestWeights, useExercisesByGroup, useGymActions, useMuscleGroups,
@@ -40,23 +40,13 @@ export default function ExerciseListScreen() {
         subtitle={`Gym · ${list.length} exercise${list.length === 1 ? '' : 's'}`}
       />
 
-      <Card>
-        <CardLabel
-          action={
-            list.length > 0 ? (
-              <Pressable
-                onPress={() => setEditing((value) => !value)}
-                hitSlop={10}
-                accessibilityRole="button"
-              >
-                <Text style={styles.editToggle}>{editing ? 'Done' : 'Edit'}</Text>
-              </Pressable>
-            ) : undefined
-          }
-        >
-          Exercises
-        </CardLabel>
-
+      <PanelCard
+        title="Exercises"
+        subtitle={`${list.length} in ${group?.name ?? 'this group'}`}
+        editing={editing}
+        onToggleEdit={list.length > 0 ? () => setEditing((value) => !value) : undefined}
+        doneLabel="Save"
+      >
         {list.length === 0 ? (
           <EmptyState
             icon={<BarbellIcon size={28} color={colors.textFaint} />}
@@ -109,7 +99,7 @@ export default function ExerciseListScreen() {
             </View>
           ))
         )}
-      </Card>
+      </PanelCard>
 
       <AddButton label="Add exercise" onPress={() => router.push('/gym/exercise/new')} />
 

@@ -9,7 +9,7 @@ import {
   nutritionFields as seedNutritionFields,
   settings as seedSettings,
   todayHours,
-  todayNutrition,
+  todayMeals as seedMeals,
   todayTodos as seedTodos,
   todayWorkoutEntries,
   workoutTemplates as seedTemplates,
@@ -17,7 +17,8 @@ import {
 import { todayKey } from '@/lib';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
-  MeasurementKind, MuscleGroup, NutritionField, Settings, TodoItem, WorkoutEntry,
+  DraftMedia, Meal, MeasurementKind, MuscleGroup, NutritionField, Settings, TodoItem,
+  WorkoutEntry,
   WorkoutTemplate,
 } from '@/types';
 
@@ -44,12 +45,24 @@ interface AppData {
   todos: Record<DateKey, TodoItem[]>;
 
   nutritionFields: NutritionField[];
-  nutritionEntries: Record<DateKey, Record<string, number>>;
+  /** date -> the meals eaten. Nutrition totals are derived from these. */
+  meals: Record<DateKey, Meal[]>;
 
   muscleGroups: MuscleGroup[];
   exercises: Exercise[];
   workoutTemplates: WorkoutTemplate[];
-  workout: { templateName: string | null; entries: WorkoutEntry[] };
+  /** `startedAt` is set by the Start button and cleared on finish. */
+  workout: {
+    templateName: string | null;
+    entries: WorkoutEntry[];
+    startedAt: string | null;
+  };
+
+  /** exerciseId -> attached photos and clips. */
+  exerciseMedia: Record<string, DraftMedia[]>;
+
+  /** date -> minutes trained, accumulated when a session is finished. */
+  gymMinutes: Record<DateKey, number>;
 
   cardioTypes: CardioType[];
   cardioSessions: CardioSession[];
@@ -64,7 +77,11 @@ interface AppData {
   toggleTodo: (date: DateKey, id: string) => void;
   removeTodo: (date: DateKey, id: string) => void;
 
-  setNutritionEntry: (fieldId: string, date: DateKey, value: number | null) => void;
+  addMeal: (date: DateKey, description: string, values: Record<string, number>) => void;
+  updateMeal: (
+    date: DateKey, id: string, description: string, values: Record<string, number>,
+  ) => void;
+  removeMeal: (date: DateKey, id: string) => void;
   addNutritionField: (name: string, unit: string) => void;
   archiveNutritionField: (id: string) => void;
 
@@ -90,6 +107,10 @@ interface AppData {
   setWorkoutSets: (exerciseId: string, sets: DraftSet[]) => void;
   setWorkoutNote: (exerciseId: string, note: string) => void;
   toggleWorkoutDone: (exerciseId: string) => void;
+  startWorkoutTimer: () => void;
+  finishWorkout: (date: DateKey) => void;
+  addExerciseMedia: (exerciseId: string, kind: 'image' | 'video', uri: string) => void;
+  removeExerciseMedia: (exerciseId: string, mediaId: string) => void;
   clearWorkout: () => void;
 
   addCardioType: (input: {
@@ -125,12 +146,14 @@ export const useAppData = create<AppData>((set, get) => ({
   todos: { [TODAY]: seedTodos },
 
   nutritionFields: seedNutritionFields,
-  nutritionEntries: { [TODAY]: { ...todayNutrition } },
+  meals: { [TODAY]: seedMeals },
 
   muscleGroups: seedMuscleGroups,
   exercises: seedExercises,
   workoutTemplates: seedTemplates,
-  workout: { templateName: 'Push Day', entries: todayWorkoutEntries },
+  workout: { templateName: 'Push Day', entries: todayWorkoutEntries, startedAt: null },
+  exerciseMedia: {},
+  gymMinutes: {},
 
   cardioTypes: seedCardioTypes,
   cardioSessions: seedSessions,
@@ -193,13 +216,31 @@ export const useAppData = create<AppData>((set, get) => ({
       },
     })),
 
-  setNutritionEntry: (fieldId, date, value) =>
-    set((state) => {
-      const day = { ...(state.nutritionEntries[date] ?? {}) };
-      if (value === null) delete day[fieldId];
-      else day[fieldId] = value;
-      return { nutritionEntries: { ...state.nutritionEntries, [date]: day } };
-    }),
+  addMeal: (date, description, values) =>
+    set((state) => ({
+      meals: {
+        ...state.meals,
+        [date]: [...(state.meals[date] ?? []), { id: nextId('meal'), description, values }],
+      },
+    })),
+
+  updateMeal: (date, id, description, values) =>
+    set((state) => ({
+      meals: {
+        ...state.meals,
+        [date]: (state.meals[date] ?? []).map((meal) =>
+          meal.id === id ? { ...meal, description, values } : meal,
+        ),
+      },
+    })),
+
+  removeMeal: (date, id) =>
+    set((state) => ({
+      meals: {
+        ...state.meals,
+        [date]: (state.meals[date] ?? []).filter((meal) => meal.id !== id),
+      },
+    })),
 
   addNutritionField: (name, unit) =>
     set((state) => ({
@@ -316,6 +357,7 @@ export const useAppData = create<AppData>((set, get) => ({
       return {
         workout: {
           templateName: template.name,
+          startedAt: state.workout.startedAt,
           entries: template.exerciseIds.map((exerciseId) => ({
             exerciseId, sets: [], note: '', done: false,
           })),
@@ -366,7 +408,56 @@ export const useAppData = create<AppData>((set, get) => ({
       },
     })),
 
-  clearWorkout: () => set({ workout: { templateName: null, entries: [] } }),
+  startWorkoutTimer: () =>
+    set((state) =>
+      state.workout.startedAt
+        ? state
+        : { workout: { ...state.workout, startedAt: new Date().toISOString() } },
+    ),
+
+  /**
+   * Ends the session and banks the time.
+   *
+   * The elapsed minutes are added to the day rather than replacing it, so two
+   * sessions in one day sum instead of the second overwriting the first.
+   */
+  finishWorkout: (date) =>
+    set((state) => {
+      const { startedAt } = state.workout;
+      const minutes = startedAt
+        ? Math.max(1, Math.round((Date.now() - new Date(startedAt).getTime()) / 60000))
+        : 0;
+      return {
+        gymMinutes: minutes
+          ? { ...state.gymMinutes, [date]: (state.gymMinutes[date] ?? 0) + minutes }
+          : state.gymMinutes,
+        workout: { templateName: null, entries: [], startedAt: null },
+      };
+    }),
+
+  addExerciseMedia: (exerciseId, kind, uri) =>
+    set((state) => ({
+      exerciseMedia: {
+        ...state.exerciseMedia,
+        [exerciseId]: [
+          ...(state.exerciseMedia[exerciseId] ?? []),
+          { id: nextId('media'), kind, uri },
+        ],
+      },
+    })),
+
+  removeExerciseMedia: (exerciseId, mediaId) =>
+    set((state) => ({
+      exerciseMedia: {
+        ...state.exerciseMedia,
+        [exerciseId]: (state.exerciseMedia[exerciseId] ?? []).filter(
+          (media) => media.id !== mediaId,
+        ),
+      },
+    })),
+
+  clearWorkout: () =>
+    set({ workout: { templateName: null, entries: [], startedAt: null } }),
 
   addCardioType: (input) =>
     set((state) => ({

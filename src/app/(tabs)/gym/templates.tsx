@@ -2,14 +2,14 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
-  BarbellIcon, DotsSixVerticalIcon, PencilSimpleIcon, PlayIcon, PlusIcon, TrashIcon,
+  BarbellIcon, DotsSixVerticalIcon, PencilSimpleIcon, PlusIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import {
   AddButton, Button, Card, EmptyState, ExercisePicker, NameDialog, Screen, ScreenHeader,
 } from '@/components';
 import {
-  useExercises, useGymActions, useMuscleGroups, useTemplateActions, useWorkoutTemplates,
+  useExercises, useMuscleGroups, useTemplateActions, useWorkoutTemplates,
 } from '@/features/gym';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
@@ -30,7 +30,6 @@ export default function TemplatesScreen() {
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
   const groups = useMuscleGroups();
-  const { startWorkoutFromTemplate } = useGymActions();
   const { addTemplate } = useTemplateActions();
 
   const [creating, setCreating] = useState(false);
@@ -58,10 +57,6 @@ export default function TemplatesScreen() {
             template={template}
             exercises={exercises}
             groups={groups}
-            onStart={() => {
-              startWorkoutFromTemplate(template.id);
-              router.push('/today/workout');
-            }}
             onOpenExercise={(id) => router.push(`/gym/exercise/${id}`)}
           />
         ))
@@ -70,7 +65,7 @@ export default function TemplatesScreen() {
       <AddButton label="New template" onPress={() => setCreating(true)} />
 
       <Text style={styles.note}>
-        Starting a template fills today's workout with its exercises, in order.
+        Start a template from the Today tab — this screen is for building them.
       </Text>
 
       <NameDialog
@@ -92,12 +87,11 @@ interface CardProps {
   template: WorkoutTemplate;
   exercises: Exercise[];
   groups: MuscleGroup[];
-  onStart: () => void;
   onOpenExercise: (id: string) => void;
 }
 
 function TemplateCard({
-  template, exercises, groups, onStart, onOpenExercise,
+  template, exercises, groups, onOpenExercise,
 }: CardProps) {
   const {
     renameTemplate, deleteTemplate, addExerciseToTemplate, removeExerciseFromTemplate,
@@ -140,21 +134,15 @@ function TemplateCard({
             accessibilityLabel="Template name"
           />
         ) : (
-          <Text style={styles.name}>{template.name}</Text>
+          <>
+            <Text style={styles.name}>{template.name}</Text>
+            <Text style={styles.count}>
+              {chosen.length === 0
+                ? 'No exercises yet'
+                : `${chosen.length} exercise${chosen.length === 1 ? '' : 's'}`}
+            </Text>
+          </>
         )}
-
-        {!editing && chosen.length > 0 ? (
-          <Pressable
-            onPress={onStart}
-            hitSlop={10}
-            style={styles.start}
-            accessibilityRole="button"
-            accessibilityLabel={`Start ${template.name}`}
-          >
-            <PlayIcon size={13} color={colors.accent} weight="fill" />
-            <Text style={styles.startLabel}>Start</Text>
-          </Pressable>
-        ) : null}
       </View>
 
       {chosen.length === 0 ? (
@@ -247,16 +235,17 @@ function TemplateCard({
 
 const styles = StyleSheet.create({
   head: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 2,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
   },
-  name: { flex: 1, ...typography.title, fontSize: 17, color: colors.text },
+  name: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
+  count: { ...typography.caption, color: colors.textMuted },
   nameInput: {
-    flex: 1,
+    alignSelf: 'stretch',
+    textAlign: 'center',
     ...typography.title,
     fontSize: 17,
     color: colors.text,
@@ -267,18 +256,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.accent,
   },
-  start: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accentMuted,
-    borderWidth: 1,
-    borderColor: colors.accent + '55',
-  },
-  startLabel: { ...typography.caption, color: colors.accent, fontWeight: '600' },
   empty: {
     ...typography.caption,
     color: colors.textMuted,

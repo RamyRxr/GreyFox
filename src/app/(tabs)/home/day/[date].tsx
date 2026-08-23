@@ -9,7 +9,7 @@ import {
   Card, CardLabel, DayStrip, EmptyState, Row, Screen, ScreenHeader,
 } from '@/components';
 import { useHourCategories, useHourEntries } from '@/features/hours';
-import { useNutritionEntries, useNutritionFields } from '@/features/nutrition';
+import { useMeals, useNutritionFields, useNutritionTotals } from '@/features/nutrition';
 import { useCardioSessions } from '@/features/cardio';
 import { summariseEntry, useExercises, useWorkout } from '@/features/gym';
 import { formatDuration, formatKm, todayKey } from '@/lib';
@@ -35,7 +35,8 @@ export default function DayDetailsScreen() {
   const categories = useHourCategories();
   const hourEntries = useHourEntries(date);
   const fields = useNutritionFields();
-  const nutritionEntries = useNutritionEntries(date);
+  const meals = useMeals(date);
+  const nutritionTotals = useNutritionTotals(date);
   const workout = useWorkout();
   const exercises = useExercises();
   const sessions = useCardioSessions().filter((session) => session.sessionDate === date);
@@ -47,7 +48,7 @@ export default function DayDetailsScreen() {
 
   const totalHours = Object.values(hourEntries).reduce((sum, hours) => sum + hours, 0);
   const hasHours = Object.keys(hourEntries).length > 0;
-  const hasNutrition = Object.keys(nutritionEntries).length > 0;
+  const hasNutrition = meals.length > 0;
   const isToday = date === todayKey();
   const empty = !hasHours && !hasNutrition && sessions.length === 0
     && (!isToday || loggedExercises.length === 0);
@@ -93,16 +94,19 @@ export default function DayDetailsScreen() {
             Nutrition
           </CardLabel>
           {fields.map((field) => {
-            const value = nutritionEntries[field.id];
+            const value = nutritionTotals[field.id];
             if (value === undefined) return null;
             return (
               <Row
                 key={field.id}
                 label={field.name}
-                value={`${value.toLocaleString()} ${field.unit}`}
+                value={`${Math.round(value).toLocaleString()} ${field.unit}`}
               />
             );
           })}
+          {meals.map((meal) => (
+            <Row key={meal.id} label={meal.description} sub="meal" />
+          ))}
         </Card>
       ) : null}
 

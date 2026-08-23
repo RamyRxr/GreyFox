@@ -4,7 +4,7 @@ import { useAppData } from '@/stores/app-data';
 import { bestWeight, exerciseHistory, lastPerformed, lastSessionSummary } from '@/mocks';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
 import type {
-  Exercise, ExerciseHistoryEntry, MuscleGroup, WorkoutEntry, WorkoutSet,
+  DraftMedia, Exercise, ExerciseHistoryEntry, MuscleGroup, WorkoutEntry, WorkoutSet,
   WorkoutTemplate,
 } from '@/types';
 
@@ -106,11 +106,14 @@ export function useGymActions() {
   const setWorkoutSets = useAppData((state) => state.setWorkoutSets);
   const setWorkoutNote = useAppData((state) => state.setWorkoutNote);
   const toggleWorkoutDone = useAppData((state) => state.toggleWorkoutDone);
+  const startWorkoutTimer = useAppData((state) => state.startWorkoutTimer);
+  const finishWorkout = useAppData((state) => state.finishWorkout);
   const clearWorkout = useAppData((state) => state.clearWorkout);
   return {
     addExercise, updateExercise, archiveExercise,
     startWorkoutFromTemplate, addExerciseToWorkout,
-    setWorkoutSets, setWorkoutNote, toggleWorkoutDone, clearWorkout,
+    setWorkoutSets, setWorkoutNote, toggleWorkoutDone,
+    startWorkoutTimer, finishWorkout, clearWorkout,
   };
 }
 
@@ -212,4 +215,24 @@ export function useBestWeight(exerciseId: string | undefined): number {
 /** Best weights for every exercise, keyed by id. */
 export function useBestWeights(): Record<string, number> {
   return bestWeight;
+}
+
+/** Photos and clips attached to one exercise. */
+export function useExerciseMedia(exerciseId: string | undefined): DraftMedia[] {
+  const media = useAppData((state) => state.exerciseMedia);
+  return useMemo(
+    () => (exerciseId ? media[exerciseId] ?? [] : []),
+    [media, exerciseId],
+  );
+}
+
+export function useMediaActions() {
+  const addExerciseMedia = useAppData((state) => state.addExerciseMedia);
+  const removeExerciseMedia = useAppData((state) => state.removeExerciseMedia);
+  return { addExerciseMedia, removeExerciseMedia };
+}
+
+/** Minutes trained on a given day, banked when a session is finished. */
+export function useGymMinutes(date: string): number {
+  return useAppData((state) => state.gymMinutes[date] ?? 0);
 }

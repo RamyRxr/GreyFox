@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, CaretRightIcon, CheckIcon } from 'phosphor-react-native';
+import { BarbellIcon, CaretRightIcon, CheckIcon, PlayIcon, TimerIcon } from 'phosphor-react-native';
 
 import {
   AddButton, Button, Card, CardLabel, EmptyState, ExercisePicker, ProgressBar,
@@ -11,7 +11,7 @@ import {
   isEntryComplete, summariseEntry, toWorkoutSets, useExercises, useGymActions,
   useLastSessionSummary, useMuscleGroups, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
-import { formatKg } from '@/lib';
+import { formatClock, formatKg, todayKey } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, WorkoutEntry } from '@/types';
 
@@ -35,7 +35,8 @@ export default function WorkoutScreen() {
   const groups = useMuscleGroups();
   const lastSessionSummary = useLastSessionSummary();
   const {
-    startWorkoutFromTemplate, addExerciseToWorkout, toggleWorkoutDone, clearWorkout,
+    startWorkoutFromTemplate, addExerciseToWorkout, toggleWorkoutDone,
+    startWorkoutTimer, finishWorkout,
   } = useGymActions();
   const [picking, setPicking] = useState(false);
 
@@ -98,6 +99,31 @@ export default function WorkoutScreen() {
 
       <RestTimerChip />
 
+      {/*
+        The session clock is started by hand and stopped by Finish. Its elapsed
+        minutes are what the Home tab reports as time trained — a figure that
+        has to come from somewhere, and guessing it from the number of sets
+        would be a fiction.
+      */}
+      {workout.startedAt ? (
+        <Card>
+          <View style={styles.sessionRow}>
+            <TimerIcon size={17} color={colors.accent} />
+            <Text style={styles.sessionLabel}>Session running</Text>
+            <ElapsedClock startedAt={workout.startedAt} />
+          </View>
+        </Card>
+      ) : (
+        <Pressable
+          style={styles.startSession}
+          onPress={startWorkoutTimer}
+          accessibilityRole="button"
+        >
+          <PlayIcon size={15} color={colors.onAccent} weight="fill" />
+          <Text style={styles.startSessionLabel}>Start workout</Text>
+        </Pressable>
+      )}
+
       <Card>
         <CardLabel action={<Text style={styles.volume}>{formatKg(totalKg)}</Text>}>
           {done} of {workout.entries.length} done
@@ -139,7 +165,10 @@ export default function WorkoutScreen() {
         }}
       />
 
-      <Button label="Finish workout" onPress={() => { clearWorkout(); router.back(); }} />
+      <Button
+        label="Finish workout"
+        onPress={() => { finishWorkout(todayKey()); router.back(); }}
+      />
     </Screen>
   );
 }
@@ -210,12 +239,54 @@ function summariseTop(summary: string): string {
   return parts[parts.length - 1];
 }
 
+/**
+ * The session clock.
+ *
+ * Isolated so the second-by-second update re-renders one line of text rather
+ * than the whole list of exercises behind it.
+ */
+function ElapsedClock({ startedAt }: { startedAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const seconds = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000));
+  return <Text style={styles.sessionClock}>{formatClock(seconds)}</Text>;
+}
+
 const styles = StyleSheet.create({
   actions: { gap: spacing.sm },
   list: { gap: spacing.sm },
   progressWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, gap: 6 },
   progressLabel: { ...typography.caption, color: colors.textMuted },
   volume: { ...typography.caption, color: colors.accent },
+  startSession: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  startSessionLabel: { fontSize: 13.5, fontWeight: '600', color: colors.onAccent },
+  sessionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  sessionLabel: { ...typography.row, color: colors.text, flex: 1 },
+  sessionClock: {
+    ...typography.row,
+    fontWeight: '700',
+    color: colors.accent,
+    fontVariant: ['tabular-nums'],
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

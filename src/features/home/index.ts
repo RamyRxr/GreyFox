@@ -63,7 +63,20 @@ function hash(...parts: (string | number)[]): number {
 const DAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
-function bucketsFor(period: GraphView, offset: number): PeriodBucket[] {
+function bucketsFor(
+  period: GraphView,
+  offset: number,
+  categories: HourCategory[],
+): PeriodBucket[] {
+  // A single day has no time axis worth drawing, so its bars are the
+  // categories themselves — the same chart answering "where did today go"
+  // instead of "how did this week trend".
+  if (period === 'day') {
+    return categories.map((category) => ({
+      label: category.name.slice(0, 3),
+      showLabel: true,
+    }));
+  }
   if (period === 'week') {
     return DAY_INITIALS.map((label) => ({ label, showLabel: true }));
   }
@@ -91,6 +104,12 @@ function daysInMonth(offset: number): number {
 }
 
 function labelFor(period: GraphView, offset: number): string {
+  if (period === 'day') {
+    const [y, m, d] = todayKey().split('-').map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d + offset));
+    const key = date.toISOString().slice(0, 10);
+    return `${monthName(key)} ${date.getUTCDate()}`;
+  }
   if (period === 'year') {
     return String(Number(todayKey().split('-')[0]) + offset);
   }
@@ -125,7 +144,8 @@ function fullMonth(short: string): string {
 
 /** Scales a per-day figure up to whatever a bucket represents. */
 function bucketScale(period: GraphView): number {
-  return period === 'week' ? 1 : period === 'month' ? 1 : 26;
+  if (period === 'year') return 26;
+  return 1;
 }
 
 function series(
@@ -146,11 +166,31 @@ function series(
   return out;
 }
 
+/**
+ * A single day's hours, one value per category.
+ *
+ * Shaped like every other series — an array per category — so the chart code
+ * does not have to special-case the day view.
+ */
+function dayHours(categories: HourCategory[], offset: number): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  categories.forEach((category, index) => {
+    const random = seeded(hash(category.id, 'day', offset));
+    const base = category.targetHoursPerDay ?? 2;
+    // Each category carries its own value in its own slot, zero elsewhere, so
+    // one line per category still draws one visible point.
+    out[category.id] = categories.map((_, slot) =>
+      slot === index ? Math.round(base * (0.55 + random() * 0.9) * 10) / 10 : 0,
+    );
+  });
+  return out;
+}
+
 export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const categories = useHourCategories();
 
   return useMemo(() => {
-    const buckets = bucketsFor(period, offset);
+    const buckets = bucketsFor(period, offset, categories);
     const count = buckets.length;
     const scale = bucketScale(period);
 
@@ -175,7 +215,9 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
       return rest ? 0 : Math.round((3 + cardioRandom() * 4) * scale * 10) / 10;
     });
 
-    const hoursByCategory = series(categories, period, offset, count);
+    const hoursByCategory = period === 'day'
+      ? dayHours(categories, offset)
+      : series(categories, period, offset, count);
 
     // The previous period, generated the same way, so the deltas are honest
     // about what they are comparing against.
