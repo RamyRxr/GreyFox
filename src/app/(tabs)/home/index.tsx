@@ -81,16 +81,26 @@ export default function HomeScreen() {
   const peakCategory = Math.max(...categoryTotals.map((item) => item.total), 1);
 
   /* -------------------------------------------------------------------- gym */
-  const gymBars = data.gym.map((day, index) => ({
-    value: day.kg,
+  // Time is the chart, not volume: "how long was I in the gym" is the question
+  // a training log is actually being asked, and kilograms answer a different
+  // one. Volume moves to a stat tile.
+  const timeBars = data.gym.map((day, index) => ({
+    value: day.minutes,
     label: axisLabels[index],
-    frontColor: day.kg === 0
+    frontColor: day.minutes === 0
       ? colors.inset
       : day.planned ? colors.accent : colors.neutral700,
   }));
+  const exerciseBars = data.gym.map((day, index) => ({
+    value: day.exercises,
+    label: axisLabels[index],
+    frontColor: day.exercises === 0 ? colors.inset : colors.today,
+  }));
+
   const totalKg = data.gym.reduce((sum, day) => sum + day.kg, 0);
-  const gymSessions = data.gym.filter((day) => day.kg > 0).length;
-  const bestDayKg = Math.max(...data.gym.map((day) => day.kg), 0);
+  const totalMinutes = data.gym.reduce((sum, day) => sum + day.minutes, 0);
+  const totalExercises = data.gym.reduce((sum, day) => sum + day.exercises, 0);
+  const gymSessions = data.gym.filter((day) => day.minutes > 0).length;
 
   /* ----------------------------------------------------------------- cardio */
   const cardioBars = data.cardioKm.map((km, index) => ({
@@ -209,22 +219,18 @@ export default function HomeScreen() {
       <SectionDivider
         label="Gym"
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
-        value={formatKg(totalKg)}
+        value={formatMinutes(totalMinutes)}
       />
 
       <Card>
-        <CardLabel
-          action={<DeltaChip current={totalKg} previous={data.previous.gymKg} unit="kg" />}
-        >
-          Volume
-        </CardLabel>
-        {totalKg === 0 ? (
+        <CardLabel>Time at the gym</CardLabel>
+        {totalMinutes === 0 ? (
           <EmptyState title="No sessions here" hint="Log a workout from the Today tab." />
         ) : (
           <>
             <View style={styles.chart}>
               <BarChart
-                data={gymBars}
+                data={timeBars}
                 disableScroll
                 barWidth={barWidth}
                 barBorderRadius={3}
@@ -241,15 +247,45 @@ export default function HomeScreen() {
             <View style={styles.legend}>
               <LegendSwatch color={colors.accent} label="Planned session" />
               <LegendSwatch color={colors.neutral700} label="Extra" />
+              <Text style={styles.legendLabel}>minutes per {unit}</Text>
+            </View>
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <CardLabel>Exercises done</CardLabel>
+        {totalExercises === 0 ? (
+          <EmptyState title="Nothing logged here" hint="Log a workout from the Today tab." />
+        ) : (
+          <>
+            <View style={styles.chart}>
+              <BarChart
+                data={exerciseBars}
+                disableScroll
+                barWidth={barWidth}
+                barBorderRadius={3}
+                spacing={barSpacing}
+                initialSpacing={8}
+                height={110}
+                hideRules
+                hideYAxisText
+                yAxisColor="transparent"
+                xAxisColor={colors.divider}
+                xAxisLabelTextStyle={styles.axisLabel}
+              />
+            </View>
+            <View style={styles.legend}>
+              <Text style={styles.legendLabel}>exercises per {unit}</Text>
             </View>
           </>
         )}
       </Card>
 
       <StatRow>
-        <StatTile value={formatKg(totalKg)} label="total volume" accent />
+        <StatTile value={formatMinutes(totalMinutes)} label="time trained" accent />
         <StatTile value={String(gymSessions)} label="sessions" />
-        <StatTile value={formatKg(bestDayKg)} label={`best ${unit}`} />
+        <StatTile value={formatKg(totalKg)} label="volume" />
       </StatRow>
 
       {/* ----------------------------------------------------------- cardio */}
@@ -309,6 +345,14 @@ export default function HomeScreen() {
       </Text>
     </Screen>
   );
+}
+
+/** 145 becomes "2h 25m" — nobody reads a training week in minutes. */
+function formatMinutes(total: number): string {
+  if (total < 60) return `${total}m`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
 function LegendSwatch({ color, label }: { color: string; label: string }) {

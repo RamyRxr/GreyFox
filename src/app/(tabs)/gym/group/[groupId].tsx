@@ -1,38 +1,62 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { BarbellIcon } from 'phosphor-react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, Card, CardLabel, EmptyState, Row, Screen, ScreenHeader,
+  AddButton, Card, CardLabel, EmptyState, Screen, ScreenHeader,
 } from '@/components';
-import { useBestWeights, useExercisesByGroup, useMuscleGroups } from '@/features/gym';
+import {
+  useBestWeights, useExercisesByGroup, useGymActions, useMuscleGroups,
+} from '@/features/gym';
 import { formatKg } from '@/lib';
-import { colors } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 
 /**
  * `exercise-list` — the exercises filed under one muscle group.
  *
  * Each row leads with the one number you arrive wanting: the heaviest set ever
- * logged for that exercise. The equipment type sits underneath, where it is
- * useful without being the headline.
+ * logged. Equipment sits underneath, useful without being the headline.
+ *
+ * The edit toggle turns the whole list into an editable one rather than
+ * putting a pencil on every row permanently — browsing is the common case and
+ * should stay uncluttered.
  */
 export default function ExerciseListScreen() {
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  const [editing, setEditing] = useState(false);
 
   const group = useMuscleGroups().find((item) => item.id === groupId);
   const list = useExercisesByGroup(groupId ?? '');
   const best = useBestWeights();
+  const { archiveExercise } = useGymActions();
 
   return (
     <Screen>
       <ScreenHeader
         variant="page"
-        subtitle={`Gym · ${list.length} exercise${list.length === 1 ? '' : 's'}`}
         title={group?.name ?? 'Exercises'}
+        subtitle={`Gym · ${list.length} exercise${list.length === 1 ? '' : 's'}`}
       />
 
       <Card>
-        <CardLabel>Exercises</CardLabel>
+        <CardLabel
+          action={
+            list.length > 0 ? (
+              <Pressable
+                onPress={() => setEditing((value) => !value)}
+                hitSlop={10}
+                accessibilityRole="button"
+              >
+                <Text style={styles.editToggle}>{editing ? 'Done' : 'Edit'}</Text>
+              </Pressable>
+            ) : undefined
+          }
+        >
+          Exercises
+        </CardLabel>
+
         {list.length === 0 ? (
           <EmptyState
             icon={<BarbellIcon size={28} color={colors.textFaint} />}
@@ -41,18 +65,89 @@ export default function ExerciseListScreen() {
           />
         ) : (
           list.map((exercise) => (
-            <Row
-              key={exercise.id}
-              label={exercise.name}
-              sub={exercise.equipment ?? undefined}
-              value={best[exercise.id] ? formatKg(best[exercise.id]) : '—'}
-              onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
-            />
+            <View key={exercise.id} style={styles.row}>
+              <Pressable
+                style={styles.body}
+                onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
+                accessibilityRole="button"
+              >
+                <Text style={styles.name} numberOfLines={1}>{exercise.name}</Text>
+                <Text style={styles.sub} numberOfLines={1}>
+                  {exercise.equipment ?? 'No equipment'}
+                </Text>
+              </Pressable>
+
+              {editing ? (
+                <View style={styles.actions}>
+                  <Pressable
+                    onPress={() => router.push(`/gym/exercise/${exercise.id}/edit`)}
+                    hitSlop={10}
+                    style={styles.action}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${exercise.name}`}
+                  >
+                    <PencilSimpleIcon size={15} color={colors.accent} />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => archiveExercise(exercise.id)}
+                    hitSlop={10}
+                    style={styles.action}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Archive ${exercise.name}`}
+                  >
+                    <TrashIcon size={15} color={colors.warm} />
+                  </Pressable>
+                </View>
+              ) : (
+                <>
+                  <Text style={styles.best}>
+                    {best[exercise.id] ? formatKg(best[exercise.id]) : '—'}
+                  </Text>
+                  <CaretRightIcon size={15} color={colors.textFaint} />
+                </>
+              )}
+            </View>
           ))
         )}
       </Card>
 
       <AddButton label="Add exercise" onPress={() => router.push('/gym/exercise/new')} />
+
+      {editing ? (
+        <Text style={styles.note}>
+          Archiving hides an exercise from the library and from templates. Every
+          set you have logged against it stays in your history.
+        </Text>
+      ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  editToggle: { ...typography.label, color: colors.accent },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  body: { flex: 1, minWidth: 0, gap: 2 },
+  name: { ...typography.row, color: colors.text },
+  sub: { ...typography.caption, color: colors.textMuted },
+  best: { ...typography.value, color: colors.gold, fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', gap: spacing.xs },
+  action: {
+    width: 34, height: 34, borderRadius: 17,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.inset,
+  },
+  note: {
+    ...typography.caption,
+    color: colors.textFaint,
+    textAlign: 'center',
+    lineHeight: 15,
+  },
+});

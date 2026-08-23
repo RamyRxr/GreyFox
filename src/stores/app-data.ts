@@ -73,6 +73,12 @@ interface AppData {
     description: string; measurementKind: MeasurementKind;
   }) => string;
 
+  updateExercise: (id: string, patch: {
+    name: string; muscleGroupId: string; equipment: string;
+    description: string; measurementKind: MeasurementKind;
+  }) => void;
+  archiveExercise: (id: string) => void;
+
   addTemplate: (name: string) => void;
   renameTemplate: (templateId: string, name: string) => void;
   deleteTemplate: (templateId: string) => void;
@@ -226,6 +232,36 @@ export const useAppData = create<AppData>((set, get) => ({
     set((state) => ({ exercises: [...state.exercises, exercise] }));
     return exercise.id;
   },
+
+  updateExercise: (id, patch) =>
+    set((state) => ({
+      exercises: state.exercises.map((exercise) =>
+        exercise.id === id
+          ? {
+              ...exercise,
+              name: patch.name,
+              muscleGroupId: patch.muscleGroupId,
+              equipment: patch.equipment || null,
+              description: patch.description || null,
+              measurementKind: patch.measurementKind,
+              updatedAt: stamp(),
+            }
+          : exercise,
+      ),
+    })),
+
+  // Archive, never delete: an exercise with months of sets behind it would
+  // take that history with it.
+  archiveExercise: (id) =>
+    set((state) => ({
+      exercises: state.exercises.map((exercise) =>
+        exercise.id === id ? { ...exercise, archivedAt: stamp() } : exercise,
+      ),
+      workoutTemplates: state.workoutTemplates.map((template) => ({
+        ...template,
+        exerciseIds: template.exerciseIds.filter((exerciseId) => exerciseId !== id),
+      })),
+    })),
 
   addTemplate: (name) =>
     set((state) => ({

@@ -101,7 +101,26 @@ export default function TodayScreen() {
         streak={streak}
       />
 
+      <HeroStreak
+        streak={streak}
+        caption={
+          streak === 0
+            ? 'Log anything today to start a streak'
+            : `${activeDays} of 7 days active this week`
+        }
+      />
+
       <DayStrip selected={date} onSelectDay={setDate} allowFuture />
+
+      {!isToday ? (
+        <View style={styles.contextNote}>
+          <Text style={styles.contextText}>
+            {isFuture
+              ? 'Planning ahead. Entries here stay put, and the streak picks them up when the day arrives.'
+              : 'Filling in a past day. Clearing a field removes the entry rather than storing a zero.'}
+          </Text>
+        </View>
+      ) : null}
 
       {/*
         The task list comes first because it answers a different question from
@@ -115,25 +134,6 @@ export default function TodayScreen() {
         onToggle={(id) => toggleTodo(date, id)}
         onRemove={(id) => removeTodo(date, id)}
       />
-
-      {isToday ? (
-        <HeroStreak
-          streak={streak}
-          caption={
-            streak === 0
-              ? 'Log anything today to start a streak'
-              : `${activeDays} of 7 days active this week`
-          }
-        />
-      ) : (
-        <View style={styles.contextNote}>
-          <Text style={styles.contextText}>
-            {isFuture
-              ? 'Planning ahead. Entries here stay put, and the streak picks them up when the day arrives.'
-              : 'Filling in a past day. Clearing a field removes the entry rather than storing a zero.'}
-          </Text>
-        </View>
-      )}
 
       <Card highlighted={editingHours}>
         <CardLabel

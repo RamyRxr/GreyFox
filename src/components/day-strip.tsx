@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaretLeftIcon, CaretRightIcon, FireIcon } from 'phosphor-react-native';
+import {
+  ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon, FireIcon,
+} from 'phosphor-react-native';
 
 import { useWeek, type Day, type DayState } from '@/features/days';
 import { useSettings } from '@/features/settings';
@@ -15,29 +17,29 @@ interface Props {
   /**
    * Allow selecting days after today, so one can be prepared in advance.
    *
-   * They still render dim and still cannot light up: a circle only fills once
-   * that day has arrived and something has been logged, which is what keeps
-   * the streak honest.
+   * They still render dim: a circle only earns its gold ring once that day has
+   * arrived and something has been logged, which is what keeps the streak
+   * honest.
    */
   allowFuture?: boolean;
 }
 
 /**
- * The day strip: a full date, arrows, and seven circles.
+ * The day strip: a full date, arrows, seven circles, and a way home.
  *
- * One component, used both on Today and as the day picker on day-details. The
- * prototype had two different day-selector patterns; making them the same
- * thing means the streak's visual logic is reinforced wherever days appear.
+ * One component, used both on Today and as the day picker on day-details.
  *
- * The label names the **selected** day in full rather than the week's range —
- * "Wednesday, August 18" is what you want to read after tapping the 18th, and
- * a range never changes as you move within it.
+ * **The circles read on three independent axes**, which is why none of them
+ * uses a solid fill any more — a filled circle hid the date, and a day has to
+ * say which number it is before it says anything else:
  *
- * The arrows step one day. The week follows automatically, because the strip
- * anchors on the selection: crossing Sunday simply slides the row along. Real
- * horizontal swiping is deliberately left out — a `ScrollView` inside a
- * vertical one fights the parent's gesture on Android, and two arrows are more
- * reliable than a gesture that only works half the time.
+ *   logged      thick gold ring, gold number
+ *   today       blue ring, always, whether or not it is the one being viewed
+ *   selected    a pale wash inside, light enough to keep the number legible
+ *
+ * They stack. The current day, logged and being viewed, is a blue ring around
+ * a washed circle with a gold number — three facts, no ambiguity, nothing
+ * obscured.
  */
 export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
   const settings = useSettings();
@@ -56,18 +58,7 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
           label="Previous day"
         />
 
-        <View style={styles.label}>
-          <Text style={styles.date}>{formatFullDate(selected)}</Text>
-          {!isToday ? (
-            <Pressable
-              onPress={() => onSelectDay(todayKey())}
-              hitSlop={8}
-              accessibilityRole="button"
-            >
-              <Text style={styles.jump}>Back to today</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <Text style={styles.date}>{formatFullDate(selected)}</Text>
 
         <Step
           direction={1}
@@ -89,6 +80,23 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
           />
         ))}
       </View>
+
+      {/*
+        A real button rather than a small link. Wandering off the current day
+        is easy and getting back was a nine-pixel tap target, so it is the one
+        affordance in the strip that earns a border.
+      */}
+      {!isToday ? (
+        <Pressable
+          style={styles.jump}
+          onPress={() => onSelectDay(todayKey())}
+          accessibilityRole="button"
+          accessibilityLabel="Jump to today"
+        >
+          <ArrowUUpLeftIcon size={13} color={colors.today} />
+          <Text style={styles.jumpLabel}>Jump to today</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -102,46 +110,46 @@ interface CircleProps {
 }
 
 function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps) {
-  const lit = day.state === 'completed';
-  const isToday = day.state === 'today-empty';
+  const logged = day.state === 'completed';
+  const isToday = day.date === todayKey();
   const future = day.state === 'future';
-
-  // The flame sweeps up from the bottom when a day first lights, like a match
-  // catching, rather than snapping on.
-  const fill = useRef(new Animated.Value(lit ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.timing(fill, {
-      toValue: lit ? 1 : 0,
-      duration: motion.slow,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [lit, fill]);
 
   // An unlit today pulses gently — a "still time" cue that needs no notification.
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!isToday) return;
+    if (!isToday || logged) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, {
-          toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
+          toValue: 1, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
         }),
         Animated.timing(pulse, {
-          toValue: 0, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
+          toValue: 0, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
         }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [isToday, pulse]);
+  }, [isToday, logged, pulse]);
+
+  const borderColor = isToday
+    ? colors.today
+    : logged
+      ? colors.gold
+      : colors.divider;
+  const borderWidth = isToday ? 2.5 : logged ? 2 : 1;
+  const numberColor = logged
+    ? colors.gold
+    : isToday
+      ? colors.today
+      : colors.textMuted;
 
   return (
     <Pressable
       onPress={interactive ? onPress : undefined}
       style={styles.cell}
       accessibilityRole="button"
-      accessibilityLabel={`${day.date}, ${describe(day.state)}`}
+      accessibilityLabel={`${day.date}, ${describe(day.state, isToday)}`}
       accessibilityState={{ disabled: !interactive, selected }}
     >
       <Text style={[styles.initial, future && styles.dim]}>{initial}</Text>
@@ -149,42 +157,41 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
       <Animated.View
         style={[
           styles.circle,
-          day.state === 'past-empty' && styles.circlePast,
-          isToday && styles.circleToday,
-          future && styles.circleFuture,
-          selected && styles.circleSelected,
-          isToday && {
+          {
+            borderColor,
+            borderWidth,
+            backgroundColor: selected ? colors.selectedWash : 'transparent',
+          },
+          future && styles.future,
+          isToday && !logged && {
             transform: [
-              { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) },
+              { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) },
             ],
           },
         ]}
       >
-        {/* The lit fill grows from the bottom edge upward. */}
-        <Animated.View
-          style={[
-            styles.flameFill,
-            {
-              height: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-              opacity: fill,
-            },
-          ]}
-        />
-        {lit ? (
-          <FireIcon size={13} color={colors.bg} weight="fill" />
-        ) : (
-          <Text style={[styles.number, future && styles.dim]}>{dayNumber(day.date)}</Text>
-        )}
+        <Text style={[styles.number, { color: numberColor }, future && styles.dim]}>
+          {dayNumber(day.date)}
+        </Text>
       </Animated.View>
+
+      {/* A small flame under a logged day, so the streak still reads as fire
+          without the fill that used to swallow the date. */}
+      {logged ? (
+        <FireIcon size={9} color={colors.gold} weight="fill" />
+      ) : (
+        <View style={styles.flamePlaceholder} />
+      )}
     </Pressable>
   );
 }
 
-function describe(state: DayState): string {
+function describe(state: DayState, isToday: boolean): string {
+  const today = isToday ? 'today, ' : '';
   switch (state) {
-    case 'completed': return 'logged';
+    case 'completed': return `${today}logged`;
     case 'today-empty': return 'today, nothing logged yet';
-    case 'past-empty': return 'nothing logged';
+    case 'past-empty': return `${today}nothing logged`;
     case 'future': return 'in the future';
   }
 }
@@ -223,9 +230,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { alignItems: 'center', gap: 1, flex: 1 },
   date: { ...typography.row, fontWeight: '500', color: colors.text },
-  jump: { ...typography.caption, fontSize: 10, color: colors.accent },
   step: {
     width: 32, height: 32, borderRadius: 16,
     alignItems: 'center', justifyContent: 'center',
@@ -233,28 +238,32 @@ const styles = StyleSheet.create({
   },
   stepDisabled: { opacity: 0.3 },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
-  cell: { alignItems: 'center', gap: 5, flex: 1 },
+  cell: { alignItems: 'center', gap: 4, flex: 1 },
   initial: { ...typography.caption, fontSize: 10, color: colors.textFaint },
   circle: {
-    width: 32, height: 32, borderRadius: 16,
+    width: 34, height: 34, borderRadius: 17,
     alignItems: 'center', justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundColor: colors.gold,
   },
-  circlePast: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.divider },
-  circleToday: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.accent },
-  circleFuture: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.divider,
-    opacity: 0.35,
+  future: { opacity: 0.35 },
+  number: {
+    ...typography.caption,
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
-  circleSelected: { borderWidth: 2, borderColor: colors.accentBright },
-  flameFill: {
-    position: 'absolute',
-    left: 0, right: 0, bottom: 0,
-    backgroundColor: colors.gold,
-  },
-  number: { ...typography.caption, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  // Keeps every cell the same height whether or not it carries a flame.
+  flamePlaceholder: { height: 9 },
   dim: { opacity: 0.5 },
+  jump: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.today + '55',
+  },
+  jumpLabel: { ...typography.label, color: colors.today, fontWeight: '500' },
 });

@@ -49,6 +49,19 @@ const palette = {
   goldBright: '#efd4a6',
   goldMuted: '#33291c',
 
+  /**
+   * "This is the current day."
+   *
+   * A third meaning needed a third colour: purple is active/selected and gold
+   * is achieved, so neither could also mean "today" without one of them
+   * carrying two jobs again. Taken from the category palette so it already
+   * belongs to the app.
+   */
+  today: '#7a9fd9',
+
+  /** A wash for the selected day, light enough to keep the number legible. */
+  selectedWash: 'rgba(255,255,255,0.13)',
+
   /** Regression, and the destructive action colour. */
   warm: '#d98fa8',
 } as const;

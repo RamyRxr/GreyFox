@@ -1,34 +1,35 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   BarbellIcon, DotsSixVerticalIcon, PencilSimpleIcon, PlayIcon, PlusIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, Card, CardLabel, EmptyState, NameDialog, Row, Screen, ScreenHeader,
+  AddButton, Button, Card, EmptyState, ExercisePicker, NameDialog, Screen, ScreenHeader,
 } from '@/components';
 import {
-  useExercises, useGymActions, useTemplateActions, useWorkoutTemplates,
+  useExercises, useGymActions, useMuscleGroups, useTemplateActions, useWorkoutTemplates,
 } from '@/features/gym';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { Exercise, WorkoutTemplate } from '@/types';
+import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
 
 /**
  * Workout templates, inside the Gym tab.
  *
- * These used to live only in Settings, so tapping "Workout templates" from the
- * library threw the user into a different tab. A template is a piece of the
- * exercise library, not a preference.
+ * A template is a piece of the exercise library, not a preference, so it lives
+ * here rather than in Settings.
  *
- * Each template edits in place rather than on its own screen: a template is a
- * short ordered list, and pushing a screen to add one exercise to it is more
- * navigation than the task deserves.
+ * Editing happens in place: the name becomes a field, exercises gain remove
+ * buttons, and the whole thing saves without ever leaving the list. A template
+ * is a short ordered list — pushing a screen to rename it is more navigation
+ * than the task deserves.
  */
 export default function TemplatesScreen() {
   const router = useRouter();
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
+  const groups = useMuscleGroups();
   const { startWorkoutFromTemplate } = useGymActions();
   const { addTemplate } = useTemplateActions();
 
@@ -56,6 +57,7 @@ export default function TemplatesScreen() {
             key={template.id}
             template={template}
             exercises={exercises}
+            groups={groups}
             onStart={() => {
               startWorkoutFromTemplate(template.id);
               router.push('/today/workout');
@@ -89,55 +91,71 @@ export default function TemplatesScreen() {
 interface CardProps {
   template: WorkoutTemplate;
   exercises: Exercise[];
+  groups: MuscleGroup[];
   onStart: () => void;
   onOpenExercise: (id: string) => void;
 }
 
-function TemplateCard({ template, exercises, onStart, onOpenExercise }: CardProps) {
+function TemplateCard({
+  template, exercises, groups, onStart, onOpenExercise,
+}: CardProps) {
   const {
     renameTemplate, deleteTemplate, addExerciseToTemplate, removeExerciseFromTemplate,
   } = useTemplateActions();
 
   const [editing, setEditing] = useState(false);
-  const [renaming, setRenaming] = useState(false);
+  const [draftName, setDraftName] = useState(template.name);
   const [picking, setPicking] = useState(false);
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const chosen = template.exerciseIds
     .map((id) => byId.get(id))
     .filter((exercise): exercise is Exercise => exercise !== undefined);
-  const available = exercises.filter(
-    (exercise) => !template.exerciseIds.includes(exercise.id),
-  );
+
+  const startEditing = () => {
+    setDraftName(template.name);
+    setEditing(true);
+  };
+
+  const save = () => {
+    const name = draftName.trim();
+    if (name.length > 0 && name !== template.name) renameTemplate(template.id, name);
+    setEditing(false);
+  };
 
   return (
-    <Card>
-      <CardLabel
-        action={
-          <View style={styles.actions}>
-            <Pressable
-              onPress={() => setEditing((value) => !value)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${template.name}`}
-            >
-              <Text style={styles.action}>{editing ? 'Done' : 'Edit'}</Text>
-            </Pressable>
-            {!editing && chosen.length > 0 ? (
-              <Pressable
-                onPress={onStart}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={`Start ${template.name}`}
-              >
-                <PlayIcon size={14} color={colors.accent} weight="fill" />
-              </Pressable>
-            ) : null}
-          </View>
-        }
-      >
-        {template.name}
-      </CardLabel>
+    <Card highlighted={editing}>
+      <View style={styles.head}>
+        {editing ? (
+          // The title itself becomes the field — no separate rename dialog to
+          // open, and no doubt about which name you are editing.
+          <TextInput
+            style={styles.nameInput}
+            value={draftName}
+            onChangeText={setDraftName}
+            placeholder="Template name"
+            placeholderTextColor={colors.textFaint}
+            autoFocus
+            selectTextOnFocus
+            accessibilityLabel="Template name"
+          />
+        ) : (
+          <Text style={styles.name}>{template.name}</Text>
+        )}
+
+        {!editing && chosen.length > 0 ? (
+          <Pressable
+            onPress={onStart}
+            hitSlop={10}
+            style={styles.start}
+            accessibilityRole="button"
+            accessibilityLabel={`Start ${template.name}`}
+          >
+            <PlayIcon size={13} color={colors.accent} weight="fill" />
+            <Text style={styles.startLabel}>Start</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {chosen.length === 0 ? (
         <Text style={styles.empty}>
@@ -179,62 +197,48 @@ function TemplateCard({ template, exercises, onStart, onOpenExercise }: CardProp
 
       {editing ? (
         <View style={styles.editTools}>
-          {picking ? (
-            <View style={styles.picker}>
-              {available.length === 0 ? (
-                <Text style={styles.empty}>Every exercise is already in here.</Text>
-              ) : (
-                available.map((exercise) => (
-                  <Row
-                    key={exercise.id}
-                    label={exercise.name}
-                    sub={exercise.equipment ?? undefined}
-                    onPress={() => {
-                      addExerciseToTemplate(template.id, exercise.id);
-                      setPicking(false);
-                    }}
-                  />
-                ))
-              )}
-            </View>
-          ) : (
-            <Pressable
-              style={styles.addExercise}
-              onPress={() => setPicking(true)}
-              accessibilityRole="button"
-            >
-              <PlusIcon size={13} color={colors.accent} />
-              <Text style={styles.addExerciseLabel}>Add exercise</Text>
-            </Pressable>
-          )}
+          <Pressable
+            style={styles.addExercise}
+            onPress={() => setPicking(true)}
+            accessibilityRole="button"
+          >
+            <PlusIcon size={13} color={colors.accent} />
+            <Text style={styles.addExerciseLabel}>Add exercises</Text>
+          </Pressable>
 
           <View style={styles.editRow}>
-            <Button
-              variant="secondary"
-              label="Rename"
-              icon={<PencilSimpleIcon size={14} color={colors.text} />}
-              onPress={() => setRenaming(true)}
-              style={styles.editButton}
-            />
             <Button
               variant="danger"
               label="Delete"
               onPress={() => deleteTemplate(template.id)}
               style={styles.editButton}
             />
+            <Button label="Save" onPress={save} style={styles.editButton} />
           </View>
         </View>
-      ) : null}
+      ) : (
+        // The edit affordance sits at the foot of the card, centred, so it
+        // reads as an action on the whole template rather than on its title.
+        <Pressable
+          style={styles.editBar}
+          onPress={startEditing}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${template.name}`}
+        >
+          <PencilSimpleIcon size={13} color={colors.textSecondary} />
+          <Text style={styles.editBarLabel}>Edit template</Text>
+        </Pressable>
+      )}
 
-      <NameDialog
-        visible={renaming}
-        title="Rename template"
-        label="Name"
-        placeholder={template.name}
-        onCancel={() => setRenaming(false)}
-        onSubmit={(name) => {
-          renameTemplate(template.id, name);
-          setRenaming(false);
+      <ExercisePicker
+        visible={picking}
+        exercises={exercises}
+        groups={groups}
+        excludeIds={template.exerciseIds}
+        onCancel={() => setPicking(false)}
+        onConfirm={(ids) => {
+          ids.forEach((id) => addExerciseToTemplate(template.id, id));
+          setPicking(false);
         }}
       />
     </Card>
@@ -242,8 +246,39 @@ function TemplateCard({ template, exercises, onStart, onOpenExercise }: CardProp
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  action: { ...typography.label, color: colors.accent },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  name: { flex: 1, ...typography.title, fontSize: 17, color: colors.text },
+  nameInput: {
+    flex: 1,
+    ...typography.title,
+    fontSize: 17,
+    color: colors.text,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  start: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '55',
+  },
+  startLabel: { ...typography.caption, color: colors.accent, fontWeight: '600' },
   empty: {
     ...typography.caption,
     color: colors.textMuted,
@@ -275,7 +310,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
-  picker: { backgroundColor: colors.inset, borderRadius: radius.md, overflow: 'hidden' },
   addExercise: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -290,6 +324,16 @@ const styles = StyleSheet.create({
   addExerciseLabel: { ...typography.label, color: colors.accent },
   editRow: { flexDirection: 'row', gap: spacing.sm },
   editButton: { flex: 1 },
+  editBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  editBarLabel: { ...typography.label, color: colors.textSecondary },
   note: {
     ...typography.caption,
     color: colors.textFaint,

@@ -4,12 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, CheckIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, Card, CardLabel, EmptyState, ProgressBar, RestTimerChip, Row,
-  Screen, ScreenHeader,
+  AddButton, Button, Card, CardLabel, EmptyState, ExercisePicker, ProgressBar,
+  RestTimerChip, Row, Screen, ScreenHeader,
 } from '@/components';
 import {
   isEntryComplete, summariseEntry, toWorkoutSets, useExercises, useGymActions,
-  useLastSessionSummary, useWorkout, useWorkoutTemplates, volumeKg,
+  useLastSessionSummary, useMuscleGroups, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { formatKg } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -32,6 +32,7 @@ export default function WorkoutScreen() {
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
+  const groups = useMuscleGroups();
   const lastSessionSummary = useLastSessionSummary();
   const {
     startWorkoutFromTemplate, addExerciseToWorkout, toggleWorkoutDone, clearWorkout,
@@ -63,17 +64,19 @@ export default function WorkoutScreen() {
           ))}
         </View>
 
-        <Card>
-          <CardLabel>Or add one exercise</CardLabel>
-          {exercises.slice(0, 6).map((exercise) => (
-            <Row
-              key={exercise.id}
-              label={exercise.name}
-              sub={exercise.equipment ?? undefined}
-              onPress={() => addExerciseToWorkout(exercise.id)}
-            />
-          ))}
-        </Card>
+        <AddButton label="Add exercises" onPress={() => setPicking(true)} />
+
+        <ExercisePicker
+          visible={picking}
+          exercises={exercises}
+          groups={groups}
+          excludeIds={workout.entries.map((entry) => entry.exerciseId)}
+          onCancel={() => setPicking(false)}
+          onConfirm={(ids) => {
+            ids.forEach(addExerciseToWorkout);
+            setPicking(false);
+          }}
+        />
       </Screen>
     );
   }
@@ -122,27 +125,19 @@ export default function WorkoutScreen() {
         ))}
       </View>
 
-      {picking ? (
-        <Card>
-          <CardLabel>Add an exercise</CardLabel>
-          {exercises
-            .filter((exercise) =>
-              !workout.entries.some((entry) => entry.exerciseId === exercise.id))
-            .map((exercise) => (
-              <Row
-                key={exercise.id}
-                label={exercise.name}
-                sub={exercise.equipment ?? undefined}
-                onPress={() => {
-                  addExerciseToWorkout(exercise.id);
-                  setPicking(false);
-                }}
-              />
-            ))}
-        </Card>
-      ) : (
-        <AddButton label="Add exercise" onPress={() => setPicking(true)} />
-      )}
+      <AddButton label="Add exercises" onPress={() => setPicking(true)} />
+
+      <ExercisePicker
+        visible={picking}
+        exercises={exercises}
+        groups={groups}
+        excludeIds={workout.entries.map((entry) => entry.exerciseId)}
+        onCancel={() => setPicking(false)}
+        onConfirm={(ids) => {
+          ids.forEach(addExerciseToWorkout);
+          setPicking(false);
+        }}
+      />
 
       <Button label="Finish workout" onPress={() => { clearWorkout(); router.back(); }} />
     </Screen>

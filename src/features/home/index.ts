@@ -33,7 +33,13 @@ export interface PeriodData {
   label: string;
   buckets: PeriodBucket[];
   hoursByCategory: Record<string, number[]>;
-  gym: { kg: number; planned: boolean }[];
+  /**
+   * Per bucket: how long the session ran, how many exercises it covered,
+   * and the volume moved. Time and exercise count are what a training log
+   * is actually asked about — volume answers a different question and is
+   * kept for the stat tiles rather than the chart.
+   */
+  gym: { kg: number; minutes: number; exercises: number; planned: boolean }[];
   cardioKm: number[];
   /** The same totals one period earlier, for the delta chips. */
   previous: { hours: number; gymKg: number; cardioKm: number };
@@ -151,8 +157,14 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
     const gymRandom = seeded(hash('gym', period, offset));
     const gym = Array.from({ length: count }, () => {
       const rest = gymRandom() < (period === 'week' ? 0.3 : 0.25);
+      if (rest) return { kg: 0, minutes: 0, exercises: 0, planned: false };
+      const exercises = Math.round((4 + gymRandom() * 4) * (period === 'year' ? 22 : 1));
       return {
-        kg: rest ? 0 : Math.round((1800 + gymRandom() * 2200) * scale),
+        kg: Math.round((1800 + gymRandom() * 2200) * scale),
+        // Roughly nine minutes an exercise, which is what a few sets plus their
+        // rest works out to at a 90-second timer.
+        minutes: Math.round(exercises * (7 + gymRandom() * 5)),
+        exercises,
         planned: gymRandom() > 0.35,
       };
     });

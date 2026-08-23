@@ -99,6 +99,8 @@ export function useTemplateActions() {
 
 export function useGymActions() {
   const addExercise = useAppData((state) => state.addExercise);
+  const updateExercise = useAppData((state) => state.updateExercise);
+  const archiveExercise = useAppData((state) => state.archiveExercise);
   const startWorkoutFromTemplate = useAppData((state) => state.startWorkoutFromTemplate);
   const addExerciseToWorkout = useAppData((state) => state.addExerciseToWorkout);
   const setWorkoutSets = useAppData((state) => state.setWorkoutSets);
@@ -106,7 +108,8 @@ export function useGymActions() {
   const toggleWorkoutDone = useAppData((state) => state.toggleWorkoutDone);
   const clearWorkout = useAppData((state) => state.clearWorkout);
   return {
-    addExercise, startWorkoutFromTemplate, addExerciseToWorkout,
+    addExercise, updateExercise, archiveExercise,
+    startWorkoutFromTemplate, addExerciseToWorkout,
     setWorkoutSets, setWorkoutNote, toggleWorkoutDone, clearWorkout,
   };
 }

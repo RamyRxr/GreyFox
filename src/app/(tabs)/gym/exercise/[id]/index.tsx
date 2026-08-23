@@ -1,5 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PencilSimpleIcon } from 'phosphor-react-native';
 
 import {
   Badge, Card, CardLabel, DeltaChip, EmptyState, MediaStrip, Screen, ScreenHeader,
@@ -22,6 +23,7 @@ import { colors, spacing, typography } from '@/theme';
  * carrying four different meanings.
  */
 export default function ExerciseDetailScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const exercise = useExercise(id);
   const history = useExerciseHistory(exercise?.id);
@@ -61,6 +63,16 @@ export default function ExerciseDetailScreen() {
         variant="page"
         title={exercise.name}
         subtitle={exercise.equipment ?? 'No equipment set'}
+        control={
+          <Pressable
+            onPress={() => router.push(`/gym/exercise/${id}/edit`)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${exercise.name}`}
+          >
+            <PencilSimpleIcon size={18} color={colors.accent} />
+          </Pressable>
+        }
       />
 
       <StatRow>
