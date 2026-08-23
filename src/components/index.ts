@@ -16,12 +16,12 @@ export { NameDialog } from './name-dialog';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';
-export { DayStepper } from './day-stepper';
 export { DeltaChip } from './delta-chip';
 export { Badge } from './badge';
 export { StackedBar, type Segment } from './stacked-bar';
 export { Sparkline } from './sparkline';
 export { Ring } from './ring';
+export { SectionDivider } from './section-divider';
 export { HeroStreak } from './hero-streak';
 export { Celebration } from './celebration';
 export { RestTimerChip } from './rest-timer-chip';

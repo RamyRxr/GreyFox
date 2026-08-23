@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, ClockIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  AddCell, Card, CardLabel, DayStepper, DayStrip, Grid, GridCell, HeroStreak, NameDialog,
+  AddCell, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, NameDialog,
   Screen, ScreenHeader, StackedBar, type Segment,
 } from '@/components';
 import {
@@ -90,12 +90,10 @@ export default function TodayScreen() {
     <Screen>
       <ScreenHeader
         variant="root"
-        kicker={isToday ? 'Today' : isFuture ? 'Planning ahead' : 'Catching up'}
+        subtitle={isToday ? 'Today' : isFuture ? 'Planning ahead' : 'Catching up'}
         title={isToday ? greeting() : formatFullDate(date).split(',')[0]}
         streak={streak}
       />
-
-      <DayStepper date={date} onChange={setDate} allowFuture />
 
       <DayStrip selected={date} onSelectDay={setDate} allowFuture />
 

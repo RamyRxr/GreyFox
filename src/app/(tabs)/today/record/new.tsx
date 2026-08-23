@@ -48,7 +48,7 @@ export default function NewRecordScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="modal" kicker="Cardio" title="Start a session" />
+      <ScreenHeader variant="modal" subtitle="Cardio" title="Start a session" />
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>ACTIVITY</Text>

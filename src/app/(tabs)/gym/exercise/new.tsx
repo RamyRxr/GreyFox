@@ -48,7 +48,7 @@ export default function NewExerciseScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="modal" kicker="Gym" title="New exercise" />
+      <ScreenHeader variant="modal" subtitle="Gym" title="New exercise" />
 
       <Card>
         <CardLabel>Details</CardLabel>

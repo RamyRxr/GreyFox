@@ -38,7 +38,7 @@ export default function CardioTypesScreen() {
     <Screen>
       <ScreenHeader
         variant="root"
-        kicker={`${monthSessions} sessions this month`}
+        subtitle={`${monthSessions} sessions this month`}
         title="Cardio"
         streak={streak}
       />

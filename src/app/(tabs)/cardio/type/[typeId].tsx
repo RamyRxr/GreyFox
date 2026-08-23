@@ -42,7 +42,7 @@ export default function CardioTypeScreen() {
   if (!type) {
     return (
       <Screen>
-        <ScreenHeader variant="page" kicker="Cardio" title="Activity" />
+        <ScreenHeader variant="page" subtitle="Cardio" title="Activity" />
         <Card><EmptyState title="Activity not found" /></Card>
       </Screen>
     );
@@ -50,7 +50,7 @@ export default function CardioTypeScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" kicker="Cardio" title={type.name} />
+      <ScreenHeader variant="page" subtitle="Cardio" title={type.name} />
 
       <Card>
         <CardLabel action={<Segmented options={VIEWS} value={view} onChange={setView} />}>

@@ -27,7 +27,7 @@ export default function ExerciseListScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        kicker={`Gym · ${list.length} exercise${list.length === 1 ? '' : 's'}`}
+        subtitle={`Gym · ${list.length} exercise${list.length === 1 ? '' : 's'}`}
         title={group?.name ?? 'Exercises'}
       />
 

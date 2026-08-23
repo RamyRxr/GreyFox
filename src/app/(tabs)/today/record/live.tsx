@@ -87,7 +87,7 @@ export default function RecordingScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        kicker={`Recording · ${type?.name ?? 'Session'}`}
+        subtitle={`Recording · ${type?.name ?? 'Session'}`}
         title={formatClock(seconds)}
       />
 

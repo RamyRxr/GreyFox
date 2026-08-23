@@ -15,7 +15,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="root" kicker="Preferences" title="Settings" />
+      <ScreenHeader variant="root" subtitle="Preferences" title="Settings" />
 
       {/*
         A status line at the top. The screen went straight into functional

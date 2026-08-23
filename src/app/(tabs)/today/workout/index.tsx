@@ -43,7 +43,7 @@ export default function WorkoutScreen() {
   if (workout.entries.length === 0) {
     return (
       <Screen>
-        <ScreenHeader variant="page" kicker="Today" title="Today's workout" />
+        <ScreenHeader variant="page" subtitle="Today" title="Today's workout" />
         <Card>
           <EmptyState
             icon={<BarbellIcon size={30} color={colors.textFaint} />}
@@ -89,7 +89,7 @@ export default function WorkoutScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        kicker={`${workout.templateName ?? 'Workout'} · in progress`}
+        subtitle={`${workout.templateName ?? 'Workout'} · in progress`}
         title="Today's workout"
       />
 

@@ -26,6 +26,7 @@ The prototype (`design/Final UI.dc.html`) labels its artboards `1a`–`1x`, whic
 | `exercise-list` | `1g` | `/gym/group/[groupId]` | Exercises within one muscle group. |
 | `exercise-detail` | `1h` | `/gym/exercise/[id]` | Stats (times done, best weight, avg reps) and full session history. |
 | `exercise-new` | `1i` | `/gym/exercise/new` | Create an exercise: name, media, description, group, equipment, measurement. |
+| `templates` | *added* | `/gym/templates` | Workout templates, in the Gym tab. Settings links here rather than keeping a second list. |
 
 ## Cardio — types and past records
 
@@ -39,10 +40,7 @@ The prototype (`design/Final UI.dc.html`) labels its artboards `1a`–`1x`, whic
 
 | Name | Prototype | Route | What it is |
 |---|---|---|---|
-| `home` | `1o` | `/home` | Three summary cards — hours, gym, cardio — for the current week. |
-| `stats-hours` | `1v` | `/home/hours` | Multi-series line chart, one line per category, with goal lines. |
-| `stats-gym` | `1w` | `/home/gym` | Volume bars, planned sessions coloured differently from extras. |
-| `stats-cardio` | `1x` | `/home/cardio` | Distance per day, with distance / sessions / avg pace tiles. |
+| `home` | `1o` `1v` `1w` `1x` | `/home` | **One page.** All three domains' charts and totals inline, split by labelled rules, with a single period control governing every section. The three separate stats screens are gone — they put three taps between opening the tab and seeing a chart. |
 | `day-details` | `1p` | `/home/day/[date]` | One day across all four domains. Reached by tapping a chart point. |
 
 ## Settings

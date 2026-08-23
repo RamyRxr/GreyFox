@@ -40,7 +40,7 @@ export default function SetLoggerScreen() {
   if (!exercise || !entry || !exerciseId) {
     return (
       <Screen>
-        <ScreenHeader variant="page" kicker="Gym" title="Exercise" />
+        <ScreenHeader variant="page" subtitle="Gym" title="Exercise" />
         <Text style={styles.missing}>This exercise is not in today's workout.</Text>
       </Screen>
     );
@@ -77,7 +77,7 @@ export default function SetLoggerScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" kicker={exercise.equipment ?? 'Exercise'} title={exercise.name} />
+      <ScreenHeader variant="page" subtitle={exercise.equipment ?? 'Exercise'} title={exercise.name} />
 
       <RestTimerChip />
 

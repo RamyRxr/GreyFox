@@ -36,7 +36,7 @@ export default function MuscleGroupsScreen() {
     <Screen>
       <ScreenHeader
         variant="root"
-        kicker={`${exercises.length} exercises`}
+        subtitle={`${exercises.length} exercises`}
         title="Gym"
         streak={streak}
       />
@@ -110,7 +110,7 @@ export default function MuscleGroupsScreen() {
         <Row
           label="Workout templates"
           value={String(templates.length)}
-          onPress={() => router.push('/settings/gym')}
+          onPress={() => router.push('/gym/templates')}
         />
       </Card>
     </Screen>

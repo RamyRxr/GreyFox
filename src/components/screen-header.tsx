@@ -17,16 +17,16 @@ import { colors, radius, spacing, typography } from '@/theme';
 export type HeaderVariant =
   /** A tab root. No back button, and the only place the streak flame appears. */
   | 'root'
-  /** A pushed page. Back arrow, breadcrumb eyebrow, at most one control. */
+  /** A pushed page. Back arrow, at most one control. */
   | 'page'
   /** A creation flow. Close icon; the submit action stays anchored at the bottom. */
   | 'modal';
 
 interface Props {
   variant: HeaderVariant;
-  /** Uppercase line above the title: a date on roots, a breadcrumb on pages. */
-  kicker?: string;
   title: string;
+  /** Supporting line under the title — "3 sessions this month", a breadcrumb. */
+  subtitle?: string;
   /**
    * Consecutive-day count. Ignored outside `root` — the streak is a
    * tab-root concept and does not belong on a nested page.
@@ -36,50 +36,55 @@ interface Props {
   control?: ReactNode;
 }
 
-export function ScreenHeader({ variant, kicker, title, streak, control }: Props) {
+/**
+ * Layout: a brand bar, then the page's identity centred beneath it.
+ *
+ *        [back]      logo      [streak]
+ *                Today's workout
+ *              Push Day · in progress
+ *
+ * The title is centred because it is the page's name, and a name belongs in
+ * the middle rather than shoved against whichever side happens to be free.
+ * Everything secondary sits underneath it, so the two never compete.
+ */
+export function ScreenHeader({ variant, title, subtitle, streak, control }: Props) {
   const router = useRouter();
 
   return (
-    <View>
-      {/*
-        A centred mark above every title.
-
-        It does two jobs: it keeps the app's identity present on screens that
-        are otherwise anonymous, and it gives the title somewhere to sit other
-        than jammed against the status bar — which is what made the old headers
-        feel cramped at the top of the screen.
-      */}
-      <View style={styles.brand}>
-        <Logo size={20} />
-      </View>
-
-      <View style={styles.row}>
-        {variant === 'page' ? (
-          <NavButton onPress={() => router.back()} label="Go back">
-            <CaretLeftIcon size={18} color={colors.neutral300} />
-          </NavButton>
-        ) : null}
-
-        {variant === 'modal' ? (
-          <NavButton onPress={() => router.back()} label="Close">
-            <XIcon size={17} color={colors.neutral300} />
-          </NavButton>
-        ) : null}
-
-        <View style={styles.titles}>
-          {kicker ? <Text style={styles.kicker}>{kicker.toUpperCase()}</Text> : null}
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+    <View style={styles.wrap}>
+      <View style={styles.bar}>
+        {/* Fixed-width side slots keep the logo optically centred whether or
+            not a back button or streak badge is present. */}
+        <View style={styles.side}>
+          {variant === 'page' ? (
+            <NavButton onPress={() => router.back()} label="Go back">
+              <CaretLeftIcon size={18} color={colors.neutral300} />
+            </NavButton>
+          ) : null}
+          {variant === 'modal' ? (
+            <NavButton onPress={() => router.back()} label="Close">
+              <XIcon size={17} color={colors.neutral300} />
+            </NavButton>
+          ) : null}
         </View>
 
-        {variant === 'page' && control ? control : null}
+        <Logo size={20} />
 
-        {variant === 'root' && streak !== undefined ? (
-          <View style={styles.streak}>
-            <FireIcon size={15} color={colors.gold} weight="fill" />
-            <Text style={styles.streakText}>{streak}</Text>
-          </View>
-        ) : null}
+        <View style={[styles.side, styles.sideRight]}>
+          {variant === 'page' && control ? control : null}
+          {variant === 'root' && streak !== undefined ? (
+            <View style={styles.streak}>
+              <FireIcon size={14} color={colors.gold} weight="fill" />
+              <Text style={styles.streakText}>{streak}</Text>
+            </View>
+          ) : null}
+        </View>
       </View>
+
+      <Text style={styles.title} numberOfLines={1}>{title}</Text>
+      {subtitle ? (
+        <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text>
+      ) : null}
     </View>
   );
 }
@@ -105,13 +110,16 @@ function NavButton({
 }
 
 const styles = StyleSheet.create({
-  brand: { alignItems: 'center', paddingTop: spacing.sm, paddingBottom: spacing.xs },
-  row: {
+  wrap: { paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: 2 },
+  bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingBottom: spacing.xs,
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
   },
+  // Wide enough for the streak badge, so the logo stays centred either way.
+  side: { width: 56, alignItems: 'flex-start' },
+  sideRight: { alignItems: 'flex-end' },
   nav: {
     width: 32,
     height: 32,
@@ -122,19 +130,22 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
   },
-  titles: { flex: 1, gap: 2, minWidth: 0 },
-  kicker: { ...typography.kicker, color: colors.accent },
-  title: { ...typography.title, color: colors.text },
+  title: { ...typography.title, color: colors.text, textAlign: 'center' },
+  subtitle: {
+    ...typography.caption,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
   streak: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
     borderRadius: radius.pill,
     backgroundColor: colors.goldMuted,
     borderWidth: 1,
     borderColor: colors.gold + '55',
   },
-  streakText: { fontSize: 13, fontWeight: '600', color: colors.gold },
+  streakText: { fontSize: 12.5, fontWeight: '600', color: colors.gold },
 });

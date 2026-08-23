@@ -30,7 +30,7 @@ export default function ExerciseDetailScreen() {
   if (!exercise) {
     return (
       <Screen>
-        <ScreenHeader variant="page" kicker="Gym" title="Exercise" />
+        <ScreenHeader variant="page" subtitle="Gym" title="Exercise" />
         <Card>
           <EmptyState title="Exercise not found" hint="It may have been archived." />
         </Card>
@@ -60,7 +60,7 @@ export default function ExerciseDetailScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        kicker={exercise.equipment ?? 'Exercise'}
+        subtitle={exercise.equipment ?? 'Exercise'}
         title={exercise.name}
       />
 

@@ -26,7 +26,7 @@ export default function GeneralSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" kicker="Settings" title="General" />
+      <ScreenHeader variant="page" subtitle="Settings" title="General" />
 
       <Card>
         <CardLabel>Appearance</CardLabel>

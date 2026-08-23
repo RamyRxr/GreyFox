@@ -1,66 +1,79 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaretLeftIcon, CaretRightIcon, FireIcon } from 'phosphor-react-native';
 
 import { useWeek, type Day, type DayState } from '@/features/days';
 import { useSettings } from '@/features/settings';
-import {
-  addDays, dayNumber, formatWeekRange, todayKey, weekdayInitials,
-} from '@/lib';
+import { addDays, dayNumber, formatFullDate, todayKey, weekdayInitials } from '@/lib';
 import { colors, motion, radius, spacing, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 interface Props {
-  /** Called when a day is tapped. */
+  /** The day currently being shown. The strip anchors its week on this. */
+  selected: DateKey;
   onSelectDay: (date: DateKey) => void;
-  /** Highlights one date with a ring. */
-  selected?: DateKey;
   /**
-   * Make future days tappable, so a day can be prepared in advance.
+   * Allow selecting days after today, so one can be prepared in advance.
    *
    * They still render dim and still cannot light up: a circle only fills once
-   * that day has arrived and something has been logged, which is what keeps the
-   * streak honest.
+   * that day has arrived and something has been logged, which is what keeps
+   * the streak honest.
    */
   allowFuture?: boolean;
 }
 
 /**
- * The seven-day streak strip.
+ * The day strip: a full date, arrows, and seven circles.
  *
- * One component, used both under the Today header and as the day picker on
- * day-details. The prototype had two different day-selector patterns; making
- * them the same thing means the streak's visual logic is reinforced every time
- * a specific day is opened, not only on the Today root.
+ * One component, used both on Today and as the day picker on day-details. The
+ * prototype had two different day-selector patterns; making them the same
+ * thing means the streak's visual logic is reinforced wherever days appear.
  *
- * Arrows step a week at a time. Real horizontal swiping is deliberately left
- * out — a `ScrollView` inside a vertical `ScrollView` fights the parent's
- * gesture on Android, and two small arrows are more reliable than a gesture
- * that only works half the time.
+ * The label names the **selected** day in full rather than the week's range —
+ * "Wednesday, August 18" is what you want to read after tapping the 18th, and
+ * a range never changes as you move within it.
+ *
+ * The arrows step one day. The week follows automatically, because the strip
+ * anchors on the selection: crossing Sunday simply slides the row along. Real
+ * horizontal swiping is deliberately left out — a `ScrollView` inside a
+ * vertical one fights the parent's gesture on Android, and two arrows are more
+ * reliable than a gesture that only works half the time.
  */
-export function DayStrip({ onSelectDay, selected, allowFuture }: Props) {
+export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
   const settings = useSettings();
-  const weekStartsOn = settings.startOfWeek;
-  const [anchor, setAnchor] = useState<DateKey>(todayKey());
+  const days = useWeek(selected, settings.startOfWeek);
+  const initials = weekdayInitials(settings.startOfWeek);
 
-  const days = useWeek(anchor, weekStartsOn);
-  const initials = weekdayInitials(weekStartsOn);
-  const canGoForward = allowFuture || days[days.length - 1].date < todayKey();
+  const isToday = selected === todayKey();
+  const canGoForward = allowFuture || selected < todayKey();
 
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
         <Step
           direction={-1}
-          onPress={() => setAnchor(addDays(anchor, -7))}
-          label="Previous week"
+          onPress={() => onSelectDay(addDays(selected, -1))}
+          label="Previous day"
         />
-        <Text style={styles.range}>{formatWeekRange(days.map((day) => day.date))}</Text>
+
+        <View style={styles.label}>
+          <Text style={styles.date}>{formatFullDate(selected)}</Text>
+          {!isToday ? (
+            <Pressable
+              onPress={() => onSelectDay(todayKey())}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={styles.jump}>Back to today</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
         <Step
           direction={1}
           disabled={!canGoForward}
-          onPress={() => setAnchor(addDays(anchor, 7))}
-          label="Next week"
+          onPress={() => onSelectDay(addDays(selected, 1))}
+          label="Next day"
         />
       </View>
 
@@ -91,6 +104,7 @@ interface CircleProps {
 function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps) {
   const lit = day.state === 'completed';
   const isToday = day.state === 'today-empty';
+  const future = day.state === 'future';
 
   // The flame sweeps up from the bottom when a day first lights, like a match
   // catching, rather than snapping on.
@@ -122,16 +136,13 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
     return () => loop.stop();
   }, [isToday, pulse]);
 
-  const future = day.state === 'future';
-  const disabled = !interactive;
-
   return (
     <Pressable
-      onPress={disabled ? undefined : onPress}
+      onPress={interactive ? onPress : undefined}
       style={styles.cell}
       accessibilityRole="button"
       accessibilityLabel={`${day.date}, ${describe(day.state)}`}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{ disabled: !interactive, selected }}
     >
       <Text style={[styles.initial, future && styles.dim]}>{initial}</Text>
 
@@ -140,9 +151,13 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
           styles.circle,
           day.state === 'past-empty' && styles.circlePast,
           isToday && styles.circleToday,
-          selected && styles.circleSelected,
           future && styles.circleFuture,
-          isToday && { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }] },
+          selected && styles.circleSelected,
+          isToday && {
+            transform: [
+              { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) },
+            ],
+          },
         ]}
       >
         {/* The lit fill grows from the bottom edge upward. */}
@@ -186,13 +201,13 @@ function Step({
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
-      hitSlop={10}
+      hitSlop={12}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       style={[styles.step, disabled && styles.stepDisabled]}
     >
-      <Icon size={13} color={colors.textSecondary} />
+      <Icon size={15} color={colors.textSecondary} />
     </Pressable>
   );
 }
@@ -205,12 +220,14 @@ const styles = StyleSheet.create({
     borderTopColor: colors.edgeHighlight,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  range: { ...typography.caption, color: colors.textMuted, letterSpacing: 0.3 },
+  label: { alignItems: 'center', gap: 1, flex: 1 },
+  date: { ...typography.row, fontWeight: '500', color: colors.text },
+  jump: { ...typography.caption, fontSize: 10, color: colors.accent },
   step: {
-    width: 26, height: 26, borderRadius: 13,
+    width: 32, height: 32, borderRadius: 16,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.inset,
   },
@@ -225,13 +242,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.gold,
   },
   circlePast: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.divider },
-  circleToday: {
+  circleToday: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.accent },
+  circleFuture: {
     backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: colors.accent,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    opacity: 0.35,
   },
   circleSelected: { borderWidth: 2, borderColor: colors.accentBright },
-  circleFuture: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.divider, opacity: 0.35 },
   flameFill: {
     position: 'absolute',
     left: 0, right: 0, bottom: 0,

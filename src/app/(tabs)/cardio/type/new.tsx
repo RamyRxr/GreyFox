@@ -44,7 +44,7 @@ export default function NewCardioTypeScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="modal" kicker="Cardio" title="Add activity" />
+      <ScreenHeader variant="modal" subtitle="Cardio" title="Add activity" />
 
       <Card>
         <CardLabel>Start from a preset</CardLabel>

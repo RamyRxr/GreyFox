@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 
+import { useRouter } from 'expo-router';
+
 import { Card, CardLabel, Row, Screen, ScreenHeader, Segmented } from '@/components';
 import { useMoveMuscleGroup, useMuscleGroups, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
@@ -10,6 +12,7 @@ const REST = ['60', '90', '120', '180'] as const;
 
 /** `settings-gym` — templates, the rest timer, and muscle group order. */
 export default function GymSettingsScreen() {
+  const router = useRouter();
   const templates = useWorkoutTemplates();
   const groups = useMuscleGroups();
   const move = useMoveMuscleGroup();
@@ -18,21 +21,20 @@ export default function GymSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" kicker="Settings" title="Gym" />
+      <ScreenHeader variant="page" subtitle="Settings" title="Gym" />
 
+      {/*
+        Templates live in the Gym tab, next to the exercises they are built
+        from. Settings links to them rather than keeping a second copy of the
+        list that would drift out of step.
+      */}
       <Card>
         <CardLabel>Workout templates</CardLabel>
-        {templates.map((template) => (
-          <Row
-            key={template.id}
-            label={template.name}
-            sub={
-              template.exerciseIds.length === 0
-                ? 'Empty — add exercises'
-                : `${template.exerciseIds.length} exercises`
-            }
-          />
-        ))}
+        <Row
+          label="Manage templates"
+          sub={`${templates.length} saved`}
+          onPress={() => router.push('/gym/templates')}
+        />
       </Card>
 
       <Card>

@@ -6,7 +6,7 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, DayStepper, DayStrip, EmptyState, Row, Screen, ScreenHeader,
+  Card, CardLabel, DayStrip, EmptyState, Row, Screen, ScreenHeader,
 } from '@/components';
 import { useHourCategories, useHourEntries } from '@/features/hours';
 import { useNutritionEntries, useNutritionFields } from '@/features/nutrition';
@@ -54,9 +54,8 @@ export default function DayDetailsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" kicker="Home · day" title="Day details" />
+      <ScreenHeader variant="page" subtitle="Home · day" title="Day details" />
 
-      <DayStepper date={date} onChange={setDate} />
       <DayStrip selected={date} onSelectDay={setDate} />
 
       {empty ? (
