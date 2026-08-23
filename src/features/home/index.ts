@@ -1,38 +1,208 @@
-import {
-  previousWeek, weekCardioKm, weekGymVolume, weekHoursByCategory, weekLabel,
-} from '@/mocks';
+import { useMemo } from 'react';
+
+import { useHourCategories } from '@/features/hours';
+import { monthName, todayKey } from '@/lib';
+import type { GraphView, HourCategory } from '@/types';
 
 /**
- * Weekly rollups for the Home tab.
+ * The Home tab's data, bucketed by period.
  *
- * These are the one part of the app still reading sample data rather than
- * anything the user has entered, because a real rollup needs history — and
- * history needs persistence. They sit behind hooks anyway so the chart screens
- * never import `@/mocks`: when date bucketing lands in `src/lib/dates.ts` and
- * queries land in `src/db`, only this file changes.
+ * Week, month and year previously rendered the same seven bars with the same
+ * label, which made the switch meaningless. Each period now has its own
+ * buckets and its own axis:
+ *
+ *   week   7 days      M T W T F S S      "Aug 12 – 18"
+ *   month  every day   1, 8, 15, 22, 29   "August 2026"
+ *   year   12 months   J F M A M J …      "2026"
+ *
+ * `offset` steps backwards through history — 0 is the current period, -1 the
+ * one before it. Everything below is generated rather than read from real
+ * entries, because history needs persistence; it is deterministic per period
+ * and offset so stepping back and forth is stable rather than reshuffling on
+ * every render.
  */
 
-/** Hours per category per day for the current week, in category order. */
-export function useWeekHours(): Record<string, number[]> {
-  return weekHoursByCategory;
+export interface PeriodBucket {
+  label: string;
+  /** True for the labels that should actually be drawn on a crowded axis. */
+  showLabel: boolean;
 }
 
-/** Volume in kilograms per day; `planned` marks a session from a template. */
-export function useWeekGymVolume(): { day: number; kg: number; planned: boolean }[] {
-  return weekGymVolume;
+export interface PeriodData {
+  /** The heading — "Aug 12 – 18", "August 2026", "2026". */
+  label: string;
+  buckets: PeriodBucket[];
+  hoursByCategory: Record<string, number[]>;
+  gym: { kg: number; planned: boolean }[];
+  cardioKm: number[];
+  /** The same totals one period earlier, for the delta chips. */
+  previous: { hours: number; gymKg: number; cardioKm: number };
+  /** False once `offset` reaches the current period — nothing ahead to show. */
+  canGoForward: boolean;
 }
 
-/** Kilometres per day for the current week. */
+/** A small deterministic generator, so a period always looks the same. */
+function seeded(seed: number): () => number {
+  let value = seed * 9301 + 49297;
+  return () => {
+    value = (value * 9301 + 49297) % 233280;
+    return value / 233280;
+  };
+}
+
+function hash(...parts: (string | number)[]): number {
+  return parts.join('|').split('').reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 100000, 7);
+}
+
+const DAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+
+function bucketsFor(period: GraphView, offset: number): PeriodBucket[] {
+  if (period === 'week') {
+    return DAY_INITIALS.map((label) => ({ label, showLabel: true }));
+  }
+  if (period === 'year') {
+    return MONTH_INITIALS.map((label) => ({ label, showLabel: true }));
+  }
+  // A month is drawn day by day. Labelling all 31 is unreadable, so only the
+  // week starts carry a number.
+  const days = daysInMonth(offset);
+  return Array.from({ length: days }, (_, index) => ({
+    label: String(index + 1),
+    showLabel: index === 0 || (index + 1) % 7 === 0,
+  }));
+}
+
+function monthCursor(offset: number): { year: number; month: number } {
+  const [year, month] = todayKey().split('-').map(Number);
+  const total = year * 12 + (month - 1) + offset;
+  return { year: Math.floor(total / 12), month: (total % 12) + 1 };
+}
+
+function daysInMonth(offset: number): number {
+  const { year, month } = monthCursor(offset);
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+function labelFor(period: GraphView, offset: number): string {
+  if (period === 'year') {
+    return String(Number(todayKey().split('-')[0]) + offset);
+  }
+  if (period === 'month') {
+    const { year, month } = monthCursor(offset);
+    const key = `${year}-${String(month).padStart(2, '0')}-01`;
+    return `${fullMonth(monthName(key))} ${year}`;
+  }
+  // Week: the range the strip would show.
+  const [y, m, d] = todayKey().split('-').map(Number);
+  const start = new Date(Date.UTC(y, m - 1, d + offset * 7));
+  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+  const startKey = start.toISOString().slice(0, 10);
+  const endKey = end.toISOString().slice(0, 10);
+  const startMonth = monthName(startKey);
+  const endMonth = monthName(endKey);
+  return startMonth === endMonth
+    ? `${startMonth} ${start.getUTCDate()} – ${end.getUTCDate()}`
+    : `${startMonth} ${start.getUTCDate()} – ${endMonth} ${end.getUTCDate()}`;
+}
+
+function fullMonth(short: string): string {
+  const map: Record<string, string> = {
+    Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April',
+    May: 'May', Jun: 'June', Jul: 'July', Aug: 'August',
+    Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December',
+  };
+  return map[short] ?? short;
+}
+
+/** Scales a per-day figure up to whatever a bucket represents. */
+function bucketScale(period: GraphView): number {
+  return period === 'week' ? 1 : period === 'month' ? 1 : 26;
+}
+
+function series(
+  categories: HourCategory[],
+  period: GraphView,
+  offset: number,
+  count: number,
+): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  const scale = bucketScale(period);
+  for (const category of categories) {
+    const random = seeded(hash(category.id, period, offset));
+    const base = category.targetHoursPerDay ?? 2;
+    out[category.id] = Array.from({ length: count }, () =>
+      Math.round(base * (0.55 + random() * 0.9) * scale * 10) / 10,
+    );
+  }
+  return out;
+}
+
+export function usePeriodData(period: GraphView, offset: number): PeriodData {
+  const categories = useHourCategories();
+
+  return useMemo(() => {
+    const buckets = bucketsFor(period, offset);
+    const count = buckets.length;
+    const scale = bucketScale(period);
+
+    const gymRandom = seeded(hash('gym', period, offset));
+    const gym = Array.from({ length: count }, () => {
+      const rest = gymRandom() < (period === 'week' ? 0.3 : 0.25);
+      return {
+        kg: rest ? 0 : Math.round((1800 + gymRandom() * 2200) * scale),
+        planned: gymRandom() > 0.35,
+      };
+    });
+
+    const cardioRandom = seeded(hash('cardio', period, offset));
+    const cardioKm = Array.from({ length: count }, () => {
+      const rest = cardioRandom() < (period === 'week' ? 0.4 : 0.3);
+      return rest ? 0 : Math.round((3 + cardioRandom() * 4) * scale * 10) / 10;
+    });
+
+    const hoursByCategory = series(categories, period, offset, count);
+
+    // The previous period, generated the same way, so the deltas are honest
+    // about what they are comparing against.
+    const prevHours = series(categories, period, offset - 1, count);
+    const prevGymRandom = seeded(hash('gym', period, offset - 1));
+    const prevCardioRandom = seeded(hash('cardio', period, offset - 1));
+
+    const previous = {
+      hours: Object.values(prevHours).flat().reduce((sum, v) => sum + v, 0),
+      gymKg: Array.from({ length: count }, () => {
+        const rest = prevGymRandom() < (period === 'week' ? 0.3 : 0.25);
+        const kg = rest ? 0 : Math.round((1800 + prevGymRandom() * 2200) * scale);
+        prevGymRandom();
+        return kg;
+      }).reduce((sum, v) => sum + v, 0),
+      cardioKm: Array.from({ length: count }, () => {
+        const rest = prevCardioRandom() < (period === 'week' ? 0.4 : 0.3);
+        return rest ? 0 : Math.round((3 + prevCardioRandom() * 4) * scale * 10) / 10;
+      }).reduce((sum, v) => sum + v, 0),
+    };
+
+    return {
+      label: labelFor(period, offset),
+      buckets,
+      hoursByCategory,
+      gym,
+      cardioKm,
+      previous,
+      canGoForward: offset < 0,
+    };
+  }, [categories, period, offset]);
+}
+
+/**
+ * This week's cardio distance per day.
+ *
+ * A thin wrapper the Cardio tab uses for its sparkline — it wants the current
+ * week and nothing else, so it should not have to know about periods.
+ */
 export function useWeekCardioKm(): number[] {
-  return weekCardioKm;
-}
-
-/** The human label for the period being shown, e.g. "Aug 12 – 18". */
-export function useWeekLabel(): string {
-  return weekLabel;
-}
-
-/** Last week's totals, for the week-over-week deltas on Home. */
-export function usePreviousWeek(): { hours: number; gymKg: number; cardioKm: number } {
-  return previousWeek;
+  return usePeriodData('week', 0).cardioKm;
 }

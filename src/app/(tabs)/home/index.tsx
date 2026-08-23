@@ -5,94 +5,101 @@ import { BarChart, LineChart } from 'react-native-gifted-charts';
 import { BarbellIcon, ClockIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, DeltaChip, EmptyState, Row, Screen, ScreenHeader, SectionDivider,
-  Segmented, StatRow, StatTile,
+  Card, CardLabel, CategoryBar, DeltaChip, EmptyState, PeriodNav, Row, Screen,
+  ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useHourCategories } from '@/features/hours';
 import { useCardioSessions } from '@/features/cardio';
-import {
-  usePreviousWeek, useWeekCardioKm, useWeekGymVolume, useWeekHours, useWeekLabel,
-} from '@/features/home';
+import { usePeriodData } from '@/features/home';
 import { useStreak } from '@/features/settings';
 import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
-const VIEWS = ['week', 'month', 'year'] as const;
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-/** The chart library takes at most five series. */
+/** The chart library takes at most five series; one is spent on the goal line. */
 const MAX_SERIES = 4;
 
 /**
  * `home` — every domain's trends, on one page.
  *
  * This used to be three summary cards that each pushed to a separate stats
- * screen. That put three taps between opening the tab and seeing a chart, for
- * a tab whose entire job is showing charts. Everything is inline now, split by
- * labelled rules, with one period control at the top that governs all three
- * sections — a single question ("which week?") asked once rather than three
- * times.
+ * screen: three taps between opening the tab and seeing a chart, on a tab
+ * whose entire job is showing charts. Everything is inline now, split by
+ * labelled rules, with one period control governing all three sections.
  *
- * This tab never writes. Every figure on it is an aggregate computed on read
- * rather than a stored total.
+ * The charts pass `disableScroll` deliberately. gifted-charts renders its own
+ * horizontal ScrollView by default, and three of those inside the page's
+ * vertical one swallowed the scroll gesture entirely — the tab would not move
+ * past the first chart.
+ *
+ * This tab never writes. Every figure is an aggregate computed on read.
  */
 export default function HomeScreen() {
   const router = useRouter();
-  const [view, setView] = useState<GraphView>('week');
+  const [period, setPeriod] = useState<GraphView>('week');
+  /** 0 is the current period; -1 the one before it. */
+  const [offset, setOffset] = useState(0);
 
   const streak = useStreak();
   const categories = useHourCategories();
-  const weekHoursByCategory = useWeekHours();
-  const weekGymVolume = useWeekGymVolume();
-  const weekCardioKm = useWeekCardioKm();
-  const weekLabel = useWeekLabel();
-  const previous = usePreviousWeek();
+  const data = usePeriodData(period, offset);
   const sessions = useCardioSessions();
+
+  const axisLabels = data.buckets.map((bucket) =>
+    bucket.showLabel ? bucket.label : '',
+  );
+  // A month is 31 bars wide; they have to be thin enough to fit.
+  const barWidth = data.buckets.length > 14 ? 6 : 18;
+  const barSpacing = data.buckets.length > 14 ? 3 : 16;
 
   /* ------------------------------------------------------------------ hours */
   const visible = categories
-    .filter((category) => category.showOnGraph && weekHoursByCategory[category.id])
+    .filter((category) => category.showOnGraph && data.hoursByCategory[category.id])
     .slice(0, MAX_SERIES);
   const series = visible.map((category) =>
-    weekHoursByCategory[category.id].map((hours, index) => ({
+    data.hoursByCategory[category.id].map((hours, index) => ({
       value: hours,
-      label: DAYS[index],
+      label: axisLabels[index],
     })),
   );
-  const totalHours = Object.values(weekHoursByCategory)
+  const totalHours = Object.values(data.hoursByCategory)
     .flat()
     .reduce((sum, hours) => sum + hours, 0);
 
   // A daily target is a flat line across the period, drawn as a series of
-  // identical values — gifted-charts has no reference-line prop. Only the first
-  // goal is shown; four overlapping dashed lines would be unreadable.
+  // identical values — gifted-charts has no reference-line prop. Only the
+  // first goal is shown; four overlapping dashed lines would be unreadable.
   const goalCategory = visible.find((category) => category.targetHoursPerDay !== null);
   const goalLine = goalCategory
-    ? DAYS.map(() => ({ value: goalCategory.targetHoursPerDay as number }))
+    ? data.buckets.map(() => ({ value: goalCategory.targetHoursPerDay as number }))
     : undefined;
 
+  const categoryTotals = visible.map((category) => ({
+    category,
+    total: data.hoursByCategory[category.id].reduce((sum, h) => sum + h, 0),
+  }));
+  const peakCategory = Math.max(...categoryTotals.map((item) => item.total), 1);
+
   /* -------------------------------------------------------------------- gym */
-  const gymBars = weekGymVolume.map((day, index) => ({
+  const gymBars = data.gym.map((day, index) => ({
     value: day.kg,
-    label: DAYS[index],
+    label: axisLabels[index],
     frontColor: day.kg === 0
       ? colors.inset
-      : day.planned
-        ? colors.accent
-        : colors.neutral700,
+      : day.planned ? colors.accent : colors.neutral700,
   }));
-  const totalKg = weekGymVolume.reduce((sum, day) => sum + day.kg, 0);
-  const gymSessions = weekGymVolume.filter((day) => day.kg > 0).length;
-  const bestDayKg = Math.max(...weekGymVolume.map((day) => day.kg));
+  const totalKg = data.gym.reduce((sum, day) => sum + day.kg, 0);
+  const gymSessions = data.gym.filter((day) => day.kg > 0).length;
+  const bestDayKg = Math.max(...data.gym.map((day) => day.kg), 0);
 
   /* ----------------------------------------------------------------- cardio */
-  const cardioBars = weekCardioKm.map((km, index) => ({
+  const cardioBars = data.cardioKm.map((km, index) => ({
     value: km,
-    label: DAYS[index],
+    label: axisLabels[index],
     frontColor: km > 0 ? colors.accent : colors.inset,
   }));
-  const totalKm = weekCardioKm.reduce((sum, km) => sum + km, 0);
-  const activeDays = weekCardioKm.filter((km) => km > 0).length;
+  const totalKm = data.cardioKm.reduce((sum, km) => sum + km, 0);
+  const activeDays = data.cardioKm.filter((km) => km > 0).length;
 
   // Average pace across the whole period, not the mean of each session's pace —
   // averaging ratios would weight a 2 km jog as heavily as a 20 km run.
@@ -100,24 +107,32 @@ export default function HomeScreen() {
   const totalMeters = sessions.reduce((sum, s) => sum + s.distanceM, 0);
   const avgPace = paceSecondsPerKm(totalSeconds, totalMeters);
 
+  const unit = period === 'week' ? 'day' : period === 'month' ? 'day' : 'month';
+
   return (
     <Screen>
-      <ScreenHeader variant="root" title="Home" subtitle={weekLabel} streak={streak} />
+      <ScreenHeader variant="root" title="Home" subtitle={data.label} streak={streak} />
 
-      <Segmented options={VIEWS} value={view} onChange={setView} full />
+      <PeriodNav
+        period={period}
+        onPeriodChange={(next) => { setPeriod(next); setOffset(0); }}
+        label={data.label}
+        onStep={(direction) => setOffset((current) => current + direction)}
+        canGoForward={data.canGoForward}
+      />
 
       {/* ------------------------------------------------------------ hours */}
       <SectionDivider
         label="Hours"
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
-        value={`${totalHours.toFixed(1)} h`}
+        value={`${totalHours.toFixed(0)} h`}
       />
 
       <Card>
         <CardLabel
-          action={<DeltaChip current={totalHours} previous={previous.hours} unit="h" />}
+          action={<DeltaChip current={totalHours} previous={data.previous.hours} unit="h" />}
         >
-          Trend
+          By {unit}
         </CardLabel>
         {series.length === 0 ? (
           <EmptyState
@@ -133,6 +148,7 @@ export default function HomeScreen() {
                 data3={series[2]}
                 data4={series[3]}
                 data5={goalLine}
+                disableScroll
                 color1={visible[0]?.color}
                 color2={visible[1]?.color}
                 color3={visible[2]?.color}
@@ -141,15 +157,13 @@ export default function HomeScreen() {
                 strokeDashArray5={[4, 4]}
                 thickness={2}
                 curved
-                isAnimated
-                animationDuration={700}
                 hideDataPoints
                 hideRules
                 hideYAxisText
                 yAxisColor="transparent"
                 xAxisColor={colors.divider}
                 xAxisLabelTextStyle={styles.axisLabel}
-                initialSpacing={14}
+                initialSpacing={10}
                 height={140}
                 adjustToWidth
               />
@@ -175,22 +189,20 @@ export default function HomeScreen() {
 
       <Card>
         <CardLabel>Totals</CardLabel>
-        {visible.map((category) => {
-          const total = weekHoursByCategory[category.id].reduce((sum, h) => sum + h, 0);
-          return (
-            <Row
-              key={category.id}
-              label={category.name}
-              sub={
-                category.targetHoursPerDay
-                  ? `Goal ${(category.targetHoursPerDay * 7).toFixed(0)} h`
-                  : 'No daily target'
-              }
-              value={`${total.toFixed(1)} h`}
-              icon={<View style={[styles.dot, { backgroundColor: category.color }]} />}
-            />
-          );
-        })}
+        {categoryTotals.map(({ category, total }) => (
+          <CategoryBar
+            key={category.id}
+            name={category.name}
+            color={category.color}
+            total={total}
+            goal={
+              category.targetHoursPerDay === null
+                ? null
+                : category.targetHoursPerDay * data.buckets.length
+            }
+            peak={peakCategory}
+          />
+        ))}
       </Card>
 
       {/* -------------------------------------------------------------- gym */}
@@ -201,23 +213,24 @@ export default function HomeScreen() {
       />
 
       <Card>
-        <CardLabel action={<DeltaChip current={totalKg} previous={previous.gymKg} unit="kg" />}>
+        <CardLabel
+          action={<DeltaChip current={totalKg} previous={data.previous.gymKg} unit="kg" />}
+        >
           Volume
         </CardLabel>
         {totalKg === 0 ? (
-          <EmptyState title="No sessions this week" hint="Log a workout from the Today tab." />
+          <EmptyState title="No sessions here" hint="Log a workout from the Today tab." />
         ) : (
           <>
             <View style={styles.chart}>
               <BarChart
                 data={gymBars}
-                barWidth={18}
-                barBorderRadius={4}
-                spacing={16}
-                initialSpacing={10}
+                disableScroll
+                barWidth={barWidth}
+                barBorderRadius={3}
+                spacing={barSpacing}
+                initialSpacing={8}
                 height={130}
-                isAnimated
-                animationDuration={700}
                 hideRules
                 hideYAxisText
                 yAxisColor="transparent"
@@ -236,13 +249,8 @@ export default function HomeScreen() {
       <StatRow>
         <StatTile value={formatKg(totalKg)} label="total volume" accent />
         <StatTile value={String(gymSessions)} label="sessions" />
-        <StatTile value={formatKg(bestDayKg)} label="best day" />
+        <StatTile value={formatKg(bestDayKg)} label={`best ${unit}`} />
       </StatRow>
-
-      <Text style={styles.note}>
-        Volume is reps × weight lifted, in kilograms. Bodyweight exercises count
-        only the weight you added.
-      </Text>
 
       {/* ----------------------------------------------------------- cardio */}
       <SectionDivider
@@ -253,23 +261,22 @@ export default function HomeScreen() {
 
       <Card>
         <CardLabel
-          action={<DeltaChip current={totalKm} previous={previous.cardioKm} unit="km" />}
+          action={<DeltaChip current={totalKm} previous={data.previous.cardioKm} unit="km" />}
         >
           Distance
         </CardLabel>
         {totalKm === 0 ? (
-          <EmptyState title="Nothing this week" hint="Record a session from the Today tab." />
+          <EmptyState title="Nothing here" hint="Record a session from the Today tab." />
         ) : (
           <View style={styles.chart}>
             <BarChart
               data={cardioBars}
-              barWidth={18}
-              barBorderRadius={4}
-              spacing={16}
-              initialSpacing={10}
+              disableScroll
+              barWidth={barWidth}
+              barBorderRadius={3}
+              spacing={barSpacing}
+              initialSpacing={8}
               height={130}
-              isAnimated
-              animationDuration={700}
               hideRules
               hideYAxisText
               yAxisColor="transparent"
@@ -282,7 +289,7 @@ export default function HomeScreen() {
 
       <StatRow>
         <StatTile value={totalKm.toFixed(1)} label="km total" accent />
-        <StatTile value={String(activeDays)} label="active days" />
+        <StatTile value={String(activeDays)} label={`active ${unit}s`} />
         <StatTile value={formatPace(avgPace)} label="avg min/km" />
       </StatRow>
 
@@ -295,6 +302,11 @@ export default function HomeScreen() {
           onPress={() => router.push(`/home/day/${todayKey()}`)}
         />
       </Card>
+
+      <Text style={styles.note}>
+        Past periods are generated until history is stored — the shapes are
+        stable, the numbers are not yours yet.
+      </Text>
     </Screen>
   );
 }
@@ -310,7 +322,7 @@ function LegendSwatch({ color, label }: { color: string; label: string }) {
 
 const styles = StyleSheet.create({
   chart: { paddingHorizontal: 8, paddingBottom: spacing.sm },
-  axisLabel: { color: colors.textFaint, fontSize: 10 },
+  axisLabel: { color: colors.textFaint, fontSize: 9 },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -324,8 +336,9 @@ const styles = StyleSheet.create({
   swatch: { width: 8, height: 8, borderRadius: 2 },
   note: {
     ...typography.caption,
+    fontSize: 10,
     color: colors.textFaint,
     textAlign: 'center',
-    lineHeight: 15,
+    lineHeight: 14,
   },
 });

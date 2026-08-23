@@ -15,6 +15,7 @@ import type {
   MuscleGroup,
   NutritionField,
   Settings,
+  TodoItem,
   WorkoutEntry,
   WorkoutTemplate,
 } from '@/types';
@@ -48,6 +49,14 @@ export const todayHours: Record<string, number> = {
   'hc-french': 1.5,
   'hc-design': 2,
 };
+
+/* ------------------------------------------------------------------ todos */
+
+export const todayTodos: TodoItem[] = [
+  { id: 'todo-1', text: 'Push Day at the gym', done: false },
+  { id: 'todo-2', text: 'Two hours of French', done: false },
+  { id: 'todo-3', text: 'Meal prep for tomorrow', done: true },
+];
 
 /* -------------------------------------------------------------- nutrition */
 

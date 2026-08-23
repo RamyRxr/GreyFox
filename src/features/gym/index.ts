@@ -83,6 +83,20 @@ export function useMoveMuscleGroup() {
  * them individually is safe. The object wrapper is rebuilt each render, but it
  * is a return value rather than a selector result, so nothing compares it.
  */
+export function useTemplateActions() {
+  const addTemplate = useAppData((state) => state.addTemplate);
+  const renameTemplate = useAppData((state) => state.renameTemplate);
+  const deleteTemplate = useAppData((state) => state.deleteTemplate);
+  const addExerciseToTemplate = useAppData((state) => state.addExerciseToTemplate);
+  const removeExerciseFromTemplate = useAppData(
+    (state) => state.removeExerciseFromTemplate,
+  );
+  return {
+    addTemplate, renameTemplate, deleteTemplate,
+    addExerciseToTemplate, removeExerciseFromTemplate,
+  };
+}
+
 export function useGymActions() {
   const addExercise = useAppData((state) => state.addExercise);
   const startWorkoutFromTemplate = useAppData((state) => state.startWorkoutFromTemplate);

@@ -10,13 +10,14 @@ import {
   settings as seedSettings,
   todayHours,
   todayNutrition,
+  todayTodos as seedTodos,
   todayWorkoutEntries,
   workoutTemplates as seedTemplates,
 } from '@/mocks';
 import { todayKey } from '@/lib';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
-  MeasurementKind, MuscleGroup, NutritionField, Settings, WorkoutEntry,
+  MeasurementKind, MuscleGroup, NutritionField, Settings, TodoItem, WorkoutEntry,
   WorkoutTemplate,
 } from '@/types';
 
@@ -39,6 +40,9 @@ interface AppData {
   /** date -> categoryId -> hours. Absent key means nothing logged. */
   hourEntries: Record<DateKey, Record<string, number>>;
 
+  /** date -> the tasks set for that day. */
+  todos: Record<DateKey, TodoItem[]>;
+
   nutritionFields: NutritionField[];
   nutritionEntries: Record<DateKey, Record<string, number>>;
 
@@ -56,6 +60,10 @@ interface AppData {
   addHourCategory: (name: string, color: string) => void;
   archiveHourCategory: (id: string) => void;
 
+  addTodo: (date: DateKey, text: string) => void;
+  toggleTodo: (date: DateKey, id: string) => void;
+  removeTodo: (date: DateKey, id: string) => void;
+
   setNutritionEntry: (fieldId: string, date: DateKey, value: number | null) => void;
   addNutritionField: (name: string, unit: string) => void;
   archiveNutritionField: (id: string) => void;
@@ -64,6 +72,12 @@ interface AppData {
     name: string; muscleGroupId: string; equipment: string;
     description: string; measurementKind: MeasurementKind;
   }) => string;
+
+  addTemplate: (name: string) => void;
+  renameTemplate: (templateId: string, name: string) => void;
+  deleteTemplate: (templateId: string) => void;
+  addExerciseToTemplate: (templateId: string, exerciseId: string) => void;
+  removeExerciseFromTemplate: (templateId: string, exerciseId: string) => void;
 
   startWorkoutFromTemplate: (templateId: string) => void;
   addExerciseToWorkout: (exerciseId: string) => void;
@@ -101,6 +115,8 @@ const TODAY = todayKey();
 export const useAppData = create<AppData>((set, get) => ({
   hourCategories: seedHourCategories,
   hourEntries: { [TODAY]: { ...todayHours } },
+
+  todos: { [TODAY]: seedTodos },
 
   nutritionFields: seedNutritionFields,
   nutritionEntries: { [TODAY]: { ...todayNutrition } },
@@ -145,6 +161,32 @@ export const useAppData = create<AppData>((set, get) => ({
       ),
     })),
 
+  addTodo: (date, text) =>
+    set((state) => ({
+      todos: {
+        ...state.todos,
+        [date]: [...(state.todos[date] ?? []), { id: nextId('todo'), text, done: false }],
+      },
+    })),
+
+  toggleTodo: (date, id) =>
+    set((state) => ({
+      todos: {
+        ...state.todos,
+        [date]: (state.todos[date] ?? []).map((todo) =>
+          todo.id === id ? { ...todo, done: !todo.done } : todo,
+        ),
+      },
+    })),
+
+  removeTodo: (date, id) =>
+    set((state) => ({
+      todos: {
+        ...state.todos,
+        [date]: (state.todos[date] ?? []).filter((todo) => todo.id !== id),
+      },
+    })),
+
   setNutritionEntry: (fieldId, date, value) =>
     set((state) => {
       const day = { ...(state.nutritionEntries[date] ?? {}) };
@@ -184,6 +226,52 @@ export const useAppData = create<AppData>((set, get) => ({
     set((state) => ({ exercises: [...state.exercises, exercise] }));
     return exercise.id;
   },
+
+  addTemplate: (name) =>
+    set((state) => ({
+      workoutTemplates: [
+        ...state.workoutTemplates,
+        {
+          ...entity('wt'), name, sortOrder: state.workoutTemplates.length,
+          archivedAt: null, exerciseIds: [],
+        },
+      ],
+    })),
+
+  renameTemplate: (templateId, name) =>
+    set((state) => ({
+      workoutTemplates: state.workoutTemplates.map((template) =>
+        template.id === templateId ? { ...template, name } : template,
+      ),
+    })),
+
+  deleteTemplate: (templateId) =>
+    set((state) => ({
+      workoutTemplates: state.workoutTemplates.filter(
+        (template) => template.id !== templateId,
+      ),
+    })),
+
+  addExerciseToTemplate: (templateId, exerciseId) =>
+    set((state) => ({
+      workoutTemplates: state.workoutTemplates.map((template) =>
+        template.id === templateId && !template.exerciseIds.includes(exerciseId)
+          ? { ...template, exerciseIds: [...template.exerciseIds, exerciseId] }
+          : template,
+      ),
+    })),
+
+  removeExerciseFromTemplate: (templateId, exerciseId) =>
+    set((state) => ({
+      workoutTemplates: state.workoutTemplates.map((template) =>
+        template.id === templateId
+          ? {
+              ...template,
+              exerciseIds: template.exerciseIds.filter((id) => id !== exerciseId),
+            }
+          : template,
+      ),
+    })),
 
   startWorkoutFromTemplate: (templateId) =>
     set((state) => {

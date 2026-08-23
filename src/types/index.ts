@@ -173,6 +173,21 @@ export interface Settings {
   seededAt: Timestamp | null;
 }
 
+/* ------------------------------------------------------------------ todos */
+
+/**
+ * One task on a given day.
+ *
+ * Deliberately per-day rather than a rolling list: the app is organised around
+ * calendar days, and a task that quietly follows you forward for three weeks
+ * is a different product.
+ */
+export interface TodoItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 /* ------------------------------------------------- editing (pre-persistence) */
 
 /**

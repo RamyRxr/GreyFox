@@ -60,6 +60,7 @@ export default function CardioTypeScreen() {
           <View style={styles.chart}>
             <BarChart
               data={bars}
+              disableScroll
               isAnimated
               animationDuration={700}
               barWidth={18}

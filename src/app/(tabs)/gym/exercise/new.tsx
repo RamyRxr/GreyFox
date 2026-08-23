@@ -58,6 +58,16 @@ export default function NewExerciseScreen() {
             label="Equipment" value={equipment} onChangeText={setEquipment}
             placeholder="Bodyweight + belt"
           />
+          {/*
+            The description belongs with the name and equipment, not stranded
+            at the bottom of the screen below the media slots — form cues are
+            the thing you forget between sessions, so they should be as easy to
+            write as the name.
+          */}
+          <Field
+            label="Description" multiline value={description} onChangeText={setDescription}
+            placeholder="Lean forward, elbows ~45°, full depth."
+          />
         </View>
       </Card>
 
@@ -112,13 +122,6 @@ export default function NewExerciseScreen() {
           with persistence — these are placeholders for now.
         </Text>
       </Card>
-
-      <View style={styles.pad}>
-        <Field
-          label="Description" multiline value={description} onChangeText={setDescription}
-          placeholder="Lean forward, elbows ~45°, full depth."
-        />
-      </View>
 
       <Button label="Save exercise" onPress={save} />
     </Screen>

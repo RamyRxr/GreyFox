@@ -5,7 +5,7 @@ import { BarbellIcon, ClockIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor
 
 import {
   AddCell, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, NameDialog,
-  Screen, ScreenHeader, StackedBar, type Segment,
+  Screen, ScreenHeader, StackedBar, TodoCard, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
@@ -16,6 +16,7 @@ import {
   useNutritionFields, useSetNutritionEntry,
 } from '@/features/nutrition';
 import { useWeek } from '@/features/days';
+import { useAddTodo, useRemoveTodo, useTodos, useToggleTodo } from '@/features/todos';
 import { isEntryComplete, useGymActions, useWorkout, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useStreak } from '@/features/settings';
 import { formatFullDate, parseNumber, todayKey } from '@/lib';
@@ -61,6 +62,11 @@ export default function TodayScreen() {
   const addField = useAddNutritionField();
   const archiveField = useArchiveNutritionField();
 
+  const todos = useTodos(date);
+  const addTodo = useAddTodo();
+  const toggleTodo = useToggleTodo();
+  const removeTodo = useRemoveTodo();
+
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
   const { startWorkoutFromTemplate } = useGymActions();
@@ -96,6 +102,19 @@ export default function TodayScreen() {
       />
 
       <DayStrip selected={date} onSelectDay={setDate} allowFuture />
+
+      {/*
+        The task list comes first because it answers a different question from
+        the rest of the screen: the grids below record what happened, this says
+        what is meant to. Reading it first and logging against it afterwards is
+        the order the day actually runs in.
+      */}
+      <TodoCard
+        todos={todos}
+        onAdd={(text) => addTodo(date, text)}
+        onToggle={(id) => toggleTodo(date, id)}
+        onRemove={(id) => removeTodo(date, id)}
+      />
 
       {isToday ? (
         <HeroStreak
