@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useAppData } from '@/stores/app-data';
-import { exerciseHistory, lastPerformed, lastSessionSummary } from '@/mocks';
+import { bestWeight, exerciseHistory, lastPerformed, lastSessionSummary } from '@/mocks';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
 import type {
   Exercise, ExerciseHistoryEntry, MuscleGroup, WorkoutEntry, WorkoutSet,
@@ -89,10 +89,11 @@ export function useGymActions() {
   const addExerciseToWorkout = useAppData((state) => state.addExerciseToWorkout);
   const setWorkoutSets = useAppData((state) => state.setWorkoutSets);
   const setWorkoutNote = useAppData((state) => state.setWorkoutNote);
+  const toggleWorkoutDone = useAppData((state) => state.toggleWorkoutDone);
   const clearWorkout = useAppData((state) => state.clearWorkout);
   return {
     addExercise, startWorkoutFromTemplate, addExerciseToWorkout,
-    setWorkoutSets, setWorkoutNote, clearWorkout,
+    setWorkoutSets, setWorkoutNote, toggleWorkoutDone, clearWorkout,
   };
 }
 
@@ -112,6 +113,11 @@ export function toWorkoutSets(entry: WorkoutEntry | undefined): WorkoutSet[] {
       weightKg: weight ?? 0,
     }];
   });
+}
+
+/** An exercise is finished if it was marked done, or if it carries sets. */
+export function isEntryComplete(entry: WorkoutEntry): boolean {
+  return entry.done || toWorkoutSets(entry).length > 0;
 }
 
 /** A one-line summary of what has been logged for an exercise today. */
@@ -179,4 +185,14 @@ export function useVolumeByGroup(): Record<string, number> {
     }
     return totals;
   }, [workout, exercises]);
+}
+
+/** The heaviest set ever logged for an exercise, or 0 if never done. */
+export function useBestWeight(exerciseId: string | undefined): number {
+  return exerciseId ? bestWeight[exerciseId] ?? 0 : 0;
+}
+
+/** Best weights for every exercise, keyed by id. */
+export function useBestWeights(): Record<string, number> {
+  return bestWeight;
 }

@@ -33,6 +33,32 @@ Two related fixes:
 
 ---
 
+### The mark
+
+Every header opens with the GreyFox mark, centred. It does two jobs: it keeps
+the app's identity present on screens that are otherwise anonymous, and it
+gives the title somewhere to sit other than jammed against the status bar —
+which is what made the old headers feel cramped.
+
+It is an SVG path, not an image, so it recolours with the theme and costs
+nothing in the bundle.
+
+### Dates
+
+`today` is not pinned to the current date. The stepper spells the day out in
+full — `‹ Thursday, August 14 ›` — and both it and the week strip reach past
+*and* future days, so a missed day can be filled in and a coming day prepared.
+
+The streak is unaffected by that freedom, deliberately: `calculateStreak` walks
+backwards from the real today, so an entry written against a future date is
+simply never reached until that day arrives. Future circles stay dim and cannot
+light up.
+
+This replaced a separate backfill screen. One write surface for every date is
+less to maintain and less to explain than two screens that did the same job.
+
+---
+
 ## Colour: two systems, not one
 
 Purple was doing every job at once — progress, selection, buttons, the streak

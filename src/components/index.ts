@@ -1,4 +1,5 @@
 export { Screen } from './screen';
+export { Logo } from './logo';
 export { ScreenHeader, type HeaderVariant } from './screen-header';
 export { Card, CardLabel } from './card';
 export { Row } from './row';
@@ -20,6 +21,7 @@ export { DeltaChip } from './delta-chip';
 export { Badge } from './badge';
 export { StackedBar, type Segment } from './stacked-bar';
 export { Sparkline } from './sparkline';
+export { Ring } from './ring';
 export { HeroStreak } from './hero-streak';
 export { Celebration } from './celebration';
 export { RestTimerChip } from './rest-timer-chip';

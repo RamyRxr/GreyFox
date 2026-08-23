@@ -63,7 +63,7 @@ export default function DayDetailsScreen() {
         <Card>
           <EmptyState
             title="Nothing logged on this day"
-            hint={isToday ? 'Log something from Today.' : 'Fill it in with the button below.'}
+            hint={isToday ? 'Log something from Today.' : 'Open it in Today to fill it in.'}
           />
         </Card>
       ) : null}
@@ -144,7 +144,7 @@ export default function DayDetailsScreen() {
           label="Edit this day"
           sub="Add or fix hours and nutrition"
           icon={<PencilSimpleIcon size={17} color={colors.accent} />}
-          onPress={() => router.push(`/today/backfill/${date}`)}
+          onPress={() => router.push({ pathname: '/today', params: { date } })}
         />
       </Card>
 

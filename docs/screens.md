@@ -10,14 +10,13 @@ The prototype (`design/Final UI.dc.html`) labels its artboards `1a`–`1x`, whic
 
 | Name | Prototype | Route | What it is |
 |---|---|---|---|
-| `today` | `1a` | `/today` | The home screen. Hours grid, nutrition grid, gym + cardio summary cards. |
+| `today` | `1a` | `/today` · `/today?date=` | The write surface, for **any** day. Date stepper and week strip move it to past or future dates. |
 | `today-edit` | `1b` | *not a route* | `today` with an edit flag on — remove buttons appear on each cell. |
 | `workout-empty` | `1c` | `/today/workout` | Today's workout before anything is added. Add exercise, or pick a template. |
 | `workout-active` | `1d` | `/today/workout` | The same route once exercises exist. Ordered list, per-exercise progress. |
 | `set-logger` | `1e` | `/today/workout/[exerciseId]` | Log sets for one exercise: reps × weight, plus a note. |
-| `record-setup` | `1m` | `/today/record/new` | Pick a cardio type, set optional targets, start. |
+| `record-setup` | `1m` | `/today/record/new` | The launchpad: activity tiles, target presets, one large Start. |
 | `record-live` | `1n` | `/today/record/live` | The live GPS recording — clock, distance, pace, route map. |
-| `log-past-day` | *added* | `/today/backfill/[date]` | Fill in a day that was missed. Reached from `day-details`. |
 
 ## Gym — the library
 

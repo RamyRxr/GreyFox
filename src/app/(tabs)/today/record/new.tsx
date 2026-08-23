@@ -1,90 +1,232 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PlayIcon, PlusIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
-import {
-  Button, Card, CardLabel, Chip, ChipRow, Field, Screen, ScreenHeader,
-} from '@/components';
-import { useCardioTypes } from '@/features/cardio';
-import { colors, spacing, typography } from '@/theme';
+import { Card, CardLabel, Field, Screen, ScreenHeader } from '@/components';
+import { useCardioSessions, useCardioTypes, useMonthlyTotals } from '@/features/cardio';
+import { formatDuration, formatKm } from '@/lib';
+import { colors, radius, spacing, typography } from '@/theme';
+
+/** One-tap targets, so the common cases never need the keyboard. */
+const PRESETS = [
+  { id: 'free', label: 'Free run', km: '' },
+  { id: '5k', label: '5 km', km: '5' },
+  { id: '10k', label: '10 km', km: '10' },
+  { id: '30m', label: '30 min', km: '' },
+  { id: '45m', label: '45 min', km: '' },
+];
 
 /**
- * `record-setup` — choose an activity and optionally set targets, then start.
+ * `record-setup` — the launchpad.
  *
- * Targets are per-record and optional. They belong on the session rather than
- * on the activity type, because "today I want 5 km" is a different idea from
- * the weekly goal configured in `settings-cardio`.
+ * This screen exists to get you out of the door, so it is built around one
+ * large Start rather than a form to fill in. Activities are tiles carrying
+ * their own month totals, targets are presets, and the last session sits above
+ * the button because "what did I do last time" is the question you ask right
+ * before setting off.
  */
 export default function NewRecordScreen() {
   const router = useRouter();
   const types = useCardioTypes();
+  const totals = useMonthlyTotals();
+  const sessions = useCardioSessions();
+
   const [typeId, setTypeId] = useState(types[0]?.id ?? '');
+  const [preset, setPreset] = useState('free');
   const [distance, setDistance] = useState('');
-  const [duration, setDuration] = useState('');
-  const [calories, setCalories] = useState('');
+
+  const last = sessions.find((session) => session.cardioTypeId === typeId);
 
   const start = () =>
     router.push({
       pathname: '/today/record/live',
       // Targets travel as route params rather than being written to the store:
       // nothing is persisted until the session is finished and saved.
-      params: { typeId, distance, duration, calories },
+      params: { typeId, distance },
     });
 
   return (
     <Screen>
-      <ScreenHeader variant="modal" kicker="Cardio" title="New record" />
+      <ScreenHeader variant="modal" kicker="Cardio" title="Start a session" />
 
-      <Card>
-        <CardLabel>Activity</CardLabel>
-        <View style={styles.pad}>
-          <ChipRow>
-            {types.map((type) => (
-              <Chip
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>ACTIVITY</Text>
+        <View style={styles.grid}>
+          {types.map((type) => {
+            const selected = type.id === typeId;
+            const total = totals[type.id];
+            return (
+              <Pressable
                 key={type.id}
-                label={type.name}
-                selected={type.id === typeId}
+                style={[styles.tile, selected && styles.tileOn]}
                 onPress={() => setTypeId(type.id)}
-              />
-            ))}
-          </ChipRow>
-        </View>
-      </Card>
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+              >
+                <SneakerMoveIcon
+                  size={22}
+                  color={selected ? colors.accent : colors.textSecondary}
+                />
+                <View style={styles.tileText}>
+                  <Text style={[styles.tileName, selected && { color: colors.text }]}>
+                    {type.name}
+                  </Text>
+                  <Text style={styles.tileSub}>
+                    {total
+                      ? `${total.sessions} this month · ${formatKm(total.distanceM, 1)}`
+                      : 'No sessions yet'}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
 
-      <Card>
-        <CardLabel>Targets — optional</CardLabel>
-        <View style={[styles.pad, styles.fields]}>
-          <Field
-            label="Distance" suffix="km" keyboardType="decimal-pad"
-            value={distance} onChangeText={setDistance} placeholder="5.0"
-          />
-          <Field
-            label="Duration" suffix="min" keyboardType="numeric"
-            value={duration} onChangeText={setDuration} placeholder="30"
-          />
-          <Field
-            label="Calories" suffix="kcal" keyboardType="numeric"
-            value={calories} onChangeText={setCalories} placeholder="350"
-          />
+          <Pressable
+            style={styles.tileAdd}
+            onPress={() => router.push('/cardio/type/new')}
+            accessibilityRole="button"
+          >
+            <PlusIcon size={14} color={colors.textMuted} />
+            <Text style={styles.tileAddLabel}>New activity</Text>
+          </Pressable>
         </View>
-      </Card>
+      </View>
 
-      <Button label="Start recording" onPress={start} />
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionLabel}>TARGET</Text>
+          <Text style={styles.optional}>optional</Text>
+        </View>
+        <View style={styles.presets}>
+          {PRESETS.map((option) => {
+            const selected = option.id === preset;
+            return (
+              <Pressable
+                key={option.id}
+                style={[styles.preset, selected && styles.presetOn]}
+                onPress={() => {
+                  setPreset(option.id);
+                  setDistance(option.km);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+              >
+                <Text style={[styles.presetLabel, selected && { color: colors.accent }]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Field
+          label="Or a distance"
+          suffix="km"
+          keyboardType="decimal-pad"
+          value={distance}
+          onChangeText={(text) => { setDistance(text); setPreset('custom'); }}
+          placeholder="5.0"
+        />
+      </View>
+
+      {last ? (
+        <Card>
+          <CardLabel>Last time</CardLabel>
+          <View style={styles.last}>
+            <Text style={styles.lastValue}>
+              {formatKm(last.distanceM)} · {formatDuration(last.durationSeconds)}
+            </Text>
+            <Text style={styles.lastDate}>{last.sessionDate}</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      <Pressable style={styles.start} onPress={start} accessibilityRole="button">
+        <PlayIcon size={20} color={colors.onAccent} weight="fill" />
+        <Text style={styles.startLabel}>Start</Text>
+      </Pressable>
+
       <Text style={styles.hint}>
-        The phone tracks time, distance, speed and route by GPS. Leave targets
-        empty to just record.
+        GPS tracks time, distance, pace and route.
       </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: 12, paddingBottom: 12 },
-  fields: { gap: spacing.md },
-  hint: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textAlign: 'center',
-    lineHeight: 16,
+  section: { gap: spacing.sm },
+  sectionHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  sectionLabel: { ...typography.cardLabel, color: colors.textMuted },
+  optional: { ...typography.caption, fontSize: 10, color: colors.neutral700 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tile: {
+    width: '48%',
+    flexGrow: 1,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    borderTopColor: colors.edgeHighlight,
+    gap: spacing.sm,
   },
+  tileOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '80' },
+  tileText: { gap: 1 },
+  tileName: { fontSize: 14, fontWeight: '500', color: colors.textSecondary },
+  tileSub: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  tileAdd: {
+    width: '48%',
+    flexGrow: 1,
+    minHeight: 92,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.divider,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  tileAddLabel: { ...typography.label, color: colors.textMuted },
+  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  preset: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  presetOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  presetLabel: { fontSize: 12.5, color: colors.textSecondary },
+  last: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  lastValue: {
+    ...typography.row,
+    color: colors.text,
+    flex: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  lastDate: { ...typography.caption, color: colors.textMuted },
+  start: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    paddingVertical: 18,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+  },
+  startLabel: {
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    color: colors.onAccent,
+  },
+  hint: { ...typography.caption, color: colors.textFaint, textAlign: 'center' },
 });

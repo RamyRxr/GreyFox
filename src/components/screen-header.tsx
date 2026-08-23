@@ -3,6 +3,7 @@ import { CaretLeftIcon, FireIcon, XIcon } from 'phosphor-react-native';
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Logo } from './logo';
 import { colors, radius, spacing, typography } from '@/theme';
 
 /**
@@ -39,32 +40,46 @@ export function ScreenHeader({ variant, kicker, title, streak, control }: Props)
   const router = useRouter();
 
   return (
-    <View style={styles.row}>
-      {variant === 'page' ? (
-        <NavButton onPress={() => router.back()} label="Go back">
-          <CaretLeftIcon size={18} color={colors.neutral300} />
-        </NavButton>
-      ) : null}
+    <View>
+      {/*
+        A centred mark above every title.
 
-      {variant === 'modal' ? (
-        <NavButton onPress={() => router.back()} label="Close">
-          <XIcon size={17} color={colors.neutral300} />
-        </NavButton>
-      ) : null}
-
-      <View style={styles.titles}>
-        {kicker ? <Text style={styles.kicker}>{kicker.toUpperCase()}</Text> : null}
-        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+        It does two jobs: it keeps the app's identity present on screens that
+        are otherwise anonymous, and it gives the title somewhere to sit other
+        than jammed against the status bar — which is what made the old headers
+        feel cramped at the top of the screen.
+      */}
+      <View style={styles.brand}>
+        <Logo size={20} />
       </View>
 
-      {variant === 'page' && control ? control : null}
+      <View style={styles.row}>
+        {variant === 'page' ? (
+          <NavButton onPress={() => router.back()} label="Go back">
+            <CaretLeftIcon size={18} color={colors.neutral300} />
+          </NavButton>
+        ) : null}
 
-      {variant === 'root' && streak !== undefined ? (
-        <View style={styles.streak}>
-          <FireIcon size={15} color={colors.gold} weight="fill" />
-          <Text style={styles.streakText}>{streak}</Text>
+        {variant === 'modal' ? (
+          <NavButton onPress={() => router.back()} label="Close">
+            <XIcon size={17} color={colors.neutral300} />
+          </NavButton>
+        ) : null}
+
+        <View style={styles.titles}>
+          {kicker ? <Text style={styles.kicker}>{kicker.toUpperCase()}</Text> : null}
+          <Text style={styles.title} numberOfLines={1}>{title}</Text>
         </View>
-      ) : null}
+
+        {variant === 'page' && control ? control : null}
+
+        {variant === 'root' && streak !== undefined ? (
+          <View style={styles.streak}>
+            <FireIcon size={15} color={colors.gold} weight="fill" />
+            <Text style={styles.streakText}>{streak}</Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -90,11 +105,11 @@ function NavButton({
 }
 
 const styles = StyleSheet.create({
+  brand: { alignItems: 'center', paddingTop: spacing.sm, paddingBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingTop: spacing.sm,
     paddingBottom: spacing.xs,
   },
   nav: {

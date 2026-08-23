@@ -65,7 +65,21 @@ export function formatWeekRange(dates: DateKey[]): string {
     : `${firstMonth} ${dayNumber(first)} – ${lastMonth} ${dayNumber(last)}`;
 }
 
-/** "Tue, Aug 19" — the stepper label on day-details. */
+/** "Thursday, August 14" — spelled out, for the date stepper. */
+export function formatFullDate(date: DateKey): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  const weekday = [
+    'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+  ][d.getUTCDay()];
+  const monthFull = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ][month - 1];
+  return `${weekday}, ${monthFull} ${day}`;
+}
+
+/** "Tue, Aug 19" — the compact form, for list rows. */
 export function formatDayLabel(date: DateKey): string {
   const [year, month, day] = date.split('-').map(Number);
   const d = new Date(Date.UTC(year, month - 1, day));

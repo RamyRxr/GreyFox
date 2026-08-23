@@ -1,11 +1,11 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, ClockIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, AddCell, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, NameDialog,
-  Screen, ScreenHeader, StackedBar, WeeklyRecap, type Segment,
+  AddCell, Card, CardLabel, DayStepper, DayStrip, Grid, GridCell, HeroStreak, NameDialog,
+  Screen, ScreenHeader, StackedBar, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
@@ -16,27 +16,38 @@ import {
   useNutritionFields, useSetNutritionEntry,
 } from '@/features/nutrition';
 import { useWeek } from '@/features/days';
-import { useGymActions, useWorkout, useWorkoutTemplates } from '@/features/gym';
+import { isEntryComplete, useGymActions, useWorkout, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useStreak } from '@/features/settings';
-import { parseNumber, todayKey } from '@/lib';
+import { formatFullDate, parseNumber, todayKey } from '@/lib';
 import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import type { DateKey } from '@/types';
 
 /**
- * `today` — the app's home screen and its only real write surface.
+ * `today` — the app's write surface, for any day.
  *
- * The order is deliberate: the streak opens the screen, then the week strip
- * places today in context, then the things you came here to type. The streak
- * used to be a badge in the header corner despite being the emotional core of
- * the app; the header badge is still there on the other tabs, but here it gets
- * the room it deserves.
+ * It is no longer pinned to the current date: the stepper and the week strip
+ * move it to any day, past or future, so a missed day can be filled in and a
+ * coming day can be prepared. That makes the separate backfill screen
+ * unnecessary — one write surface, any date.
  *
- * `today-edit` in the prototype is not a separate screen: it is this one with
- * `editing` flipped, which swaps each cell's colour dot for a remove button.
+ * The streak is unaffected by that freedom. It walks backwards from the real
+ * today, so an entry written against a future date simply is not reached until
+ * that day arrives.
  */
 export default function TodayScreen() {
   const router = useRouter();
-  const date = todayKey();
+  const params = useLocalSearchParams<{ date?: string }>();
   const settings = useSettings();
+
+  const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
+
+  // Arriving from another tab with a date carries that date in.
+  useEffect(() => {
+    if (params.date) setDate(params.date);
+  }, [params.date]);
+
+  const isToday = date === todayKey();
+  const isFuture = date > todayKey();
 
   const categories = useHourCategories();
   const hourEntries = useHourEntries(date);
@@ -59,10 +70,9 @@ export default function TodayScreen() {
   const [editingHours, setEditingHours] = useState(false);
   const [editingNutrition, setEditingNutrition] = useState(false);
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
-  const [recapDismissed, setRecapDismissed] = useState(false);
 
   const activeDays = week.filter((day) => day.state === 'completed').length;
-  const loggedExercises = workout.entries.filter((entry) => entry.sets.length > 0).length;
+  const doneExercises = workout.entries.filter(isEntryComplete).length;
 
   const hourSegments: Segment[] = categories.map((category) => ({
     id: category.id,
@@ -78,30 +88,35 @@ export default function TodayScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="root" kicker={formatToday(date)} title={greeting()} streak={streak} />
-
-      <HeroStreak
+      <ScreenHeader
+        variant="root"
+        kicker={isToday ? 'Today' : isFuture ? 'Planning ahead' : 'Catching up'}
+        title={isToday ? greeting() : formatFullDate(date).split(',')[0]}
         streak={streak}
-        caption={
-          streak === 0
-            ? 'Log anything today to start a streak'
-            : `${activeDays} of 7 days active this week`
-        }
       />
 
-      <DayStrip onSelectDay={(day) => router.push(`/home/day/${day}`)} />
+      <DayStepper date={date} onChange={setDate} allowFuture />
 
-      {!recapDismissed && streak > 0 ? (
-        <WeeklyRecap
-          title="A quick look back"
-          stats={[
-            { label: 'days active', value: `${activeDays}/7` },
-            { label: 'hours logged', value: totalHours.toFixed(1) },
-            { label: 'exercises', value: String(loggedExercises) },
-          ]}
-          onDismiss={() => setRecapDismissed(true)}
+      <DayStrip selected={date} onSelectDay={setDate} allowFuture />
+
+      {isToday ? (
+        <HeroStreak
+          streak={streak}
+          caption={
+            streak === 0
+              ? 'Log anything today to start a streak'
+              : `${activeDays} of 7 days active this week`
+          }
         />
-      ) : null}
+      ) : (
+        <View style={styles.contextNote}>
+          <Text style={styles.contextText}>
+            {isFuture
+              ? 'Planning ahead. Entries here stay put, and the streak picks them up when the day arrives.'
+              : 'Filling in a past day. Clearing a field removes the entry rather than storing a zero.'}
+          </Text>
+        </View>
+      )}
 
       <Card highlighted={editingHours}>
         <CardLabel
@@ -116,13 +131,15 @@ export default function TodayScreen() {
           four boxes have to be read four times; the same four as proportions of
           one bar is a single glance.
         */}
-        <View style={styles.barWrap}>
-          <StackedBar
-            segments={hourSegments}
-            total={24}
-            caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
-          />
-        </View>
+        {totalHours > 0 ? (
+          <View style={styles.barWrap}>
+            <StackedBar
+              segments={hourSegments}
+              total={24}
+              caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
+            />
+          </View>
+        ) : null}
 
         <Grid>
           {categories.map((category) => (
@@ -154,7 +171,7 @@ export default function TodayScreen() {
           Nutrition{kcalTarget ? ` · ${kcal} / ${kcalTarget} kcal` : ''}
         </CardLabel>
 
-        {kcalTarget ? (
+        {kcalTarget && kcal > 0 ? (
           <View style={styles.barWrap}>
             <StackedBar
               segments={[{ id: 'kcal', label: 'Eaten', value: kcal, color: colors.accent }]}
@@ -184,52 +201,55 @@ export default function TodayScreen() {
         </Grid>
       </Card>
 
-      <View style={styles.pair}>
-        <SummaryCard
-          icon={<BarbellIcon size={19} color={colors.accent} />}
-          title="Gym"
-          sub={
-            workout.entries.length === 0
-              ? 'Not started'
-              : `${workout.templateName ?? 'Workout'} · ${loggedExercises}/${workout.entries.length}`
-          }
-          onPress={() => router.push('/today/workout')}
-        />
-        <SummaryCard
-          icon={<SneakerMoveIcon size={19} color={colors.textSecondary} />}
-          title="Cardio"
-          sub="Not started"
-          onPress={() => router.push('/today/record/new')}
-        />
-      </View>
-
       {/*
-        Starting a template from here saves a trip into the workout screen just
-        to press the same button.
+        Sessions are only meaningful on the day they happen, so the gym and
+        cardio cards hide on any other date rather than pretending a past
+        Tuesday's workout can be edited from here.
       */}
-      {workout.entries.length === 0 && templates.length > 0 ? (
-        <Card>
-          <CardLabel>Quick start</CardLabel>
-          <View style={styles.quick}>
-            {templates.map((template) => (
-              <Pressable
-                key={template.id}
-                style={styles.quickButton}
-                accessibilityRole="button"
-                onPress={() => {
-                  startWorkoutFromTemplate(template.id);
-                  router.push('/today/workout');
-                }}
-              >
-                <BarbellIcon size={14} color={colors.accent} />
-                <Text style={styles.quickLabel}>Start {template.name}</Text>
-              </Pressable>
-            ))}
+      {isToday ? (
+        <>
+          <View style={styles.pair}>
+            <SummaryCard
+              icon={<BarbellIcon size={19} color={colors.accent} />}
+              title="Gym"
+              sub={
+                workout.entries.length === 0
+                  ? 'Not started'
+                  : `${workout.templateName ?? 'Workout'} · ${doneExercises}/${workout.entries.length}`
+              }
+              onPress={() => router.push('/today/workout')}
+            />
+            <SummaryCard
+              icon={<SneakerMoveIcon size={19} color={colors.textSecondary} />}
+              title="Cardio"
+              sub="Not started"
+              onPress={() => router.push('/today/record/new')}
+            />
           </View>
-        </Card>
-      ) : null}
 
-      <AddButton label="Log a past day" onPress={() => router.push(`/today/backfill/${date}`)} />
+          {workout.entries.length === 0 && templates.length > 0 ? (
+            <Card>
+              <CardLabel>Quick start</CardLabel>
+              <View style={styles.quick}>
+                {templates.map((template) => (
+                  <Pressable
+                    key={template.id}
+                    style={styles.quickButton}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      startWorkoutFromTemplate(template.id);
+                      router.push('/today/workout');
+                    }}
+                  >
+                    <BarbellIcon size={14} color={colors.accent} />
+                    <Text style={styles.quickLabel}>Start {template.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Card>
+          ) : null}
+        </>
+      ) : null}
 
       <NameDialog
         visible={dialog === 'category'}
@@ -280,12 +300,6 @@ function greeting(): string {
   return 'Good evening';
 }
 
-function formatToday(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  const d = new Date(year, month - 1, day);
-  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-}
-
 interface SummaryProps {
   icon: React.ReactNode;
   title: string;
@@ -307,6 +321,15 @@ const styles = StyleSheet.create({
   link: { ...typography.label, color: colors.accent },
   barWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, paddingTop: 2 },
   pair: { flexDirection: 'row', gap: spacing.sm },
+  contextNote: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  contextText: { ...typography.caption, color: colors.textMuted, lineHeight: 16 },
   summary: {
     flex: 1,
     backgroundColor: colors.surface,

@@ -11,10 +11,18 @@ import { colors, motion, radius, spacing, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 interface Props {
-  /** Called when a past or present day is tapped. */
+  /** Called when a day is tapped. */
   onSelectDay: (date: DateKey) => void;
-  /** Highlights one date with a ring, used on day-details. */
+  /** Highlights one date with a ring. */
   selected?: DateKey;
+  /**
+   * Make future days tappable, so a day can be prepared in advance.
+   *
+   * They still render dim and still cannot light up: a circle only fills once
+   * that day has arrived and something has been logged, which is what keeps the
+   * streak honest.
+   */
+  allowFuture?: boolean;
 }
 
 /**
@@ -30,14 +38,14 @@ interface Props {
  * gesture on Android, and two small arrows are more reliable than a gesture
  * that only works half the time.
  */
-export function DayStrip({ onSelectDay, selected }: Props) {
+export function DayStrip({ onSelectDay, selected, allowFuture }: Props) {
   const settings = useSettings();
   const weekStartsOn = settings.startOfWeek;
   const [anchor, setAnchor] = useState<DateKey>(todayKey());
 
   const days = useWeek(anchor, weekStartsOn);
   const initials = weekdayInitials(weekStartsOn);
-  const canGoForward = days[days.length - 1].date < todayKey();
+  const canGoForward = allowFuture || days[days.length - 1].date < todayKey();
 
   return (
     <View style={styles.wrap}>
@@ -63,6 +71,7 @@ export function DayStrip({ onSelectDay, selected }: Props) {
             day={day}
             initial={initials[index]}
             selected={day.date === selected}
+            interactive={allowFuture || day.state !== 'future'}
             onPress={() => onSelectDay(day.date)}
           />
         ))}
@@ -75,10 +84,11 @@ interface CircleProps {
   day: Day;
   initial: string;
   selected: boolean;
+  interactive: boolean;
   onPress: () => void;
 }
 
-function DayCircle({ day, initial, selected, onPress }: CircleProps) {
+function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps) {
   const lit = day.state === 'completed';
   const isToday = day.state === 'today-empty';
 
@@ -112,7 +122,8 @@ function DayCircle({ day, initial, selected, onPress }: CircleProps) {
     return () => loop.stop();
   }, [isToday, pulse]);
 
-  const disabled = day.state === 'future';
+  const future = day.state === 'future';
+  const disabled = !interactive;
 
   return (
     <Pressable
@@ -122,7 +133,7 @@ function DayCircle({ day, initial, selected, onPress }: CircleProps) {
       accessibilityLabel={`${day.date}, ${describe(day.state)}`}
       accessibilityState={{ disabled, selected }}
     >
-      <Text style={[styles.initial, disabled && styles.dim]}>{initial}</Text>
+      <Text style={[styles.initial, future && styles.dim]}>{initial}</Text>
 
       <Animated.View
         style={[
@@ -130,7 +141,7 @@ function DayCircle({ day, initial, selected, onPress }: CircleProps) {
           day.state === 'past-empty' && styles.circlePast,
           isToday && styles.circleToday,
           selected && styles.circleSelected,
-          disabled && styles.circleFuture,
+          future && styles.circleFuture,
           isToday && { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }] },
         ]}
       >
@@ -147,7 +158,7 @@ function DayCircle({ day, initial, selected, onPress }: CircleProps) {
         {lit ? (
           <FireIcon size={13} color={colors.bg} weight="fill" />
         ) : (
-          <Text style={[styles.number, disabled && styles.dim]}>{dayNumber(day.date)}</Text>
+          <Text style={[styles.number, future && styles.dim]}>{dayNumber(day.date)}</Text>
         )}
       </Animated.View>
     </Pressable>

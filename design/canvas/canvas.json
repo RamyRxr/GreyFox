@@ -1,0 +1,69 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Workout session"
+    },
+    {
+      "file": "CardioLaunch.dc.html",
+      "x": 490,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Cardio launchpad"
+    },
+    {
+      "file": "GymTab.dc.html",
+      "x": 980,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Gym tab"
+    },
+    {
+      "file": "CardioTab.dc.html",
+      "x": 1470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Cardio tab"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "note-session",
+      "x": 0,
+      "y": -132,
+      "w": 390,
+      "text": "Workout session \u2014 the screen you said felt wrong.\nA live session header with elapsed time, a progress ring, and a real 44px done control on every exercise so you can mark one complete without typing sets into it."
+    },
+    {
+      "id": "note-launch",
+      "x": 490,
+      "y": -132,
+      "w": 390,
+      "text": "Cardio launchpad \u2014 was a form, now a launchpad.\nActivities as tiles, targets as one-tap presets, last run for context, and one large Start."
+    },
+    {
+      "id": "note-gym",
+      "x": 980,
+      "y": -132,
+      "w": 390,
+      "text": "Gym tab \u2014 seven identical squares had no hierarchy.\nSearch, a recent strip, then groups ranked by volume with last-trained, so undertrained groups are obvious."
+    },
+    {
+      "id": "note-cardio",
+      "x": 1470,
+      "y": -132,
+      "w": 390,
+      "text": "Cardio tab \u2014 two plain rows, no summary.\nA month hero with a 3-week sparkline, then activity cards carrying their weekly goal as a ring."
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

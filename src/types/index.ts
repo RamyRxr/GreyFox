@@ -192,6 +192,14 @@ export interface WorkoutEntry {
   exerciseId: string;
   sets: DraftSet[];
   note: string;
+  /**
+   * Marked complete by hand.
+   *
+   * Separate from "has sets" because the two are genuinely different: a
+   * bodyweight exercise, a set done away from the phone, or one deliberately
+   * skipped all need a way to be closed out without inventing numbers.
+   */
+  done: boolean;
 }
 
 /* ---------------------------------------------- view models used by screens */

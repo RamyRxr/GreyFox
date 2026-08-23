@@ -69,6 +69,7 @@ interface AppData {
   addExerciseToWorkout: (exerciseId: string) => void;
   setWorkoutSets: (exerciseId: string, sets: DraftSet[]) => void;
   setWorkoutNote: (exerciseId: string, note: string) => void;
+  toggleWorkoutDone: (exerciseId: string) => void;
   clearWorkout: () => void;
 
   addCardioType: (input: {
@@ -192,7 +193,7 @@ export const useAppData = create<AppData>((set, get) => ({
         workout: {
           templateName: template.name,
           entries: template.exerciseIds.map((exerciseId) => ({
-            exerciseId, sets: [], note: '',
+            exerciseId, sets: [], note: '', done: false,
           })),
         },
       };
@@ -206,7 +207,7 @@ export const useAppData = create<AppData>((set, get) => ({
       return {
         workout: {
           ...state.workout,
-          entries: [...state.workout.entries, { exerciseId, sets: [], note: '' }],
+          entries: [...state.workout.entries, { exerciseId, sets: [], note: '', done: false }],
         },
       };
     }),
@@ -227,6 +228,16 @@ export const useAppData = create<AppData>((set, get) => ({
         ...state.workout,
         entries: state.workout.entries.map((entry) =>
           entry.exerciseId === exerciseId ? { ...entry, note } : entry,
+        ),
+      },
+    })),
+
+  toggleWorkoutDone: (exerciseId) =>
+    set((state) => ({
+      workout: {
+        ...state.workout,
+        entries: state.workout.entries.map((entry) =>
+          entry.exerciseId === exerciseId ? { ...entry, done: !entry.done } : entry,
         ),
       },
     })),

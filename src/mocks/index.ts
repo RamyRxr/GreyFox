@@ -98,21 +98,21 @@ export const workoutTemplates: WorkoutTemplate[] = [
  * shape the user's own typing produces.
  */
 export const todayWorkoutEntries: WorkoutEntry[] = [
-  { exerciseId: 'ex-bench', note: 'Paused reps, felt solid', sets: [
+  { exerciseId: 'ex-bench', done: false, note: 'Paused reps, felt solid', sets: [
     { reps: '8', weightKg: '75' }, { reps: '8', weightKg: '75' },
     { reps: '6', weightKg: '77.5' }, { reps: '6', weightKg: '77.5' },
   ] },
-  { exerciseId: 'ex-incline', note: '', sets: [
+  { exerciseId: 'ex-incline', done: false, note: '', sets: [
     { reps: '10', weightKg: '26' }, { reps: '9', weightKg: '26' },
     { reps: '8', weightKg: '26' },
   ] },
-  { exerciseId: 'ex-fly', note: '', sets: [
+  { exerciseId: 'ex-fly', done: false, note: '', sets: [
     { reps: '12', weightKg: '15' }, { reps: '12', weightKg: '15' },
     { reps: '10', weightKg: '15' },
   ] },
-  { exerciseId: 'ex-dips', note: '', sets: [] },
-  { exerciseId: 'ex-ohp', note: '', sets: [] },
-  { exerciseId: 'ex-lateral', note: '', sets: [] },
+  { exerciseId: 'ex-dips', done: false, note: '', sets: [] },
+  { exerciseId: 'ex-ohp', done: false, note: '', sets: [] },
+  { exerciseId: 'ex-lateral', done: false, note: '', sets: [] },
 ];
 
 /** What each exercise looked like last session, for the "Last: …" line. */
@@ -120,6 +120,22 @@ export const lastSessionSummary: Record<string, string> = {
   'ex-dips': '3×8 · +10 kg',
   'ex-ohp': '3×8 · 40 kg',
   'ex-lateral': '3×12 · 10 kg',
+};
+
+/**
+ * The heaviest set ever logged for each exercise.
+ *
+ * This is what the library should show next to an exercise — "what can I do on
+ * this" is the question you arrive with, and the equipment type never answers
+ * it.
+ */
+export const bestWeight: Record<string, number> = {
+  'ex-bench': 77.5,
+  'ex-incline': 28,
+  'ex-fly': 17.5,
+  'ex-dips': 12.5,
+  'ex-ohp': 42.5,
+  'ex-lateral': 12,
 };
 
 /**

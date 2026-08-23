@@ -4,17 +4,24 @@ import { BarbellIcon } from 'phosphor-react-native';
 import {
   AddButton, Card, CardLabel, EmptyState, Row, Screen, ScreenHeader,
 } from '@/components';
-import { useExercisesByGroup, useLastPerformed, useMuscleGroups } from '@/features/gym';
-import { formatKg, relativeDay } from '@/lib';
+import { useBestWeights, useExercisesByGroup, useMuscleGroups } from '@/features/gym';
+import { formatKg } from '@/lib';
 import { colors } from '@/theme';
 
-/** `exercise-list` — the exercises filed under one muscle group. */
+/**
+ * `exercise-list` — the exercises filed under one muscle group.
+ *
+ * Each row leads with the one number you arrive wanting: the heaviest set ever
+ * logged for that exercise. The equipment type sits underneath, where it is
+ * useful without being the headline.
+ */
 export default function ExerciseListScreen() {
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
 
   const group = useMuscleGroups().find((item) => item.id === groupId);
   const list = useExercisesByGroup(groupId ?? '');
+  const best = useBestWeights();
 
   return (
     <Screen>
@@ -34,11 +41,11 @@ export default function ExerciseListScreen() {
           />
         ) : (
           list.map((exercise) => (
-            <ExerciseRow
+            <Row
               key={exercise.id}
-              id={exercise.id}
-              name={exercise.name}
-              equipment={exercise.equipment}
+              label={exercise.name}
+              sub={exercise.equipment ?? undefined}
+              value={best[exercise.id] ? formatKg(best[exercise.id]) : '—'}
               onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
             />
           ))
@@ -47,31 +54,5 @@ export default function ExerciseListScreen() {
 
       <AddButton label="Add exercise" onPress={() => router.push('/gym/exercise/new')} />
     </Screen>
-  );
-}
-
-/**
- * A library row.
- *
- * The subtitle used to be the equipment type, which almost never changes and
- * is rarely what you need. "3 days ago · 77.5 kg" is the thing you actually
- * want to know before tapping in.
- */
-function ExerciseRow({
-  id, name, equipment, onPress,
-}: {
-  id: string;
-  name: string;
-  equipment: string | null;
-  onPress: () => void;
-}) {
-  const last = useLastPerformed(id);
-  return (
-    <Row
-      label={name}
-      sub={last ? `${relativeDay(last.date)} · ${equipment ?? 'no equipment'}` : equipment ?? undefined}
-      value={last ? formatKg(last.topKg) : undefined}
-      onPress={onPress}
-    />
   );
 }
