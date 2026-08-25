@@ -149,6 +149,78 @@ UNIQUE (field_id, entry_date) WHERE deleted_at IS NULL
 
 ---
 
+## Food and saved meals — decided 2026-08-24, not yet built
+
+Nutrition grew three concepts. They are genuinely different and each earns its
+place:
+
+| | What it is | Where it lives |
+|---|---|---|
+| **Nutrition field** | A column: Kcal, Protein, Fibre. User-defined. | `nutrition_fields` |
+| **Food** | An ingredient with its values **per 100 g**. Eggs, oats, chicken. | `foods` |
+| **Saved meal** | A **fixed recipe** — named, with foods and their weights. | `saved_meals` |
+| **Meal** | Something eaten on a given day. | `meals` |
+
+### `foods`
+
+```
+name          TEXT      NOT NULL
+image_uri     TEXT                 -- filename once media is persisted
+```
+
+Values live in a child table so a field added later needs no migration:
+
+```
+-- food_values
+food_id       TEXT      NOT NULL   -> foods.id
+field_id      TEXT      NOT NULL   -> nutrition_fields.id
+per_100g      REAL      NOT NULL
+
+UNIQUE (food_id, field_id) WHERE deleted_at IS NULL
+```
+
+**Per 100 g, always.** It is how labels are written and the only basis on which
+one saved entry serves every portion size. Logging then needs a weight and
+nothing else.
+
+**A food carries only the fields it has values for.** Not every food has a
+meaningful figure for every column, and storing zeros would make "no data" and
+"none of it" indistinguishable — which matters the first time a total is wrong
+and nobody can tell why.
+
+### `saved_meals` — a fixed recipe
+
+Ramy's call, 2026-08-24: a saved meal is **foods and weights**, not a name with
+totals attached.
+
+```
+-- saved_meals
+name          TEXT      NOT NULL   -- 'Breakfast'
+
+-- saved_meal_items
+saved_meal_id TEXT      NOT NULL   -> saved_meals.id
+food_id       TEXT      NOT NULL   -> foods.id
+grams         REAL      NOT NULL
+sort_order    INTEGER   NOT NULL
+```
+
+Nothing nutritional is stored on a saved meal. Its totals are computed from its
+foods at the moment it is used, so **correcting a food's values corrects every
+recipe containing it** — the alternative silently keeps stale numbers in every
+meal that referenced it, with nothing to indicate they had drifted.
+
+Using one copies its items into a `meal` for that day, weights editable. The
+copy is deliberate: a day's record must not change retroactively because a
+recipe was edited afterwards.
+
+### What this replaces
+
+The `settings-nutrition` screen goes. Fields are edited where they are used —
+inside a food — rather than on a screen of their own that never explained what
+a field was for.
+
+---
+
 ## Gym
 
 The deepest domain: library → media → templates → workouts → sets.
