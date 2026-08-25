@@ -44,9 +44,15 @@ export function MealsSheet({
   const [description, setDescription] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [composing, setComposing] = useState(false);
-  /** Set when the meal came from the library; drives the grams field. */
-  const [food, setFood] = useState<Food | null>(null);
-  const [grams, setGrams] = useState('');
+  /**
+   * Foods chosen for the meal being composed, each with its own weight.
+   *
+   * A meal is usually several things at once — eggs *and* yoghurt *and* oats —
+   * and asking for them one at a time meant three separate entries for one
+   * breakfast. Weights stay strings because a half-typed number is not a
+   * number.
+   */
+  const [portions, setPortions] = useState<{ food: Food; grams: string }[]>([]);
 
   useEffect(() => {
     if (!visible) return;
@@ -54,8 +60,7 @@ export function MealsSheet({
     setEditingId(null);
     setDescription('');
     setValues({});
-    setFood(null);
-    setGrams('');
+    setPortions([]);
   }, [visible, meals.length]);
 
   const totals: Record<string, number> = {};
@@ -69,46 +74,21 @@ export function MealsSheet({
     setEditingId(null);
     setDescription('');
     setValues({});
-    setFood(null);
-    setGrams('');
+    setPortions([]);
     setComposing(true);
   };
 
   /**
-   * Picking a saved food fills the form from its per-100 g values.
+   * Reopens an existing meal for correction.
    *
-   * The numbers stay editable afterwards — a portion is rarely exactly what
-   * the label says, and a form that recomputes over your correction is worse
-   * than one that does not help at all.
+   * Its portions are not recoverable — only the resulting values were kept —
+   * so the fields are loaded directly and the library starts empty. Editing a
+   * meal is fixing a number, not rebuilding the plate.
    */
-  const pickFood = (choice: Food) => {
-    const weight = parseNumber(grams) ?? 100;
-    setFood(choice);
-    setGrams(String(weight));
-    setDescription(`${choice.name}, ${weight} g`);
-    setValues(
-      Object.fromEntries(
-        Object.entries(scaleFood(choice, weight)).map(([id, value]) => [id, String(value)]),
-      ),
-    );
-  };
-
-  const changeGrams = (text: string) => {
-    setGrams(text);
-    if (!food) return;
-    const weight = parseNumber(text);
-    if (weight === null) return;
-    setDescription(`${food.name}, ${weight} g`);
-    setValues(
-      Object.fromEntries(
-        Object.entries(scaleFood(food, weight)).map(([id, value]) => [id, String(value)]),
-      ),
-    );
-  };
-
   const beginEdit = (meal: Meal) => {
     setEditingId(meal.id);
     setDescription(meal.description);
+    setPortions([]);
     setValues(
       Object.fromEntries(
         Object.entries(meal.values).map(([id, value]) => [id, String(value)]),
@@ -117,22 +97,63 @@ export function MealsSheet({
     setComposing(true);
   };
 
+  /**
+   * Adds or removes a food from the meal being composed.
+   *
+   * New portions default to 100 g because that is the figure the values are
+   * stored against — the least surprising starting point, and one keystroke
+   * from most real portions.
+   */
+  const togglePortion = (choice: Food) =>
+    setPortions((current) =>
+      current.some((portion) => portion.food.id === choice.id)
+        ? current.filter((portion) => portion.food.id !== choice.id)
+        : [...current, { food: choice, grams: '100' }],
+    );
+
+  const setGramsFor = (id: string, text: string) =>
+    setPortions((current) =>
+      current.map((portion) =>
+        portion.food.id === id ? { ...portion, grams: text } : portion,
+      ),
+    );
+
+  /** What the chosen portions add up to, recomputed as weights are typed. */
+  const portionTotals: Record<string, number> = {};
+  for (const portion of portions) {
+    const weight = parseNumber(portion.grams);
+    if (weight === null) continue;
+    for (const [fieldId, value] of Object.entries(scaleFood(portion.food, weight))) {
+      portionTotals[fieldId] = Math.round(((portionTotals[fieldId] ?? 0) + value) * 10) / 10;
+    }
+  }
+
   const save = () => {
     const parsed: Record<string, number> = {};
     for (const field of fields) {
-      const value = parseNumber(values[field.id] ?? '');
-      if (value !== null) parsed[field.id] = value;
+      const typed = parseNumber(values[field.id] ?? '');
+      // Anything typed by hand wins over the computed figure — a portion is
+      // rarely exactly what the label says, and a form that overrides your
+      // correction is worse than one that never helped.
+      const computed = portionTotals[field.id];
+      const value = typed ?? computed;
+      if (value !== undefined && value !== null) parsed[field.id] = value;
     }
-    const label = description.trim() || 'Meal';
+    const fromFoods = portions
+      .map((portion) => `${portion.food.name} ${parseNumber(portion.grams) ?? 0} g`)
+      .join(', ');
+    const label = description.trim() || fromFoods || 'Meal';
     if (editingId) onUpdate(editingId, label, parsed);
     else onAdd(label, parsed);
     setComposing(false);
     setEditingId(null);
     setDescription('');
     setValues({});
+    setPortions([]);
   };
 
   const canSave =
+    portions.length > 0 ||
     description.trim().length > 0 ||
     fields.some((field) => parseNumber(values[field.id] ?? '') !== null);
 
@@ -217,20 +238,21 @@ export function MealsSheet({
               </Text>
 
               {/*
-                The library first: most meals are something already saved, and
-                picking one turns the whole form into a single weight.
+                The library first: most meals are several saved things at once,
+                so foods multi-select and each carries its own weight. The
+                running total underneath is what you are about to log.
               */}
               {foods.length > 0 ? (
                 <View style={styles.libraryWrap}>
                   <Text style={styles.libraryLabel}>FROM YOUR LIBRARY</Text>
                   <View style={styles.library}>
                     {foods.map((item) => {
-                      const on = food?.id === item.id;
+                      const on = portions.some((portion) => portion.food.id === item.id);
                       return (
                         <Pressable
                           key={item.id}
                           style={[styles.foodChip, on && styles.foodChipOn]}
-                          onPress={() => pickFood(item)}
+                          onPress={() => togglePortion(item)}
                           accessibilityRole="button"
                           accessibilityState={{ selected: on }}
                         >
@@ -242,19 +264,79 @@ export function MealsSheet({
                     })}
                   </View>
 
-                  {food ? (
-                    <View style={styles.gramsRow}>
-                      <Text style={styles.gramsLabel}>How much?</Text>
-                      <TextInput
-                        style={styles.gramsInput}
-                        value={grams}
-                        onChangeText={changeGrams}
-                        keyboardType="decimal-pad"
-                        placeholder="100"
-                        placeholderTextColor={colors.textFaint}
-                        accessibilityLabel="Weight in grams"
-                      />
-                      <Text style={styles.gramsUnit}>g</Text>
+                  {portions.map((portion) => (
+                    <View key={portion.food.id} style={styles.portion}>
+                      <Text style={styles.portionName} numberOfLines={1}>
+                        {portion.food.name}
+                      </Text>
+
+                      {/*
+                        A compact stepper rather than a wide text field: weights
+                        are short numbers and usually a nudge from the default,
+                        so the buttons do most of the work and the box only has
+                        to hold three digits.
+                      */}
+                      <View style={styles.stepper}>
+                        <Pressable
+                          style={styles.stepperButton}
+                          onPress={() =>
+                            setGramsFor(
+                              portion.food.id,
+                              String(Math.max(0, (parseNumber(portion.grams) ?? 0) - 10)),
+                            )
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={`Less ${portion.food.name}`}
+                        >
+                          <Text style={styles.stepperSign}>−</Text>
+                        </Pressable>
+
+                        <TextInput
+                          style={styles.gramsInput}
+                          value={portion.grams}
+                          onChangeText={(text) => setGramsFor(portion.food.id, text)}
+                          keyboardType="decimal-pad"
+                          selectTextOnFocus
+                          accessibilityLabel={`${portion.food.name} weight in grams`}
+                        />
+                        <Text style={styles.gramsUnit}>g</Text>
+
+                        <Pressable
+                          style={styles.stepperButton}
+                          onPress={() =>
+                            setGramsFor(
+                              portion.food.id,
+                              String((parseNumber(portion.grams) ?? 0) + 10),
+                            )
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={`More ${portion.food.name}`}
+                        >
+                          <Text style={styles.stepperSign}>+</Text>
+                        </Pressable>
+                      </View>
+
+                      <Pressable
+                        onPress={() => togglePortion(portion.food)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${portion.food.name}`}
+                      >
+                        <TrashIcon size={14} color={colors.textFaint} />
+                      </Pressable>
+                    </View>
+                  ))}
+
+                  {portions.length > 0 ? (
+                    <View style={styles.runningTotals}>
+                      {fields.map((field) => (
+                        <View key={field.id} style={styles.runningTotal}>
+                          <Text style={styles.runningValue}>
+                            {Math.round(portionTotals[field.id] ?? 0)}
+                          </Text>
+                          <Text style={styles.runningLabel}>{field.name}</Text>
+                        </View>
+                      ))}
                     </View>
                   ) : null}
                 </View>
@@ -284,8 +366,12 @@ export function MealsSheet({
                         setValues((current) => ({ ...current, [field.id]: text }))
                       }
                       keyboardType="decimal-pad"
-                      placeholder="—"
-                      placeholderTextColor={colors.textFaint}
+                      placeholder={
+                        portionTotals[field.id] === undefined
+                          ? '—'
+                          : String(Math.round(portionTotals[field.id]))
+                      }
+                      placeholderTextColor={colors.accent}
                       accessibilityLabel={`${field.name} for this meal`}
                     />
                   </View>
@@ -407,27 +493,57 @@ const styles = StyleSheet.create({
   },
   foodChipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
   foodChipLabel: { fontSize: 12.5, color: colors.textSecondary },
-  gramsRow: {
+  portion: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  portionName: { flex: 1, ...typography.label, color: colors.text },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.inset,
+    paddingHorizontal: 3,
+  },
+  stepperButton: {
+    width: 28, height: 28, borderRadius: 14,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  stepperSign: { fontSize: 16, fontWeight: '600', color: colors.accent },
+  gramsInput: {
+    width: 46,
+    textAlign: 'center',
+    ...typography.value,
+    fontWeight: '600',
+    color: colors.text,
+    paddingVertical: 5,
+    fontVariant: ['tabular-nums'],
+  },
+  gramsUnit: { ...typography.caption, fontSize: 10, color: colors.textMuted, marginRight: 2 },
+  runningTotals: {
+    flexDirection: 'row',
+    paddingVertical: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: colors.accentMuted,
     borderWidth: 1,
     borderColor: colors.accent + '44',
   },
-  gramsLabel: { flex: 1, ...typography.label, color: colors.accent },
-  gramsInput: {
-    minWidth: 64,
-    textAlign: 'right',
-    ...typography.row,
-    fontWeight: '600',
-    color: colors.text,
+  runningTotal: { flex: 1, alignItems: 'center', gap: 1 },
+  runningValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  gramsUnit: { ...typography.label, color: colors.textMuted },
+  runningLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
   descriptionInput: {
     ...typography.row,
     color: colors.text,
