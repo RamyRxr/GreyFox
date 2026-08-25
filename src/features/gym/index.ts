@@ -4,8 +4,8 @@ import { useAppData } from '@/stores/app-data';
 import { bestWeight, exerciseHistory, lastPerformed, lastSessionSummary } from '@/mocks';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
 import type {
-  DraftMedia, Exercise, ExerciseHistoryEntry, MuscleGroup, WorkoutEntry, WorkoutSet,
-  WorkoutTemplate,
+  DraftMedia, Exercise, ExerciseHistoryEntry, MuscleGroup, WorkoutEntry, WorkoutSession,
+  WorkoutSet, WorkoutTemplate,
 } from '@/types';
 
 /** See the note in `features/hours` on why selectors never build anything. */
@@ -74,6 +74,23 @@ export function useWorkoutEntry(exerciseId: string | undefined): WorkoutEntry | 
   );
 }
 
+/** Finished sessions, newest first. */
+export function useWorkoutHistory(): WorkoutSession[] {
+  return useAppData((state) => state.workoutHistory);
+}
+
+export function useWorkoutSession(date: string | undefined): WorkoutSession | undefined {
+  const history = useAppData((state) => state.workoutHistory);
+  return useMemo(
+    () => history.find((session) => session.date === date),
+    [history, date],
+  );
+}
+
+export function useAddMuscleGroup() {
+  return useAppData((state) => state.addMuscleGroup);
+}
+
 export function useMoveMuscleGroup() {
   return useAppData((state) => state.moveMuscleGroup);
 }
@@ -107,13 +124,15 @@ export function useGymActions() {
   const setWorkoutNote = useAppData((state) => state.setWorkoutNote);
   const toggleWorkoutDone = useAppData((state) => state.toggleWorkoutDone);
   const startWorkoutTimer = useAppData((state) => state.startWorkoutTimer);
+  const pauseWorkout = useAppData((state) => state.pauseWorkout);
+  const resumeWorkout = useAppData((state) => state.resumeWorkout);
   const finishWorkout = useAppData((state) => state.finishWorkout);
   const clearWorkout = useAppData((state) => state.clearWorkout);
   return {
     addExercise, updateExercise, archiveExercise,
     startWorkoutFromTemplate, addExerciseToWorkout,
     setWorkoutSets, setWorkoutNote, toggleWorkoutDone,
-    startWorkoutTimer, finishWorkout, clearWorkout,
+    startWorkoutTimer, pauseWorkout, resumeWorkout, finishWorkout, clearWorkout,
   };
 }
 

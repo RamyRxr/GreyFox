@@ -260,6 +260,25 @@ export interface WorkoutExerciseView {
   lastSession: string | null;
 }
 
+/**
+ * A finished gym session, kept so it can be reopened later.
+ *
+ * Stored as a flat record of what was done rather than as references into the
+ * live workout, because the workout is cleared when it finishes — the history
+ * has to stand on its own.
+ */
+export interface WorkoutSession {
+  date: DateKey;
+  templateName: string | null;
+  minutes: number;
+  entries: {
+    exerciseId: string;
+    name: string;
+    sets: { reps: number; weightKg: number }[];
+    note: string;
+  }[];
+}
+
 /** One past session of a single exercise, for the history list. */
 export interface ExerciseHistoryEntry {
   date: DateKey;

@@ -1,25 +1,34 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MagnifyingGlassIcon, PlusIcon } from 'phosphor-react-native';
-
-import { Card, CardLabel, Row, Screen, ScreenHeader, Sparkline } from '@/components';
 import {
-  useBestWeights, useExerciseCounts, useExercises, useMuscleGroups, useWorkoutTemplates,
+  BarbellIcon, CaretRightIcon, ClipboardTextIcon, ClockCounterClockwiseIcon,
+  MagnifyingGlassIcon, PlusIcon, SquaresFourIcon,
+} from 'phosphor-react-native';
+
+import {
+  CategoryPicker, NameDialog, Screen, ScreenHeader, Sparkline,
+} from '@/components';
+import {
+  useAddMuscleGroup, useBestWeights, useExerciseCounts, useExercises, useMuscleGroups,
+  useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
 import { useStreak } from '@/features/settings';
-import { formatKg } from '@/lib';
+import { formatKg, relativeDay } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 
 /**
  * `muscle-groups` — the entry point to the exercise library.
  *
- * The Gym tab is a *catalogue*: it says which exercises exist, never what was
- * done today. Logging lives in the Today tab, which keeps every write path in
- * one place.
+ * The Gym tab is a *catalogue*: it says which exercises exist and what has been
+ * done with them, never what is being done right now. Logging lives in the
+ * Today tab, which keeps every write path in one place.
  *
- * The tiles answer one question — how many exercises are filed here — and
- * nothing else. An earlier version put weekly volume on them, which is a
- * training statistic and belongs on the Home tab, not in a library index.
+ * Order matters here: the categories are the library's structure and come
+ * first; the things you *do* to the library — add an exercise, add a category —
+ * sit under it as their own actions; then templates and the workout log, which
+ * are collections built on top; and recent exercises last, as a shortcut for
+ * the common case rather than the organising principle.
  */
 export default function MuscleGroupsScreen() {
   const router = useRouter();
@@ -28,16 +37,22 @@ export default function MuscleGroupsScreen() {
   const exercises = useExercises();
   const best = useBestWeights();
   const templates = useWorkoutTemplates();
+  const history = useWorkoutHistory();
+  const addMuscleGroup = useAddMuscleGroup();
   const streak = useStreak();
 
-  const recent = exercises.slice(0, 2);
+  const [pickingCategory, setPickingCategory] = useState(false);
+  const [addingCategory, setAddingCategory] = useState(false);
+
+  const recent = exercises.slice(0, 3);
+  const lastSession = history[0];
 
   return (
     <Screen>
       <ScreenHeader
         variant="root"
-        subtitle={`${exercises.length} exercises`}
         title="Gym"
+        subtitle={`${exercises.length} exercises · ${groups.length} categories`}
         streak={streak}
       />
 
@@ -46,30 +61,8 @@ export default function MuscleGroupsScreen() {
         <Text style={styles.searchLabel}>Search exercises</Text>
       </Pressable>
 
-      {recent.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>RECENT</Text>
-          <View style={styles.recentRow}>
-            {recent.map((exercise) => (
-              <Pressable
-                key={exercise.id}
-                style={styles.recentCard}
-                accessibilityRole="button"
-                onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
-              >
-                <Text style={styles.recentName} numberOfLines={1}>{exercise.name}</Text>
-                <Text style={styles.recentBest}>
-                  {best[exercise.id] ? `${formatKg(best[exercise.id])} best` : 'No sets yet'}
-                </Text>
-                <Sparkline values={[70, 72.5, 75, 75, 77.5]} height={14} />
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>MUSCLE GROUPS</Text>
+        <Text style={styles.sectionLabel}>CATEGORIES</Text>
         <View style={styles.grid}>
           {groups.map((group) => {
             const count = counts[group.id] ?? 0;
@@ -99,20 +92,109 @@ export default function MuscleGroupsScreen() {
         </View>
       </View>
 
-      <Card>
-        <CardLabel>Library</CardLabel>
-        <Row
-          label="New exercise"
-          accent
-          icon={<PlusIcon size={16} color={colors.accent} />}
-          onPress={() => router.push('/gym/exercise/new')}
-        />
-        <Row
-          label="Workout templates"
-          value={String(templates.length)}
-          onPress={() => router.push('/gym/templates')}
-        />
-      </Card>
+      {/* The two ways to grow the library, side by side and equally weighted. */}
+      <View style={styles.actions}>
+        <Pressable
+          style={styles.action}
+          onPress={() => setPickingCategory(true)}
+          accessibilityRole="button"
+        >
+          <BarbellIcon size={17} color={colors.accent} />
+          <Text style={styles.actionLabel}>New exercise</Text>
+        </Pressable>
+        <Pressable
+          style={styles.action}
+          onPress={() => setAddingCategory(true)}
+          accessibilityRole="button"
+        >
+          <SquaresFourIcon size={17} color={colors.accent} />
+          <Text style={styles.actionLabel}>New category</Text>
+        </Pressable>
+      </View>
+
+      <Pressable
+        style={styles.feature}
+        onPress={() => router.push('/gym/templates')}
+        accessibilityRole="button"
+      >
+        <View style={styles.featureIcon}>
+          <ClipboardTextIcon size={20} color={colors.accent} />
+        </View>
+        <View style={styles.featureText}>
+          <Text style={styles.featureTitle}>Workout templates</Text>
+          <Text style={styles.featureSub}>
+            {templates.length === 0
+              ? 'Build a repeatable session'
+              : templates.map((template) => template.name).join(' · ')}
+          </Text>
+        </View>
+        <CaretRightIcon size={15} color={colors.textFaint} />
+      </Pressable>
+
+      <Pressable
+        style={styles.feature}
+        onPress={() => router.push('/gym/history')}
+        accessibilityRole="button"
+      >
+        <View style={styles.featureIcon}>
+          <ClockCounterClockwiseIcon size={20} color={colors.gold} />
+        </View>
+        <View style={styles.featureText}>
+          <Text style={styles.featureTitle}>Workout log</Text>
+          <Text style={styles.featureSub}>
+            {lastSession
+              ? `${history.length} sessions · last ${relativeDay(lastSession.date)}`
+              : 'Nothing logged yet'}
+          </Text>
+        </View>
+        <CaretRightIcon size={15} color={colors.textFaint} />
+      </Pressable>
+
+      {recent.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>RECENT</Text>
+          <View style={styles.recentRow}>
+            {recent.map((exercise) => (
+              <Pressable
+                key={exercise.id}
+                style={styles.recentCard}
+                accessibilityRole="button"
+                onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
+              >
+                <Text style={styles.recentName} numberOfLines={1}>{exercise.name}</Text>
+                <Text style={styles.recentBest}>
+                  {best[exercise.id] ? `${formatKg(best[exercise.id])} best` : 'No sets yet'}
+                </Text>
+                <Sparkline values={[70, 72.5, 75, 75, 77.5]} height={14} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      <CategoryPicker
+        visible={pickingCategory}
+        groups={groups}
+        counts={counts}
+        onCancel={() => setPickingCategory(false)}
+        onAddGroup={addMuscleGroup}
+        onPick={(groupId) => {
+          setPickingCategory(false);
+          router.push({ pathname: '/gym/exercise/new', params: { groupId } });
+        }}
+      />
+
+      <NameDialog
+        visible={addingCategory}
+        title="New category"
+        label="Name"
+        placeholder="Calves"
+        onCancel={() => setAddingCategory(false)}
+        onSubmit={(name) => {
+          addMuscleGroup(name);
+          setAddingCategory(false);
+        }}
+      />
     </Screen>
   );
 }
@@ -132,6 +214,64 @@ const styles = StyleSheet.create({
   searchLabel: { ...typography.value, color: colors.textFaint },
   section: { gap: spacing.sm },
   sectionLabel: { ...typography.cardLabel, color: colors.textMuted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tile: {
+    width: '48%',
+    flexGrow: 1,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+    gap: 6,
+  },
+  tileEmpty: { backgroundColor: colors.inset },
+  tileName: { fontSize: 14, fontWeight: '500', color: colors.text },
+  tileNameEmpty: { color: colors.textSecondary },
+  tileCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
+  tileCount: {
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: -0.8,
+    color: colors.accent,
+    fontVariant: ['tabular-nums'],
+  },
+  tileCountEmpty: { color: colors.neutral700 },
+  tileUnit: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  actionLabel: { ...typography.label, color: colors.accent, fontWeight: '600' },
+  // Bigger than a row, smaller than a card of its own — these are destinations,
+  // not list items.
+  feature: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+  },
+  featureIcon: {
+    width: 42, height: 42, borderRadius: radius.md,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.inset,
+  },
+  featureText: { flex: 1, gap: 2 },
+  featureTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  featureSub: { ...typography.caption, color: colors.textMuted },
   recentRow: { flexDirection: 'row', gap: spacing.sm },
   recentCard: {
     flex: 1,
@@ -149,30 +289,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: {
-    width: '48%',
-    flexGrow: 1,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    gap: 6,
-  },
-  tileEmpty: { backgroundColor: colors.inset },
-  tileName: { fontSize: 14, fontWeight: '500', color: colors.text },
-  tileNameEmpty: { color: colors.textSecondary },
-  // The count is the tile's whole point, so it gets the weight.
-  tileCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
-  tileCount: {
-    fontSize: 26,
-    fontWeight: '700',
-    letterSpacing: -0.8,
-    color: colors.accent,
-    fontVariant: ['tabular-nums'],
-  },
-  tileCountEmpty: { color: colors.neutral700 },
-  tileUnit: { ...typography.caption, fontSize: 10, color: colors.textMuted },
 });

@@ -18,6 +18,7 @@ import type {
   Settings,
   TodoItem,
   WorkoutEntry,
+  WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
 
@@ -198,6 +199,44 @@ export const exerciseHistory: ExerciseHistoryEntry[] = [
     { ...entity('s10'), workoutExerciseId: 'we3', setNumber: 2, reps: 8, weightKg: 72.5 },
     { ...entity('s11'), workoutExerciseId: 'we3', setNumber: 3, reps: 8, weightKg: 72.5 },
   ] },
+];
+
+/**
+ * Sessions already finished.
+ *
+ * Sample history until persistence lands, so the workout log has something to
+ * show on a fresh install rather than an empty screen that looks broken.
+ */
+export const workoutHistory: WorkoutSession[] = [
+  {
+    date: '2026-08-22', templateName: 'Push Day', minutes: 58,
+    entries: [
+      { exerciseId: 'ex-bench', name: 'Bench Press', note: 'Paused reps',
+        sets: [{ reps: 8, weightKg: 75 }, { reps: 8, weightKg: 75 }, { reps: 6, weightKg: 77.5 }] },
+      { exerciseId: 'ex-incline', name: 'Incline DB Press', note: '',
+        sets: [{ reps: 10, weightKg: 26 }, { reps: 9, weightKg: 26 }] },
+      { exerciseId: 'ex-ohp', name: 'Overhead Press', note: '',
+        sets: [{ reps: 8, weightKg: 40 }, { reps: 8, weightKg: 40 }] },
+    ],
+  },
+  {
+    date: '2026-08-20', templateName: 'Pull Day', minutes: 51,
+    entries: [
+      { exerciseId: 'ex-fly', name: 'Cable Fly', note: '',
+        sets: [{ reps: 12, weightKg: 15 }, { reps: 12, weightKg: 15 }, { reps: 10, weightKg: 17.5 }] },
+      { exerciseId: 'ex-lateral', name: 'Lateral Raise', note: 'Slow negatives',
+        sets: [{ reps: 12, weightKg: 10 }, { reps: 12, weightKg: 10 }] },
+    ],
+  },
+  {
+    date: '2026-08-18', templateName: 'Push Day', minutes: 64,
+    entries: [
+      { exerciseId: 'ex-bench', name: 'Bench Press', note: '',
+        sets: [{ reps: 8, weightKg: 72.5 }, { reps: 8, weightKg: 75 }, { reps: 7, weightKg: 75 }] },
+      { exerciseId: 'ex-dips', name: 'Weighted Dips', note: '',
+        sets: [{ reps: 8, weightKg: 10 }, { reps: 8, weightKg: 10 }, { reps: 6, weightKg: 12.5 }] },
+    ],
+  },
 ];
 
 /* ----------------------------------------------------------------- cardio */

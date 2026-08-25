@@ -7,8 +7,8 @@ import { useRestTimer } from '@/stores/rest-timer';
 import { formatClock } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 
-const SIZE = 132;
-const STROKE = 7;
+const SIZE = 176;
+const STROKE = 9;
 const STEP = 5;
 
 const RADIUS = (SIZE - STROKE) / 2;
@@ -176,7 +176,9 @@ function Adjust({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', paddingVertical: spacing.lg, gap: spacing.md },
+  // Generous padding around the ring: it is the screen's focal point while
+  // resting, and it read as cramped against the card edge.
+  wrap: { alignItems: 'center', paddingVertical: spacing.xxl, gap: spacing.xl },
   ringWrap: { width: SIZE, height: SIZE },
   center: {
     position: 'absolute',
@@ -186,13 +188,13 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   clock: {
-    fontSize: 30,
+    fontSize: 38,
     fontWeight: '700',
     letterSpacing: -1,
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  caption: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  caption: { ...typography.caption, fontSize: 11, color: colors.textMuted },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   adjust: {
     paddingVertical: 9,

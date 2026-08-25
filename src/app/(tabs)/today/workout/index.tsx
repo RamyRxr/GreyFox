@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, CaretRightIcon, CheckIcon, PlayIcon, TimerIcon } from 'phosphor-react-native';
+import {
+  BarbellIcon, CaretRightIcon, CheckIcon, PauseIcon, PlayIcon, StopIcon, TimerIcon,
+} from 'phosphor-react-native';
 
 import {
   AddButton, Button, Card, CardLabel, EmptyState, ExercisePicker, ProgressBar,
@@ -36,7 +38,7 @@ export default function WorkoutScreen() {
   const lastSessionSummary = useLastSessionSummary();
   const {
     startWorkoutFromTemplate, addExerciseToWorkout, toggleWorkoutDone,
-    startWorkoutTimer, finishWorkout,
+    startWorkoutTimer, pauseWorkout, resumeWorkout, finishWorkout,
   } = useGymActions();
   const [picking, setPicking] = useState(false);
 
@@ -100,19 +102,56 @@ export default function WorkoutScreen() {
       <RestTimerChip />
 
       {/*
-        The session clock is started by hand and stopped by Finish. Its elapsed
-        minutes are what the Home tab reports as time trained — a figure that
-        has to come from somewhere, and guessing it from the number of sets
-        would be a fiction.
+        One control that changes shape rather than two that compete.
+
+        Before a session starts there is a single Start; once running, that same
+        slot becomes Pause and Finish side by side. Finish never sits at the
+        bottom of a screen you have not started, and Pause never appears where
+        there is nothing to pause.
       */}
       {workout.startedAt ? (
-        <Card>
+        <View style={styles.sessionBlock}>
           <View style={styles.sessionRow}>
-            <TimerIcon size={17} color={colors.accent} />
-            <Text style={styles.sessionLabel}>Session running</Text>
-            <ElapsedClock startedAt={workout.startedAt} />
+            <TimerIcon
+              size={17}
+              color={workout.pausedAt ? colors.gold : colors.accent}
+            />
+            <Text style={styles.sessionLabel}>
+              {workout.pausedAt ? 'Paused' : 'Session running'}
+            </Text>
+            <ElapsedClock
+              startedAt={workout.startedAt}
+              pausedAt={workout.pausedAt}
+              pausedMs={workout.pausedMs}
+            />
           </View>
-        </Card>
+
+          <View style={styles.sessionControls}>
+            <Pressable
+              style={[styles.sessionButton, styles.pauseButton]}
+              onPress={workout.pausedAt ? resumeWorkout : pauseWorkout}
+              accessibilityRole="button"
+            >
+              {workout.pausedAt ? (
+                <PlayIcon size={15} color={colors.text} weight="fill" />
+              ) : (
+                <PauseIcon size={15} color={colors.text} weight="fill" />
+              )}
+              <Text style={styles.pauseLabel}>
+                {workout.pausedAt ? 'Resume' : 'Pause'}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.sessionButton, styles.finishButton]}
+              onPress={() => { finishWorkout(todayKey()); router.back(); }}
+              accessibilityRole="button"
+            >
+              <StopIcon size={15} color={colors.onAccent} weight="fill" />
+              <Text style={styles.finishLabel}>Finish</Text>
+            </Pressable>
+          </View>
+        </View>
       ) : (
         <Pressable
           style={styles.startSession}
@@ -165,10 +204,6 @@ export default function WorkoutScreen() {
         }}
       />
 
-      <Button
-        label="Finish workout"
-        onPress={() => { finishWorkout(todayKey()); router.back(); }}
-      />
     </Screen>
   );
 }
@@ -245,16 +280,33 @@ function summariseTop(summary: string): string {
  * Isolated so the second-by-second update re-renders one line of text rather
  * than the whole list of exercises behind it.
  */
-function ElapsedClock({ startedAt }: { startedAt: string }) {
+function ElapsedClock({
+  startedAt, pausedAt, pausedMs,
+}: {
+  startedAt: string;
+  pausedAt: string | null;
+  pausedMs: number;
+}) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
+    // No point ticking while paused — the number cannot change.
+    if (pausedAt) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [pausedAt]);
 
-  const seconds = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000));
-  return <Text style={styles.sessionClock}>{formatClock(seconds)}</Text>;
+  // Freeze at the moment of pausing, and never count paused time.
+  const end = pausedAt ? new Date(pausedAt).getTime() : now;
+  const seconds = Math.max(
+    0,
+    Math.floor((end - new Date(startedAt).getTime() - pausedMs) / 1000),
+  );
+  return (
+    <Text style={[styles.sessionClock, pausedAt && { color: colors.gold }]}>
+      {formatClock(seconds)}
+    </Text>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -273,6 +325,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   startSessionLabel: { fontSize: 13.5, fontWeight: '600', color: colors.onAccent },
+  sessionBlock: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+    overflow: 'hidden',
+  },
   sessionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -280,6 +339,26 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
   },
+  sessionControls: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  sessionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 12,
+    borderRadius: radius.md,
+  },
+  pauseButton: { backgroundColor: colors.inset, borderWidth: 1, borderColor: colors.divider },
+  pauseLabel: { fontSize: 13.5, fontWeight: '600', color: colors.text },
+  finishButton: { backgroundColor: colors.accent },
+  finishLabel: { fontSize: 13.5, fontWeight: '600', color: colors.onAccent },
   sessionLabel: { ...typography.row, color: colors.text, flex: 1 },
   sessionClock: {
     ...typography.row,

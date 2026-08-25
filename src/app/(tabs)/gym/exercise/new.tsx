@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ImageIcon, PlusIcon, VideoCameraIcon } from 'phosphor-react-native';
@@ -26,10 +26,13 @@ const MEASUREMENTS: { kind: MeasurementKind; label: string; hint: string }[] = [
 export default function NewExerciseScreen() {
   const router = useRouter();
   const groups = useMuscleGroups();
+  // The category is chosen before this screen opens, so it arrives as a param
+  // rather than defaulting to whichever group happens to be first.
+  const { groupId: initialGroup } = useLocalSearchParams<{ groupId?: string }>();
   const { addExercise } = useGymActions();
 
   const [name, setName] = useState('');
-  const [groupId, setGroupId] = useState(groups[0]?.id ?? '');
+  const [groupId, setGroupId] = useState(initialGroup ?? groups[0]?.id ?? '');
   const [measurementKind, setMeasurementKind] = useState<MeasurementKind>('weight_reps');
   const [equipment, setEquipment] = useState('');
   const [description, setDescription] = useState('');

@@ -10,6 +10,7 @@ import {
   settings as seedSettings,
   todayHours,
   todayMeals as seedMeals,
+  workoutHistory as seedWorkoutHistory,
   todayTodos as seedTodos,
   todayWorkoutEntries,
   workoutTemplates as seedTemplates,
@@ -18,7 +19,7 @@ import { todayKey } from '@/lib';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
   DraftMedia, Meal, MeasurementKind, MuscleGroup, NutritionField, Settings, TodoItem,
-  WorkoutEntry,
+  WorkoutEntry, WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
 
@@ -56,7 +57,14 @@ interface AppData {
     templateName: string | null;
     entries: WorkoutEntry[];
     startedAt: string | null;
+    /** Set while paused; the gap is added to `pausedMs` on resume. */
+    pausedAt: string | null;
+    /** Total time spent paused, so elapsed excludes it. */
+    pausedMs: number;
   };
+
+  /** Finished sessions, newest first. */
+  workoutHistory: WorkoutSession[];
 
   /** exerciseId -> attached photos and clips. */
   exerciseMedia: Record<string, DraftMedia[]>;
@@ -108,7 +116,10 @@ interface AppData {
   setWorkoutNote: (exerciseId: string, note: string) => void;
   toggleWorkoutDone: (exerciseId: string) => void;
   startWorkoutTimer: () => void;
+  pauseWorkout: () => void;
+  resumeWorkout: () => void;
   finishWorkout: (date: DateKey) => void;
+  addMuscleGroup: (name: string) => void;
   addExerciseMedia: (exerciseId: string, kind: 'image' | 'video', uri: string) => void;
   removeExerciseMedia: (exerciseId: string, mediaId: string) => void;
   clearWorkout: () => void;
@@ -151,7 +162,11 @@ export const useAppData = create<AppData>((set, get) => ({
   muscleGroups: seedMuscleGroups,
   exercises: seedExercises,
   workoutTemplates: seedTemplates,
-  workout: { templateName: 'Push Day', entries: todayWorkoutEntries, startedAt: null },
+  workout: {
+    templateName: 'Push Day', entries: todayWorkoutEntries,
+    startedAt: null, pausedAt: null, pausedMs: 0,
+  },
+  workoutHistory: seedWorkoutHistory,
   exerciseMedia: {},
   gymMinutes: {},
 
@@ -358,6 +373,8 @@ export const useAppData = create<AppData>((set, get) => ({
         workout: {
           templateName: template.name,
           startedAt: state.workout.startedAt,
+          pausedAt: state.workout.pausedAt,
+          pausedMs: state.workout.pausedMs,
           entries: template.exerciseIds.map((exerciseId) => ({
             exerciseId, sets: [], note: '', done: false,
           })),
@@ -412,8 +429,44 @@ export const useAppData = create<AppData>((set, get) => ({
     set((state) =>
       state.workout.startedAt
         ? state
-        : { workout: { ...state.workout, startedAt: new Date().toISOString() } },
+        : {
+            workout: {
+              ...state.workout,
+              startedAt: new Date().toISOString(),
+              pausedAt: null,
+              pausedMs: 0,
+            },
+          },
     ),
+
+  pauseWorkout: () =>
+    set((state) =>
+      !state.workout.startedAt || state.workout.pausedAt
+        ? state
+        : { workout: { ...state.workout, pausedAt: new Date().toISOString() } },
+    ),
+
+  /** Banks the paused gap so elapsed time never counts it. */
+  resumeWorkout: () =>
+    set((state) => {
+      const { pausedAt } = state.workout;
+      if (!pausedAt) return state;
+      return {
+        workout: {
+          ...state.workout,
+          pausedAt: null,
+          pausedMs: state.workout.pausedMs + (Date.now() - new Date(pausedAt).getTime()),
+        },
+      };
+    }),
+
+  addMuscleGroup: (name) =>
+    set((state) => ({
+      muscleGroups: [
+        ...state.muscleGroups,
+        { ...entity('mg'), name, sortOrder: state.muscleGroups.length },
+      ],
+    })),
 
   /**
    * Ends the session and banks the time.
@@ -423,15 +476,41 @@ export const useAppData = create<AppData>((set, get) => ({
    */
   finishWorkout: (date) =>
     set((state) => {
-      const { startedAt } = state.workout;
-      const minutes = startedAt
-        ? Math.max(1, Math.round((Date.now() - new Date(startedAt).getTime()) / 60000))
+      const { startedAt, pausedAt, pausedMs, entries, templateName } = state.workout;
+      const stoppedAt = pausedAt ? new Date(pausedAt).getTime() : Date.now();
+      const elapsed = startedAt
+        ? stoppedAt - new Date(startedAt).getTime() - pausedMs
         : 0;
+      const minutes = startedAt ? Math.max(1, Math.round(elapsed / 60000)) : 0;
+
+      const byId = new Map(state.exercises.map((exercise) => [exercise.id, exercise]));
+      const logged = entries
+        .map((entry) => ({
+          exerciseId: entry.exerciseId,
+          name: byId.get(entry.exerciseId)?.name ?? 'Exercise',
+          note: entry.note,
+          sets: entry.sets
+            .map((set) => ({ reps: Number(set.reps), weightKg: Number(set.weightKg) }))
+            .filter((set) => Number.isFinite(set.reps) && set.reps > 0),
+        }))
+        .filter((entry) => entry.sets.length > 0);
+
+      // A session with nothing logged is not worth keeping in the history.
+      const history = logged.length > 0
+        ? [
+            { date, templateName, minutes, entries: logged },
+            ...state.workoutHistory.filter((session) => session.date !== date),
+          ]
+        : state.workoutHistory;
+
       return {
+        workoutHistory: history,
         gymMinutes: minutes
           ? { ...state.gymMinutes, [date]: (state.gymMinutes[date] ?? 0) + minutes }
           : state.gymMinutes,
-        workout: { templateName: null, entries: [], startedAt: null },
+        workout: {
+          templateName: null, entries: [], startedAt: null, pausedAt: null, pausedMs: 0,
+        },
       };
     }),
 
@@ -457,7 +536,11 @@ export const useAppData = create<AppData>((set, get) => ({
     })),
 
   clearWorkout: () =>
-    set({ workout: { templateName: null, entries: [], startedAt: null } }),
+    set({
+      workout: {
+        templateName: null, entries: [], startedAt: null, pausedAt: null, pausedMs: 0,
+      },
+    }),
 
   addCardioType: (input) =>
     set((state) => ({

@@ -83,7 +83,7 @@ export function SetHistoryChart({ sessions, height = 130 }: Props) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Text style={styles.axisLabel}>Bar height is weight · number above is reps</Text>
+        <Text style={styles.axisLabel}>Swipe for earlier sessions · reps above each bar</Text>
         <View style={styles.legendItem}>
           <View style={[styles.swatch, { backgroundColor: colors.gold }]} />
           <Text style={styles.axisLabel}>best</Text>

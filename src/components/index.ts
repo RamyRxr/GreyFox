@@ -29,6 +29,7 @@ export { MediaStrip } from './media-strip';
 export { PeriodNav } from './period-nav';
 export { CategoryBar } from './category-bar';
 export { ExercisePicker } from './exercise-picker';
+export { CategoryPicker } from './category-picker';
 export { MealsSheet } from './meals-sheet';
 export { HeroStreak } from './hero-streak';
 export { Celebration } from './celebration';
