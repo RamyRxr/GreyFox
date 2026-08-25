@@ -5,8 +5,14 @@ import { colors, motion, radius, spacing, typography } from '@/theme';
 
 interface CardProps {
   children: ReactNode;
-  /** Draws an accent outline — used to show a card is in edit mode. */
-  highlighted?: boolean;
+  /**
+   * Fades this card back while another one is being edited.
+   *
+   * Recolouring the edited card fought with the top edge highlight and drew
+   * attention to a border rather than to content. Dimming everything *else*
+   * says the same thing without touching the card you are working in.
+   */
+  dimmed?: boolean;
   style?: ViewStyle;
 }
 
@@ -16,36 +22,30 @@ interface CardProps {
  * a style choice. The border is always there now and only its colour changes,
  * so nothing moves; the colour and a faint tint cross-fade instead.
  */
-export function Card({ children, highlighted, style }: CardProps) {
-  const emphasis = useRef(new Animated.Value(highlighted ? 1 : 0)).current;
+export function Card({ children, dimmed, style }: CardProps) {
+  const focus = useRef(new Animated.Value(dimmed ? 1 : 0)).current;
 
   useEffect(() => {
-    Animated.timing(emphasis, {
-      toValue: highlighted ? 1 : 0,
+    Animated.timing(focus, {
+      toValue: dimmed ? 1 : 0,
       duration: motion.normal,
       easing: Easing.out(Easing.cubic),
-      // Colour cannot be driven natively; two interpolations on one card is
-      // cheap, and the alternative is a border that pops.
-      useNativeDriver: false,
+      // Opacity is one of the two properties the native driver handles, so
+      // this costs nothing on the JS thread.
+      useNativeDriver: true,
     }).start();
-  }, [highlighted, emphasis]);
+  }, [dimmed, focus]);
 
   return (
     <Animated.View
       style={[
         styles.card,
         {
-          borderColor: emphasis.interpolate({
-            inputRange: [0, 1],
-            outputRange: ['rgba(145,132,217,0)', colors.accent],
-          }),
-          backgroundColor: emphasis.interpolate({
-            inputRange: [0, 1],
-            outputRange: [colors.surface, '#282539'],
-          }),
+          opacity: focus.interpolate({ inputRange: [0, 1], outputRange: [1, 0.32] }),
         },
         style,
       ]}
+      pointerEvents={dimmed ? 'none' : 'auto'}
     >
       {children}
     </Animated.View>
@@ -80,12 +80,9 @@ export function CardLabel({ children, icon, action }: CardLabelProps) {
 
 const styles = StyleSheet.create({
   card: {
+    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     overflow: 'hidden',
-    // Always present, usually transparent: a border that appears on demand
-    // changes the card's size and pushes the page around.
-    borderWidth: 1,
-    borderColor: 'transparent',
     // A single lighter pixel along the top edge implies a light source above
     // the screen. Cheaper and more consistent across platforms than a shadow,
     // which Android renders differently from iOS.

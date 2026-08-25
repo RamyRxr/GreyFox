@@ -1,7 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { PlusIcon, TrashIcon } from 'phosphor-react-native';
+import { BookOpenIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
   Card, CardLabel, Celebration, Field, MediaStrip, RestTimerRing, Screen, ScreenHeader,
@@ -26,6 +26,7 @@ import type { DraftSet } from '@/types';
  * under the note, so form cues are reachable mid-set without navigating away.
  */
 export default function SetLoggerScreen() {
+  const router = useRouter();
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const exercise = useExercise(exerciseId);
   const entry = useWorkoutEntry(exerciseId);
@@ -67,12 +68,17 @@ export default function SetLoggerScreen() {
     }
   };
 
-  // Adding a set no longer starts the rest timer. Rest begins when the bar is
-  // racked, not when the number is typed, and those can be minutes apart.
-  const addSet = () => {
-    const previous = sets[sets.length - 1] ?? { reps: '', weightKg: '' };
-    setWorkoutSets(exerciseId, [...sets, { ...previous }]);
-  };
+  /**
+   * A new set starts empty.
+   *
+   * It used to copy the previous one, which looked helpful and was not: the
+   * numbers were already filled in, so a set you had not done yet counted as
+   * logged, and correcting them meant clearing a field before typing.
+   *
+   * Adding a set also does not start the rest timer — rest begins when the bar
+   * is racked, not when the number is typed, and those can be minutes apart.
+   */
+  const addSet = () => setWorkoutSets(exerciseId, [...sets, { reps: '', weightKg: '' }]);
 
   const removeSet = (index: number) =>
     setWorkoutSets(exerciseId, sets.filter((_, i) => i !== index));
@@ -145,6 +151,19 @@ export default function SetLoggerScreen() {
         Form cues belong within reach of the set you are about to do, not on a
         different screen in a different tab.
       */}
+      {/*
+        A way out to the full exercise page, without losing the sets in
+        progress — technique, media and history are all one tap away.
+      */}
+      <Pressable
+        style={styles.detailsLink}
+        onPress={() => router.push(`/gym/exercise/${exerciseId}`)}
+        accessibilityRole="button"
+      >
+        <BookOpenIcon size={16} color={colors.accent} />
+        <Text style={styles.detailsLabel}>Open exercise details</Text>
+      </Pressable>
+
       <Card>
         <CardLabel>How to do it</CardLabel>
         {exercise.description ? (
@@ -156,6 +175,11 @@ export default function SetLoggerScreen() {
           </Text>
         )}
         <MediaStrip media={media} />
+        {exercise.videoUrl ? (
+          <Text style={styles.videoHint} numberOfLines={1}>
+            Video: {exercise.videoUrl}
+          </Text>
+        ) : null}
       </Card>
 
       <Text style={styles.hint}>
@@ -349,6 +373,25 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textFaint,
     lineHeight: 16,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  detailsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  detailsLabel: { ...typography.row, color: colors.accent, fontWeight: '500' },
+  videoHint: {
+    ...typography.caption,
+    fontSize: 10,
+    color: colors.accent,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },

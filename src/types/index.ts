@@ -116,6 +116,14 @@ export interface Exercise extends Entity {
   muscleGroupId: string;
   description: string | null;
   equipment: string | null;
+  /**
+   * A YouTube or Instagram link showing the movement.
+   *
+   * A still photo cannot show tempo or the path of the bar, and hosting
+   * video is not something a local-first app should take on — so the app
+   * stores a link and lets the phone open it.
+   */
+  videoUrl: string | null;
   measurementKind: MeasurementKind;
   archivedAt: Timestamp | null;
 }

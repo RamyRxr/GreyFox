@@ -36,6 +36,7 @@ export default function NewExerciseScreen() {
   const [measurementKind, setMeasurementKind] = useState<MeasurementKind>('weight_reps');
   const [equipment, setEquipment] = useState('');
   const [description, setDescription] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
 
   const save = () => {
     if (name.trim().length === 0) {
@@ -44,7 +45,7 @@ export default function NewExerciseScreen() {
     }
     addExercise({
       name: name.trim(), muscleGroupId: groupId, equipment: equipment.trim(),
-      description: description.trim(), measurementKind,
+      description: description.trim(), videoUrl: videoUrl.trim(), measurementKind,
     });
     router.back();
   };
@@ -70,6 +71,15 @@ export default function NewExerciseScreen() {
           <Field
             label="Description" multiline value={description} onChangeText={setDescription}
             placeholder="Lean forward, elbows ~45°, full depth."
+          />
+          {/*
+            A link rather than a hosted clip: a photo cannot show tempo or bar
+            path, and video storage is not something a local-first app should
+            take on.
+          */}
+          <Field
+            label="Video link" value={videoUrl} onChangeText={setVideoUrl}
+            placeholder="youtube.com/watch?v=… or instagram.com/reel/…"
           />
         </View>
       </Card>

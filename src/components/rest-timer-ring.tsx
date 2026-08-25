@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg, { Rect } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import { useRestTimer } from '@/stores/rest-timer';
@@ -12,24 +12,17 @@ const STROKE = 8;
 const STEP = 5;
 
 /**
- * An equilateral triangle inscribed in the square, point up.
+ * A rounded square inset from the edge so the stroke is not clipped.
  *
- * Height of an equilateral triangle is side × √3/2, so fitting one inside a
- * square means the side is a little wider than the box is tall. These are
- * worked out once rather than per render.
+ * The dash runs the perimeter: four sides, less the corner arcs, plus the
+ * quarter-circles that replace them. Worked out once rather than per render.
  */
 const INSET = STROKE / 2 + 2;
-const W = SIZE - INSET * 2;
-const H = (W * Math.sqrt(3)) / 2;
-const TOP = (SIZE - H) / 2;
-const POINTS = [
-  `${SIZE / 2},${TOP}`,
-  `${SIZE - INSET},${TOP + H}`,
-  `${INSET},${TOP + H}`,
-].join(' ');
-const PERIMETER = W * 3;
+const SIDE = SIZE - INSET * 2;
+const CORNER = 22;
+const PERIMETER = 4 * (SIDE - 2 * CORNER) + 2 * Math.PI * CORNER;
 
-const AnimatedPolygon = Animated.createAnimatedComponent(Polygon);
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 interface Props {
   /** The duration to start from when nothing is running. */
@@ -100,19 +93,25 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
     <View style={styles.wrap}>
       <View style={styles.shape}>
         <Svg width={SIZE} height={SIZE}>
-          <Polygon
-            points={POINTS}
+          <Rect
+            x={INSET}
+            y={INSET}
+            width={SIDE}
+            height={SIDE}
+            rx={CORNER}
             fill="none"
             stroke={colors.inset}
             strokeWidth={STROKE}
-            strokeLinejoin="round"
           />
-          <AnimatedPolygon
-            points={POINTS}
+          <AnimatedRect
+            x={INSET}
+            y={INSET}
+            width={SIDE}
+            height={SIDE}
+            rx={CORNER}
             fill="none"
             stroke={paused ? colors.gold : active ? colors.accent : colors.neutral700}
             strokeWidth={STROKE}
-            strokeLinejoin="round"
             strokeLinecap="round"
             strokeDasharray={PERIMETER}
             strokeDashoffset={progress.interpolate({
@@ -159,23 +158,21 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
         <View style={styles.secondary}>
           <Pressable
             onPress={() => start(duration)}
-            hitSlop={8}
-            style={styles.textAction}
+            style={styles.secondaryButton}
             accessibilityRole="button"
             accessibilityLabel="Restart rest timer"
           >
-            <ArrowCounterClockwiseIcon size={12} color={colors.textMuted} />
-            <Text style={styles.textActionLabel}>Restart</Text>
+            <ArrowCounterClockwiseIcon size={15} color={colors.textSecondary} />
+            <Text style={styles.secondaryLabel}>Restart</Text>
           </Pressable>
           <Pressable
             onPress={stop}
-            hitSlop={8}
-            style={styles.textAction}
+            style={[styles.secondaryButton, styles.stopButton]}
             accessibilityRole="button"
             accessibilityLabel="Stop rest timer"
           >
-            <StopIcon size={12} color={colors.textMuted} />
-            <Text style={styles.textActionLabel}>Stop</Text>
+            <StopIcon size={15} color={colors.warm} weight="fill" />
+            <Text style={[styles.secondaryLabel, { color: colors.warm }]}>Stop</Text>
           </Pressable>
         </View>
       ) : (
@@ -221,14 +218,11 @@ function Adjust({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', paddingVertical: spacing.xxl, gap: spacing.xl },
+  wrap: { paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, alignItems: 'center', gap: spacing.xl },
   shape: { width: SIZE, height: SIZE },
   center: {
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
-    // Nudged down: the visual centre of a point-up triangle sits below the
-    // geometric centre of its bounding box.
-    paddingTop: SIZE * 0.16,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 1,
@@ -260,8 +254,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   playPaused: { backgroundColor: colors.gold },
-  secondary: { flexDirection: 'row', gap: spacing.xl },
-  textAction: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  textActionLabel: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  secondary: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
+  secondaryButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  stopButton: { borderColor: colors.warm + '55' },
+  secondaryLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
   hint: { ...typography.caption, fontSize: 10, color: colors.textFaint },
 });

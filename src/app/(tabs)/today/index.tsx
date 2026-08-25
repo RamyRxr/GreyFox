@@ -142,6 +142,7 @@ export default function TodayScreen() {
         title="Hours"
         subtitle={`${totalHours.toFixed(1)} h of 24 accounted for`}
         editing={editingHours}
+        dimmed={editingNutrition}
         onToggleEdit={() => setEditingHours((value) => !value)}
       >
         {/*
@@ -186,6 +187,7 @@ export default function TodayScreen() {
             : `${meals.length} meal${meals.length === 1 ? '' : 's'}${kcalTarget ? ` · ${Math.round(kcal)} / ${kcalTarget} kcal` : ''}`
         }
         editing={editingNutrition}
+        dimmed={editingHours}
         onToggleEdit={() => setEditingNutrition((value) => !value)}
       >
         {kcalTarget && kcal > 0 ? (

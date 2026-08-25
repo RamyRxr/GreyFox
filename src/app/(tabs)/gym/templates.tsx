@@ -118,7 +118,7 @@ function TemplateCard({
   };
 
   return (
-    <Card highlighted={editing}>
+    <Card>
       <View style={styles.head}>
         {editing ? (
           // The title itself becomes the field — no separate rename dialog to

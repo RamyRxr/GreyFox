@@ -105,12 +105,12 @@ interface AppData {
 
   addExercise: (input: {
     name: string; muscleGroupId: string; equipment: string;
-    description: string; measurementKind: MeasurementKind;
+    description: string; videoUrl: string; measurementKind: MeasurementKind;
   }) => string;
 
   updateExercise: (id: string, patch: {
     name: string; muscleGroupId: string; equipment: string;
-    description: string; measurementKind: MeasurementKind;
+    description: string; videoUrl: string; measurementKind: MeasurementKind;
   }) => void;
   archiveExercise: (id: string) => void;
 
@@ -308,6 +308,7 @@ export const useAppData = create<AppData>((set, get) => ({
       muscleGroupId: input.muscleGroupId,
       description: input.description || null,
       equipment: input.equipment || null,
+      videoUrl: input.videoUrl || null,
       measurementKind: input.measurementKind,
       archivedAt: null,
     };
@@ -324,6 +325,7 @@ export const useAppData = create<AppData>((set, get) => ({
               name: patch.name,
               muscleGroupId: patch.muscleGroupId,
               equipment: patch.equipment || null,
+              videoUrl: patch.videoUrl || null,
               description: patch.description || null,
               measurementKind: patch.measurementKind,
               updatedAt: stamp(),

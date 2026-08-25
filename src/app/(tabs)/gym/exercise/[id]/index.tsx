@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { PencilSimpleIcon } from 'phosphor-react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PencilSimpleIcon, PlayCircleIcon } from 'phosphor-react-native';
 
 import {
   Badge, Button, Card, CardLabel, DeltaChip, EmptyState, MediaStrip, Screen,
@@ -131,7 +131,7 @@ export default function ExerciseDetailScreen() {
       </Card>
 
       <Card>
-        <CardLabel>Description</CardLabel>
+        <CardLabel>How to do it</CardLabel>
         {exercise.description ? (
           <Text style={styles.description}>{exercise.description}</Text>
         ) : (
@@ -145,6 +145,22 @@ export default function ExerciseDetailScreen() {
       <Card>
         <CardLabel>Photos & videos</CardLabel>
         <MediaStrip media={media} />
+        {exercise.videoUrl ? (
+          <Pressable
+            style={styles.videoLink}
+            onPress={() => Linking.openURL(normaliseUrl(exercise.videoUrl!))}
+            accessibilityRole="link"
+          >
+            <PlayCircleIcon size={16} color={colors.accent} weight="fill" />
+            <Text style={styles.videoLabel} numberOfLines={1}>
+              {exercise.videoUrl}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.noVideo}>
+            No video link yet. Add one when you edit this exercise.
+          </Text>
+        )}
       </Card>
 
       <Card>
@@ -188,7 +204,33 @@ export default function ExerciseDetailScreen() {
   );
 }
 
+/** Pasted links rarely carry a scheme; the OS needs one to open them. */
+function normaliseUrl(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
 const styles = StyleSheet.create({
+  videoLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: 10,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  videoLabel: { flex: 1, ...typography.caption, color: colors.accent },
+  noVideo: {
+    ...typography.caption,
+    fontSize: 10,
+    color: colors.textFaint,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+  },
   added: {
     alignItems: 'center',
     paddingVertical: spacing.md,

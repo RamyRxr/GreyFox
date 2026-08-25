@@ -145,7 +145,7 @@ export default function FoodSettingsScreen() {
       )}
 
       {composing ? (
-        <Card highlighted>
+        <Card>
           <CardLabel>{editing ? 'Edit food' : 'New food'}</CardLabel>
 
           <View style={styles.form}>

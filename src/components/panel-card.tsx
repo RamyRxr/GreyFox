@@ -13,6 +13,8 @@ interface Props {
   children: ReactNode;
   /** Omit to render a card with no edit affordance at all. */
   editing?: boolean;
+  /** True while a *different* panel is being edited. */
+  dimmed?: boolean;
   onToggleEdit?: () => void;
   /** Overrides the default "Edit" / "Done" wording. */
   editLabel?: string;
@@ -33,10 +35,11 @@ interface Props {
  * Done, which is the only way out.
  */
 export function PanelCard({
-  title, subtitle, children, editing, onToggleEdit, editLabel = 'Edit', doneLabel = 'Done',
+  title, subtitle, children, editing, dimmed, onToggleEdit,
+  editLabel = 'Edit', doneLabel = 'Done',
 }: Props) {
   return (
-    <Card highlighted={editing}>
+    <Card dimmed={dimmed}>
       <View style={styles.head}>
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
