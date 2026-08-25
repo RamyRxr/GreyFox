@@ -9,6 +9,7 @@ import {
   nutritionFields as seedNutritionFields,
   settings as seedSettings,
   todayHours,
+  foods as seedFoods,
   todayMeals as seedMeals,
   workoutHistory as seedWorkoutHistory,
   todayTodos as seedTodos,
@@ -18,7 +19,7 @@ import {
 import { todayKey } from '@/lib';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
-  DraftMedia, Meal, MeasurementKind, MuscleGroup, NutritionField, Settings, TodoItem,
+  DraftMedia, Food, Meal, MeasurementKind, MuscleGroup, NutritionField, Settings, TodoItem,
   WorkoutEntry, WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
@@ -48,6 +49,9 @@ interface AppData {
   nutritionFields: NutritionField[];
   /** date -> the meals eaten. Nutrition totals are derived from these. */
   meals: Record<DateKey, Meal[]>;
+
+  /** Saved foods, with their values per 100 g. */
+  foods: Food[];
 
   muscleGroups: MuscleGroup[];
   exercises: Exercise[];
@@ -84,6 +88,12 @@ interface AppData {
   addTodo: (date: DateKey, text: string) => void;
   toggleTodo: (date: DateKey, id: string) => void;
   removeTodo: (date: DateKey, id: string) => void;
+
+  addFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  updateFood: (
+    id: string, name: string, per100g: Record<string, number>, imageUri: string | null,
+  ) => void;
+  removeFood: (id: string) => void;
 
   addMeal: (date: DateKey, description: string, values: Record<string, number>) => void;
   updateMeal: (
@@ -158,6 +168,7 @@ export const useAppData = create<AppData>((set, get) => ({
 
   nutritionFields: seedNutritionFields,
   meals: { [TODAY]: seedMeals },
+  foods: seedFoods,
 
   muscleGroups: seedMuscleGroups,
   exercises: seedExercises,
@@ -230,6 +241,21 @@ export const useAppData = create<AppData>((set, get) => ({
         [date]: (state.todos[date] ?? []).filter((todo) => todo.id !== id),
       },
     })),
+
+  addFood: (name, per100g, imageUri) =>
+    set((state) => ({
+      foods: [...state.foods, { id: nextId('food'), name, per100g, imageUri }],
+    })),
+
+  updateFood: (id, name, per100g, imageUri) =>
+    set((state) => ({
+      foods: state.foods.map((food) =>
+        food.id === id ? { ...food, name, per100g, imageUri } : food,
+      ),
+    })),
+
+  removeFood: (id) =>
+    set((state) => ({ foods: state.foods.filter((food) => food.id !== id) })),
 
   addMeal: (date, description, values) =>
     set((state) => ({

@@ -40,7 +40,7 @@ export default function RootLayout() {
  * The interval only exists while a timer is actually running.
  */
 function useRestTimerTick() {
-  const running = useRestTimer((state) => state.remaining !== null);
+  const running = useRestTimer((state) => state.remaining !== null && !state.paused);
   const tick = useRestTimer((state) => state.tick);
 
   useEffect(() => {

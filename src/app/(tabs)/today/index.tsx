@@ -12,7 +12,7 @@ import {
   useSetHourEntry,
 } from '@/features/hours';
 import {
-  useAddNutritionField, useArchiveNutritionField, useMealActions, useMeals,
+  useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
   useNutritionFields, useNutritionTotals,
 } from '@/features/nutrition';
 import { useWeek } from '@/features/days';
@@ -60,6 +60,7 @@ export default function TodayScreen() {
   const nutritionTotals = useNutritionTotals(date);
   const meals = useMeals(date);
   const { addMeal, updateMeal, removeMeal } = useMealActions();
+  const foods = useFoods();
   const addField = useAddNutritionField();
   const archiveField = useArchiveNutritionField();
 
@@ -295,6 +296,7 @@ export default function TodayScreen() {
         date={date}
         fields={fields}
         meals={meals}
+        foods={foods}
         onClose={() => setMealsOpen(false)}
         onAdd={(description, values) => addMeal(date, description, values)}
         onUpdate={(id, description, values) => updateMeal(date, id, description, values)}

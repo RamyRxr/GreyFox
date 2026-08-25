@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PencilSimpleIcon } from 'phosphor-react-native';
 
 import {
-  Badge, Card, CardLabel, DeltaChip, EmptyState, MediaStrip, Screen, ScreenHeader,
-  SetHistoryChart, StatRow, StatTile,
+  Badge, Button, Card, CardLabel, DeltaChip, EmptyState, MediaStrip, Screen,
+  ScreenHeader, SetHistoryChart, StatRow, StatTile,
 } from '@/components';
-import { useExercise, useExerciseHistory, useExerciseMedia } from '@/features/gym';
+import {
+  useExercise, useExerciseHistory, useExerciseMedia, useGymActions, useWorkout,
+} from '@/features/gym';
 import { formatKg, milestones, topSetKg } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 
@@ -28,6 +30,8 @@ export default function ExerciseDetailScreen() {
   const exercise = useExercise(id);
   const history = useExerciseHistory(exercise?.id);
   const media = useExerciseMedia(id);
+  const workout = useWorkout();
+  const { addExerciseToWorkout } = useGymActions();
 
   if (!exercise) {
     return (
@@ -39,6 +43,8 @@ export default function ExerciseDetailScreen() {
       </Screen>
     );
   }
+
+  const inWorkout = workout.entries.some((entry) => entry.exerciseId === id);
 
   const timesDone = history.length;
   const allSets = history.flatMap((entry) => entry.sets);
@@ -75,6 +81,22 @@ export default function ExerciseDetailScreen() {
           </Pressable>
         }
       />
+
+      {/*
+        Reachable from the exercise picker, so the obvious next thought after
+        reading an exercise — "yes, that one" — has somewhere to go without
+        navigating back and finding it again.
+      */}
+      {inWorkout ? (
+        <View style={styles.added}>
+          <Text style={styles.addedLabel}>Already in today's workout</Text>
+        </View>
+      ) : (
+        <Button
+          label="Add to today's workout"
+          onPress={() => id && addExerciseToWorkout(id)}
+        />
+      )}
 
       <StatRow>
         <StatTile value={String(timesDone)} label="times done" />
@@ -167,6 +189,15 @@ export default function ExerciseDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  added: {
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderRadius: 10,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  addedLabel: { ...typography.label, color: colors.accent, fontWeight: '600' },
   chartWrap: { paddingBottom: spacing.md },
   description: {
     ...typography.row,

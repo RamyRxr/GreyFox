@@ -74,7 +74,11 @@ export default function WorkoutScreen() {
           exercises={exercises}
           groups={groups}
           excludeIds={workout.entries.map((entry) => entry.exerciseId)}
-          onCancel={() => setPicking(false)}
+          onOpenExercise={(id) => {
+          setPicking(false);
+          router.push(`/gym/exercise/${id}`);
+        }}
+        onCancel={() => setPicking(false)}
           onConfirm={(ids) => {
             ids.forEach(addExerciseToWorkout);
             setPicking(false);
@@ -197,6 +201,10 @@ export default function WorkoutScreen() {
         exercises={exercises}
         groups={groups}
         excludeIds={workout.entries.map((entry) => entry.exerciseId)}
+        onOpenExercise={(id) => {
+          setPicking(false);
+          router.push(`/gym/exercise/${id}`);
+        }}
         onCancel={() => setPicking(false)}
         onConfirm={(ids) => {
           ids.forEach(addExerciseToWorkout);
@@ -292,6 +300,13 @@ function ElapsedClock({
   useEffect(() => {
     // No point ticking while paused — the number cannot change.
     if (pausedAt) return;
+
+    // Catch up immediately on resume. `now` is still the timestamp from before
+    // the pause, while `pausedMs` has already grown by the length of it — so
+    // for one tick the elapsed calculation went negative and clamped to zero,
+    // which read as the clock restarting from 00:00:00.
+    setNow(Date.now());
+
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [pausedAt]);

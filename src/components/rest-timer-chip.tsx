@@ -19,6 +19,7 @@ import { colors, motion, radius, spacing, typography } from '@/theme';
  */
 export function RestTimerChip() {
   const remaining = useRestTimer((state) => state.remaining);
+  const paused = useRestTimer((state) => state.paused);
   const duration = useRestTimer((state) => state.duration);
   const stop = useRestTimer((state) => state.stop);
 
@@ -51,8 +52,8 @@ export function RestTimerChip() {
       ]}
       accessibilityLiveRegion="polite"
     >
-      <TimerIcon size={15} color={colors.accent} />
-      <Text style={styles.label}>Rest</Text>
+      <TimerIcon size={15} color={paused ? colors.gold : colors.accent} />
+      <Text style={styles.label}>{paused ? 'Paused' : 'Rest'}</Text>
       <Text style={styles.time}>{formatClock(remaining)}</Text>
 
       <View style={styles.track}>

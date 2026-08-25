@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import {
-  BarbellIcon, ChartLineUpIcon, DownloadSimpleIcon, ForkKnifeIcon, GearSixIcon,
-  SneakerMoveIcon,
+  BarbellIcon, CarrotIcon, ChartLineUpIcon, DownloadSimpleIcon, ForkKnifeIcon,
+  GearSixIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import { Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
@@ -57,6 +57,12 @@ export default function SettingsScreen() {
           sub="Fields, units, daily targets"
           icon={<ForkKnifeIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/nutrition')}
+        />
+        <Row
+          label="Food library"
+          sub="Saved foods and their values per 100 g"
+          icon={<CarrotIcon size={17} color={colors.textSecondary} />}
+          onPress={() => router.push('/settings/food')}
         />
         <Row
           label="Gym"

@@ -62,10 +62,32 @@ export interface NutritionField extends Entity {
  * `values` is keyed by nutrition field id, so a user-defined field like Fibre
  * works the same as Kcal with no schema change.
  */
+/**
+ * Something you eat often enough to be worth saving.
+ *
+ * Values are stored **per 100 g**, which is how nutrition labels are written
+ * and the only way one saved entry can serve every portion size. Logging then
+ * needs a weight and nothing else, and the arithmetic happens once in code
+ * rather than every day in your head.
+ *
+ * `per100g` is keyed by nutrition field id, so a field the user adds later —
+ * potassium, fibre, anything — is carried without a schema change.
+ */
+export interface Food {
+  id: string;
+  name: string;
+  /** A photo from the library. Temporary URI until persistence lands. */
+  imageUri: string | null;
+  per100g: Record<string, number>;
+}
+
 export interface Meal {
   id: string;
   description: string;
   values: Record<string, number>;
+  /** Set when the meal came from the food library, with its weight. */
+  foodId?: string;
+  grams?: number;
 }
 
 export interface NutritionEntry extends Entity {

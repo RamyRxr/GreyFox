@@ -8,14 +8,17 @@ import { PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from 'phosphor-react-nat
 import { Button } from './button';
 import { EmptyState } from './empty-state';
 import { parseNumber } from '@/lib';
+import { scaleFood } from '@/features/nutrition';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { Meal, NutritionField } from '@/types';
+import type { Food, Meal, NutritionField } from '@/types';
 
 interface Props {
   visible: boolean;
   date: string;
   fields: NutritionField[];
   meals: Meal[];
+  /** The saved food library, so a portion needs only a weight. */
+  foods: Food[];
   onClose: () => void;
   onAdd: (description: string, values: Record<string, number>) => void;
   onUpdate: (id: string, description: string, values: Record<string, number>) => void;
@@ -35,12 +38,15 @@ interface Props {
  * hardcoding macros.
  */
 export function MealsSheet({
-  visible, date, fields, meals, onClose, onAdd, onUpdate, onRemove,
+  visible, date, fields, meals, foods, onClose, onAdd, onUpdate, onRemove,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [composing, setComposing] = useState(false);
+  /** Set when the meal came from the library; drives the grams field. */
+  const [food, setFood] = useState<Food | null>(null);
+  const [grams, setGrams] = useState('');
 
   useEffect(() => {
     if (!visible) return;
@@ -48,6 +54,8 @@ export function MealsSheet({
     setEditingId(null);
     setDescription('');
     setValues({});
+    setFood(null);
+    setGrams('');
   }, [visible, meals.length]);
 
   const totals: Record<string, number> = {};
@@ -61,7 +69,41 @@ export function MealsSheet({
     setEditingId(null);
     setDescription('');
     setValues({});
+    setFood(null);
+    setGrams('');
     setComposing(true);
+  };
+
+  /**
+   * Picking a saved food fills the form from its per-100 g values.
+   *
+   * The numbers stay editable afterwards — a portion is rarely exactly what
+   * the label says, and a form that recomputes over your correction is worse
+   * than one that does not help at all.
+   */
+  const pickFood = (choice: Food) => {
+    const weight = parseNumber(grams) ?? 100;
+    setFood(choice);
+    setGrams(String(weight));
+    setDescription(`${choice.name}, ${weight} g`);
+    setValues(
+      Object.fromEntries(
+        Object.entries(scaleFood(choice, weight)).map(([id, value]) => [id, String(value)]),
+      ),
+    );
+  };
+
+  const changeGrams = (text: string) => {
+    setGrams(text);
+    if (!food) return;
+    const weight = parseNumber(text);
+    if (weight === null) return;
+    setDescription(`${food.name}, ${weight} g`);
+    setValues(
+      Object.fromEntries(
+        Object.entries(scaleFood(food, weight)).map(([id, value]) => [id, String(value)]),
+      ),
+    );
   };
 
   const beginEdit = (meal: Meal) => {
@@ -173,6 +215,50 @@ export function MealsSheet({
               <Text style={styles.formTitle}>
                 {editingId ? 'Edit meal' : 'New meal'}
               </Text>
+
+              {/*
+                The library first: most meals are something already saved, and
+                picking one turns the whole form into a single weight.
+              */}
+              {foods.length > 0 ? (
+                <View style={styles.libraryWrap}>
+                  <Text style={styles.libraryLabel}>FROM YOUR LIBRARY</Text>
+                  <View style={styles.library}>
+                    {foods.map((item) => {
+                      const on = food?.id === item.id;
+                      return (
+                        <Pressable
+                          key={item.id}
+                          style={[styles.foodChip, on && styles.foodChipOn]}
+                          onPress={() => pickFood(item)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                        >
+                          <Text style={[styles.foodChipLabel, on && { color: colors.accent }]}>
+                            {item.name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  {food ? (
+                    <View style={styles.gramsRow}>
+                      <Text style={styles.gramsLabel}>How much?</Text>
+                      <TextInput
+                        style={styles.gramsInput}
+                        value={grams}
+                        onChangeText={changeGrams}
+                        keyboardType="decimal-pad"
+                        placeholder="100"
+                        placeholderTextColor={colors.textFaint}
+                        accessibilityLabel="Weight in grams"
+                      />
+                      <Text style={styles.gramsUnit}>g</Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
 
               <TextInput
                 style={styles.descriptionInput}
@@ -309,6 +395,39 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   formTitle: { ...typography.cardLabel, color: colors.accent },
+  libraryWrap: { gap: spacing.sm },
+  libraryLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
+  library: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  foodChip: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  foodChipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  foodChipLabel: { fontSize: 12.5, color: colors.textSecondary },
+  gramsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  gramsLabel: { flex: 1, ...typography.label, color: colors.accent },
+  gramsInput: {
+    minWidth: 64,
+    textAlign: 'right',
+    ...typography.row,
+    fontWeight: '600',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  gramsUnit: { ...typography.label, color: colors.textMuted },
   descriptionInput: {
     ...typography.row,
     color: colors.text,

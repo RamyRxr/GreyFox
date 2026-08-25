@@ -14,6 +14,7 @@ import type {
   HourCategory,
   MuscleGroup,
   NutritionField,
+  Food,
   Meal,
   Settings,
   TodoItem,
@@ -51,6 +52,27 @@ export const todayHours: Record<string, number> = {
   'hc-french': 1.5,
   'hc-design': 2,
 };
+
+/**
+ * A starter food library, per 100 g.
+ *
+ * Seeded so the picker has something in it on a fresh install — an empty
+ * library makes the feature look broken rather than new.
+ */
+export const foods: Food[] = [
+  { id: 'food-eggs', name: 'Eggs', imageUri: null,
+    per100g: { 'nf-kcal': 155, 'nf-protein': 13, 'nf-carbs': 1.1, 'nf-fat': 11 } },
+  { id: 'food-yoghurt', name: 'Greek yoghurt', imageUri: null,
+    per100g: { 'nf-kcal': 59, 'nf-protein': 10, 'nf-carbs': 3.6, 'nf-fat': 0.4 } },
+  { id: 'food-oats', name: 'Oats', imageUri: null,
+    per100g: { 'nf-kcal': 389, 'nf-protein': 17, 'nf-carbs': 66, 'nf-fat': 7 } },
+  { id: 'food-chicken', name: 'Chicken breast', imageUri: null,
+    per100g: { 'nf-kcal': 165, 'nf-protein': 31, 'nf-carbs': 0, 'nf-fat': 3.6 } },
+  { id: 'food-rice', name: 'White rice, cooked', imageUri: null,
+    per100g: { 'nf-kcal': 130, 'nf-protein': 2.7, 'nf-carbs': 28, 'nf-fat': 0.3 } },
+  { id: 'food-banana', name: 'Banana', imageUri: null,
+    per100g: { 'nf-kcal': 89, 'nf-protein': 1.1, 'nf-carbs': 23, 'nf-fat': 0.3 } },
+];
 
 /* ------------------------------------------------------------------ todos */
 
@@ -112,6 +134,17 @@ export const exercises: Exercise[] = [
   { ...entity('ex-dips'), name: 'Weighted Dips', muscleGroupId: 'mg-chest', description: 'Lean forward, elbows ~45°, full depth. Add plates on the belt.', equipment: 'Bodyweight + belt', measurementKind: 'bodyweight_plus', archivedAt: null },
   { ...entity('ex-ohp'), name: 'Overhead Press', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Barbell', measurementKind: 'weight_reps', archivedAt: null },
   { ...entity('ex-lateral'), name: 'Lateral Raise', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Dumbbell', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-pullup'), name: 'Pull-ups', muscleGroupId: 'mg-back', description: 'Full hang at the bottom, chin over the bar.', equipment: 'Bodyweight', measurementKind: 'bodyweight', archivedAt: null },
+  { ...entity('ex-row'), name: 'Barbell Row', muscleGroupId: 'mg-back', description: null, equipment: 'Barbell', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-latpull'), name: 'Lat Pulldown', muscleGroupId: 'mg-back', description: null, equipment: 'Cable', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-curl'), name: 'Barbell Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'Barbell', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-hammer'), name: 'Hammer Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'Dumbbell', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-pushdown'), name: 'Triceps Pushdown', muscleGroupId: 'mg-triceps', description: null, equipment: 'Cable', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-skull'), name: 'Skull Crushers', muscleGroupId: 'mg-triceps', description: null, equipment: 'EZ bar', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-squat'), name: 'Back Squat', muscleGroupId: 'mg-legs', description: 'Brace hard, knees tracking over the toes.', equipment: 'Barbell · rack', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-deadlift'), name: 'Deadlift', muscleGroupId: 'mg-legs', description: null, equipment: 'Barbell', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-legpress'), name: 'Leg Press', muscleGroupId: 'mg-legs', description: null, equipment: 'Machine', measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-wrist'), name: 'Wrist Curl', muscleGroupId: 'mg-forearms', description: null, equipment: 'Dumbbell', measurementKind: 'weight_reps', archivedAt: null },
 ];
 
 export const workoutTemplates: WorkoutTemplate[] = [
@@ -158,6 +191,9 @@ export const lastSessionSummary: Record<string, string> = {
  * it.
  */
 export const bestWeight: Record<string, number> = {
+  'ex-pullup': 0, 'ex-row': 70, 'ex-latpull': 55, 'ex-curl': 32.5,
+  'ex-hammer': 16, 'ex-pushdown': 34, 'ex-skull': 30, 'ex-squat': 110,
+  'ex-deadlift': 140, 'ex-legpress': 180, 'ex-wrist': 20,
   'ex-bench': 77.5,
   'ex-incline': 28,
   'ex-fly': 17.5,

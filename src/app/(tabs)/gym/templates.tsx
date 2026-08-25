@@ -223,6 +223,10 @@ function TemplateCard({
         exercises={exercises}
         groups={groups}
         excludeIds={template.exerciseIds}
+        onOpenExercise={(id) => {
+          setPicking(false);
+          onOpenExercise(id);
+        }}
         onCancel={() => setPicking(false)}
         onConfirm={(ids) => {
           ids.forEach((id) => addExerciseToTemplate(template.id, id));

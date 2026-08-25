@@ -286,10 +286,10 @@ function GymSection({
 }: SectionProps & { onOpenDay: (index: number) => void }) {
   const { labels, barWidth, barSpacing } = axisFor(data);
 
-  // Hours, not minutes: a training week is read in hours, and a y axis running
-  // 0–540 in minutes is a wall of numbers nobody converts in their head.
+  // Minutes, in tens. A session is remembered as "about forty minutes", not as
+  // 0.7 of an hour, so the axis speaks the same language the user does.
   const hourBars = data.gym.map((day, index) => ({
-    value: Math.round((day.minutes / 60) * 10) / 10,
+    value: day.minutes,
     label: labels[index],
     frontColor: day.minutes === 0
       ? colors.inset
@@ -306,8 +306,10 @@ function GymSection({
   const totalKg = data.gym.reduce((sum, day) => sum + day.kg, 0);
   const gymSessions = data.gym.filter((day) => day.minutes > 0).length;
 
-  const peakHours = Math.max(...hourBars.map((bar) => bar.value), 1);
-  const maxHours = Math.max(2, Math.ceil(peakHours / 2) * 2);
+  const peakMinutes = Math.max(...hourBars.map((bar) => bar.value), 1);
+  // Rounded up to a clean multiple of ten, capped at a sensible ceiling so the
+  // gridlines stay 0, 20, 40 … rather than arbitrary numbers.
+  const maxMinutes = Math.max(20, Math.ceil(peakMinutes / 20) * 20);
   const isDay = view === 'day';
 
   return (
@@ -349,9 +351,9 @@ function GymSection({
                 hideRules
                 yAxisColor="transparent"
                 yAxisTextStyle={styles.axisLabel}
-                yAxisLabelSuffix=" h"
-                maxValue={maxHours}
-                noOfSections={Math.min(5, maxHours / 2)}
+                yAxisLabelSuffix=" min"
+                maxValue={maxMinutes}
+                noOfSections={6}
                 xAxisColor={colors.divider}
                 xAxisLabelTextStyle={styles.axisLabel}
                 // Tapping a day opens what was actually done that day, which is

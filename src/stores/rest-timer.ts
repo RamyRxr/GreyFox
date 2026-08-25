@@ -1,10 +1,14 @@
 import { create } from 'zustand';
 
 interface RestTimer {
-  /** Seconds left, or null when the timer is not running. */
+  /** Seconds left. Null when no timer is set at all. */
   remaining: number | null;
   duration: number;
+  /** Held, with `remaining` intact. Distinct from having no timer. */
+  paused: boolean;
   start: (seconds: number) => void;
+  pause: () => void;
+  resume: () => void;
   stop: () => void;
   tick: () => void;
 }
@@ -13,22 +17,33 @@ interface RestTimer {
  * The gym rest timer.
  *
  * It lives in a store rather than in the screen because it has to keep running
- * while the user navigates away — checking the Today tab between sets must not
- * reset the countdown. Screen state would be destroyed on unmount; this is not.
+ * while the user navigates away — checking Today between sets must not reset
+ * the countdown. Screen state would be destroyed on unmount; this is not.
  *
- * The interval itself is owned by `useRestTimerTick`, mounted once at the root,
- * so the countdown continues with no screen mounted at all.
+ * **Pause is not stop.** An earlier version had only `stop`, so the pause
+ * button cleared `remaining` and the timer restarted from full on the next
+ * press. Pausing now holds the remaining seconds and only `stop` discards
+ * them — which is what the two words mean.
+ *
+ * The interval is owned by `useRestTimerTick`, mounted once at the root, so
+ * the countdown continues with no screen mounted at all.
  */
 export const useRestTimer = create<RestTimer>((set, get) => ({
   remaining: null,
   duration: 90,
+  paused: false,
 
-  start: (seconds) => set({ remaining: seconds, duration: seconds }),
-  stop: () => set({ remaining: null }),
+  start: (seconds) => set({ remaining: seconds, duration: seconds, paused: false }),
+
+  pause: () => set((state) => (state.remaining === null ? state : { paused: true })),
+
+  resume: () => set((state) => (state.remaining === null ? state : { paused: false })),
+
+  stop: () => set({ remaining: null, paused: false }),
 
   tick: () => {
-    const { remaining } = get();
-    if (remaining === null) return;
+    const { remaining, paused } = get();
+    if (remaining === null || paused) return;
     set({ remaining: remaining <= 1 ? null : remaining - 1 });
   },
 }));

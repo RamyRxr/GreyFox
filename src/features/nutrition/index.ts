@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useAppData } from '@/stores/app-data';
 import { todayKey } from '@/lib';
-import type { DateKey, Meal, NutritionField } from '@/types';
+import type { DateKey, Food, Meal, NutritionField } from '@/types';
 
 /** See the note in `features/hours` on why selectors never build anything. */
 
@@ -63,4 +63,33 @@ export function useArchiveNutritionField() {
 
 export function useRestoreNutritionField() {
   return useAppData((state) => state.restoreNutritionField);
+}
+
+/** The saved food library. */
+export function useFoods(): Food[] {
+  return useAppData((state) => state.foods);
+}
+
+export function useFoodActions() {
+  const addFood = useAppData((state) => state.addFood);
+  const updateFood = useAppData((state) => state.updateFood);
+  const removeFood = useAppData((state) => state.removeFood);
+  return { addFood, updateFood, removeFood };
+}
+
+/**
+ * Scales a food's per-100 g values to an actual portion.
+ *
+ * The whole point of storing per 100 g: one saved entry serves every portion,
+ * and the arithmetic happens here once rather than in the user's head daily.
+ * Every field the food carries is scaled, so a nutrition field added later is
+ * handled without touching this.
+ */
+export function scaleFood(food: Food, grams: number): Record<string, number> {
+  const factor = grams / 100;
+  const out: Record<string, number> = {};
+  for (const [fieldId, per100] of Object.entries(food.per100g)) {
+    out[fieldId] = Math.round(per100 * factor * 10) / 10;
+  }
+  return out;
 }

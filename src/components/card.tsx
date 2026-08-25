@@ -1,7 +1,7 @@
-import { ReactNode } from 'react';
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ReactNode, useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, motion, radius, spacing, typography } from '@/theme';
 
 interface CardProps {
   children: ReactNode;
@@ -10,11 +10,45 @@ interface CardProps {
   style?: ViewStyle;
 }
 
+/**
+ * Edit mode used to add a 1px border, which *grew* the card and shunted
+ * everything below it down the screen — the jolt was the layout reflowing, not
+ * a style choice. The border is always there now and only its colour changes,
+ * so nothing moves; the colour and a faint tint cross-fade instead.
+ */
 export function Card({ children, highlighted, style }: CardProps) {
+  const emphasis = useRef(new Animated.Value(highlighted ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(emphasis, {
+      toValue: highlighted ? 1 : 0,
+      duration: motion.normal,
+      easing: Easing.out(Easing.cubic),
+      // Colour cannot be driven natively; two interpolations on one card is
+      // cheap, and the alternative is a border that pops.
+      useNativeDriver: false,
+    }).start();
+  }, [highlighted, emphasis]);
+
   return (
-    <View style={[styles.card, highlighted && styles.highlighted, style]}>
+    <Animated.View
+      style={[
+        styles.card,
+        {
+          borderColor: emphasis.interpolate({
+            inputRange: [0, 1],
+            outputRange: ['rgba(145,132,217,0)', colors.accent],
+          }),
+          backgroundColor: emphasis.interpolate({
+            inputRange: [0, 1],
+            outputRange: [colors.surface, '#282539'],
+          }),
+        },
+        style,
+      ]}
+    >
       {children}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -46,16 +80,18 @@ export function CardLabel({ children, icon, action }: CardLabelProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     overflow: 'hidden',
+    // Always present, usually transparent: a border that appears on demand
+    // changes the card's size and pushes the page around.
+    borderWidth: 1,
+    borderColor: 'transparent',
     // A single lighter pixel along the top edge implies a light source above
     // the screen. Cheaper and more consistent across platforms than a shadow,
     // which Android renders differently from iOS.
     borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
   },
-  highlighted: { borderWidth: 1, borderColor: colors.accent },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,9 +1,10 @@
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
 import { Card } from './card';
-import { colors, spacing, typography } from '@/theme';
+import { colors, motion, spacing, typography } from '@/theme';
 
 interface Props {
   title: string;
@@ -44,23 +45,64 @@ export function PanelCard({
       {children}
 
       {onToggleEdit ? (
-        <Pressable
-          style={[styles.bar, editing && styles.barDone]}
+        <AnimatedBar
+          editing={!!editing}
           onPress={onToggleEdit}
-          accessibilityRole="button"
+          label={editing ? doneLabel : editLabel}
           accessibilityLabel={editing ? `${doneLabel} editing ${title}` : `${editLabel} ${title}`}
-        >
-          {editing ? (
-            <CheckIcon size={14} color={colors.accent} weight="bold" />
-          ) : (
-            <PencilSimpleIcon size={13} color={colors.textSecondary} />
-          )}
-          <Text style={[styles.barLabel, editing && styles.barLabelDone]}>
-            {editing ? doneLabel : editLabel}
-          </Text>
-        </Pressable>
+        />
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * The edit bar.
+ *
+ * Its tint cross-fades rather than switching, so entering edit mode reads as
+ * the panel settling into a different state instead of a flash. The icon
+ * swaps at the midpoint, where the change is least noticeable.
+ */
+function AnimatedBar({
+  editing, onPress, label, accessibilityLabel,
+}: {
+  editing: boolean;
+  onPress: () => void;
+  label: string;
+  accessibilityLabel: string;
+}) {
+  const tint = useRef(new Animated.Value(editing ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(tint, {
+      toValue: editing ? 1 : 0,
+      duration: motion.normal,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [editing, tint]);
+
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+      <Animated.View
+        style={[
+          styles.bar,
+          {
+            backgroundColor: tint.interpolate({
+              inputRange: [0, 1],
+              outputRange: ['rgba(145,132,217,0)', colors.accentMuted],
+            }),
+          },
+        ]}
+      >
+        {editing ? (
+          <CheckIcon size={14} color={colors.accent} weight="bold" />
+        ) : (
+          <PencilSimpleIcon size={13} color={colors.textSecondary} />
+        )}
+        <Text style={[styles.barLabel, editing && styles.barLabelDone]}>{label}</Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -92,7 +134,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },
-  barDone: { backgroundColor: colors.accentMuted },
   barLabel: { ...typography.label, color: colors.textSecondary },
   barLabelDone: { color: colors.accent, fontWeight: '600' },
 });
