@@ -8,7 +8,8 @@ import {
   type Icon,
 } from 'phosphor-react-native';
 
-import { colors, layout, typography } from '@/theme';
+import { LiquidTabBar } from '@/components';
+import { colors, layout } from '@/theme';
 
 /**
  * The five tabs, in the order the design puts them.
@@ -20,19 +21,11 @@ import { colors, layout, typography } from '@/theme';
 export default function TabsLayout() {
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textFaint,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.divider,
-          borderTopWidth: 1,
-          height: 62,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: typography.tabLabel,
-      }}
+      // Drawn by hand rather than configured: the cradle in the bar's top edge
+      // is part of the bar's own outline and moves with the indicator, which
+      // no amount of `tabBarStyle` can express.
+      tabBar={(props) => <LiquidTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen
         name="today"

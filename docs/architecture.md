@@ -214,7 +214,8 @@ src/app/
         ├── gym.tsx                 settings-gym
         ├── cardio.tsx              settings-cardio
         ├── home.tsx                settings-home
-        ├── nutrition.tsx           settings-nutrition   (added)
+        ├── food.tsx                settings-food        (added)
+        ├── meals.tsx               settings-meals       (added)
         └── backup.tsx              settings-backup      (added)
 ```
 

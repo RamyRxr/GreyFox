@@ -16,6 +16,7 @@ import type {
   NutritionField,
   Food,
   Meal,
+  SavedMeal,
   Settings,
   TodoItem,
   WorkoutEntry,
@@ -58,6 +59,11 @@ export const todayHours: Record<string, number> = {
  *
  * Seeded so the picker has something in it on a fresh install — an empty
  * library makes the feature look broken rather than new.
+ *
+ * Note that not every food carries every field. Rice has no meaningful fat
+ * figure worth typing and whey has no carbs listed on its tub, so those keys
+ * are simply absent — which is different from a zero, and the food form lets
+ * you choose per food which values it carries.
  */
 export const foods: Food[] = [
   { id: 'food-eggs', name: 'Eggs', imageUri: null,
@@ -69,9 +75,13 @@ export const foods: Food[] = [
   { id: 'food-chicken', name: 'Chicken breast', imageUri: null,
     per100g: { 'nf-kcal': 165, 'nf-protein': 31, 'nf-carbs': 0, 'nf-fat': 3.6 } },
   { id: 'food-rice', name: 'White rice, cooked', imageUri: null,
-    per100g: { 'nf-kcal': 130, 'nf-protein': 2.7, 'nf-carbs': 28, 'nf-fat': 0.3 } },
+    per100g: { 'nf-kcal': 130, 'nf-protein': 2.7, 'nf-carbs': 28 } },
+  { id: 'food-broccoli', name: 'Broccoli', imageUri: null,
+    per100g: { 'nf-kcal': 35, 'nf-protein': 2.4, 'nf-carbs': 7 } },
   { id: 'food-banana', name: 'Banana', imageUri: null,
     per100g: { 'nf-kcal': 89, 'nf-protein': 1.1, 'nf-carbs': 23, 'nf-fat': 0.3 } },
+  { id: 'food-whey', name: 'Whey protein', imageUri: null,
+    per100g: { 'nf-kcal': 400, 'nf-protein': 80 } },
 ];
 
 /* ------------------------------------------------------------------ todos */
@@ -92,26 +102,80 @@ export const nutritionFields: NutritionField[] = [
 ];
 
 /**
+ * Saved meals — recipes, not totals.
+ *
+ * A saved meal is foods and weights. Its numbers are computed from the food
+ * library every time it is used, so correcting Oats corrects every breakfast
+ * that contains oats. Storing the totals here instead would freeze whatever
+ * was true the day the recipe was written.
+ */
+export const savedMeals: SavedMeal[] = [
+  {
+    id: 'sm-breakfast',
+    name: 'Usual breakfast',
+    items: [
+      { foodId: 'food-eggs', grams: 150 },
+      { foodId: 'food-yoghurt', grams: 200 },
+      { foodId: 'food-oats', grams: 60 },
+    ],
+  },
+  {
+    id: 'sm-chicken-rice',
+    name: 'Chicken, rice, broccoli',
+    items: [
+      { foodId: 'food-chicken', grams: 200 },
+      { foodId: 'food-rice', grams: 250 },
+      { foodId: 'food-broccoli', grams: 150 },
+    ],
+  },
+  {
+    id: 'sm-shake',
+    name: 'Shake and a banana',
+    items: [
+      { foodId: 'food-whey', grams: 35 },
+      { foodId: 'food-banana', grams: 120 },
+    ],
+  },
+];
+
+/**
  * Today's meals.
  *
  * Totals are summed from these rather than stored separately, so the number on
- * the Today screen can never disagree with the meals behind it.
+ * the Today screen can never disagree with the meals behind it. Each one keeps
+ * the items it was built from, so reopening it shows the plate again — a copy
+ * of the recipe, not a reference to it, so editing the recipe later cannot
+ * rewrite a day already logged.
  */
 export const todayMeals: Meal[] = [
   {
     id: 'meal-1',
-    description: 'Eggs, Greek yoghurt, oats',
-    values: { 'nf-kcal': 620, 'nf-protein': 48, 'nf-carbs': 55, 'nf-fat': 22 },
+    description: 'Usual breakfast',
+    values: { 'nf-kcal': 583.9, 'nf-protein': 49.7, 'nf-carbs': 48.4, 'nf-fat': 21.5 },
+    items: [
+      { foodId: 'food-eggs', grams: 150 },
+      { foodId: 'food-yoghurt', grams: 200 },
+      { foodId: 'food-oats', grams: 60 },
+    ],
   },
   {
     id: 'meal-2',
     description: 'Chicken, rice, broccoli',
-    values: { 'nf-kcal': 780, 'nf-protein': 62, 'nf-carbs': 88, 'nf-fat': 18 },
+    values: { 'nf-kcal': 707.5, 'nf-protein': 72.4, 'nf-carbs': 80.5, 'nf-fat': 7.2 },
+    items: [
+      { foodId: 'food-chicken', grams: 200 },
+      { foodId: 'food-rice', grams: 250 },
+      { foodId: 'food-broccoli', grams: 150 },
+    ],
   },
   {
     id: 'meal-3',
-    description: 'Whey shake and a banana',
-    values: { 'nf-kcal': 340, 'nf-protein': 30, 'nf-carbs': 42, 'nf-fat': 6 },
+    description: 'Shake and a banana',
+    values: { 'nf-kcal': 246.8, 'nf-protein': 29.3, 'nf-carbs': 27.6, 'nf-fat': 0.4 },
+    items: [
+      { foodId: 'food-whey', grams: 35 },
+      { foodId: 'food-banana', grams: 120 },
+    ],
   },
 ];
 

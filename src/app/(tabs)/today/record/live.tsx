@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { FlagIcon, MapPinIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import {
-  Button, Card, CardLabel, ProgressBar, Row, Screen, ScreenHeader, StatRow, StatTile,
+  Button, Card, CardLabel, MatrixClock, ProgressBar, Row, Screen, ScreenHeader,
+  StatRow, StatTile,
 } from '@/components';
 import { useCardioType, useSaveCardioSession } from '@/features/cardio';
 import {
@@ -87,9 +88,20 @@ export default function RecordingScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        subtitle={`Recording · ${type?.name ?? 'Session'}`}
-        title={formatClock(seconds)}
+        subtitle="Recording"
+        title={type?.name ?? 'Session'}
       />
+
+      {/*
+        The clock was the header title, which capped it at header size and put
+        the least changing thing on the screen — the activity name — in the
+        most prominent slot. A running session has one number that matters and
+        it should be unmissable.
+      */}
+      <View style={styles.clockPanel}>
+        <MatrixClock value={formatClock(seconds)} dotSize={5} gap={2.5} />
+        <Text style={styles.clockCaption}>ELAPSED</Text>
+      </View>
 
       <View style={styles.map}>
         <MapPinIcon size={22} color={colors.textFaint} />
@@ -171,6 +183,21 @@ export default function RecordingScreen() {
 }
 
 const styles = StyleSheet.create({
+  clockPanel: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xl,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+  },
+  clockCaption: {
+    ...typography.caption,
+    fontSize: 9.5,
+    letterSpacing: 1.4,
+    color: colors.textMuted,
+  },
   map: {
     height: 180,
     borderRadius: radius.lg,

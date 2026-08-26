@@ -52,26 +52,30 @@ export interface NutritionField extends Entity {
 }
 
 /**
- * One thing eaten, with what it contained.
+ * One food inside a meal: which food, and how much of it.
  *
- * Nutrition used to be a single number per field per day — 2,140 kcal typed in
- * once, with no record of where it came from. A day is actually a handful of
- * meals, and totals are the *sum* of them: storing the meals means the total
- * can never disagree with its parts, and "what did I eat" becomes answerable.
- *
- * `values` is keyed by nutrition field id, so a user-defined field like Fibre
- * works the same as Kcal with no schema change.
+ * Weight in grams, always, because a food's values are stored per 100 g. The
+ * pair is enough to reconstruct every number, which is why a meal keeps its
+ * items rather than only the totals they produced — reopening a meal can then
+ * show the plate again instead of four numbers with no explanation.
  */
+export interface MealItem {
+  foodId: string;
+  grams: number;
+}
+
 /**
- * Something you eat often enough to be worth saving.
+ * An ingredient, with its values **per 100 g**.
  *
- * Values are stored **per 100 g**, which is how nutrition labels are written
- * and the only way one saved entry can serve every portion size. Logging then
- * needs a weight and nothing else, and the arithmetic happens once in code
- * rather than every day in your head.
+ * Per 100 g is how nutrition labels are written and the only basis on which
+ * one saved entry serves every portion size. Logging then needs a weight and
+ * nothing else, and the arithmetic happens once in code rather than every day
+ * in your head.
  *
- * `per100g` is keyed by nutrition field id, so a field the user adds later —
- * potassium, fibre, anything — is carried without a schema change.
+ * `per100g` is keyed by nutrition field id, and **a food carries only the
+ * fields it actually has values for**. Storing a zero for the rest would make
+ * "no data" and "none of it" indistinguishable, which matters the first time a
+ * total looks wrong and nothing explains why.
  */
 export interface Food {
   id: string;
@@ -81,13 +85,38 @@ export interface Food {
   per100g: Record<string, number>;
 }
 
+/**
+ * A saved recipe: a name, and the foods and weights that make it up.
+ *
+ * Nothing nutritional is stored here. Totals are computed from the foods at
+ * the moment the meal is used, so correcting a food's values corrects every
+ * recipe containing it — the alternative silently keeps stale numbers in every
+ * meal that referenced it, with nothing to say they had drifted.
+ */
+export interface SavedMeal {
+  id: string;
+  name: string;
+  items: MealItem[];
+}
+
+/**
+ * One thing eaten on a given day, with what it contained.
+ *
+ * Nutrition used to be a single number per field per day — 2,140 kcal typed in
+ * once, with no record of where it came from. A day is actually a handful of
+ * meals, and totals are the *sum* of them: storing the meals means the total
+ * can never disagree with its parts, and "what did I eat" becomes answerable.
+ *
+ * `values` is keyed by nutrition field id, so a user-defined field like Fibre
+ * works the same as Kcal with no schema change. `items` is what it was built
+ * from, when it was built from the library — copied in rather than referenced,
+ * so editing a recipe afterwards cannot rewrite a day already logged.
+ */
 export interface Meal {
   id: string;
   description: string;
   values: Record<string, number>;
-  /** Set when the meal came from the food library, with its weight. */
-  foodId?: string;
-  grams?: number;
+  items: MealItem[];
 }
 
 export interface NutritionEntry extends Entity {
@@ -249,6 +278,17 @@ export interface TodoItem {
   text: string;
   done: boolean;
 }
+
+/* ------------------------------------------------------------------- pins */
+
+/**
+ * The kinds of thing that can be pinned to the top of their own list.
+ *
+ * A closed union rather than an open string, because every kind needs a list
+ * that knows how to render a pinned section — a typo would otherwise create a
+ * silent bucket that nothing ever reads.
+ */
+export type PinKind = 'exercise' | 'food' | 'savedMeal' | 'template';
 
 /* ------------------------------------------------- editing (pre-persistence) */
 

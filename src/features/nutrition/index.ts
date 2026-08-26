@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useAppData } from '@/stores/app-data';
 import { todayKey } from '@/lib';
-import type { DateKey, Food, Meal, NutritionField } from '@/types';
+import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 /** See the note in `features/hours` on why selectors never build anything. */
 
@@ -53,8 +53,24 @@ export function useMealActions() {
   return { addMeal, updateMeal, removeMeal };
 }
 
+/** The saved recipes. */
+export function useSavedMeals(): SavedMeal[] {
+  return useAppData((state) => state.savedMeals);
+}
+
+export function useSavedMealActions() {
+  const addSavedMeal = useAppData((state) => state.addSavedMeal);
+  const updateSavedMeal = useAppData((state) => state.updateSavedMeal);
+  const removeSavedMeal = useAppData((state) => state.removeSavedMeal);
+  return { addSavedMeal, updateSavedMeal, removeSavedMeal };
+}
+
 export function useAddNutritionField() {
   return useAppData((state) => state.addNutritionField);
+}
+
+export function useUpdateNutritionField() {
+  return useAppData((state) => state.updateNutritionField);
 }
 
 export function useArchiveNutritionField() {
@@ -77,19 +93,48 @@ export function useFoodActions() {
   return { addFood, updateFood, removeFood };
 }
 
+/** Rounds to one decimal — the precision a kitchen scale actually gives. */
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
 /**
  * Scales a food's per-100 g values to an actual portion.
  *
  * The whole point of storing per 100 g: one saved entry serves every portion,
  * and the arithmetic happens here once rather than in the user's head daily.
- * Every field the food carries is scaled, so a nutrition field added later is
- * handled without touching this.
+ * Only the fields the food actually carries are scaled, so a food with no fat
+ * figure contributes nothing to fat rather than contributing a zero.
  */
-export function scaleFood(food: Food, grams: number): Record<string, number> {
+function scaleFood(food: Food, grams: number): Record<string, number> {
   const factor = grams / 100;
   const out: Record<string, number> = {};
   for (const [fieldId, per100] of Object.entries(food.per100g)) {
-    out[fieldId] = Math.round(per100 * factor * 10) / 10;
+    out[fieldId] = round1(per100 * factor);
   }
   return out;
+}
+
+/**
+ * What a list of foods-and-weights adds up to.
+ *
+ * This is the one place the sum is computed — the meals sheet, the recipe
+ * editor and the saved-meal list all call it. Three copies of this loop is
+ * three places for the totals to disagree with each other.
+ *
+ * An item whose food has since been deleted is skipped rather than counted as
+ * zero, which keeps a missing ingredient visible instead of silently shrinking
+ * the meal.
+ */
+export function totalsForItems(
+  items: MealItem[],
+  foods: Food[],
+): Record<string, number> {
+  const totals: Record<string, number> = {};
+  for (const item of items) {
+    const food = foods.find((candidate) => candidate.id === item.foodId);
+    if (!food) continue;
+    for (const [fieldId, value] of Object.entries(scaleFood(food, item.grams))) {
+      totals[fieldId] = round1((totals[fieldId] ?? 0) + value);
+    }
+  }
+  return totals;
 }

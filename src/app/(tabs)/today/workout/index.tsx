@@ -6,8 +6,8 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, Card, CardLabel, EmptyState, ExercisePicker, ProgressBar,
-  RestTimerChip, Row, Screen, ScreenHeader,
+  AddButton, Button, Card, CardLabel, EmptyState, ExercisePicker, MatrixClock,
+  ProgressBar, RestTimerChip, Row, Screen, ScreenHeader,
 } from '@/components';
 import {
   isEntryComplete, summariseEntry, toWorkoutSets, useExercises, useGymActions,
@@ -318,9 +318,12 @@ function ElapsedClock({
     Math.floor((end - new Date(startedAt).getTime() - pausedMs) / 1000),
   );
   return (
-    <Text style={[styles.sessionClock, pausedAt && { color: colors.gold }]}>
-      {formatClock(seconds)}
-    </Text>
+    <MatrixClock
+      value={formatClock(seconds)}
+      dotSize={3}
+      gap={1.5}
+      color={pausedAt ? colors.gold : colors.accent}
+    />
   );
 }
 

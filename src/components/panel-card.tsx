@@ -1,10 +1,20 @@
-import { ReactNode } from 'react';
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
+import { ReactNode, useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  interpolateColor,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { ArrowUUpLeftIcon, CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
 import { Card } from './card';
-import { colors, motion, spacing, typography } from '@/theme';
+import { PressableScale } from './pressable-scale';
+import { colors, radius, spacing, springs, typography } from '@/theme';
 
 interface Props {
   title: string;
@@ -16,28 +26,44 @@ interface Props {
   /** True while a *different* panel is being edited. */
   dimmed?: boolean;
   onToggleEdit?: () => void;
+  /**
+   * Reverts everything done since edit mode opened, then closes it.
+   *
+   * Omit on panels where edit mode changes nothing that could be taken back —
+   * a Discard that discards nothing is worse than no Discard, because it
+   * promises a safety net that is not there.
+   */
+  onDiscard?: () => void;
   /** Overrides the default "Edit" / "Done" wording. */
   editLabel?: string;
   doneLabel?: string;
 }
 
 /**
- * A titled panel with its edit control at the foot.
+ * A titled panel with its edit controls at the foot.
  *
- * The pattern the app kept re-inventing: a small uppercase label in the
- * top-left and an "Edit" link crammed into the top-right, which made the
- * card's name the least prominent thing on it and put a text link where a
- * button belonged.
+ * The title leads — centred, large — because the card's name used to be the
+ * least prominent thing on it, crammed into a corner beside an "Edit" text
+ * link.
  *
- * Here the title leads — centred, large — and the edit control is a full-width
- * bar at the bottom, so it reads as an action on the whole panel rather than
- * on whatever happens to sit beside it. Once editing, the same bar becomes
- * Done, which is the only way out.
+ * **The control is a pill, not a bar.** It spanned the full width for a while,
+ * on the reasoning that edit mode acts on the whole panel. It does, but a bar
+ * that wide reads as a footer for the card rather than as a button in it, and
+ * it gave every panel a heavy horizontal line at the bottom that competed with
+ * the panel below. A centred pill says the same thing at a tenth of the visual
+ * weight.
+ *
+ * **Editing offers two ways out, not one.** Previously the only exit was
+ * "Done", which committed — there was no way to back out of a category you had
+ * just archived by accident. Discard restores the panel to how it was when
+ * edit mode opened.
  */
 export function PanelCard({
-  title, subtitle, children, editing, dimmed, onToggleEdit,
+  title, subtitle, children, editing, dimmed, onToggleEdit, onDiscard,
   editLabel = 'Edit', doneLabel = 'Done',
 }: Props) {
+  const showDiscard = !!editing && !!onDiscard;
+
   return (
     <Card dimmed={dimmed}>
       <View style={styles.head}>
@@ -48,64 +74,118 @@ export function PanelCard({
       {children}
 
       {onToggleEdit ? (
-        <AnimatedBar
-          editing={!!editing}
-          onPress={onToggleEdit}
-          label={editing ? doneLabel : editLabel}
-          accessibilityLabel={editing ? `${doneLabel} editing ${title}` : `${editLabel} ${title}`}
-        />
+        <Animated.View style={styles.controls} layout={LinearTransition.springify()}>
+          {showDiscard ? (
+            <Animated.View
+              // Exit is quicker and quieter than entry: arriving should be
+              // noticed, leaving should not.
+              entering={FadeIn.duration(180)}
+              exiting={FadeOut.duration(110)}
+              layout={LinearTransition.springify()}
+            >
+              <PressableScale
+                style={[styles.pill, styles.discardPill]}
+                onPress={onDiscard}
+                accessibilityRole="button"
+                accessibilityLabel={`Discard changes to ${title}`}
+              >
+                <ArrowUUpLeftIcon size={13} color={colors.warm} />
+                <Text style={[styles.pillLabel, { color: colors.warm }]}>Discard</Text>
+              </PressableScale>
+            </Animated.View>
+          ) : null}
+
+          <Animated.View layout={LinearTransition.springify()}>
+            <EditPill
+              editing={!!editing}
+              onPress={onToggleEdit}
+              editLabel={editLabel}
+              doneLabel={doneLabel}
+              title={title}
+            />
+          </Animated.View>
+        </Animated.View>
       ) : null}
     </Card>
   );
 }
 
 /**
- * The edit bar.
+ * The pill that opens and closes edit mode.
  *
- * Its tint cross-fades rather than switching, so entering edit mode reads as
- * the panel settling into a different state instead of a flash. The icon
- * swaps at the midpoint, where the change is least noticeable.
+ * Its two states cross-fade rather than swap. An instant switch between a
+ * pencil and a tick at the same position reads as a glitch — the eye catches
+ * the change but not what changed. Overlapping the two labels and running the
+ * fill colour, both driven by one spring, makes it a single movement.
+ *
+ * Both labels are stacked in the same grid position, so the pill is as wide as
+ * the *longer* of the two and never resizes mid-transition. Resizing while
+ * cross-fading is what would make the neighbouring Discard pill jitter.
  */
-function AnimatedBar({
-  editing, onPress, label, accessibilityLabel,
+function EditPill({
+  editing, onPress, editLabel, doneLabel, title,
 }: {
   editing: boolean;
   onPress: () => void;
-  label: string;
-  accessibilityLabel: string;
+  editLabel: string;
+  doneLabel: string;
+  title: string;
 }) {
-  const tint = useRef(new Animated.Value(editing ? 1 : 0)).current;
+  const progress = useSharedValue(editing ? 1 : 0);
 
   useEffect(() => {
-    Animated.timing(tint, {
-      toValue: editing ? 1 : 0,
-      duration: motion.normal,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [editing, tint]);
+    progress.value = withSpring(editing ? 1 : 0, springs.crisp);
+  }, [editing, progress]);
+
+  const fill = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [colors.inset, colors.accent],
+    ),
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [colors.divider, colors.accent],
+    ),
+  }));
+
+  // The two faces cross at the midpoint, where neither is legible anyway, so
+  // the swap is invisible rather than merely fast.
+  const editFace = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
+  const doneFace = useAnimatedStyle(() => ({ opacity: progress.value }));
+
+  // A hair of lift as it becomes the primary action.
+  const lift = useDerivedValue(() => -progress.value);
+  const wrapper = useAnimatedStyle(() => ({ transform: [{ translateY: lift.value }] }));
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
-      <Animated.View
-        style={[
-          styles.bar,
-          {
-            backgroundColor: tint.interpolate({
-              inputRange: [0, 1],
-              outputRange: ['rgba(145,132,217,0)', colors.accentMuted],
-            }),
-          },
-        ]}
-      >
-        {editing ? (
-          <CheckIcon size={14} color={colors.accent} weight="bold" />
-        ) : (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: editing }}
+      accessibilityLabel={editing ? `${doneLabel} editing ${title}` : `${editLabel} ${title}`}
+    >
+      <Animated.View style={[styles.pill, fill, wrapper]}>
+        {/* Sizing face: invisible, but it is what gives the pill its width. */}
+        <View style={styles.sizer} aria-hidden>
+          <PencilSimpleIcon size={13} color="transparent" />
+          <Text style={[styles.pillLabel, { color: 'transparent' }]}>
+            {editLabel.length >= doneLabel.length ? editLabel : doneLabel}
+          </Text>
+        </View>
+
+        <Animated.View style={[styles.face, editFace]} pointerEvents="none">
           <PencilSimpleIcon size={13} color={colors.textSecondary} />
-        )}
-        <Text style={[styles.barLabel, editing && styles.barLabelDone]}>{label}</Text>
+          <Text style={styles.pillLabel}>{editLabel}</Text>
+        </Animated.View>
+
+        <Animated.View style={[styles.face, doneFace]} pointerEvents="none">
+          <CheckIcon size={13} color={colors.onAccent} weight="bold" />
+          <Text style={[styles.pillLabel, styles.pillLabelDone]}>{doneLabel}</Text>
+        </Animated.View>
       </Animated.View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -128,15 +208,39 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  bar: {
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
+  },
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    // 44px of vertical hit area once the label's line height is counted, which
+    // is the smallest target that does not get mistapped.
+    paddingVertical: 11,
+    paddingHorizontal: 20,
+    borderRadius: radius.pill,
+    borderWidth: 1,
   },
-  barLabel: { ...typography.label, color: colors.textSecondary },
-  barLabelDone: { color: colors.accent, fontWeight: '600' },
+  discardPill: {
+    backgroundColor: 'transparent',
+    borderColor: colors.warm + '44',
+  },
+  /** Occupies the pill's space without being seen. See `EditPill`. */
+  sizer: { flexDirection: 'row', alignItems: 'center', gap: 6, opacity: 0 },
+  face: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  pillLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
+  pillLabelDone: { color: colors.onAccent },
 });

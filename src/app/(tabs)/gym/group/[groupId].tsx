@@ -4,12 +4,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, EmptyState, PanelCard, Screen, ScreenHeader,
+  AddButton, EmptyState, PanelCard, PinButton, PinnedGroups, Screen, ScreenHeader,
 } from '@/components';
 import {
   useBestWeights, useExercisesByGroup, useGymActions, useMuscleGroups,
 } from '@/features/gym';
 import { formatKg } from '@/lib';
+import { useTogglePin } from '@/features/pins';
 import { colors, spacing, typography } from '@/theme';
 
 /**
@@ -31,6 +32,7 @@ export default function ExerciseListScreen() {
   const list = useExercisesByGroup(groupId ?? '');
   const best = useBestWeights();
   const { archiveExercise } = useGymActions();
+  const togglePin = useTogglePin();
 
   return (
     <Screen>
@@ -54,8 +56,13 @@ export default function ExerciseListScreen() {
             hint="Your library starts empty on purpose — add the exercises you actually do."
           />
         ) : (
-          list.map((exercise) => (
-            <View key={exercise.id} style={styles.row}>
+          <PinnedGroups
+            kind="exercise"
+            items={list}
+            pinnedLabel="Favourites"
+            restLabel="All"
+            renderItem={(exercise, isPinned) => (
+            <View style={styles.row}>
               <Pressable
                 style={styles.body}
                 onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
@@ -69,6 +76,11 @@ export default function ExerciseListScreen() {
 
               {editing ? (
                 <View style={styles.actions}>
+                  <PinButton
+                    pinned={isPinned}
+                    label={exercise.name}
+                    onPress={() => togglePin('exercise', exercise.id)}
+                  />
                   <Pressable
                     onPress={() => router.push(`/gym/exercise/${exercise.id}/edit`)}
                     hitSlop={10}
@@ -97,7 +109,8 @@ export default function ExerciseListScreen() {
                 </>
               )}
             </View>
-          ))
+            )}
+          />
         )}
       </PanelCard>
 

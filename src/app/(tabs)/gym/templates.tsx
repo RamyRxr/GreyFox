@@ -6,11 +6,13 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, Card, EmptyState, ExercisePicker, NameDialog, Screen, ScreenHeader,
+  AddButton, Button, Card, EmptyState, ExercisePicker, NameDialog, PinButton,
+  PinnedGroups, Screen, ScreenHeader,
 } from '@/components';
 import {
   useExercises, useMuscleGroups, useTemplateActions, useWorkoutTemplates,
 } from '@/features/gym';
+import { useTogglePin } from '@/features/pins';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
 
@@ -51,15 +53,21 @@ export default function TemplatesScreen() {
           />
         </Card>
       ) : (
-        templates.map((template) => (
-          <TemplateCard
-            key={template.id}
-            template={template}
-            exercises={exercises}
-            groups={groups}
-            onOpenExercise={(id) => router.push(`/gym/exercise/${id}`)}
-          />
-        ))
+        <PinnedGroups
+          kind="template"
+          items={templates}
+          pinnedLabel="Favourites"
+          restLabel="All templates"
+          renderItem={(template, isPinned) => (
+            <TemplateCard
+              template={template}
+              exercises={exercises}
+              groups={groups}
+              pinned={isPinned}
+              onOpenExercise={(id) => router.push(`/gym/exercise/${id}`)}
+            />
+          )}
+        />
       )}
 
       <AddButton label="New template" onPress={() => setCreating(true)} />
@@ -87,15 +95,17 @@ interface CardProps {
   template: WorkoutTemplate;
   exercises: Exercise[];
   groups: MuscleGroup[];
+  pinned: boolean;
   onOpenExercise: (id: string) => void;
 }
 
 function TemplateCard({
-  template, exercises, groups, onOpenExercise,
+  template, exercises, groups, pinned, onOpenExercise,
 }: CardProps) {
   const {
     renameTemplate, deleteTemplate, addExerciseToTemplate, removeExerciseFromTemplate,
   } = useTemplateActions();
+  const togglePin = useTogglePin();
 
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(template.name);
@@ -141,6 +151,23 @@ function TemplateCard({
                 ? 'No exercises yet'
                 : `${chosen.length} exercise${chosen.length === 1 ? '' : 's'}`}
             </Text>
+            {/*
+              Absolutely positioned rather than a row sibling, so the title
+              stays optically centred in the card. Putting it in the flow would
+              shift the name left by half the button's width, and every card
+              would be centred on something other than its own name.
+
+              Pinning a template is the one that pays off daily: the quick-start
+              buttons on Today read this order, so the day you actually train is
+              one tap away rather than three.
+            */}
+            <View style={styles.pinCorner}>
+              <PinButton
+                pinned={pinned}
+                label={template.name}
+                onPress={() => togglePin('template', template.id)}
+              />
+            </View>
           </>
         )}
       </View>
@@ -238,6 +265,7 @@ function TemplateCard({
 }
 
 const styles = StyleSheet.create({
+  pinCorner: { position: 'absolute', right: spacing.md, top: spacing.md },
   head: {
     alignItems: 'center',
     gap: 2,

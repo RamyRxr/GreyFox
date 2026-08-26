@@ -1,28 +1,37 @@
-
 import { useEffect, useState } from 'react';
 import {
   Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from 'phosphor-react-native';
+import {
+  BookmarkSimpleIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon,
+} from 'phosphor-react-native';
 
 import { Button } from './button';
 import { EmptyState } from './empty-state';
+import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { parseNumber } from '@/lib';
-import { scaleFood } from '@/features/nutrition';
+import { totalsForItems } from '@/features/nutrition';
+import { usePinFirst } from '@/features/pins';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { Food, Meal, NutritionField } from '@/types';
+import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 interface Props {
   visible: boolean;
   date: string;
   fields: NutritionField[];
   meals: Meal[];
-  /** The saved food library, so a portion needs only a weight. */
+  /** The ingredient library, so a portion needs only a weight. */
   foods: Food[];
+  /** Saved recipes, usable in one tap. */
+  savedMeals: SavedMeal[];
   onClose: () => void;
-  onAdd: (description: string, values: Record<string, number>) => void;
-  onUpdate: (id: string, description: string, values: Record<string, number>) => void;
+  onAdd: (description: string, values: Record<string, number>, items: MealItem[]) => void;
+  onUpdate: (
+    id: string, description: string, values: Record<string, number>, items: MealItem[],
+  ) => void;
   onRemove: (id: string) => void;
+  /** Saves what is currently composed as a reusable recipe. */
+  onSaveRecipe: (name: string, items: MealItem[]) => void;
 }
 
 /**
@@ -33,26 +42,25 @@ interface Props {
  * meals; logging them individually means the totals are a sum rather than a
  * guess, and "what did I actually eat" stays answerable.
  *
- * The fields are whatever the user has defined — Kcal, Protein, anything
- * added later — so the form builds itself from the field list rather than
+ * Three ways in, in order of how often they are the right one: tap a saved
+ * meal, build one from foods, or type the numbers straight in. The fields are
+ * whatever the user has defined, so the form builds itself rather than
  * hardcoding macros.
  */
 export function MealsSheet({
-  visible, date, fields, meals, foods, onClose, onAdd, onUpdate, onRemove,
+  visible, date, fields, meals, foods, savedMeals,
+  onClose, onAdd, onUpdate, onRemove, onSaveRecipe,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [composing, setComposing] = useState(false);
-  /**
-   * Foods chosen for the meal being composed, each with its own weight.
-   *
-   * A meal is usually several things at once — eggs *and* yoghurt *and* oats —
-   * and asking for them one at a time meant three separate entries for one
-   * breakfast. Weights stay strings because a half-typed number is not a
-   * number.
-   */
-  const [portions, setPortions] = useState<{ food: Food; grams: string }[]>([]);
+  const [portions, setPortions] = useState<Portion[]>([]);
+
+  // Favourites first in both rows. This is the point of pinning: the breakfast
+  // you log four times a week should not be the fifth chip along.
+  const orderedSavedMeals = usePinFirst('savedMeal', savedMeals);
+  const orderedFoods = usePinFirst('food', foods);
 
   useEffect(() => {
     if (!visible) return;
@@ -70,25 +78,31 @@ export function MealsSheet({
     }
   }
 
-  const beginAdd = () => {
+  const reset = () => {
     setEditingId(null);
     setDescription('');
     setValues({});
     setPortions([]);
+  };
+
+  const beginAdd = () => {
+    reset();
     setComposing(true);
   };
 
   /**
-   * Reopens an existing meal for correction.
+   * Reopens a logged meal for correction.
    *
-   * Its portions are not recoverable — only the resulting values were kept —
-   * so the fields are loaded directly and the library starts empty. Editing a
-   * meal is fixing a number, not rebuilding the plate.
+   * Its portions come back with it, because the meal kept the items it was
+   * built from. Before that it could only be reopened as four numbers, which
+   * meant fixing "a bit more rice" was impossible without redoing the sum by
+   * hand. Typed values are loaded too — a hand-corrected figure has to survive
+   * being reopened.
    */
   const beginEdit = (meal: Meal) => {
     setEditingId(meal.id);
     setDescription(meal.description);
-    setPortions([]);
+    setPortions(toPortions(meal.items));
     setValues(
       Object.fromEntries(
         Object.entries(meal.values).map(([id, value]) => [id, String(value)]),
@@ -98,35 +112,23 @@ export function MealsSheet({
   };
 
   /**
-   * Adds or removes a food from the meal being composed.
+   * Loads a saved recipe into the composer.
    *
-   * New portions default to 100 g because that is the figure the values are
-   * stored against — the least surprising starting point, and one keystroke
-   * from most real portions.
+   * Its items are copied in, not referenced: what gets logged is a record of
+   * this day, and editing the recipe next month must not rewrite it. The
+   * weights stay editable because a recipe is a starting point — the same
+   * breakfast with more oats is still the same breakfast.
    */
-  const togglePortion = (choice: Food) =>
-    setPortions((current) =>
-      current.some((portion) => portion.food.id === choice.id)
-        ? current.filter((portion) => portion.food.id !== choice.id)
-        : [...current, { food: choice, grams: '100' }],
-    );
+  const useSavedMeal = (saved: SavedMeal) => {
+    setPortions(toPortions(saved.items));
+    // Only fill an empty name, so choosing a second recipe does not silently
+    // rename a meal you already described.
+    setDescription((current) => (current.trim().length > 0 ? current : saved.name));
+    setValues({});
+  };
 
-  const setGramsFor = (id: string, text: string) =>
-    setPortions((current) =>
-      current.map((portion) =>
-        portion.food.id === id ? { ...portion, grams: text } : portion,
-      ),
-    );
-
-  /** What the chosen portions add up to, recomputed as weights are typed. */
-  const portionTotals: Record<string, number> = {};
-  for (const portion of portions) {
-    const weight = parseNumber(portion.grams);
-    if (weight === null) continue;
-    for (const [fieldId, value] of Object.entries(scaleFood(portion.food, weight))) {
-      portionTotals[fieldId] = Math.round(((portionTotals[fieldId] ?? 0) + value) * 10) / 10;
-    }
-  }
+  const items = toItems(portions);
+  const portionTotals = totalsForItems(items, foods);
 
   const save = () => {
     const parsed: Record<string, number> = {};
@@ -139,17 +141,23 @@ export function MealsSheet({
       const value = typed ?? computed;
       if (value !== undefined && value !== null) parsed[field.id] = value;
     }
-    const fromFoods = portions
-      .map((portion) => `${portion.food.name} ${parseNumber(portion.grams) ?? 0} g`)
+    const fromFoods = items
+      .map((item) => {
+        const food = foods.find((candidate) => candidate.id === item.foodId);
+        return food ? `${food.name} ${item.grams} g` : null;
+      })
+      .filter(Boolean)
       .join(', ');
     const label = description.trim() || fromFoods || 'Meal';
-    if (editingId) onUpdate(editingId, label, parsed);
-    else onAdd(label, parsed);
+    if (editingId) onUpdate(editingId, label, parsed, items);
+    else onAdd(label, parsed, items);
     setComposing(false);
-    setEditingId(null);
-    setDescription('');
-    setValues({});
-    setPortions([]);
+    reset();
+  };
+
+  const saveAsRecipe = () => {
+    const name = description.trim() || 'Saved meal';
+    onSaveRecipe(name, items);
   };
 
   const canSave =
@@ -238,108 +246,37 @@ export function MealsSheet({
               </Text>
 
               {/*
-                The library first: most meals are several saved things at once,
-                so foods multi-select and each carries its own weight. The
-                running total underneath is what you are about to log.
+                Saved meals first, because the same breakfast three times a week
+                is the common case and it should cost one tap.
               */}
-              {foods.length > 0 ? (
-                <View style={styles.libraryWrap}>
-                  <Text style={styles.libraryLabel}>FROM YOUR LIBRARY</Text>
-                  <View style={styles.library}>
-                    {foods.map((item) => {
-                      const on = portions.some((portion) => portion.food.id === item.id);
-                      return (
-                        <Pressable
-                          key={item.id}
-                          style={[styles.foodChip, on && styles.foodChipOn]}
-                          onPress={() => togglePortion(item)}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: on }}
-                        >
-                          <Text style={[styles.foodChipLabel, on && { color: colors.accent }]}>
-                            {item.name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-
-                  {portions.map((portion) => (
-                    <View key={portion.food.id} style={styles.portion}>
-                      <Text style={styles.portionName} numberOfLines={1}>
-                        {portion.food.name}
-                      </Text>
-
-                      {/*
-                        A compact stepper rather than a wide text field: weights
-                        are short numbers and usually a nudge from the default,
-                        so the buttons do most of the work and the box only has
-                        to hold three digits.
-                      */}
-                      <View style={styles.stepper}>
-                        <Pressable
-                          style={styles.stepperButton}
-                          onPress={() =>
-                            setGramsFor(
-                              portion.food.id,
-                              String(Math.max(0, (parseNumber(portion.grams) ?? 0) - 10)),
-                            )
-                          }
-                          accessibilityRole="button"
-                          accessibilityLabel={`Less ${portion.food.name}`}
-                        >
-                          <Text style={styles.stepperSign}>−</Text>
-                        </Pressable>
-
-                        <TextInput
-                          style={styles.gramsInput}
-                          value={portion.grams}
-                          onChangeText={(text) => setGramsFor(portion.food.id, text)}
-                          keyboardType="decimal-pad"
-                          selectTextOnFocus
-                          accessibilityLabel={`${portion.food.name} weight in grams`}
-                        />
-                        <Text style={styles.gramsUnit}>g</Text>
-
-                        <Pressable
-                          style={styles.stepperButton}
-                          onPress={() =>
-                            setGramsFor(
-                              portion.food.id,
-                              String((parseNumber(portion.grams) ?? 0) + 10),
-                            )
-                          }
-                          accessibilityRole="button"
-                          accessibilityLabel={`More ${portion.food.name}`}
-                        >
-                          <Text style={styles.stepperSign}>+</Text>
-                        </Pressable>
-                      </View>
-
+              {savedMeals.length > 0 ? (
+                <View style={styles.savedWrap}>
+                  <Text style={styles.savedLabel}>SAVED MEALS</Text>
+                  <View style={styles.savedRow}>
+                    {orderedSavedMeals.map((saved) => (
                       <Pressable
-                        onPress={() => togglePortion(portion.food)}
-                        hitSlop={8}
+                        key={saved.id}
+                        style={styles.savedChip}
+                        onPress={() => useSavedMeal(saved)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Remove ${portion.food.name}`}
+                        accessibilityLabel={`Use ${saved.name}`}
                       >
-                        <TrashIcon size={14} color={colors.textFaint} />
+                        <BookmarkSimpleIcon size={12} color={colors.accent} />
+                        <Text style={styles.savedChipLabel}>{saved.name}</Text>
                       </Pressable>
-                    </View>
-                  ))}
-
-                  {portions.length > 0 ? (
-                    <View style={styles.runningTotals}>
-                      {fields.map((field) => (
-                        <View key={field.id} style={styles.runningTotal}>
-                          <Text style={styles.runningValue}>
-                            {Math.round(portionTotals[field.id] ?? 0)}
-                          </Text>
-                          <Text style={styles.runningLabel}>{field.name}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
+                    ))}
+                  </View>
                 </View>
+              ) : null}
+
+              {foods.length > 0 ? (
+                <PortionEditor
+                  foods={orderedFoods}
+                  fields={fields}
+                  portions={portions}
+                  onChange={setPortions}
+                  totals={portionTotals}
+                />
               ) : null}
 
               <TextInput
@@ -378,11 +315,27 @@ export function MealsSheet({
                 ))}
               </View>
 
+              {/*
+                Saving the plate as a recipe belongs here rather than on a form
+                of its own: you find out a meal is worth keeping just after you
+                have finished describing it, not before.
+              */}
+              {items.length > 0 ? (
+                <Pressable
+                  style={styles.saveRecipe}
+                  onPress={saveAsRecipe}
+                  accessibilityRole="button"
+                >
+                  <BookmarkSimpleIcon size={13} color={colors.accent} />
+                  <Text style={styles.saveRecipeLabel}>Save this as a meal</Text>
+                </Pressable>
+              ) : null}
+
               <View style={styles.formActions}>
                 <Button
                   variant="secondary"
                   label="Cancel"
-                  onPress={() => { setComposing(false); setEditingId(null); }}
+                  onPress={() => { setComposing(false); reset(); }}
                   style={styles.formButton}
                 />
                 <Button
@@ -481,69 +434,21 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   formTitle: { ...typography.cardLabel, color: colors.accent },
-  libraryWrap: { gap: spacing.sm },
-  libraryLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
-  library: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  foodChip: {
+  savedWrap: { gap: spacing.sm },
+  savedLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
+  savedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  savedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  foodChipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  foodChipLabel: { fontSize: 12.5, color: colors.textSecondary },
-  portion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  portionName: { flex: 1, ...typography.label, color: colors.text },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
-    paddingHorizontal: 3,
-  },
-  stepperButton: {
-    width: 28, height: 28, borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  stepperSign: { fontSize: 16, fontWeight: '600', color: colors.accent },
-  gramsInput: {
-    width: 46,
-    textAlign: 'center',
-    ...typography.value,
-    fontWeight: '600',
-    color: colors.text,
-    paddingVertical: 5,
-    fontVariant: ['tabular-nums'],
-  },
-  gramsUnit: { ...typography.caption, fontSize: 10, color: colors.textMuted, marginRight: 2 },
-  runningTotals: {
-    flexDirection: 'row',
-    paddingVertical: spacing.md,
-    borderRadius: radius.sm,
     backgroundColor: colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: colors.accent + '55',
   },
-  runningTotal: { flex: 1, alignItems: 'center', gap: 1 },
-  runningValue: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.accent,
-    fontVariant: ['tabular-nums'],
-  },
-  runningLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
+  savedChipLabel: { fontSize: 12.5, fontWeight: '500', color: colors.accent },
   descriptionInput: {
     ...typography.row,
     color: colors.text,
@@ -569,6 +474,18 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
     fontVariant: ['tabular-nums'],
   },
+  saveRecipe: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.md,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '55',
+  },
+  saveRecipeLabel: { ...typography.label, color: colors.accent },
   formActions: { flexDirection: 'row', gap: spacing.sm },
   formButton: { flex: 1 },
   disabled: { opacity: 0.4 },

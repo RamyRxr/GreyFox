@@ -10,6 +10,7 @@ import {
   settings as seedSettings,
   todayHours,
   foods as seedFoods,
+  savedMeals as seedSavedMeals,
   todayMeals as seedMeals,
   workoutHistory as seedWorkoutHistory,
   todayTodos as seedTodos,
@@ -19,7 +20,8 @@ import {
 import { todayKey } from '@/lib';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
-  DraftMedia, Food, Meal, MeasurementKind, MuscleGroup, NutritionField, Settings, TodoItem,
+  DraftMedia, Food, Meal, MealItem, MeasurementKind, MuscleGroup, NutritionField,
+  PinKind, SavedMeal, Settings, TodoItem,
   WorkoutEntry, WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
@@ -50,8 +52,11 @@ interface AppData {
   /** date -> the meals eaten. Nutrition totals are derived from these. */
   meals: Record<DateKey, Meal[]>;
 
-  /** Saved foods, with their values per 100 g. */
+  /** The ingredient library. Values per 100 g. */
   foods: Food[];
+
+  /** Saved recipes: a name plus foods and weights. No totals stored. */
+  savedMeals: SavedMeal[];
 
   muscleGroups: MuscleGroup[];
   exercises: Exercise[];
@@ -81,6 +86,17 @@ interface AppData {
 
   settings: Settings;
 
+  /**
+   * Ids pinned to the top of their list, per kind, in the order pinned.
+   *
+   * An ordered array rather than a set: pinning four exercises and having them
+   * reshuffle themselves on every render would defeat the point of pinning
+   * them. Newest pin goes last, so the list stays stable as it grows.
+   */
+  pinned: Record<PinKind, string[]>;
+
+  togglePin: (kind: PinKind, id: string) => void;
+
   setHourEntry: (categoryId: string, date: DateKey, hours: number | null) => void;
   addHourCategory: (name: string, color: string) => void;
   archiveHourCategory: (id: string) => void;
@@ -95,12 +111,22 @@ interface AppData {
   ) => void;
   removeFood: (id: string) => void;
 
-  addMeal: (date: DateKey, description: string, values: Record<string, number>) => void;
+  addSavedMeal: (name: string, items: MealItem[]) => void;
+  updateSavedMeal: (id: string, name: string, items: MealItem[]) => void;
+  removeSavedMeal: (id: string) => void;
+
+  addMeal: (
+    date: DateKey, description: string, values: Record<string, number>, items: MealItem[],
+  ) => void;
   updateMeal: (
-    date: DateKey, id: string, description: string, values: Record<string, number>,
+    date: DateKey, id: string, description: string,
+    values: Record<string, number>, items: MealItem[],
   ) => void;
   removeMeal: (date: DateKey, id: string) => void;
   addNutritionField: (name: string, unit: string) => void;
+  updateNutritionField: (
+    id: string, patch: { name: string; unit: string; dailyTarget: number | null },
+  ) => void;
   archiveNutritionField: (id: string) => void;
 
   addExercise: (input: {
@@ -140,6 +166,23 @@ interface AppData {
   }) => void;
   saveCardioSession: (session: CardioSession) => void;
 
+  /**
+   * Puts the hours slice back exactly as it was.
+   *
+   * Edit mode on `today` writes straight through — a typed value lands in the
+   * store on every keystroke, and archiving a category takes effect at once.
+   * That is the right behaviour for a logging app (nothing is ever lost to a
+   * forgotten Save), but it leaves no way back from a mistap. Discard restores
+   * a snapshot taken when edit mode opened.
+   */
+  restoreHoursSnapshot: (snapshot: {
+    categories: HourCategory[];
+    entries: Record<DateKey, Record<string, number>>;
+  }) => void;
+
+  /** The same, for the nutrition fields. See `restoreHoursSnapshot`. */
+  restoreNutritionSnapshot: (fields: NutritionField[]) => void;
+
   moveMuscleGroup: (id: string, direction: -1 | 1) => void;
   restoreHourCategory: (id: string) => void;
   restoreNutritionField: (id: string) => void;
@@ -169,6 +212,7 @@ export const useAppData = create<AppData>((set, get) => ({
   nutritionFields: seedNutritionFields,
   meals: { [TODAY]: seedMeals },
   foods: seedFoods,
+  savedMeals: seedSavedMeals,
 
   muscleGroups: seedMuscleGroups,
   exercises: seedExercises,
@@ -185,6 +229,21 @@ export const useAppData = create<AppData>((set, get) => ({
   cardioSessions: seedSessions,
 
   settings: seedSettings,
+
+  pinned: { exercise: [], food: [], savedMeal: [], template: [] },
+
+  togglePin: (kind, id) =>
+    set((state) => {
+      const current = state.pinned[kind];
+      return {
+        pinned: {
+          ...state.pinned,
+          [kind]: current.includes(id)
+            ? current.filter((pinnedId) => pinnedId !== id)
+            : [...current, id],
+        },
+      };
+    }),
 
   setHourEntry: (categoryId, date, hours) =>
     set((state) => {
@@ -257,20 +316,52 @@ export const useAppData = create<AppData>((set, get) => ({
   removeFood: (id) =>
     set((state) => ({ foods: state.foods.filter((food) => food.id !== id) })),
 
-  addMeal: (date, description, values) =>
+  /**
+   * Saving a recipe stores foods and weights only.
+   *
+   * Its totals are never written down — they are recomputed from the food
+   * library each time it is used, so fixing a food's values fixes every recipe
+   * containing it instead of leaving stale numbers nobody can spot.
+   */
+  addSavedMeal: (name, items) =>
+    set((state) => ({
+      savedMeals: [...state.savedMeals, { id: nextId('sm'), name, items }],
+    })),
+
+  updateSavedMeal: (id, name, items) =>
+    set((state) => ({
+      savedMeals: state.savedMeals.map((saved) =>
+        saved.id === id ? { ...saved, name, items } : saved,
+      ),
+    })),
+
+  removeSavedMeal: (id) =>
+    set((state) => ({ savedMeals: state.savedMeals.filter((saved) => saved.id !== id) })),
+
+  /**
+   * A logged meal keeps both its computed values and the items behind them.
+   *
+   * The items are a *copy*, not a reference to a recipe: a day already logged
+   * must not change because the recipe was edited afterwards. Keeping them is
+   * what lets the meal be reopened as a plate rather than as four numbers.
+   */
+  addMeal: (date, description, values, items) =>
     set((state) => ({
       meals: {
         ...state.meals,
-        [date]: [...(state.meals[date] ?? []), { id: nextId('meal'), description, values }],
+        [date]: [
+          ...(state.meals[date] ?? []),
+          { id: nextId('meal'), description, values, items },
+        ],
       },
     })),
 
-  updateMeal: (date, id, description, values) =>
+  updateMeal: (date, id, description, values, items) =>
     set((state) => ({
       meals: {
         ...state.meals,
         [date]: (state.meals[date] ?? []).map((meal) =>
-          meal.id === id ? { ...meal, description, values } : meal,
+          meal.id === id ? { ...meal, description, values, items } : meal,
         ),
       },
     })),
@@ -292,6 +383,13 @@ export const useAppData = create<AppData>((set, get) => ({
           sortOrder: state.nutritionFields.length, archivedAt: null,
         },
       ],
+    })),
+
+  updateNutritionField: (id, patch) =>
+    set((state) => ({
+      nutritionFields: state.nutritionFields.map((field) =>
+        field.id === id ? { ...field, ...patch, updatedAt: stamp() } : field,
+      ),
     })),
 
   archiveNutritionField: (id) =>
@@ -609,6 +707,11 @@ export const useAppData = create<AppData>((set, get) => ({
         muscleGroups: ordered.map((group, position) => ({ ...group, sortOrder: position })),
       };
     }),
+
+  restoreHoursSnapshot: ({ categories, entries }) =>
+    set(() => ({ hourCategories: categories, hourEntries: entries })),
+
+  restoreNutritionSnapshot: (fields) => set(() => ({ nutritionFields: fields })),
 
   restoreHourCategory: (id) =>
     set((state) => ({

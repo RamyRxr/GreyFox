@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import Svg, { Rect } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
+import { AnimatedDigits } from './animated-digits';
 import { useRestTimer } from '@/stores/rest-timer';
 import { formatClock } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -198,9 +199,15 @@ function TimerText({
   const remaining = useRestTimer((state) => state.remaining);
   const tint = paused ? colors.gold : active ? colors.accent : colors.text;
   return (
-    <Text style={[styles.clock, { color: tint }]}>
-      {formatClock(remaining ?? fallback)}
-    </Text>
+    <AnimatedDigits
+      value={formatClock(remaining ?? fallback)}
+      fontSize={34}
+      color={tint}
+      // A rest timer only ever counts down, so the digits always roll
+      // downwards. Left on `dynamic` the 10 → 09 tick would roll *up*,
+      // because 0 is less than 9 — the one place the obvious rule is wrong.
+      direction="down"
+    />
   );
 }
 
@@ -226,12 +233,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 1,
-  },
-  clock: {
-    fontSize: 34,
-    fontWeight: '700',
-    letterSpacing: -1,
-    fontVariant: ['tabular-nums'],
   },
   caption: { ...typography.caption, fontSize: 11, color: colors.textMuted },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },

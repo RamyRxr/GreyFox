@@ -135,7 +135,9 @@ sort_order     INTEGER   NOT NULL
 archived_at    TEXT
 ```
 
-> **Note:** `daily_target` has no screen in the prototype — `today` shows raw values with no goal. It is kept because it is the only target this domain can have and a protein goal is an obvious future want, but it needs a row in Settings. Nutrition currently has no Settings screen at all; it is only editable inline from `today-edit`.
+> **Note:** `daily_target` has no screen in the prototype — `today` shows raw values with no goal. It is kept because it is the only target this domain can have and a protein goal is an obvious future want.
+>
+> **Where fields are edited, as of 2026-08-25:** at the bottom of `settings-food`, under the ingredient list. There is no `settings-nutrition` screen any more. A field is a *column on a food*; on a screen of its own it never explained what it was for.
 
 ### `nutrition_entries`
 
@@ -149,7 +151,7 @@ UNIQUE (field_id, entry_date) WHERE deleted_at IS NULL
 
 ---
 
-## Food and saved meals — decided 2026-08-24, not yet built
+## Food and saved meals — decided 2026-08-24, built 2026-08-25
 
 Nutrition grew three concepts. They are genuinely different and each earns its
 place:
@@ -213,11 +215,47 @@ Using one copies its items into a `meal` for that day, weights editable. The
 copy is deliberate: a day's record must not change retroactively because a
 recipe was edited afterwards.
 
+### `meals` — what was eaten on a day
+
+```
+-- meals
+entry_date    TEXT      NOT NULL   -- 'YYYY-MM-DD'
+description   TEXT      NOT NULL   -- 'Usual breakfast'
+
+-- meal_items
+meal_id       TEXT      NOT NULL   -> meals.id
+food_id       TEXT      NOT NULL   -> foods.id
+grams         REAL      NOT NULL
+```
+
+Unlike a saved meal, a logged meal **does** keep its computed values, in the
+same child-table shape as `food_values`. That is not a contradiction of "never
+store derived values" — it is the opposite requirement. A recipe should follow
+its ingredients forever; a day already lived must not move because a food was
+corrected next month. So the recipe stores only items, and the day stores both
+the items *copied in* and the numbers as they stood.
+
+Keeping the items on the meal is also what makes it editable: before, a meal
+could only be reopened as four numbers, so "a bit more rice" meant redoing the
+sum by hand.
+
+A value typed over the computed figure wins and is stored as typed. A weighed
+portion is rarely exactly what the label says.
+
 ### What this replaces
 
-The `settings-nutrition` screen goes. Fields are edited where they are used —
-inside a food — rather than on a screen of their own that never explained what
-a field was for.
+The `settings-nutrition` screen is gone. Fields are edited where they are used —
+under the food library — rather than on a screen of their own that never
+explained what a field was for. Two screens took its place, and neither of them
+is about fields:
+
+| Screen | Route | What it is |
+|---|---|---|
+| `settings-food` | `/settings/food` | The ingredient library. Per 100 g, and which values each food carries. Fields are managed at the bottom. |
+| `settings-meals` | `/settings/meals` | The saved recipes. Create, edit, delete. |
+
+Saved meals are reachable where they are used too: the meals sheet on `today`
+lists them as chips, and composing a plate offers to save it as one.
 
 ---
 

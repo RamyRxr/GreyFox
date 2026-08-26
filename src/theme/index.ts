@@ -173,12 +173,67 @@ export const motion = {
   celebrate: 900,
 } as const;
 
+/**
+ * Spring configurations for Reanimated.
+ *
+ * Springs rather than durations for anything the user can interrupt. A timed
+ * animation that is re-triggered halfway restarts from wherever it happens to
+ * be and takes the full duration again; a spring simply retargets, carrying
+ * its current velocity. Tapping Edit twice quickly is the case that exposes
+ * the difference — with timings it stutters, with springs it just turns round.
+ *
+ * `damping` above ~2·√(stiffness·mass) means no overshoot at all. `crisp` sits
+ * just under that on purpose: a hair of overshoot reads as physical, more than
+ * a hair reads as a toy.
+ */
+export const springs = {
+  /** State changes that must not draw attention to themselves. */
+  crisp: { damping: 26, stiffness: 320, mass: 0.9 },
+  /** Things arriving — a chip, a pill, a cell. A little overshoot. */
+  lively: { damping: 17, stiffness: 260, mass: 0.85 },
+  /** Reflow, where several things move at once and must move together. */
+  layout: { damping: 24, stiffness: 200, mass: 1 },
+  /** The tab bar indicator. Fast enough to beat the screen transition. */
+  snap: { damping: 20, stiffness: 420, mass: 0.7 },
+  /**
+   * The tab bar pill.
+   *
+   * Lower damping than `snap` so it arrives with one small overshoot instead
+   * of stopping dead — the settle is what sells the liquid. Kept above a
+   * damping ratio of ~0.7 so it never visibly wobbles; a nav bar that bounces
+   * twice reads as a toy.
+   */
+  liquid: { damping: 15, stiffness: 190, mass: 0.85 },
+} as const;
+
+/**
+ * How far a pressable sinks when held.
+ *
+ * 0.96 is the most scale a control can take before the movement stops reading
+ * as "pressed" and starts reading as "something moved". Rows use less than
+ * buttons because a whole row shifting is a larger visual event.
+ */
+export const press = {
+  button: 0.96,
+  row: 0.985,
+} as const;
+
 export const layout = {
   /** Horizontal padding on every screen body. */
   screenPadding: spacing.xl,
   /** Vertical gap between cards in a screen body. */
   cardGap: spacing.md,
-  tabIconSize: 21,
+  tabIconSize: 22,
+  /**
+   * Space kept clear at the foot of every screen for the tab bar.
+   *
+   * The bar is absolutely positioned so content scrolls *under* it rather than
+   * being squeezed above it. The cost is that the last card would end up
+   * behind it, so every screen body ends with this much empty space. Roughly
+   * the bar's height plus its raised cradle plus a comfortable gap; the
+   * safe-area inset is added by the bar itself.
+   */
+  tabBarClearance: 118,
 } as const;
 
 export const theme = {

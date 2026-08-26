@@ -13,12 +13,15 @@ import {
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
-  useNutritionFields, useNutritionTotals,
+  useNutritionFields, useNutritionTotals, useSavedMealActions, useSavedMeals,
 } from '@/features/nutrition';
+import { useEditSession } from '@/features/editing';
+import { usePinFirst } from '@/features/pins';
 import { useWeek } from '@/features/days';
 import { useAddTodo, useRemoveTodo, useTodos, useToggleTodo } from '@/features/todos';
 import { isEntryComplete, useGymActions, useWorkout, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useStreak } from '@/features/settings';
+import { useAppData } from '@/stores/app-data';
 import { formatFullDate, parseNumber, todayKey } from '@/lib';
 import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 import type { DateKey } from '@/types';
@@ -61,6 +64,8 @@ export default function TodayScreen() {
   const meals = useMeals(date);
   const { addMeal, updateMeal, removeMeal } = useMealActions();
   const foods = useFoods();
+  const savedMeals = useSavedMeals();
+  const { addSavedMeal } = useSavedMealActions();
   const addField = useAddNutritionField();
   const archiveField = useArchiveNutritionField();
 
@@ -70,13 +75,33 @@ export default function TodayScreen() {
   const removeTodo = useRemoveTodo();
 
   const workout = useWorkout();
-  const templates = useWorkoutTemplates();
+  // Pinned templates lead the quick-start row, so the day you actually train
+  // is the first button rather than the third.
+  const templates = usePinFirst('template', useWorkoutTemplates());
   const { startWorkoutFromTemplate } = useGymActions();
   const streak = useStreak();
   const week = useWeek(date, settings.startOfWeek);
 
-  const [editingHours, setEditingHours] = useState(false);
-  const [editingNutrition, setEditingNutrition] = useState(false);
+  /*
+    Edit mode is a session, not a boolean. Both panels write straight through,
+    so Discard needs something to restore to — the snapshot is taken when the
+    session opens and dropped when it closes.
+  */
+  const restoreHours = useAppData((state) => state.restoreHoursSnapshot);
+  const restoreNutrition = useAppData((state) => state.restoreNutritionSnapshot);
+
+  const hoursEdit = useEditSession(
+    () => {
+      const state = useAppData.getState();
+      return { categories: state.hourCategories, entries: state.hourEntries };
+    },
+    restoreHours,
+  );
+
+  const nutritionEdit = useEditSession(
+    () => useAppData.getState().nutritionFields,
+    restoreNutrition,
+  );
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
   const [mealsOpen, setMealsOpen] = useState(false);
 
@@ -141,9 +166,10 @@ export default function TodayScreen() {
       <PanelCard
         title="Hours"
         subtitle={`${totalHours.toFixed(1)} h of 24 accounted for`}
-        editing={editingHours}
-        dimmed={editingNutrition}
-        onToggleEdit={() => setEditingHours((value) => !value)}
+        editing={hoursEdit.editing}
+        dimmed={nutritionEdit.editing}
+        onToggleEdit={hoursEdit.toggle}
+        onDiscard={hoursEdit.discard}
       >
         {/*
           The bar is for reading, the grid below is for writing. Several numbers
@@ -167,13 +193,13 @@ export default function TodayScreen() {
               label={category.name}
               color={category.color}
               unit="h"
-              editing={editingHours}
+              editing={hoursEdit.editing}
               onRemove={() => archiveCategory(category.id)}
               value={valueToText(hourEntries[category.id])}
               onChangeValue={(text) => setHourEntry(category.id, date, parseNumber(text))}
             />
           ))}
-          {editingHours ? (
+          {hoursEdit.editing ? (
             <AddCell label="Add category" onPress={() => setDialog('category')} />
           ) : null}
         </Grid>
@@ -186,9 +212,10 @@ export default function TodayScreen() {
             ? 'No meals logged yet'
             : `${meals.length} meal${meals.length === 1 ? '' : 's'}${kcalTarget ? ` · ${Math.round(kcal)} / ${kcalTarget} kcal` : ''}`
         }
-        editing={editingNutrition}
-        dimmed={editingHours}
-        onToggleEdit={() => setEditingNutrition((value) => !value)}
+        editing={nutritionEdit.editing}
+        dimmed={hoursEdit.editing}
+        onToggleEdit={nutritionEdit.toggle}
+        onDiscard={nutritionEdit.discard}
       >
         {kcalTarget && kcal > 0 ? (
           <View style={styles.barWrap}>
@@ -215,7 +242,7 @@ export default function TodayScreen() {
               key={field.id}
               label={field.name}
               unit={field.unit === 'kcal' ? undefined : field.unit}
-              editing={editingNutrition}
+              editing={nutritionEdit.editing}
               onRemove={() => archiveField(field.id)}
               readOnly
               onPress={() => setMealsOpen(true)}
@@ -226,7 +253,7 @@ export default function TodayScreen() {
               }
             />
           ))}
-          {editingNutrition ? (
+          {nutritionEdit.editing ? (
             <AddCell label="Add field" onPress={() => setDialog('field')} />
           ) : null}
         </Grid>
@@ -299,10 +326,14 @@ export default function TodayScreen() {
         fields={fields}
         meals={meals}
         foods={foods}
+        savedMeals={savedMeals}
         onClose={() => setMealsOpen(false)}
-        onAdd={(description, values) => addMeal(date, description, values)}
-        onUpdate={(id, description, values) => updateMeal(date, id, description, values)}
+        onAdd={(description, values, items) => addMeal(date, description, values, items)}
+        onUpdate={(id, description, values, items) =>
+          updateMeal(date, id, description, values, items)
+        }
         onRemove={(id) => removeMeal(date, id)}
+        onSaveRecipe={addSavedMeal}
       />
 
       <NameDialog

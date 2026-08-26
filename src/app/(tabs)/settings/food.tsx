@@ -1,44 +1,69 @@
 import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { ForkKnifeIcon, ImageIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
+import {
+  ForkKnifeIcon, ImageIcon, PencilSimpleIcon, TrashIcon,
+} from 'phosphor-react-native';
 
 import {
-  AddButton, Button, Card, CardLabel, EmptyState, Screen, ScreenHeader,
+  AddButton, Button, Card, CardLabel, EmptyState, NutritionFieldsCard, PinButton,
+  PinnedGroups, Screen, ScreenHeader,
 } from '@/components';
-import { useFoodActions, useFoods, useNutritionFields } from '@/features/nutrition';
+import {
+  useAddNutritionField, useArchiveNutritionField, useArchivedNutritionFields, useFoodActions,
+  useFoods, useNutritionFields, useRestoreNutritionField, useUpdateNutritionField,
+} from '@/features/nutrition';
+import { useTogglePin } from '@/features/pins';
 import { parseNumber } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Food } from '@/types';
 
 /**
- * The food library.
+ * The ingredient library.
  *
  * Everything is stored **per 100 g**, which is how nutrition labels are
  * written and the only way one saved entry can cover every portion. Logging a
  * meal then needs a weight and nothing else — the app does the arithmetic,
  * every time, instead of the user doing it daily and rounding differently.
  *
- * The form is built from the user's own nutrition fields, so adding Potassium
- * in Settings means every food can carry potassium and every meal totals it,
- * with no code change.
+ * A food carries only the values it actually has. Rice has no fat figure worth
+ * typing; storing a zero for it would make "no data" and "none of it" the same
+ * number, which matters the first time a total looks wrong and nothing
+ * explains why. So the values are chosen per food rather than being a fixed
+ * grid of every field.
+ *
+ * The fields themselves are managed at the bottom of this screen rather than
+ * on one of their own. A "nutrition field" means nothing in isolation — it
+ * exists to be a column on a food, and seeing the two together is what
+ * explains either of them.
  */
 export default function FoodSettingsScreen() {
   const foods = useFoods();
   const fields = useNutritionFields();
+  const archivedFields = useArchivedNutritionFields();
   const { addFood, updateFood, removeFood } = useFoodActions();
+  const addField = useAddNutritionField();
+  const updateField = useUpdateNutritionField();
+  const archiveField = useArchiveNutritionField();
+  const restoreField = useRestoreNutritionField();
+  const togglePin = useTogglePin();
 
   const [editing, setEditing] = useState<Food | null>(null);
   const [composing, setComposing] = useState(false);
 
   const [name, setName] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
+  /** Which fields this food carries. Absent from the set means "no data". */
+  const [carried, setCarried] = useState<string[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
 
   const beginAdd = () => {
     setEditing(null);
     setName('');
     setImageUri(null);
+    // A new food starts with every field offered, because the common case is a
+    // label that lists all of them. Unwanted ones are turned off individually.
+    setCarried(fields.map((field) => field.id));
     setValues({});
     setComposing(true);
   };
@@ -47,6 +72,7 @@ export default function FoodSettingsScreen() {
     setEditing(food);
     setName(food.name);
     setImageUri(food.imageUri);
+    setCarried(Object.keys(food.per100g));
     setValues(
       Object.fromEntries(
         Object.entries(food.per100g).map(([id, value]) => [id, String(value)]),
@@ -54,6 +80,13 @@ export default function FoodSettingsScreen() {
     );
     setComposing(true);
   };
+
+  const toggleCarried = (fieldId: string) =>
+    setCarried((current) =>
+      current.includes(fieldId)
+        ? current.filter((id) => id !== fieldId)
+        : [...current, fieldId],
+    );
 
   const pickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -75,6 +108,9 @@ export default function FoodSettingsScreen() {
     }
     const per100g: Record<string, number> = {};
     for (const field of fields) {
+      // Only carried fields are stored, and only when a number was actually
+      // typed — a field switched on and left blank is still "no data".
+      if (!carried.includes(field.id)) continue;
       const value = parseNumber(values[field.id] ?? '');
       if (value !== null) per100g[field.id] = value;
     }
@@ -84,12 +120,22 @@ export default function FoodSettingsScreen() {
     setEditing(null);
   };
 
+  const confirmRemove = (food: Food) =>
+    Alert.alert(
+      `Delete ${food.name}?`,
+      'Meals already logged keep their numbers. Saved meals containing it will show a gap.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => removeFood(food.id) },
+      ],
+    );
+
   return (
     <Screen>
       <ScreenHeader
         variant="page"
         title="Food"
-        subtitle={`Settings · ${foods.length} saved`}
+        subtitle={`Settings · ${foods.length} ingredient${foods.length === 1 ? '' : 's'}`}
       />
 
       {foods.length === 0 && !composing ? (
@@ -101,47 +147,58 @@ export default function FoodSettingsScreen() {
           />
         </Card>
       ) : (
-        foods.map((food) => (
-          <Card key={food.id}>
-            <View style={styles.foodRow}>
-              {food.imageUri ? (
-                <Image source={{ uri: food.imageUri }} style={styles.thumb} />
-              ) : (
-                <View style={[styles.thumb, styles.thumbEmpty]}>
-                  <ForkKnifeIcon size={18} color={colors.textFaint} />
+        <PinnedGroups
+          kind="food"
+          items={foods}
+          pinnedLabel="Favourites"
+          restLabel="All ingredients"
+          renderItem={(food, isPinned) => (
+            <Card>
+              <View style={styles.foodRow}>
+                {food.imageUri ? (
+                  <Image source={{ uri: food.imageUri }} style={styles.thumb} />
+                ) : (
+                  <View style={[styles.thumb, styles.thumbEmpty]}>
+                    <ForkKnifeIcon size={18} color={colors.textFaint} />
+                  </View>
+                )}
+
+                <View style={styles.foodText}>
+                  <Text style={styles.foodName}>{food.name}</Text>
+                  <Text style={styles.foodValues} numberOfLines={2}>
+                    {fields
+                      .filter((field) => food.per100g[field.id] !== undefined)
+                      .map((field) => `${food.per100g[field.id]} ${field.unit}`)
+                      .join('  ·  ')}
+                  </Text>
+                  <Text style={styles.per}>per 100 g</Text>
                 </View>
-              )}
 
-              <View style={styles.foodText}>
-                <Text style={styles.foodName}>{food.name}</Text>
-                <Text style={styles.foodValues} numberOfLines={2}>
-                  {fields
-                    .filter((field) => food.per100g[field.id] !== undefined)
-                    .map((field) => `${food.per100g[field.id]} ${field.unit}`)
-                    .join('  ·  ')}
-                </Text>
-                <Text style={styles.per}>per 100 g</Text>
+                <PinButton
+                  pinned={isPinned}
+                  label={food.name}
+                  onPress={() => togglePin('food', food.id)}
+                />
+                <Pressable
+                  onPress={() => beginEdit(food)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${food.name}`}
+                >
+                  <PencilSimpleIcon size={16} color={colors.accent} />
+                </Pressable>
+                <Pressable
+                  onPress={() => confirmRemove(food)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete ${food.name}`}
+                >
+                  <TrashIcon size={16} color={colors.warm} />
+                </Pressable>
               </View>
-
-              <Pressable
-                onPress={() => beginEdit(food)}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={`Edit ${food.name}`}
-              >
-                <PencilSimpleIcon size={16} color={colors.accent} />
-              </Pressable>
-              <Pressable
-                onPress={() => removeFood(food.id)}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${food.name}`}
-              >
-                <TrashIcon size={16} color={colors.warm} />
-              </Pressable>
-            </View>
-          </Card>
-        ))
+            </Card>
+          )}
+        />
       )}
 
       {composing ? (
@@ -174,29 +231,58 @@ export default function FoodSettingsScreen() {
               )}
             </Pressable>
 
-            <Text style={styles.formHint}>Values per 100 g</Text>
-
-            <View style={styles.fieldGrid}>
-              {fields.map((field) => (
-                <View key={field.id} style={styles.field}>
-                  <Text style={styles.fieldLabel}>
-                    {field.name.toUpperCase()}
-                    {field.unit === 'kcal' ? '' : ` (${field.unit})`}
-                  </Text>
-                  <TextInput
-                    style={styles.fieldInput}
-                    value={values[field.id] ?? ''}
-                    onChangeText={(text) =>
-                      setValues((current) => ({ ...current, [field.id]: text }))
-                    }
-                    keyboardType="decimal-pad"
-                    placeholder="—"
-                    placeholderTextColor={colors.textFaint}
-                    accessibilityLabel={`${field.name} per 100 grams`}
-                  />
-                </View>
-              ))}
+            <Text style={styles.formHint}>Which values does it carry?</Text>
+            <View style={styles.chips}>
+              {fields.map((field) => {
+                const on = carried.includes(field.id);
+                return (
+                  <Pressable
+                    key={field.id}
+                    style={[styles.chip, on && styles.chipOn]}
+                    onPress={() => toggleCarried(field.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${field.name}${on ? ', tracked' : ', not tracked'}`}
+                  >
+                    <Text style={[styles.chipLabel, on && { color: colors.accent }]}>
+                      {field.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
+
+            {carried.length === 0 ? (
+              <Text style={styles.warning}>
+                Pick at least one value, or this food adds nothing to a meal.
+              </Text>
+            ) : (
+              <View style={styles.fieldGrid}>
+                {fields
+                  .filter((field) => carried.includes(field.id))
+                  .map((field) => (
+                    <View key={field.id} style={styles.field}>
+                      <Text style={styles.fieldLabel}>
+                        {field.name.toUpperCase()}
+                        {field.unit === 'kcal' ? '' : ` (${field.unit})`}
+                      </Text>
+                      <TextInput
+                        style={styles.fieldInput}
+                        value={values[field.id] ?? ''}
+                        onChangeText={(text) =>
+                          setValues((current) => ({ ...current, [field.id]: text }))
+                        }
+                        keyboardType="decimal-pad"
+                        placeholder="—"
+                        placeholderTextColor={colors.textFaint}
+                        accessibilityLabel={`${field.name} per 100 grams`}
+                      />
+                    </View>
+                  ))}
+              </View>
+            )}
+
+            <Text style={styles.perHint}>Per 100 g, as written on the label.</Text>
 
             <View style={styles.actions}>
               <Button
@@ -213,9 +299,18 @@ export default function FoodSettingsScreen() {
         <AddButton label="Add food" onPress={beginAdd} />
       )}
 
+      <NutritionFieldsCard
+        fields={fields}
+        archived={archivedFields}
+        onAdd={addField}
+        onUpdate={updateField}
+        onArchive={archiveField}
+        onRestore={restoreField}
+      />
+
       <Text style={styles.note}>
-        Saved foods appear when logging a meal: pick one, type the weight, and
-        every value scales from its per-100 g figures.
+        Foods are the ingredients. Combine them into repeatable recipes under
+        Settings → Meals, or pick them one by one when logging a day.
       </Text>
     </Screen>
   );
@@ -264,6 +359,17 @@ const styles = StyleSheet.create({
   preview: { width: '100%', height: '100%' },
   imageLabel: { ...typography.caption, color: colors.accent },
   formHint: { ...typography.cardLabel, color: colors.textMuted },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  chipLabel: { fontSize: 12.5, color: colors.textSecondary },
+  warning: { ...typography.caption, color: colors.warm },
   fieldGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   field: { width: '47%', flexGrow: 1, gap: 4 },
   fieldLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
@@ -278,6 +384,7 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
     fontVariant: ['tabular-nums'],
   },
+  perHint: { ...typography.caption, fontSize: 9.5, color: colors.textFaint },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
   note: {

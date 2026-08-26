@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { CheckIcon, ListChecksIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
 
 import { Card, CardLabel } from './card';
@@ -51,7 +52,17 @@ export function TodoCard({ todos, onAdd, onToggle, onRemove }: Props) {
       </CardLabel>
 
       {todos.map((todo) => (
-        <View key={todo.id} style={styles.row}>
+        // A task added or ticked off should read as one thing arriving or
+        // leaving, with the rest of the list closing the gap. Without the
+        // layout transition, removing the second of five makes the last three
+        // teleport up a row.
+        <Animated.View
+          key={todo.id}
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(120)}
+          layout={LinearTransition.springify()}
+          style={styles.row}
+        >
           <Pressable
             onPress={() => onToggle(todo.id)}
             style={styles.checkTarget}
@@ -76,7 +87,7 @@ export function TodoCard({ todos, onAdd, onToggle, onRemove }: Props) {
           >
             <TrashIcon size={14} color={colors.textFaint} />
           </Pressable>
-        </View>
+        </Animated.View>
       ))}
 
       <View style={styles.addRow}>

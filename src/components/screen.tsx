@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, layout, spacing } from '@/theme';
+import { colors, layout } from '@/theme';
 
 interface Props {
   children: ReactNode;
@@ -21,7 +21,9 @@ interface Props {
  * the keyboard closes the moment you start scrolling — and costs nothing,
  * because it is handled natively rather than through the JS responder chain.
  *
- * `edges` excludes 'bottom' because the tab bar already sits there.
+ * `edges` excludes 'bottom' because the dock sits there. The body reserves
+ * `layout.tabBarClearance` instead, since the dock floats over the content
+ * rather than displacing it.
  */
 export function Screen({ children, scroll = true }: Props) {
   return (
@@ -56,7 +58,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: {
     paddingHorizontal: layout.screenPadding,
-    paddingBottom: spacing.xxl,
+    paddingBottom: layout.tabBarClearance,
     gap: layout.cardGap,
   },
 });
