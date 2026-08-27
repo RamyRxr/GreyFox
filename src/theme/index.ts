@@ -38,6 +38,17 @@ const palette = {
   accentMuted: '#2b2741',
 
   /**
+   * A deeper accent, for a large filled shape rather than a small one.
+   *
+   * `accent` is tuned to read against a dark surface as a thin line, a chip
+   * border or a few words of text. Filling something the size of the tab bar's
+   * disc with it puts far more of that colour on screen at once, and the same
+   * hue that looks right at 2pt wide glares at 40. This is the same colour
+   * taken down in value so a large area of it sits at the same visual weight.
+   */
+  accentDeep: '#6d61b5',
+
+  /**
    * A second accent, for achievement only.
    *
    * Purple was doing every job at once — progress, selection, buttons, the
@@ -233,7 +244,7 @@ export const layout = {
    * the bar's height plus its raised cradle plus a comfortable gap; the
    * safe-area inset is added by the bar itself.
    */
-  tabBarClearance: 118,
+  tabBarClearance: 88,
 } as const;
 
 export const theme = {

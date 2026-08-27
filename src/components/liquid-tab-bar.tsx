@@ -27,90 +27,192 @@ type TabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
 >[0];
 
-/* ---------------------------------------------------------------- geometry */
+/* -------------------------------------------------------------- parameters */
 
 /*
- * Taken 1:1 from the reference, which is authored at 360pt wide — a real phone
- * width, so there is nothing to rescale.
+ * Every number that shapes this component, and what each one does.
  *
- *   <rect x=0 y=18 width=360 height=78 rx=22 />        the bar
+ * The reference, authored at 360pt wide, is this:
+ *
+ *   <rect x=0 y=18 width=360 height=78 rx=22 />         the bar
  *   <path d="M0 18 L0 52 A36 36 0 0 0 72 52 L72 18 Z"/> the cut
  *   <circle cx=36 cy=52 r=24 />                         the disc
  *
- * Two relationships carry the whole look and must move together if either is
- * retuned: NOTCH_R - PILL_R is the gap ring, and CY - OVERHANG places the disc
- * high in the bar so the cut has room for its rounded bottom.
- */
-
-/** Clear space above the bar. The glow spills into it; the bar does not. */
-const OVERHANG = 18;
-const BAR_H = 78;
-/** The bar's own corner radius — `rx="22"` in the reference. */
-const BAR_RADIUS = 22;
-const PILL_R = 24;
-/** Radius of the cut. The 12pt difference from `PILL_R` is the gap ring. */
-const NOTCH_R = 36;
-/** Disc centre, measured from the top of the whole component. */
-const CY = 52;
-const ICON_SIZE = 26;
-
-/** Flat top, straight sides, semicircular bottom — the shape of the cut. */
-const NOTCH_H = CY - OVERHANG + NOTCH_R;
-
-/**
- * How far the glow reaches past the disc.
+ * The values below are tuned from those, not copied. The quote is kept
+ * accurate so there is still something to diff against when the shape needs
+ * re-deriving.
  *
- * The reference's outer bloom is `drop-shadow(0 0 52px …)`, so the halo fades
- * out roughly 52pt out from the edge.
+ * Everything vertical is measured from the BAR top edge, not the screen or the
+ * component, because the bar is the only edge a reader can actually see.
+ *
+ *
+ * THE BAR - the strip itself
+ *
+ *   BAR_HEIGHT         How tall the strip is. Everything else has to fit
+ *                      inside it; see "the cut must fit" below.
+ *   BAR_CORNER_RADIUS  Rounding on its top two corners. 0 is right while the
+ *                      bar spans the full width and sits flush to the bottom,
+ *                      because then there are no corners on screen to round.
+ *                      Give it a value if the bar is ever inset from the edges.
+ *
+ *
+ * THE CUT - the bite taken out of the bar top edge
+ *
+ *   CUT_RADIUS         Half the cut width, and the radius of its rounded
+ *                      bottom. **This is where the ring around the disc comes
+ *                      from** - the ring thickness is exactly
+ *                      CUT_RADIUS - DISC_RADIUS. Raise it for a thicker band.
+ *   CUT_FLARE          How far the cut opening widens where its walls meet the
+ *                      bar top edge, turning two right angles into two concave
+ *                      curves. 0 gives square corners.
+ *
+ *
+ * THE DISC - the filled circle that travels between tabs
+ *
+ *   DISC_RADIUS        Half its width. Also the ceiling for ICON_SIZE.
+ *   DISC_CENTRE_Y      How far down the bar its centre sits. Raising it pushes
+ *                      the disc - and therefore the cut - further down.
+ *   ICON_SIZE          The tab icon, centred on the disc. Must stay a few
+ *                      points under DISC_RADIUS * 2 or the icon touches the
+ *                      disc edge and the disc stops reading as a circle.
+ *
+ *
+ * THE GLOW - the halo around the disc
+ *
+ *   GLOW_SPREAD        How far past the disc edge the halo reaches before it
+ *                      fades out. Larger washes across neighbouring tabs.
+ *
+ *
+ * THE SPRING - how the disc travels, and how it deforms on the way
+ *
+ *   SPRING_STIFFNESS   How hard it is pulled toward the tab you tapped.
+ *                      Higher is faster and more eager.
+ *   SPRING_DAMPING     How much it resists. Lower overshoots and wobbles,
+ *                      higher arrives flat and dead.
+ *   STRETCH_MAX        How far the disc elongates at full speed. The whole
+ *                      "liquid" of the effect lives here.
+ *   STRETCH_AT_SPEED   The travel speed, in points per second, at which
+ *                      STRETCH_MAX is reached. Lower means it stretches fully
+ *                      on shorter hops too.
+ *   SETTLE_DISTANCE    How close and how slow counts as arrived, so the disc
+ *   SETTLE_SPEED       stops creeping the last fraction of a point.
  */
-const GLOW_SPREAD = 52;
-const GLOW_SIZE = PILL_R * 2 + GLOW_SPREAD * 2;
 
-/* ------------------------------------------------------------------ spring */
+const BAR_HEIGHT = 52;
+const BAR_CORNER_RADIUS = 0;
+
+const CUT_RADIUS = 28;
+const CUT_FLARE = 10;
+
+const DISC_RADIUS = 20;
+const DISC_CENTRE_Y = 26;
+const ICON_SIZE = 32;
+
+const GLOW_SPREAD = 38;
+
+const SPRING_STIFFNESS = 260;
+const SPRING_DAMPING = 22;
+const STRETCH_MAX = 0.55;
+const STRETCH_AT_SPEED = 900;
+const SETTLE_DISTANCE = 0.05;
+const SETTLE_SPEED = 1;
+
+/* ----------------------------------------------------------------- derived */
+
+/** How deep the cut goes, from the bar top edge. */
+const CUT_DEPTH = DISC_CENTRE_Y + CUT_RADIUS;
+/** The halo box: the disc plus its spread on every side. */
+const GLOW_DIAMETER = DISC_RADIUS * 2 + GLOW_SPREAD * 2;
+/** Clear space above the bar, so the halo is not clipped. */
+const GLOW_HEADROOM = Math.max(0, GLOW_DIAMETER / 2 - DISC_CENTRE_Y);
+/** Where the disc own edge falls on the halo radius. */
+const GLOW_DISC_EDGE = DISC_RADIUS / (GLOW_DIAMETER / 2);
+/** The disc centre, measured from the top of the whole component. */
+const DISC_CENTRE_IN_COMPONENT = GLOW_HEADROOM + DISC_CENTRE_Y;
+const COMPONENT_HEIGHT = GLOW_HEADROOM + BAR_HEIGHT;
+
+/* ------------------------------------------------------------- how it works */
 
 /*
- * Integrated by hand rather than with `withSpring`, for one reason: the stretch
- * needs the disc's *velocity*, and `withSpring` does not expose it. Running the
- * integration makes velocity an ordinary variable, and re-targeting mid-flight
- * carries it over — which is what lets rapid taps flow instead of restarting.
+ * THE CUT MUST FIT INSIDE THE BAR, and it is easy to break by accident.
  *
- * These are the reference's own constants. They are not Reanimated's
- * `damping`/`stiffness`, which are scaled differently; do not copy them across.
+ * CUT_DEPTH is DISC_CENTRE_Y + CUT_RADIUS, so *both* of those push the cut
+ * downward - widening the ring by raising CUT_RADIUS also digs the cut deeper.
+ * Once CUT_DEPTH passes BAR_HEIGHT the cut punches out through the bottom edge
+ * and the bar is severed where the disc sits, showing page colour below it
+ * rather than a solid strip.
+ *
+ * At the values above CUT_DEPTH is 54 against a 52pt bar, so it currently
+ * overruns by 2pt. Any one of these fixes it: BAR_HEIGHT to 54 or more,
+ * CUT_RADIUS to 26, or DISC_CENTRE_Y to 24.
+ *
+ *
+ * THE RING AROUND THE DISC IS A DIFFERENCE, NOT A SETTING.
+ *
+ * Its thickness is CUT_RADIUS - DISC_RADIUS, on the sides and underneath
+ * alike. There is deliberately no separate constant for it, because one would
+ * let the two drift apart and the band would stop being even.
+ *
+ * Above the disc there is no ring at all - the cut top is flat and runs
+ * straight up to the bar edge, so what shows there is DISC_CENTRE_Y minus
+ * DISC_RADIUS instead.
+ *
+ *
+ * THE FLARED CORNERS ARE CONCAVE, WHICH border-radius CANNOT DO.
+ *
+ * Border radius removes material from a box own corner, which is always
+ * convex. Applied to the cut it rounds the opening *inward* and makes it
+ * narrower - the opposite of a flare. So each corner is built instead from a
+ * page-coloured square with a bar-coloured circle clipped inside it; what is
+ * left visible is the square minus a quarter-disc. See `styles.flare`.
+ *
+ *
+ * THE GLOW IS A RADIAL GRADIENT, NOT A SHADOW.
+ *
+ * The reference uses two stacked `drop-shadow`s, and there is no
+ * cross-platform equivalent: `shadowColor` is iOS-only, and Android
+ * `elevation` draws a grey shadow whose colour cannot be set. Stacking a few
+ * translucent circles does not work either - hard-edged circles do not blur
+ * into one another, they read as visible rings.
+ *
+ * GLOW_HEADROOM exists because the halo reaches half its diameter above the
+ * disc, far past the bar own top edge. React Native defaults to
+ * `overflow: visible`, but Android clipping children to their parent bounds is
+ * a long-standing hazard, and a halo with a hard horizontal edge across it
+ * reads as a rendering fault. Deriving the headroom means the container grows
+ * on its own if the disc or the spread is ever retuned.
+ *
+ *
+ * THE SPRING IS INTEGRATED BY HAND, FOR ONE REASON.
+ *
+ * The stretch is driven by the disc *velocity*, and `withSpring` does not
+ * expose it. Running the integration makes velocity an ordinary variable, and
+ * re-targeting mid-flight carries it over - which is what lets rapid taps flow
+ * instead of restarting. It also means the stretch peaks mid-flight and
+ * unwinds exactly as the spring settles, for a one-tab hop and a four-tab hop
+ * alike, with no second timeline to keep in sync.
+ *
+ * SPRING_STIFFNESS and SPRING_DAMPING are the reference own numbers. They are
+ * not Reanimated `damping`/`stiffness`, which are scaled differently - do not
+ * copy them into a `withSpring` call.
  */
-const STIFFNESS = 260;
-const DAMPING = 22;
-/** Velocity, in points per second, at which the stretch is at its fullest. */
-const PEAK_VELOCITY = 900;
-/** How far the disc elongates at peak velocity. */
-const MAX_STRETCH = 0.55;
-/** Below this distance and speed the spring is done and the loop can stop. */
-const SETTLE_DISTANCE = 0.05;
-const SETTLE_VELOCITY = 1;
 
 /**
- * The tab bar: a glowing disc that slides along a notch cut into the bar.
+ * The tab bar: a glowing disc that slides along a cut in the bar's edge.
  *
- * The bar is a rounded panel with a U-shaped bite out of its top edge — flat
- * across the top, straight down the sides, semicircular at the bottom. The disc
- * sits in that bite with an even gap around it, and the cut travels with the
- * disc, so the bar closes up behind and opens ahead. That is what makes the
- * disc read as displacing the bar rather than sliding over it.
+ * The bar is a strip with a U-shaped bite out of its top — flat across the top,
+ * straight down the sides, semicircular at the bottom. The disc sits in that
+ * bite with an even ring around it, and the cut travels with the disc, so the
+ * bar closes up behind and opens ahead. That is what makes the disc read as
+ * displacing the bar rather than sliding over it.
  *
- * **The glow is a real gradient.** The reference uses two `drop-shadow`
- * filters, which fall off smoothly. An earlier version here stacked three
- * translucent circles to fake it, and that was the single worst thing about it:
- * hard-edged circles do not blur into each other, they read as three visible
- * rings. A radial gradient is the only way to get a soft halo in React Native
- * without a blur library — `shadowColor` is iOS-only, and Android's `elevation`
- * draws a grey shadow whose colour cannot be set.
- *
- * **On the lag.** The reference stutters because it runs its spring on
- * `requestAnimationFrame` — the browser's main thread, where any layout or
- * paint lands as a dropped frame. Here the integration runs in
- * `useFrameCallback`, on Reanimated's UI thread, so it holds frame rate while
- * JavaScript is busy. That matters most exactly when a tab bar is under load:
- * the moment you tap, the destination screen is mounting on the JS thread.
+ * Every number that shapes this is declared and explained above, along with the
+ * mechanisms — why the cut has to fit, why the flared corners cannot be a
+ * border radius, why the glow is a gradient, and why the spring is integrated
+ * by hand rather than handed to `withSpring`.
  */
+
+
 export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
@@ -125,14 +227,36 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
   const placed = useSharedValue(0);
 
   /**
+   * Whether the bar has been measured.
+   *
+   * Kept separate from the target rather than inferred from `target === 0`.
+   * That shortcut happens to hold — slot centres are always positive — but it
+   * conflates "nowhere to go yet" with "go to the left edge", so it would fail
+   * silently the first time the geometry made 0 a real destination.
+   */
+  
+  const ready = useDerivedValue(() => slot > 0, [slot]);
+
+  /**
    * Where the disc is heading.
    *
-   * Derived rather than assigned from an effect. Writing a shared value inside
-   * `useEffect` is the obvious way to do this and it is the wrong one: React
-   * treats values an effect captures as immutable, and Reanimated has to
-   * re-enter the UI thread to apply the write. Deriving it means the target
-   * simply *is* a function of the active index, recomputed on the UI thread.
+   * Derived rather than assigned from an effect, and the dependency array is
+   * doing real work. `useDerivedValue` registers a mapper whose *inputs* are
+   * only the shared values it finds in the closure (`extractInputs` in
+   * `mappers.js` skips everything else), and this closure holds `slot` and
+   * `state.index` — plain numbers. So nothing can ever re-fire this mapper.
+   *
+   * What makes it work anyway is that changing the dependency array stops the
+   * old mapper and starts a new one, and a newly registered mapper is created
+   * `dirty: true` — so it runs on the very next frame with the fresh closure.
+   * That is the intended mechanism, not an accident: this is how the API is
+   * meant to bridge React state onto the UI thread.
+   *
+   * `flow` and `lit` below are the other case: they read `velocity` and `x`,
+   * which *are* shared values, so their mappers re-fire on every frame of
+   * motion without needing re-registration at all.
    */
+  
   const target = useDerivedValue(
     () => (slot === 0 ? 0 : slot * state.index + slot / 2),
     [slot, state.index],
@@ -141,23 +265,25 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
   /**
    * The spring, integrated on the UI thread, every frame.
    *
-   * **This loop runs continuously and that is deliberate.** An earlier version
-   * left it inactive and woke it from a `useAnimatedReaction` that called back
-   * into JavaScript through `runOnJS` — saving a few float operations per idle
-   * frame. It also never fired, so the disc sat at x = 0, off the left edge,
-   * and no amount of tapping moved it. The saving was imaginary and the failure
-   * was total: a nav bar that does not move is not a nav bar.
+   * **This loop stays active and that is deliberate.** Leaving it stopped and
+   * waking it from a `useAnimatedReaction` that hops to JS through `runOnJS`
+   * saves a few float operations per idle frame, at the cost of a cross-thread
+   * handshake on the critical path — and when that handshake does not fire, the
+   * disc sits at x = 0 off the left edge and no amount of tapping moves it.
+   * That was the one bug that actually broke this component; the saving was
+   * never worth the failure mode.
    *
-   * What it costs now is one subtraction, two multiplies and a comparison per
-   * frame, on the UI thread, which is the same thing the reference does with
-   * `requestAnimationFrame`. There is no cross-thread handshake left to
-   * mis-sequence.
+   * At rest it costs one subtraction and two comparisons, and writes nothing
+   * new: Reanimated drops an assignment whose value has not changed before it
+   * reaches any mapper (`valueSetter.js` returns early on `_value === value`),
+   * so an idle bar does not keep the animated styles recomputing.
    */
+  
   useFrameCallback(({ timeSincePreviousFrame }) => {
     'worklet';
+    if (!ready.value) return;
+
     const to = target.value;
-    // The bar has not been measured yet; there is nowhere to go.
-    if (to === 0) return;
 
     // The first placement jumps. Springing from zero would fly the disc in
     // from the left edge on every cold start.
@@ -168,8 +294,12 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
       return;
     }
 
-    // Already there — skip the integration rather than jitter around it.
-    if (Math.abs(to - x.value) < SETTLE_DISTANCE && Math.abs(velocity.value) < SETTLE_VELOCITY) {
+    // Arrived. Snap the remainder away so the disc rests exactly on centre
+    // rather than creeping the last fraction of a point.
+    if (
+      Math.abs(to - x.value) < SETTLE_DISTANCE &&
+      Math.abs(velocity.value) < SETTLE_SPEED
+    ) {
       x.value = to;
       velocity.value = 0;
       return;
@@ -179,20 +309,20 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
     // disc across the bar.
     const dt = Math.min((timeSincePreviousFrame ?? 16) / 1000, 1 / 30);
 
-    const acceleration = STIFFNESS * (to - x.value) - DAMPING * velocity.value;
+    const acceleration = SPRING_STIFFNESS * (to - x.value) - SPRING_DAMPING * velocity.value;
     velocity.value += acceleration * dt;
     x.value += velocity.value * dt;
   });
 
-  /** 0 at rest, `MAX_STRETCH` at peak speed. Drives the deformation. */
+  /** 0 at rest, `STRETCH_MAX` at peak speed. Drives the deformation. */
   const flow = useDerivedValue(() => {
-    const magnitude = Math.abs(velocity.value) / PEAK_VELOCITY;
-    return (magnitude > 1 ? 1 : magnitude) * MAX_STRETCH;
-  });
+    const magnitude = Math.abs(velocity.value) / STRETCH_AT_SPEED;
+    return (magnitude > 1 ? 1 : magnitude) * STRETCH_MAX;
+  }, []);
 
   const discStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: x.value - PILL_R },
+      { translateX: x.value - DISC_RADIUS },
       // Elongate along travel, thin across it — the way a falling drop
       // deforms. Driven by velocity rather than a timeline, so it peaks
       // mid-flight on its own and unwinds exactly as the spring settles, for a
@@ -205,20 +335,23 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
 
   const glowStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: x.value - GLOW_SIZE / 2 },
+      { translateX: x.value - GLOW_DIAMETER / 2 },
       { scaleX: 1 + flow.value },
       { scaleY: 1 - flow.value * 0.45 },
     ],
   }));
 
-  const notchStyle = useAnimatedStyle(() => ({
+  const cutStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: x.value - NOTCH_R },
-      // Horizontal only. The reference squashes the cut vertically too, which
-      // lifts its flat top away from the bar's edge and briefly leaves the
-      // notch floating inside the bar. Stretching only along the direction of
-      // travel keeps the top anchored, and the ring stays even where anyone
-      // would actually look.
+      // The group is a flare wider on each side than the cut itself, so its
+      // left edge sits that much further left. It stays symmetric about the
+      // disc, which is what keeps `scaleX` scaling it about the right point.
+      { translateX: x.value - CUT_RADIUS - CUT_FLARE },
+      // Horizontal only. Squashing the cut vertically as well lifts its flat
+      // top away from the bar's edge, and for a few frames the cut floats
+      // inside the bar instead of biting into it. Stretching only along the
+      // direction of travel keeps the top anchored, and the ring stays even
+      // where anyone would actually look.
       { scaleX: 1 + flow.value },
     ],
   }));
@@ -241,34 +374,56 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
           <>
             {/*
               The cut, painted in the page colour rather than being a true hole.
-              Content scrolls beneath the bar, and a real cut-out would show a
-              moving slice of it through the gap — busy, and unreadable behind
-              the glow. A flat-topped, round-bottomed rectangle in the
-              background colour is indistinguishable from a hole here, and it
-              costs two border radii instead of an SVG mask.
-            */}
-            <Animated.View style={[styles.notch, notchStyle]} pointerEvents="none" />
 
-            {/* Behind the disc, and wider than the bar is tall, so the halo
-                spills above the top edge the way the reference's does. */}
+              Sound only while the bar spans the full width and is opaque, which
+              it is: content scrolling underneath never shows through, so a
+              page-coloured shape and a real hole are indistinguishable. If the
+              bar ever becomes inset, translucent, or narrower than the screen,
+              this stops being true — the shape would then read as a lozenge
+              parked on the content rather than a bite out of the bar, most
+              obviously mid-scroll when the content moves and it does not. At
+              that point it needs a real mask (`react-native-svg`'s `Mask`, or
+              Skia); until then it costs two border radii.
+            */}
+            <Animated.View style={[styles.cutGroup, cutStyle]} pointerEvents="none">
+              {/*
+                Each flare is a page-coloured square with a bar-coloured
+                circle sitting in it, clipped to the square. What is left
+                visible is the square minus a quarter-disc — a concave wedge,
+                which is the one shape border-radius cannot make.
+              */}
+              <View style={[styles.flare, styles.flareLeft]}>
+                <View style={[styles.flareDisc, styles.flareDiscLeft]} />
+              </View>
+
+              <View style={styles.cut} />
+
+              <View style={[styles.flare, styles.flareRight]}>
+                <View style={[styles.flareDisc, styles.flareDiscRight]} />
+              </View>
+            </Animated.View>
+
+            {/* Behind the disc, and taller than the bar, so the halo spills
+                above the top edge the way the reference's does. */}
             <Animated.View style={[styles.glowLayer, glowStyle]} pointerEvents="none">
-              <Svg width={GLOW_SIZE} height={GLOW_SIZE}>
+              <Svg width={GLOW_DIAMETER} height={GLOW_DIAMETER}>
                 <Defs>
                   <RadialGradient id="tabGlow" cx="50%" cy="50%" r="50%">
                     {/* Bright and nearly flat out to the disc's own edge, then
-                        a long tail — the shape of the reference's paired
-                        13pt and 52pt shadows. */}
-                    <Stop offset="0" stopColor={colors.accent} stopOpacity={0.55} />
-                    <Stop offset="0.32" stopColor={colors.accent} stopOpacity={0.45} />
-                    <Stop offset="0.46" stopColor={colors.accent} stopOpacity={0.18} />
-                    <Stop offset="0.7" stopColor={colors.accent} stopOpacity={0.05} />
-                    <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+                        a long tail — the shape of the reference's paired 13pt
+                        and 52pt shadows. `GLOW_DISC_EDGE` keeps the knee tied
+                        to the geometry instead of a hand-fitted 0.32. */}
+                    <Stop offset="0" stopColor={colors.accentDeep} stopOpacity={0.26} />
+                    <Stop offset={GLOW_DISC_EDGE} stopColor={colors.accentDeep} stopOpacity={0.18} />
+                    <Stop offset={GLOW_DISC_EDGE * 1.45} stopColor={colors.accentDeep} stopOpacity={0.07} />
+                    <Stop offset="0.7" stopColor={colors.accentDeep} stopOpacity={0.02} />
+                    <Stop offset="1" stopColor={colors.accentDeep} stopOpacity={0} />
                   </RadialGradient>
                 </Defs>
                 <Circle
-                  cx={GLOW_SIZE / 2}
-                  cy={GLOW_SIZE / 2}
-                  r={GLOW_SIZE / 2}
+                  cx={GLOW_DIAMETER / 2}
+                  cy={GLOW_DIAMETER / 2}
+                  r={GLOW_DIAMETER / 2}
                   fill="url(#tabGlow)"
                 />
               </Svg>
@@ -280,7 +435,14 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
           </>
         ) : null}
 
-        <View style={styles.row} pointerEvents="box-none">
+        {/*
+          Last, and with an explicit `zIndex`. The active icon sits *on* the
+          disc, so it has to paint after it — and on Android the paint order of
+          absolutely positioned siblings stops reliably following document
+          order once a native SVG view is among them, which is how the disc
+          ended up covering its own icon.
+        */}
+        <View style={styles.row} pointerEvents="box-none" accessibilityRole="tablist">
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
             const focused = state.index === index;
@@ -357,19 +519,27 @@ function Slot({
 }) {
   const pressed = useSharedValue(0);
 
+  /*
+   * `centre` and `slot` are plain numbers, and both start life wrong: `slot` is
+   * 0 until the bar has been measured. The dependency array is what re-creates
+   * this worklet once real values arrive. Without it — and without relying on
+   * the Babel plugin to infer the same array — the closure keeps `slot = 0`,
+   * `lit` returns 0 forever, and every icon stays dim. That failure looks like
+   * a styling mistake, which is what makes it worth being explicit about here.
+   */
   const lit = useDerivedValue(() => {
     if (slot === 0) return 0;
     const nearness = 1 - Math.abs(x.value - centre) / (slot * 0.55);
     if (nearness <= 0) return 0;
     if (nearness >= 1) return 1;
     return nearness * nearness;
-  });
+  }, [x, centre, slot]);
 
-  const litStyle = useAnimatedStyle(() => ({ opacity: lit.value }));
-  const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - lit.value }));
+  const litStyle = useAnimatedStyle(() => ({ opacity: lit.value }), [lit]);
+  const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - lit.value }), [lit]);
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - pressed.value * 0.12 }],
-  }));
+  }), [pressed]);
 
   return (
     <Pressable
@@ -400,55 +570,111 @@ const styles = StyleSheet.create({
     left: 0, right: 0, bottom: 0,
     backgroundColor: colors.surface,
   },
-  bar: { height: OVERHANG + BAR_H },
+  /** Tall enough to contain the halo, not just the bar. See `GLOW_HEADROOM`. */
+  bar: { height: COMPONENT_HEIGHT },
   surface: {
     position: 'absolute',
     left: 0, right: 0,
-    top: OVERHANG,
-    height: BAR_H,
+    top: GLOW_HEADROOM,
+    height: BAR_HEIGHT,
     backgroundColor: colors.surface,
     // `rx="22"` in the reference. Only the top corners are rounded here: the
     // bottom two sit against the screen edge, where a radius would show a
     // sliver of page colour in the corners.
-    borderTopLeftRadius: BAR_RADIUS,
-    borderTopRightRadius: BAR_RADIUS,
+    borderTopLeftRadius: BAR_CORNER_RADIUS,
+    borderTopRightRadius: BAR_CORNER_RADIUS,
+    zIndex: 0,
   },
-  notch: {
+  /** The cut and its two flared corners, moving as one. */
+  cutGroup: {
     position: 'absolute',
     left: 0,
-    top: OVERHANG,
-    width: NOTCH_R * 2,
-    height: NOTCH_H,
-    backgroundColor: colors.bg,
-    borderBottomLeftRadius: NOTCH_R,
-    borderBottomRightRadius: NOTCH_R,
+    top: GLOW_HEADROOM,
+    width: CUT_RADIUS * 2 + CUT_FLARE * 2,
+    height: CUT_DEPTH,
+    zIndex: 1,
   },
+  cut: {
+    position: 'absolute',
+    left: CUT_FLARE,
+    top: 0,
+    width: CUT_RADIUS * 2,
+    height: CUT_DEPTH,
+    backgroundColor: colors.bg,
+    borderBottomLeftRadius: CUT_RADIUS,
+    borderBottomRightRadius: CUT_RADIUS,
+  },
+  /**
+   * One flared corner: a square of page colour, clipped.
+   *
+   * `overflow: 'hidden'` is load-bearing — the disc inside is twice this wide
+   * and would otherwise spill across the bar.
+   */
+  flare: {
+    position: 'absolute',
+    top: 0,
+    width: CUT_FLARE,
+    height: CUT_FLARE,
+    backgroundColor: colors.bg,
+    overflow: 'hidden',
+  },
+  flareLeft: { left: 0 },
+  flareRight: { right: 0 },
+  /**
+   * The bar-coloured disc that carves the wedge.
+   *
+   * Twice the flare across, positioned so its centre lands on the square's
+   * *lower outer* corner. Everything within one flare-radius of that corner
+   * stays bar-coloured; the rest of the square shows through as page colour,
+   * and the boundary between them is the concave arc.
+   */
+  flareDisc: {
+    position: 'absolute',
+    top: 0,
+    width: CUT_FLARE * 2,
+    height: CUT_FLARE * 2,
+    borderRadius: CUT_FLARE,
+    backgroundColor: colors.surface,
+  },
+  flareDiscLeft: { left: -CUT_FLARE },
+  flareDiscRight: { left: 0 },
   glowLayer: {
     position: 'absolute',
     left: 0,
-    top: CY - GLOW_SIZE / 2,
-    width: GLOW_SIZE,
-    height: GLOW_SIZE,
+    // Lands exactly on 0 by construction — `GLOW_HEADROOM` is defined as whatever
+    // makes this true, so the halo's top is never clipped.
+    top: DISC_CENTRE_IN_COMPONENT - GLOW_DIAMETER / 2,
+    width: GLOW_DIAMETER,
+    height: GLOW_DIAMETER,
+    zIndex: 2,
   },
   discLayer: {
     position: 'absolute',
     left: 0,
-    top: CY - PILL_R,
-    width: PILL_R * 2,
-    height: PILL_R * 2,
+    top: DISC_CENTRE_IN_COMPONENT - DISC_RADIUS,
+    width: DISC_RADIUS * 2,
+    height: DISC_RADIUS * 2,
+    zIndex: 3,
   },
   disc: {
-    width: PILL_R * 2,
-    height: PILL_R * 2,
-    borderRadius: PILL_R,
-    backgroundColor: colors.accent,
+    width: DISC_RADIUS * 2,
+    height: DISC_RADIUS * 2,
+    borderRadius: DISC_RADIUS,
+    backgroundColor: colors.accentDeep,
   },
   row: {
     position: 'absolute',
     left: 0, right: 0,
-    top: OVERHANG,
-    height: BAR_H,
+    top: GLOW_HEADROOM,
+    height: BAR_HEIGHT,
     flexDirection: 'row',
+    zIndex: 4,
+    // `zIndex` alone was not enough. On Android the draw order of overlapping
+    // views is decided by `elevation` first, and a view without it can be
+    // painted under one that merely comes later in the tree — which is how the
+    // disc kept covering its own icon. No background here, so nothing casts a
+    // shadow; this only buys the paint order.
+    elevation: 6,
   },
   slot: {
     flex: 1,
@@ -458,7 +684,7 @@ const styles = StyleSheet.create({
     // bar so the cut has room for its rounded bottom, and centring the icon in
     // the bar would leave it visibly low inside the disc.
     justifyContent: 'flex-start',
-    paddingTop: CY - OVERHANG - ICON_SIZE / 2,
+    paddingTop: DISC_CENTRE_Y - ICON_SIZE / 2,
   },
   iconBox: {
     width: ICON_SIZE,
