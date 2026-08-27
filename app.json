@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "GreyFox",
-    "slug": "greyfox",
+    "slug": "davy_rxr",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -39,6 +39,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "e1fc4001-bc93-49d5-861d-729634452979"
+      }
+    },
+    "owner": "davyrxrs-team"
   }
 }

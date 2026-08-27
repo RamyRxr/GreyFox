@@ -10,22 +10,51 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Tabs } from 'expo-router';
-
 import { colors, springs } from '@/theme';
 
 /**
- * What a custom tab bar is handed, derived from expo-router's own `Tabs`.
+ * What a custom tab bar is handed, declared here rather than imported.
  *
- * The underlying type is `BottomTabBarProps` from `@react-navigation/bottom-tabs`,
- * which is not a dependency here — it arrives *underneath* expo-router, and the
- * only import path to it runs through expo-router's `build/` directory.
- * Reaching inside another package's build output is a break waiting for the
- * next upgrade. `import type` means nothing is pulled in at runtime.
+ * The obvious source is `MaterialTopTabBarProps`. Two paths to it, neither
+ * usable: the standalone `@react-navigation/material-top-tabs` fails the
+ * bundle outright, because since SDK 56 expo-router refuses to run alongside
+ * any standalone react-navigation package; and expo-router's own
+ * `js-top-tabs` re-export resolves to `any`, which under `noImplicitAny` turns
+ * every destructured prop below into an error and every `.map` callback into
+ * an untyped one.
+ *
+ * Declaring the handful of fields this component actually reads is both
+ * honest and a better piece of documentation — it says exactly what a tab bar
+ * needs, and if the navigator's shape ever changes the failure is a type error
+ * here rather than a runtime surprise.
  */
-type TabBarProps = Parameters<
-  NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
->[0];
+export interface TabBarProps {
+  state: {
+    index: number;
+    routes: { key: string; name: string; params?: object }[];
+  };
+  descriptors: Record<
+    string,
+    {
+      options: {
+        title?: string;
+        tabBarLabel?: unknown;
+        tabBarIcon?: (props: {
+          focused: boolean;
+          color: string;
+        }) => React.ReactNode;
+      };
+    }
+  >;
+  navigation: {
+    emit: (event: {
+      type: string;
+      target: string;
+      canPreventDefault?: boolean;
+    }) => { defaultPrevented: boolean };
+    navigate: (name: string, params?: object) => void;
+  };
+}
 
 /* -------------------------------------------------------------- parameters */
 
@@ -107,6 +136,15 @@ const CUT_FLARE = 10;
 const DISC_RADIUS = 20;
 const DISC_CENTRE_Y = 26;
 const ICON_SIZE = 32;
+
+/**
+ * The same number, for the icon factory in `(tabs)/_layout.tsx`.
+ *
+ * The bar sizes the *box* around each icon from `ICON_SIZE`, and the factory
+ * sizes the glyph. If those disagree the icon sits off-centre in the disc, so
+ * there is one constant and both read it.
+ */
+export const TAB_ICON_SIZE = ICON_SIZE;
 
 const GLOW_SPREAD = 38;
 
@@ -461,12 +499,10 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
                 litIcon={options.tabBarIcon?.({
                   focused: true,
                   color: colors.onAccent,
-                  size: ICON_SIZE,
                 })}
                 dimIcon={options.tabBarIcon?.({
                   focused: false,
                   color: colors.textMuted,
-                  size: ICON_SIZE,
                 })}
                 selected={focused}
                 onPress={() => {

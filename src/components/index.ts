@@ -12,7 +12,7 @@ export { Button, AddButton } from './button';
 export { PressableScale } from './pressable-scale';
 export { AnimatedDigits } from './animated-digits';
 export { MatrixClock } from './matrix-clock';
-export { LiquidTabBar } from './liquid-tab-bar';
+export { LiquidTabBar, TAB_ICON_SIZE, type TabBarProps } from './liquid-tab-bar';
 export { ProgressBar } from './progress-bar';
 export { EmptyState } from './empty-state';
 export { Field } from './field';
