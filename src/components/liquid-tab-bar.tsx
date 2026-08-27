@@ -1,15 +1,14 @@
-import { useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  type SharedValue,
-  useAnimatedStyle,
-  useDerivedValue,
-  useFrameCallback,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Animated,
+  LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { colors, springs } from '@/theme';
 
 /**
@@ -54,6 +53,18 @@ export interface TabBarProps {
     }) => { defaultPrevented: boolean };
     navigate: (name: string, params?: object) => void;
   };
+  /**
+   * The pager's live position, as a fractional tab index.
+   *
+   * 1.5 means the pages are sitting exactly half way between tabs 1 and 2.
+   * `react-native-tab-view` builds it as `Animated.add(page, offset)` and
+   * drives it from the pager's scroll with the native driver, so it updates
+   * while a finger is still down — which is what lets the disc travel with the
+   * pages instead of waiting for the swipe to finish.
+   *
+   * Optional because a navigator without a pager does not supply one.
+   */
+  position?: Animated.AnimatedInterpolation<number> | Animated.Value;
 }
 
 /* -------------------------------------------------------------- parameters */
@@ -112,19 +123,12 @@ export interface TabBarProps {
  *                      fades out. Larger washes across neighbouring tabs.
  *
  *
- * THE SPRING - how the disc travels, and how it deforms on the way
+ * THE MOTION
  *
- *   SPRING_STIFFNESS   How hard it is pulled toward the tab you tapped.
- *                      Higher is faster and more eager.
- *   SPRING_DAMPING     How much it resists. Lower overshoots and wobbles,
- *                      higher arrives flat and dead.
- *   STRETCH_MAX        How far the disc elongates at full speed. The whole
- *                      "liquid" of the effect lives here.
- *   STRETCH_AT_SPEED   The travel speed, in points per second, at which
- *                      STRETCH_MAX is reached. Lower means it stretches fully
- *                      on shorter hops too.
- *   SETTLE_DISTANCE    How close and how slow counts as arrived, so the disc
- *   SETTLE_SPEED       stops creeping the last fraction of a point.
+ *   STRETCH_MAX        How far the disc elongates when it sits exactly half
+ *                      way between two tabs. The whole "liquid" of the effect
+ *                      lives here; 0 keeps it a circle throughout.
+ *   PRESS_SCALE        How far an icon sinks while it is held.
  */
 
 const BAR_HEIGHT = 52;
@@ -148,12 +152,15 @@ export const TAB_ICON_SIZE = ICON_SIZE;
 
 const GLOW_SPREAD = 38;
 
-const SPRING_STIFFNESS = 260;
-const SPRING_DAMPING = 22;
-const STRETCH_MAX = 0.55;
-const STRETCH_AT_SPEED = 900;
-const SETTLE_DISTANCE = 0.05;
-const SETTLE_SPEED = 1;
+/*
+  Lower than it was, because the number now means something different. It used
+  to be the stretch at peak *speed*, which a hop only touched for a few frames.
+  It is now the stretch at the half-way *point*, which a slow drag can sit at
+  for as long as a finger stays there — so the old 0.55 would park the disc as
+  a permanent oval.
+*/
+const STRETCH_MAX = 0.28;
+const PRESS_SCALE = 0.88;
 
 /* ----------------------------------------------------------------- derived */
 
@@ -172,6 +179,46 @@ const COMPONENT_HEIGHT = GLOW_HEADROOM + BAR_HEIGHT;
 /* ------------------------------------------------------------- how it works */
 
 /*
+ * EVERYTHING MOVES FROM ONE NUMBER: THE PAGER'S POSITION.
+ *
+ * `position` is a fractional tab index - 1.5 means the pages sit exactly half
+ * way between tabs 1 and 2 - and `react-native-tab-view` drives it from the
+ * pager's scroll with the native driver. So it is already moving, in step with
+ * the finger, before any of this code runs. Interpolating it gives the disc,
+ * the cut and the halo their positions for free, and they track a drag exactly
+ * because they are reading the same value the pages are.
+ *
+ * Two earlier approaches failed and are worth recording. Springing toward
+ * `state.index` cannot track a drag at all: that index is an integer which
+ * only changes once a swipe has *committed*, so the disc sat still through the
+ * whole gesture and then jumped. Copying `position` into a Reanimated shared
+ * value through `addListener` looked like the bridge, and is silent -
+ * `position` is `Animated.add(page, offset)`, a *composite* native-driven
+ * node, and React Native does not reliably deliver JS callbacks for those.
+ * That version froze the disc completely.
+ *
+ * Reading it natively is the only thing that works, and it is what
+ * `react-native-tab-view` does for its own indicator.
+ *
+ *
+ * THE COST: NO HAND-WRITTEN SPRING.
+ *
+ * An earlier version integrated its own spring so it could read the velocity
+ * out and stretch the disc by it. That is gone, because a spring living in
+ * JavaScript cannot be driven by a value that never reaches JavaScript.
+ *
+ * The *pager* owns the settle now. Release a drag and it animates its position
+ * home; the disc follows exactly, because it is reading that position. Arrival
+ * is no longer a separate animation to keep in sync with the gesture - it is
+ * the same one.
+ *
+ * The stretch comes from *where* the disc is rather than how fast it is
+ * moving: widest exactly between two tabs, round when parked on one. In
+ * practice that looks much the same, since being between tabs is precisely
+ * when it is travelling, and it has the advantage of being exact rather than
+ * an estimate.
+ *
+ *
  * THE CUT MUST FIT INSIDE THE BAR, and it is easy to break by accident.
  *
  * CUT_DEPTH is DISC_CENTRE_Y + CUT_RADIUS, so *both* of those push the cut
@@ -220,19 +267,6 @@ const COMPONENT_HEIGHT = GLOW_HEADROOM + BAR_HEIGHT;
  * reads as a rendering fault. Deriving the headroom means the container grows
  * on its own if the disc or the spread is ever retuned.
  *
- *
- * THE SPRING IS INTEGRATED BY HAND, FOR ONE REASON.
- *
- * The stretch is driven by the disc *velocity*, and `withSpring` does not
- * expose it. Running the integration makes velocity an ordinary variable, and
- * re-targeting mid-flight carries it over - which is what lets rapid taps flow
- * instead of restarting. It also means the stretch peaks mid-flight and
- * unwinds exactly as the spring settles, for a one-tab hop and a four-tab hop
- * alike, with no second timeline to keep in sync.
- *
- * SPRING_STIFFNESS and SPRING_DAMPING are the reference own numbers. They are
- * not Reanimated `damping`/`stiffness`, which are scaled differently - do not
- * copy them into a `withSpring` call.
  */
 
 /**
@@ -251,148 +285,73 @@ const COMPONENT_HEIGHT = GLOW_HEADROOM + BAR_HEIGHT;
  */
 
 
-export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
+export function LiquidTabBar({
+  state, descriptors, navigation, position,
+}: TabBarProps) {
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
 
   const count = state.routes.length;
   const slot = count > 0 ? width / count : 0;
 
-  /** Disc centre, in points from the bar's left edge. */
-  const x = useSharedValue(0);
-  const velocity = useSharedValue(0);
-  /** 0 until the disc has been put somewhere for the first time. */
-  const placed = useSharedValue(0);
+  /**
+   * A standing position for when there is no pager.
+   *
+   * Everything here is written against `position` and would have nothing to
+   * read without one. This keeps the bar working - the disc simply sits on the
+   * focused tab instead of travelling - rather than disappearing.
+   */
+  const [fallback] = useState(() => new Animated.Value(state.index));
+  const track = position ?? fallback;
+
+  useEffect(() => {
+    if (!position) fallback.setValue(state.index);
+  }, [position, state.index, fallback]);
 
   /**
-   * Whether the bar has been measured.
+   * Every interpolation the pager drives, rebuilt only when the layout does.
    *
-   * Kept separate from the target rather than inferred from `target === 0`.
-   * That shortcut happens to hold — slot centres are always positive — but it
-   * conflates "nowhere to go yet" with "go to the left edge", so it would fail
-   * silently the first time the geometry made 0 a real destination.
+   * `inputRange` is the tab indices; each `outputRange` says where that thing
+   * belongs when the pager is parked on that tab. Between tabs React Native
+   * interpolates on the UI thread, which is the whole trick.
    */
-  
-  const ready = useDerivedValue(() => slot > 0, [slot]);
+  const motion = useMemo(() => {
+    if (slot === 0) return null;
 
-  /**
-   * Where the disc is heading.
-   *
-   * Derived rather than assigned from an effect, and the dependency array is
-   * doing real work. `useDerivedValue` registers a mapper whose *inputs* are
-   * only the shared values it finds in the closure (`extractInputs` in
-   * `mappers.js` skips everything else), and this closure holds `slot` and
-   * `state.index` — plain numbers. So nothing can ever re-fire this mapper.
-   *
-   * What makes it work anyway is that changing the dependency array stops the
-   * old mapper and starts a new one, and a newly registered mapper is created
-   * `dirty: true` — so it runs on the very next frame with the fresh closure.
-   * That is the intended mechanism, not an accident: this is how the API is
-   * meant to bridge React state onto the UI thread.
-   *
-   * `flow` and `lit` below are the other case: they read `velocity` and `x`,
-   * which *are* shared values, so their mappers re-fire on every frame of
-   * motion without needing re-registration at all.
-   */
-  
-  const target = useDerivedValue(
-    () => (slot === 0 ? 0 : slot * state.index + slot / 2),
-    [slot, state.index],
-  );
+    const indices = state.routes.map((_, index) => index);
+    const centre = (index: number) => slot * index + slot / 2;
 
-  /**
-   * The spring, integrated on the UI thread, every frame.
-   *
-   * **This loop stays active and that is deliberate.** Leaving it stopped and
-   * waking it from a `useAnimatedReaction` that hops to JS through `runOnJS`
-   * saves a few float operations per idle frame, at the cost of a cross-thread
-   * handshake on the critical path — and when that handshake does not fire, the
-   * disc sits at x = 0 off the left edge and no amount of tapping moves it.
-   * That was the one bug that actually broke this component; the saving was
-   * never worth the failure mode.
-   *
-   * At rest it costs one subtraction and two comparisons, and writes nothing
-   * new: Reanimated drops an assignment whose value has not changed before it
-   * reaches any mapper (`valueSetter.js` returns early on `_value === value`),
-   * so an idle bar does not keep the animated styles recomputing.
-   */
-  
-  useFrameCallback(({ timeSincePreviousFrame }) => {
-    'worklet';
-    if (!ready.value) return;
+    /*
+      The stretch peaks half way between tabs and falls to nothing on them, so
+      its input needs a point every half step, not every tab.
+    */
+    const halves: number[] = [];
+    for (let step = 0; step <= (count - 1) * 2; step += 1) halves.push(step / 2);
+    const peaks = halves.map((value) => (Number.isInteger(value) ? 0 : STRETCH_MAX));
 
-    const to = target.value;
+    const alignedTo = (offset: number) =>
+      track.interpolate({
+        inputRange: indices,
+        outputRange: indices.map((index) => centre(index) - offset),
+        extrapolate: 'clamp' as const,
+      });
 
-    // The first placement jumps. Springing from zero would fly the disc in
-    // from the left edge on every cold start.
-    if (placed.value === 0) {
-      x.value = to;
-      velocity.value = 0;
-      placed.value = 1;
-      return;
-    }
-
-    // Arrived. Snap the remainder away so the disc rests exactly on centre
-    // rather than creeping the last fraction of a point.
-    if (
-      Math.abs(to - x.value) < SETTLE_DISTANCE &&
-      Math.abs(velocity.value) < SETTLE_SPEED
-    ) {
-      x.value = to;
-      velocity.value = 0;
-      return;
-    }
-
-    // Clamped so a stalled frame cannot integrate one huge step and fling the
-    // disc across the bar.
-    const dt = Math.min((timeSincePreviousFrame ?? 16) / 1000, 1 / 30);
-
-    const acceleration = SPRING_STIFFNESS * (to - x.value) - SPRING_DAMPING * velocity.value;
-    velocity.value += acceleration * dt;
-    x.value += velocity.value * dt;
-  });
-
-  /** 0 at rest, `STRETCH_MAX` at peak speed. Drives the deformation. */
-  const flow = useDerivedValue(() => {
-    const magnitude = Math.abs(velocity.value) / STRETCH_AT_SPEED;
-    return (magnitude > 1 ? 1 : magnitude) * STRETCH_MAX;
-  }, []);
-
-  const discStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: x.value - DISC_RADIUS },
-      // Elongate along travel, thin across it — the way a falling drop
-      // deforms. Driven by velocity rather than a timeline, so it peaks
-      // mid-flight on its own and unwinds exactly as the spring settles, for a
-      // one-tab hop and a four-tab hop alike, with nothing queued that a
-      // mid-flight tap could stack on top of.
-      { scaleX: 1 + flow.value },
-      { scaleY: 1 - flow.value * 0.45 },
-    ],
-  }));
-
-  const glowStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: x.value - GLOW_DIAMETER / 2 },
-      { scaleX: 1 + flow.value },
-      { scaleY: 1 - flow.value * 0.45 },
-    ],
-  }));
-
-  const cutStyle = useAnimatedStyle(() => ({
-    transform: [
-      // The group is a flare wider on each side than the cut itself, so its
-      // left edge sits that much further left. It stays symmetric about the
-      // disc, which is what keeps `scaleX` scaling it about the right point.
-      { translateX: x.value - CUT_RADIUS - CUT_FLARE },
-      // Horizontal only. Squashing the cut vertically as well lifts its flat
-      // top away from the bar's edge, and for a few frames the cut floats
-      // inside the bar instead of biting into it. Stretching only along the
-      // direction of travel keeps the top anchored, and the ring stays even
-      // where anyone would actually look.
-      { scaleX: 1 + flow.value },
-    ],
-  }));
+    return {
+      disc: alignedTo(DISC_RADIUS),
+      cut: alignedTo(CUT_RADIUS + CUT_FLARE),
+      glow: alignedTo(GLOW_DIAMETER / 2),
+      scaleX: track.interpolate({
+        inputRange: halves,
+        outputRange: peaks.map((value) => 1 + value),
+        extrapolate: 'clamp' as const,
+      }),
+      scaleY: track.interpolate({
+        inputRange: halves,
+        outputRange: peaks.map((value) => 1 - value * 0.45),
+        extrapolate: 'clamp' as const,
+      }),
+    };
+  }, [track, slot, count, state.routes]);
 
   const onLayout = (event: LayoutChangeEvent) =>
     setWidth(event.nativeEvent.layout.width);
@@ -408,27 +367,26 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
       <View style={styles.bar} onLayout={onLayout} pointerEvents="box-none">
         <View style={styles.surface} pointerEvents="none" />
 
-        {width > 0 ? (
+        {motion ? (
           <>
             {/*
-              The cut, painted in the page colour rather than being a true hole.
-
-              Sound only while the bar spans the full width and is opaque, which
-              it is: content scrolling underneath never shows through, so a
-              page-coloured shape and a real hole are indistinguishable. If the
-              bar ever becomes inset, translucent, or narrower than the screen,
-              this stops being true — the shape would then read as a lozenge
-              parked on the content rather than a bite out of the bar, most
-              obviously mid-scroll when the content moves and it does not. At
-              that point it needs a real mask (`react-native-svg`'s `Mask`, or
-              Skia); until then it costs two border radii.
+              The cut, painted in the page colour rather than being a true
+              hole. Sound while the bar spans the full width and is opaque:
+              content scrolling underneath never shows through, so a
+              page-coloured shape and a real hole are indistinguishable.
             */}
-            <Animated.View style={[styles.cutGroup, cutStyle]} pointerEvents="none">
+            <Animated.View
+              style={[
+                styles.cutGroup,
+                { transform: [{ translateX: motion.cut }, { scaleX: motion.scaleX }] },
+              ]}
+              pointerEvents="none"
+            >
               {/*
-                Each flare is a page-coloured square with a bar-coloured
-                circle sitting in it, clipped to the square. What is left
-                visible is the square minus a quarter-disc — a concave wedge,
-                which is the one shape border-radius cannot make.
+                Each flare is a page-coloured square with a bar-coloured circle
+                clipped inside it. What stays visible is the square minus a
+                quarter-disc - a concave wedge, the one shape border-radius
+                cannot make.
               */}
               <View style={[styles.flare, styles.flareLeft]}>
                 <View style={[styles.flareDisc, styles.flareDiscLeft]} />
@@ -441,16 +399,22 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
               </View>
             </Animated.View>
 
-            {/* Behind the disc, and taller than the bar, so the halo spills
-                above the top edge the way the reference's does. */}
-            <Animated.View style={[styles.glowLayer, glowStyle]} pointerEvents="none">
+            <Animated.View
+              style={[
+                styles.glowLayer,
+                {
+                  transform: [
+                    { translateX: motion.glow },
+                    { scaleX: motion.scaleX },
+                    { scaleY: motion.scaleY },
+                  ],
+                },
+              ]}
+              pointerEvents="none"
+            >
               <Svg width={GLOW_DIAMETER} height={GLOW_DIAMETER}>
                 <Defs>
                   <RadialGradient id="tabGlow" cx="50%" cy="50%" r="50%">
-                    {/* Bright and nearly flat out to the disc's own edge, then
-                        a long tail — the shape of the reference's paired 13pt
-                        and 52pt shadows. `GLOW_DISC_EDGE` keeps the knee tied
-                        to the geometry instead of a hand-fitted 0.32. */}
                     <Stop offset="0" stopColor={colors.accentDeep} stopOpacity={0.26} />
                     <Stop offset={GLOW_DISC_EDGE} stopColor={colors.accentDeep} stopOpacity={0.18} />
                     <Stop offset={GLOW_DISC_EDGE * 1.45} stopColor={colors.accentDeep} stopOpacity={0.07} />
@@ -467,18 +431,29 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
               </Svg>
             </Animated.View>
 
-            <Animated.View style={[styles.discLayer, discStyle]} pointerEvents="none">
+            <Animated.View
+              style={[
+                styles.discLayer,
+                {
+                  transform: [
+                    { translateX: motion.disc },
+                    { scaleX: motion.scaleX },
+                    { scaleY: motion.scaleY },
+                  ],
+                },
+              ]}
+              pointerEvents="none"
+            >
               <View style={styles.disc} />
             </Animated.View>
           </>
         ) : null}
 
         {/*
-          Last, and with an explicit `zIndex`. The active icon sits *on* the
-          disc, so it has to paint after it — and on Android the paint order of
-          absolutely positioned siblings stops reliably following document
-          order once a native SVG view is among them, which is how the disc
-          ended up covering its own icon.
+          Last, and with an explicit `zIndex` and `elevation`. The active icon
+          sits *on* the disc, so it has to paint after it - and on Android the
+          draw order of overlapping views follows elevation before document
+          order.
         */}
         <View style={styles.row} pointerEvents="box-none" accessibilityRole="tablist">
           {state.routes.map((route, index) => {
@@ -493,9 +468,8 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
               <Slot
                 key={route.key}
                 label={label}
-                x={x}
-                centre={slot * index + slot / 2}
-                slot={slot}
+                index={index}
+                track={track}
                 litIcon={options.tabBarIcon?.({
                   focused: true,
                   color: colors.onAccent,
@@ -531,66 +505,77 @@ export function LiquidTabBar({ state, descriptors, navigation }: TabBarProps) {
  * One tab.
  *
  * Its two icons are stacked and cross-faded by *how close the disc is*, not by
- * whether the route is focused. Focus flips the instant the tap lands, which
+ * whether the route is focused. Focus flips the instant a tap lands, which
  * would turn the destination icon dark while the disc was still three tabs
- * away — dark on dark, invisible until the disc caught up.
+ * away - dark on dark, invisible until the disc caught up. Reading the pager's
+ * position instead means the icons also cross-fade continuously through a
+ * drag, in step with the disc arriving under them.
  *
- * The fade is squared, as in the reference, so the dark icon stays faint until
- * the disc is nearly home and then arrives quickly. Fading linearly leaves both
- * icons at half opacity across the middle of the journey, which reads as a
- * smudge rather than a swap.
+ * The half-step in the input range is what shapes the fade. A straight
+ * three-point ramp leaves both icons near half opacity across the middle of
+ * the journey, which reads as a smudge; holding the incoming one down at 0.25
+ * when it is half a tab away keeps it faint until the disc is nearly home.
  */
 function Slot({
-  label, x, centre, slot, litIcon, dimIcon, selected, onPress, onLongPress,
+  label, index, track, litIcon, dimIcon, selected, onPress, onLongPress,
 }: {
   label: string;
-  x: SharedValue<number>;
-  centre: number;
-  slot: number;
+  index: number;
+  track: Animated.AnimatedInterpolation<number> | Animated.Value;
   litIcon: React.ReactNode;
   dimIcon: React.ReactNode;
   selected: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }) {
-  const pressed = useSharedValue(0);
+  const [pressed] = useState(() => new Animated.Value(0));
 
-  /*
-   * `centre` and `slot` are plain numbers, and both start life wrong: `slot` is
-   * 0 until the bar has been measured. The dependency array is what re-creates
-   * this worklet once real values arrive. Without it — and without relying on
-   * the Babel plugin to infer the same array — the closure keeps `slot = 0`,
-   * `lit` returns 0 forever, and every icon stays dim. That failure looks like
-   * a styling mistake, which is what makes it worth being explicit about here.
-   */
-  const lit = useDerivedValue(() => {
-    if (slot === 0) return 0;
-    const nearness = 1 - Math.abs(x.value - centre) / (slot * 0.55);
-    if (nearness <= 0) return 0;
-    if (nearness >= 1) return 1;
-    return nearness * nearness;
-  }, [x, centre, slot]);
+  const fade = useMemo(() => {
+    const inputRange = [index - 1, index - 0.5, index, index + 0.5, index + 1];
+    return {
+      lit: track.interpolate({
+        inputRange,
+        outputRange: [0, 0.25, 1, 0.25, 0],
+        extrapolate: 'clamp' as const,
+      }),
+      dim: track.interpolate({
+        inputRange,
+        outputRange: [1, 0.75, 0, 0.75, 1],
+        extrapolate: 'clamp' as const,
+      }),
+    };
+  }, [track, index]);
 
-  const litStyle = useAnimatedStyle(() => ({ opacity: lit.value }), [lit]);
-  const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - lit.value }), [lit]);
-  const pressStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - pressed.value * 0.12 }],
-  }), [pressed]);
+  const scale = pressed.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, PRESS_SCALE],
+  });
+
+  const sink = (to: number) =>
+    Animated.spring(pressed, {
+      toValue: to,
+      useNativeDriver: true,
+      ...springs.snap,
+    }).start();
 
   return (
     <Pressable
       style={styles.slot}
       onPress={onPress}
       onLongPress={onLongPress}
-      onPressIn={() => { pressed.value = withSpring(1, springs.snap); }}
-      onPressOut={() => { pressed.value = withSpring(0, springs.lively); }}
+      onPressIn={() => sink(1)}
+      onPressOut={() => sink(0)}
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
     >
-      <Animated.View style={[styles.iconBox, pressStyle]}>
-        <Animated.View style={[styles.iconLayer, dimStyle]}>{dimIcon}</Animated.View>
-        <Animated.View style={[styles.iconLayer, litStyle]}>{litIcon}</Animated.View>
+      <Animated.View style={[styles.iconBox, { transform: [{ scale }] }]}>
+        <Animated.View style={[styles.iconLayer, { opacity: fade.dim }]}>
+          {dimIcon}
+        </Animated.View>
+        <Animated.View style={[styles.iconLayer, { opacity: fade.lit }]}>
+          {litIcon}
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );
