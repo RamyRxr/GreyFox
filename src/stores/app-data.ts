@@ -99,7 +99,27 @@ interface AppData {
 
   setHourEntry: (categoryId: string, date: DateKey, hours: number | null) => void;
   addHourCategory: (name: string, color: string) => void;
+  /**
+   * Rename, recolour and re-target in one write.
+   *
+   * One action rather than three because the edit form changes them together,
+   * and three writes would put the category through two intermediate states
+   * that never existed as far as the user is concerned.
+   */
+  updateHourCategory: (
+    id: string,
+    patch: Partial<Pick<HourCategory, 'name' | 'color' | 'targetHoursPerDay'>>,
+  ) => void;
+  /**
+   * Whether the category is drawn on the Home chart.
+   *
+   * This was local component state, which meant the switch moved and nothing
+   * happened — it reset the moment the screen was left. A preference the user
+   * sets has to live where preferences live.
+   */
+  setHourCategoryOnGraph: (id: string, showOnGraph: boolean) => void;
   archiveHourCategory: (id: string) => void;
+  restoreAllHourCategories: () => void;
 
   addTodo: (date: DateKey, text: string) => void;
   toggleTodo: (date: DateKey, id: string) => void;
@@ -268,6 +288,27 @@ export const useAppData = create<AppData>((set, get) => ({
 
   // Archive, never delete: removing a category logged against for months would
   // take those months of history with it.
+  updateHourCategory: (id, patch) =>
+    set((state) => ({
+      hourCategories: state.hourCategories.map((category) =>
+        category.id === id ? { ...category, ...patch, updatedAt: stamp() } : category,
+      ),
+    })),
+
+  setHourCategoryOnGraph: (id, showOnGraph) =>
+    set((state) => ({
+      hourCategories: state.hourCategories.map((category) =>
+        category.id === id ? { ...category, showOnGraph, updatedAt: stamp() } : category,
+      ),
+    })),
+
+  restoreAllHourCategories: () =>
+    set((state) => ({
+      hourCategories: state.hourCategories.map((category) =>
+        category.archivedAt ? { ...category, archivedAt: null, updatedAt: stamp() } : category,
+      ),
+    })),
+
   archiveHourCategory: (id) =>
     set((state) => ({
       hourCategories: state.hourCategories.map((category) =>

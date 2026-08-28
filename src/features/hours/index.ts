@@ -62,6 +62,18 @@ export function useAddHourCategory() {
   return useAppData((state) => state.addHourCategory);
 }
 
+export function useUpdateHourCategory() {
+  return useAppData((state) => state.updateHourCategory);
+}
+
+export function useSetHourCategoryOnGraph() {
+  return useAppData((state) => state.setHourCategoryOnGraph);
+}
+
+export function useRestoreAllHourCategories() {
+  return useAppData((state) => state.restoreAllHourCategories);
+}
+
 export function useArchiveHourCategory() {
   return useAppData((state) => state.archiveHourCategory);
 }

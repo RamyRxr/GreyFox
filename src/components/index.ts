@@ -17,6 +17,7 @@ export { ProgressBar } from './progress-bar';
 export { EmptyState } from './empty-state';
 export { Field } from './field';
 export { Toggle } from './toggle';
+export { ColorHoneycomb } from './color-honeycomb';
 export { NameDialog } from './name-dialog';
 
 // Added in the polish pass.

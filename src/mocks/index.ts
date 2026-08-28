@@ -416,6 +416,7 @@ export const settings: Settings = {
   language: 'English',
   startOfWeek: 1,
   defaultGraphView: 'week',
+  showHourTargets: true,
   restTimerSeconds: 90,
   seededAt: NOW,
 };

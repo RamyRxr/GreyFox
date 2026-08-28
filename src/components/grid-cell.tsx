@@ -37,6 +37,22 @@ interface Props {
    */
   readOnly?: boolean;
   onPress?: () => void;
+  /**
+   * The daily target for this category, if it has one.
+   *
+   * Shown beside the logged value as `3.5 / 8`, so the number you typed and
+   * the number you were aiming at are read together. A target parked on
+   * another screen is a target nobody checks.
+   */
+  target?: number | null;
+  /**
+   * Edits the target from here, in edit mode.
+   *
+   * Given as text, like `value`, because a half-typed number is not a number
+   * — "1." has to survive a render on its way to "1.5".
+   */
+  targetText?: string;
+  onChangeTarget?: (text: string) => void;
 }
 
 /**
@@ -50,22 +66,42 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
+  target, targetText, onChangeTarget,
 }: Props) {
+  const editingTarget = !!editing && onChangeTarget !== undefined;
+  /*
+    Reading is the cramped layout — three columns instead of two — so the
+    tighter paddings and smaller type belong to it alone. Editing keeps the
+    exact sizing it always had: it was not asked to change, and squeezing it
+    for a layout it does not use is how it got broken once already.
+  */
+  const reading = !editing;
   const body = (
     <>
-      <Animated.View style={styles.labelRow} layout={LinearTransition.springify()}>
+      <Animated.View
+        style={[styles.labelRow, reading && styles.labelRowReading]}
+        layout={LinearTransition.springify()}
+      >
         <Mark color={color} editing={!!editing} label={label} onRemove={onRemove} />
-        <Text style={styles.label} numberOfLines={1}>{label}</Text>
+        <Text style={[styles.label, reading && styles.labelReading]} numberOfLines={1}>
+          {label}
+        </Text>
       </Animated.View>
 
-      <View style={styles.valueBox}>
+      <View style={[styles.valueBox, reading && styles.valueBoxReading]}>
         {readOnly ? (
-          <Text style={[styles.value, value === '' && { color: colors.textFaint }]}>
+          <Text
+            style={[
+              styles.value,
+              reading && styles.valueReading,
+              value === '' && { color: colors.textFaint },
+            ]}
+          >
             {value === '' ? '—' : value}
           </Text>
         ) : (
           <TextInput
-            style={styles.value}
+            style={[styles.value, reading && styles.valueReading]}
             value={value}
             onChangeText={onChangeValue}
             placeholder="—"
@@ -76,8 +112,39 @@ export function GridCell({
             accessibilityLabel={label}
           />
         )}
+        {/*
+          The target rides inside the same box as the value rather than on its
+          own line: they are one reading — "three and a half of eight" — and
+          splitting them across two rows turns one glance into two.
+        */}
+        {!editingTarget && target ? (
+          <Text style={styles.target}>/ {target}</Text>
+        ) : null}
         {unit && value !== '' ? <Text style={styles.unit}>{unit}</Text> : null}
       </View>
+
+      {editingTarget ? (
+        <Animated.View
+          entering={FadeIn.duration(180)}
+          exiting={FadeOut.duration(110)}
+          style={styles.targetRow}
+        >
+          <Text style={styles.targetLabel}>TARGET</Text>
+          <TextInput
+            style={styles.targetInput}
+            value={targetText}
+            onChangeText={onChangeTarget}
+            placeholder="—"
+            placeholderTextColor={colors.textFaint}
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            selectTextOnFocus
+            accessibilityLabel={`${label} daily target in hours`}
+          />
+          <Text style={styles.unit}>h</Text>
+        </Animated.View>
+      ) : null}
+
     </>
   );
 
@@ -85,9 +152,12 @@ export function GridCell({
   // after it slide into the gap instead of snapping.
   if (readOnly) {
     return (
-      <Animated.View layout={LinearTransition.springify()} style={styles.cellWrap}>
+      <Animated.View
+        layout={LinearTransition.springify()}
+        style={[styles.cellWrap, editing && styles.cellWrapEditing]}
+      >
         <PressableScale
-          style={styles.cell}
+          style={[styles.cell, reading && styles.cellReading]}
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={`${label}, ${value || 'nothing logged'}`}
@@ -99,7 +169,15 @@ export function GridCell({
   }
 
   return (
-    <Animated.View layout={LinearTransition.springify()} style={[styles.cellWrap, styles.cell]}>
+    <Animated.View
+      layout={LinearTransition.springify()}
+      style={[
+        styles.cellWrap,
+        editing && styles.cellWrapEditing,
+        styles.cell,
+        reading && styles.cellReading,
+      ]}
+    >
       {body}
     </Animated.View>
   );
@@ -187,7 +265,8 @@ export function AddCell({ label, onPress }: { label: string; onPress?: () => voi
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(120)}
       layout={LinearTransition.springify()}
-      style={styles.cellWrap}
+      // Always the editing width: this cell only exists while editing.
+      style={[styles.cellWrap, styles.cellWrapEditing]}
     >
       <PressableScale
         style={[styles.cell, styles.addCell]}
@@ -202,10 +281,29 @@ export function AddCell({ label, onPress }: { label: string; onPress?: () => voi
   );
 }
 
-/** Two-column grid container. */
-export function Grid({ children }: { children: ReactNode }) {
+/**
+ * The grid the cells sit in.
+ *
+ * Three across while reading, two while editing. Editing adds a target field
+ * to every cell, and three columns cannot carry two numbers each without the
+ * inputs becoming unusable — so the roomier two-up layout stays for the job
+ * that needs the room.
+ *
+ * Reading centres its rows. Cells are a fixed third of the width and do not
+ * grow, so a final row of one or two would otherwise hug the left edge and
+ * leave a lopsided gap; centred, the margins match whatever the count is.
+ */
+export function Grid({
+  children, editing,
+}: {
+  children: ReactNode;
+  editing?: boolean;
+}) {
   return (
-    <Animated.View style={styles.grid} layout={LinearTransition.springify()}>
+    <Animated.View
+      style={styles.grid}
+      layout={LinearTransition.springify()}
+    >
       {children}
     </Animated.View>
   );
@@ -218,13 +316,20 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: 11,
     paddingBottom: 11,
+    // Centred in both layouts. Cells are a fixed width and do not grow, so a
+    // final row of one or two would otherwise hug the left edge and leave the
+    // remaining column as a lopsided gap.
+    justifyContent: 'center',
   },
   /** Carries the grid sizing so the inner pressable can scale freely. */
   cellWrap: {
-    // Two per row once the 7px gap is accounted for.
-    width: '48%',
-    flexGrow: 1,
+    // Three per row, every cell the same width whatever the row holds. No
+    // `flexGrow`: growing would make the last row's cells wider than the
+    // first's, which is exactly the raggedness this avoids.
+    width: '31%',
   },
+  /** Two per row while editing, for the target field. */
+  cellWrapEditing: { width: '48%' },
   cell: {
     backgroundColor: colors.inset,
     borderWidth: 1,
@@ -233,6 +338,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 9,
   },
+  /* At a third of the width every point of padding is one the number cannot use. */
+  cellReading: { paddingHorizontal: 7 },
   addCell: {
     backgroundColor: 'transparent',
     borderStyle: 'dashed',
@@ -244,6 +351,7 @@ const styles = StyleSheet.create({
   },
   addLabel: { ...typography.label, color: colors.textMuted },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  labelRowReading: { gap: 5 },
   mark: {
     width: MARK_SLOT,
     height: MARK_SLOT,
@@ -257,6 +365,7 @@ const styles = StyleSheet.create({
   },
   dot: { width: 7, height: 7, borderRadius: 4 },
   label: { ...typography.label, color: colors.textSecondary, flex: 1 },
+  labelReading: { ...typography.caption },
   valueBox: {
     marginTop: 4,
     flexDirection: 'row',
@@ -275,5 +384,38 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
+  /*
+    Reading hugs the number instead of filling the cell. An hours figure is
+    three characters, and a full-width box left most of itself empty — which
+    read as a field waiting for more rather than one already answered.
+  */
+  valueBoxReading: { marginTop: 3, alignSelf: 'flex-start', paddingHorizontal: 7 },
+  valueReading: { flex: 0, width: 34 },
   unit: { ...typography.caption, color: colors.textMuted },
+  targetRow: {
+    marginTop: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+    borderRadius: radius.sm,
+  },
+  targetLabel: { ...typography.caption, fontSize: 8.5, color: colors.accent },
+  targetInput: {
+    flex: 1,
+    paddingVertical: 4,
+    ...typography.value,
+    textAlign: 'right',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  /* Dimmer than the value: it is the reference, not the reading. */
+  target: {
+    ...typography.caption,
+    color: colors.textFaint,
+    fontVariant: ['tabular-nums'],
+  },
 });

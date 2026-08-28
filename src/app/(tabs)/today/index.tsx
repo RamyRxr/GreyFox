@@ -9,7 +9,7 @@ import {
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
-  useSetHourEntry,
+  useSetHourEntry, useUpdateHourCategory,
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
@@ -22,7 +22,9 @@ import { useAddTodo, useRemoveTodo, useTodos, useToggleTodo } from '@/features/t
 import { isEntryComplete, useGymActions, useWorkout, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useStreak } from '@/features/settings';
 import { useAppData } from '@/stores/app-data';
-import { formatFullDate, parseNumber, todayKey } from '@/lib';
+import {
+  HOURS_IN_DAY, fitsInDay, formatFullDate, freeTargetHours, parseNumber, todayKey,
+} from '@/lib';
 import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -58,6 +60,7 @@ export default function TodayScreen() {
   const setHourEntry = useSetHourEntry();
   const addCategory = useAddHourCategory();
   const archiveCategory = useArchiveHourCategory();
+  const updateCategory = useUpdateHourCategory();
 
   const fields = useNutritionFields();
   const nutritionTotals = useNutritionTotals(date);
@@ -115,6 +118,34 @@ export default function TodayScreen() {
     color: category.color,
   }));
   const totalHours = hourSegments.reduce((sum, segment) => sum + segment.value, 0);
+
+  /*
+    Targets, while edit mode is open.
+
+    Written straight through like every other value on this screen, but guarded
+    first: targets adding up to more than a day cannot be met, and a bar built
+    on them can never fill. A rejected keystroke leaves the field text alone so
+    the number can still be corrected rather than snapping back.
+  */
+  const [targetDrafts, setTargetDrafts] = useState<Record<string, string>>({});
+
+  const targetSegments: Segment[] = categories
+    .filter((category) => (category.targetHoursPerDay ?? 0) > 0)
+    .map((category) => ({
+      id: category.id,
+      label: category.name,
+      value: category.targetHoursPerDay ?? 0,
+      color: category.color,
+    }));
+  const freeHours = freeTargetHours(categories);
+
+  const editTarget = (categoryId: string, text: string) => {
+    setTargetDrafts((current) => ({ ...current, [categoryId]: text }));
+    const hours = parseNumber(text);
+    if (!fitsInDay(categories, { id: categoryId, hours })) return;
+    updateCategory(categoryId, { targetHoursPerDay: hours });
+  };
+
 
   const kcalField = fields.find((field) => field.unit === 'kcal');
   const kcal = kcalField ? nutritionTotals[kcalField.id] ?? 0 : 0;
@@ -186,7 +217,23 @@ export default function TodayScreen() {
           </View>
         ) : null}
 
-        <Grid>
+
+        {/*
+          The day's targets, shown only while editing them. Out of edit mode it
+          would be a second bar saying something the first does not, above a
+          grid that already carries every target beside its value.
+        */}
+        {hoursEdit.editing ? (
+          <View style={styles.barWrap}>
+            <StackedBar
+              segments={targetSegments}
+              total={HOURS_IN_DAY}
+              caption={`${freeHours.toFixed(1)} h of ${HOURS_IN_DAY} still free to aim at`}
+            />
+          </View>
+        ) : null}
+
+        <Grid editing={hoursEdit.editing}>
           {categories.map((category) => (
             <GridCell
               key={category.id}
@@ -197,6 +244,14 @@ export default function TodayScreen() {
               onRemove={() => archiveCategory(category.id)}
               value={valueToText(hourEntries[category.id])}
               onChangeValue={(text) => setHourEntry(category.id, date, parseNumber(text))}
+              target={category.targetHoursPerDay}
+              targetText={
+                targetDrafts[category.id] ??
+                (category.targetHoursPerDay === null
+                  ? ''
+                  : String(category.targetHoursPerDay))
+              }
+              onChangeTarget={(text) => editTarget(category.id, text)}
             />
           ))}
           {hoursEdit.editing ? (
@@ -236,7 +291,7 @@ export default function TodayScreen() {
           meal list rather than accepting a number that would have nothing
           behind it.
         */}
-        <Grid>
+        <Grid editing={nutritionEdit.editing}>
           {fields.map((field) => (
             <GridCell
               key={field.id}

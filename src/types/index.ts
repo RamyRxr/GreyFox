@@ -260,6 +260,15 @@ export interface Settings {
   /** 0 = Sunday, 1 = Monday. */
   startOfWeek: 0 | 1;
   defaultGraphView: GraphView;
+  /**
+   * Whether daily targets are drawn on the Home chart.
+   *
+   * The chart already carries a line per category; the target adds one more on
+   * top of them. Useful when you are working to a goal, clutter when you are
+   * just reading what happened, so it is a preference rather than a fixed
+   * choice.
+   */
+  showHourTargets: boolean;
   restTimerSeconds: number;
   seededAt: Timestamp | null;
 }

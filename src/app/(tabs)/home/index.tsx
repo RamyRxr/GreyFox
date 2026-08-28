@@ -11,7 +11,7 @@ import {
 import { useHourCategories } from '@/features/hours';
 import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
-import { useStreak } from '@/features/settings';
+import { useSettings, useStreak } from '@/features/settings';
 import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 import type { GraphView, HourCategory } from '@/types';
@@ -166,8 +166,13 @@ function HoursSection({
   const total = Object.values(data.hoursByCategory).flat().reduce((sum, h) => sum + h, 0);
 
   // A daily target is a flat line across the period, drawn as a series of
-  // identical values — gifted-charts has no reference-line prop.
-  const goalCategory = visible.find((category) => category.targetHoursPerDay !== null);
+  // identical values — gifted-charts has no reference-line prop. Whether it is
+  // drawn at all is a preference: a goal line is guidance while you are working
+  // to one, and one line too many while you are just reading what happened.
+  const { showHourTargets } = useSettings();
+  const goalCategory = showHourTargets
+    ? visible.find((category) => category.targetHoursPerDay !== null)
+    : undefined;
   const goalLine = goalCategory
     ? data.buckets.map(() => ({ value: goalCategory.targetHoursPerDay as number }))
     : undefined;
