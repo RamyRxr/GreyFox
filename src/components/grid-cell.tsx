@@ -55,8 +55,6 @@ interface Props {
   onChangeTarget?: (text: string) => void;
   /** Edits the category name in edit mode. */
   onChangeLabel?: (text: string) => void;
-  /** Custom cell wrap width percentage (0-1). Defaults to 0.3 for 3 per row. */
-  cellWrapWidthPercent?: number;
 }
 
 /**
@@ -70,7 +68,7 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget, onChangeLabel, cellWrapWidthPercent = 0.3,
+  target, targetText, onChangeTarget, onChangeLabel,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
 
@@ -148,7 +146,7 @@ export function GridCell({
             </Text>
           ) : (
             <TextInput
-              style={[styles.value, reading && styles.valueReading, editing && styles.valueEditingWidth]}
+              style={[styles.value, reading && styles.valueReading]}
               value={inputValue}
               onChangeText={(text) => {
                 setInputValue(text);
@@ -180,7 +178,7 @@ export function GridCell({
     return (
       <Animated.View
         layout={LinearTransition.springify()}
-        style={[styles.cellWrap, editing && styles.cellWrapEditing, { width: `${cellWrapWidthPercent * 100}%` }]}
+        style={[styles.cellWrap, editing && styles.cellWrapEditing]}
       >
         <PressableScale
           style={[styles.cell, styles.cellReading]}
@@ -200,7 +198,6 @@ export function GridCell({
       style={[
         styles.cellWrap,
         editing && styles.cellWrapEditing,
-        { width: `${cellWrapWidthPercent * 100}%` },
       ]}
     >
       <View style={[styles.cell, styles.cellReading]}>
@@ -385,8 +382,8 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   label: { ...typography.label, color: colors.textSecondary, flex: 1 },
   labelReading: { ...typography.caption },
-  labelEditing: { flex: 0, textAlign: 'center' },
-  labelEditInput: { borderWidth: 1, borderColor: colors.divider, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2, color: colors.text, width: 80, textAlign: 'center' },
+  labelEditing: { flex: 0 },
+  labelEditInput: { borderWidth: 1, borderColor: colors.divider, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2, color: colors.text, flex: 1 },
   valueBox: {
     marginTop: 4,
     flexDirection: 'row',
@@ -412,9 +409,8 @@ const styles = StyleSheet.create({
     read as a field waiting for more rather than one already answered.
   */
   valueBoxReading: { marginTop: 3, alignSelf: 'flex-start', paddingHorizontal: 7 },
-  valueBoxEditing: { alignSelf: 'center', minWidth: 80 },
+  valueBoxEditing: { alignSelf: 'center' },
   valueReading: { flex: 0, width: 34 },
-  valueEditingWidth: { width: 80 },
   unit: { ...typography.caption, color: colors.textMuted },
   /* The same box as the value, marked out as the thing being aimed at. */
   targetBox: { borderColor: colors.accent + '55' },

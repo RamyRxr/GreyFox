@@ -46,7 +46,6 @@ export interface HourEntry extends Entity {
 export interface NutritionField extends Entity {
   name: string;
   unit: string;
-  color: string;
   dailyTarget: number | null;
   sortOrder: number;
   archivedAt: Timestamp | null;
