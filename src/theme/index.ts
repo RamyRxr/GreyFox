@@ -159,12 +159,13 @@ export const typography = {
   kicker: { fontSize: 9.5, fontWeight: '500', letterSpacing: 1.3 },
 
   /** Uppercase label at the top of a card. */
-  cardLabel: { fontSize: 10, fontWeight: '500', letterSpacing: 1 },
-
+  cardLabel: { fontSize: 12, fontWeight: '500', letterSpacing: 1 },
+  
+  /** A row in a list or table. */
   row: { fontSize: 14, fontWeight: '400' },
-  value: { fontSize: 13, fontWeight: '400' },
-  label: { fontSize: 12, fontWeight: '400' },
-  caption: { fontSize: 11, fontWeight: '400' },
+  value: { fontSize: 14, fontWeight: '400' },
+  label: { fontSize: 14, fontWeight: '400' },
+  caption: { fontSize: 14, fontWeight: '400' },
   tabLabel: { fontSize: 9.5, fontWeight: '500' },
 } as const;
 

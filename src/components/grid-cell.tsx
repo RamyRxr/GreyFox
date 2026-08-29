@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -53,6 +53,8 @@ interface Props {
    */
   targetText?: string;
   onChangeTarget?: (text: string) => void;
+  /** Edits the category name in edit mode. */
+  onChangeLabel?: (text: string) => void;
 }
 
 /**
@@ -66,72 +68,59 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget,
+  target, targetText, onChangeTarget, onChangeLabel,
 }: Props) {
+  const [inputValue, setInputValue] = useState(value);
+
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
   const editingTarget = !!editing && onChangeTarget !== undefined;
   /*
-    Reading is the cramped layout — three columns instead of two — so the
-    tighter paddings and smaller type belong to it alone. Editing keeps the
-    exact sizing it always had: it was not asked to change, and squeezing it
-    for a layout it does not use is how it got broken once already.
+    Both layouts are three across, so the tight paddings apply to both. The
+    flag is still needed for the parts that genuinely differ: reading shows the
+    logged hours with its target beside it, editing shows the target alone.
   */
   const reading = !editing;
   const body = (
     <>
       <Animated.View
-        style={[styles.labelRow, reading && styles.labelRowReading]}
+        style={[styles.labelRow, reading && styles.labelRowReading, editing && styles.labelRowEditing]}
         layout={LinearTransition.springify()}
       >
-        <Mark color={color} editing={!!editing} label={label} onRemove={onRemove} />
-        <Text style={[styles.label, reading && styles.labelReading]} numberOfLines={1}>
-          {label}
-        </Text>
+        {!editing && <Mark color={color} />}
+        {editing && onChangeLabel ? (
+          <TextInput
+            style={[styles.label, styles.labelEditInput]}
+            value={label}
+            onChangeText={onChangeLabel}
+            placeholder="Name"
+            placeholderTextColor={colors.textFaint}
+            returnKeyType="done"
+            numberOfLines={1}
+          />
+        ) : (
+          <Text style={[styles.label, reading && styles.labelReading, editing && styles.labelEditing]} numberOfLines={1}>
+            {label}
+          </Text>
+        )}
       </Animated.View>
 
-      <View style={[styles.valueBox, reading && styles.valueBoxReading]}>
-        {readOnly ? (
-          <Text
-            style={[
-              styles.value,
-              reading && styles.valueReading,
-              value === '' && { color: colors.textFaint },
-            ]}
-          >
-            {value === '' ? '—' : value}
-          </Text>
-        ) : (
-          <TextInput
-            style={[styles.value, reading && styles.valueReading]}
-            value={value}
-            onChangeText={onChangeValue}
-            placeholder="—"
-            placeholderTextColor={colors.textFaint}
-            keyboardType="decimal-pad"
-            returnKeyType="done"
-            selectTextOnFocus
-            accessibilityLabel={label}
-          />
-        )}
-        {/*
-          The target rides inside the same box as the value rather than on its
-          own line: they are one reading — "three and a half of eight" — and
-          splitting them across two rows turns one glance into two.
-        */}
-        {!editingTarget && target ? (
-          <Text style={styles.target}>/ {target}</Text>
-        ) : null}
-        {unit && value !== '' ? <Text style={styles.unit}>{unit}</Text> : null}
-      </View>
-
+      {/*
+        One box, not two. While editing, the only thing a cell offers is its
+        target — the logged hours are already typed straight into the same
+        cell in normal mode, so repeating that field here would be two inputs
+        for one number and a cell too tall for three columns.
+      */}
       {editingTarget ? (
         <Animated.View
           entering={FadeIn.duration(180)}
           exiting={FadeOut.duration(110)}
-          style={styles.targetRow}
+          style={[styles.valueBox, styles.valueBoxEditing, styles.targetBox]}
         >
-          <Text style={styles.targetLabel}>TARGET</Text>
           <TextInput
-            style={styles.targetInput}
+            style={[styles.value, styles.valueReading, styles.valueEditingSmall]}
             value={targetText}
             onChangeText={onChangeTarget}
             placeholder="—"
@@ -141,10 +130,45 @@ export function GridCell({
             selectTextOnFocus
             accessibilityLabel={`${label} daily target in hours`}
           />
-          <Text style={styles.unit}>h</Text>
+          <Text style={styles.targetUnit}>h</Text>
         </Animated.View>
-      ) : null}
-
+      ) : (
+        <View style={[styles.valueBox, reading && styles.valueBoxReading]}>
+          {readOnly ? (
+            <Text
+              style={[
+                styles.value,
+                reading && styles.valueReading,
+                value === '' && { color: colors.textFaint },
+              ]}
+            >
+              {value === '' ? '—' : value}
+            </Text>
+          ) : (
+            <TextInput
+              style={[styles.value, reading && styles.valueReading]}
+              value={inputValue}
+              onChangeText={(text) => {
+                setInputValue(text);
+                onChangeValue?.(text);
+              }}
+              placeholder="—"
+              placeholderTextColor={colors.textFaint}
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              selectTextOnFocus
+              accessibilityLabel={label}
+            />
+          )}
+          {/*
+            The target rides inside the same box as the value: they are one
+            reading — "three and a half of eight" — and splitting them across
+            two rows turns one glance into two.
+          */}
+          {target ? <Text style={styles.target}>/ {target}</Text> : null}
+          {unit ? <Text style={styles.unit}>{unit}</Text> : null}
+        </View>
+      )}
     </>
   );
 
@@ -157,7 +181,7 @@ export function GridCell({
         style={[styles.cellWrap, editing && styles.cellWrapEditing]}
       >
         <PressableScale
-          style={[styles.cell, reading && styles.cellReading]}
+          style={[styles.cell, styles.cellReading]}
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={`${label}, ${value || 'nothing logged'}`}
@@ -174,11 +198,24 @@ export function GridCell({
       style={[
         styles.cellWrap,
         editing && styles.cellWrapEditing,
-        styles.cell,
-        reading && styles.cellReading,
       ]}
     >
-      {body}
+      <View style={[styles.cell, styles.cellReading]}>
+        {body}
+      </View>
+      {editing && (
+        <Pressable
+          style={styles.removeButtonEdit}
+          onPress={onRemove}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${label}`}
+        >
+          <View style={styles.removeButtonCircle}>
+            <Text style={styles.removeButtonEditText}>×</Text>
+          </View>
+        </Pressable>
+      )}
     </Animated.View>
   );
 }
@@ -194,64 +231,24 @@ export function GridCell({
  * merely fading.
  */
 function Mark({
-  color, editing, label, onRemove,
+  color,
 }: {
   color?: string;
-  editing: boolean;
-  label: string;
-  onRemove?: () => void;
 }) {
-  const progress = useSharedValue(editing ? 1 : 0);
+  const dotStyle = {
+    opacity: 1,
+  };
 
-  useEffect(() => {
-    progress.value = withSpring(editing ? 1 : 0, springs.crisp);
-  }, [editing, progress]);
-
-  const dotStyle = useAnimatedStyle(() => ({
-    opacity: 1 - progress.value,
-    transform: [{ scale: 0.6 + (1 - progress.value) * 0.4 }],
-  }));
-
-  const removeStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scale: 0.6 + progress.value * 0.4 }],
-  }));
-
-  // Cells with no colour of their own — nutrition — have nothing to reserve
-  // space for, so the slot appears with the remove button and goes with it.
+  // Cells with no colour of their own — nutrition — have nothing to reserve space for.
   if (!color) {
-    if (!editing) return null;
-    return (
-      <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(110)}>
-        <Pressable
-          onPress={onRemove}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${label}`}
-        >
-          <MinusCircleIcon size={MARK_SLOT} color={colors.warm} weight="fill" />
-        </Pressable>
-      </Animated.View>
-    );
+    return null;
   }
 
   return (
     <View style={styles.mark}>
-      <Animated.View style={[styles.markLayer, dotStyle]} pointerEvents="none">
+      <View style={[styles.markLayer, dotStyle]} pointerEvents="none">
         <View style={[styles.dot, { backgroundColor: color }]} />
-      </Animated.View>
-
-      <Animated.View style={[styles.markLayer, removeStyle]} pointerEvents={editing ? 'auto' : 'none'}>
-        <Pressable
-          onPress={onRemove}
-          hitSlop={12}
-          disabled={!editing}
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${label}`}
-        >
-          <MinusCircleIcon size={MARK_SLOT} color={colors.warm} weight="fill" />
-        </Pressable>
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -274,7 +271,7 @@ export function AddCell({ label, onPress }: { label: string; onPress?: () => voi
         accessibilityRole="button"
         accessibilityLabel={label}
       >
-        <PlusIcon size={13} color={colors.textMuted} />
+        <PlusIcon size={14} color={colors.textMuted} />
         <Text style={styles.addLabel}>{label}</Text>
       </PressableScale>
     </Animated.View>
@@ -301,7 +298,7 @@ export function Grid({
 }) {
   return (
     <Animated.View
-      style={styles.grid}
+      style={[styles.grid, editing ? styles.gridEditing : styles.gridReading]}
       layout={LinearTransition.springify()}
     >
       {children}
@@ -313,23 +310,34 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingHorizontal: 11,
     paddingBottom: 11,
-    // Centred in both layouts. Cells are a fixed width and do not grow, so a
-    // final row of one or two would otherwise hug the left edge and leave the
-    // remaining column as a lopsided gap.
-    justifyContent: 'center',
   },
+  /* Reading centres its rows, so short rows sit under the middle of the grid. */
+  gridReading: { justifyContent: 'center' },
+  /*
+    Editing runs them from the left instead. A short row simply stops early and
+    leaves its unused columns empty on the right, next to the Add cell — the
+    two layouts do not have to agree, and this one reads as a list being worked
+    through rather than a composition.
+  */
+  gridEditing: { justifyContent: 'flex-start' },
   /** Carries the grid sizing so the inner pressable can scale freely. */
   cellWrap: {
     // Three per row, every cell the same width whatever the row holds. No
     // `flexGrow`: growing would make the last row's cells wider than the
     // first's, which is exactly the raggedness this avoids.
-    width: '31%',
+    width: '30%',
+    position: 'relative',
   },
-  /** Two per row while editing, for the target field. */
-  cellWrapEditing: { width: '48%' },
+  /**
+   * Three per row while editing too.
+   *
+   * It fits because an editing cell carries one box, not two: the hours field
+   * is not repeated here, so the cell is no taller than a reading one.
+   */
+  cellWrapEditing: { width: '30%' },
   cell: {
     backgroundColor: colors.inset,
     borderWidth: 1,
@@ -343,15 +351,23 @@ const styles = StyleSheet.create({
   addCell: {
     backgroundColor: 'transparent',
     borderStyle: 'dashed',
-    flexDirection: 'row',
+    // Stacked: this cell is a third of the width like every other now, and the
+    // icon and the words do not share a line at that size.
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    minHeight: 62,
+    gap: 3,
+    minHeight: 58,
   },
-  addLabel: { ...typography.label, color: colors.textMuted },
+  addLabel: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  labelRowReading: { gap: 5 },
+  labelRowReading: { gap: 5, justifyContent: 'center' },
+  labelRowEditing: { justifyContent: 'center' },
   mark: {
     width: MARK_SLOT,
     height: MARK_SLOT,
@@ -366,6 +382,8 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   label: { ...typography.label, color: colors.textSecondary, flex: 1 },
   labelReading: { ...typography.caption },
+  labelEditing: { flex: 0 },
+  labelEditInput: { borderWidth: 1, borderColor: colors.divider, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2, color: colors.text, flex: 1 },
   valueBox: {
     marginTop: 4,
     flexDirection: 'row',
@@ -383,6 +401,7 @@ const styles = StyleSheet.create({
     ...typography.value,
     color: colors.text,
     fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   /*
     Reading hugs the number instead of filling the cell. An hours figure is
@@ -390,32 +409,20 @@ const styles = StyleSheet.create({
     read as a field waiting for more rather than one already answered.
   */
   valueBoxReading: { marginTop: 3, alignSelf: 'flex-start', paddingHorizontal: 7 },
+  valueBoxEditing: { alignSelf: 'center' },
   valueReading: { flex: 0, width: 34 },
   unit: { ...typography.caption, color: colors.textMuted },
-  targetRow: {
-    marginTop: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.accent + '44',
-    borderRadius: radius.sm,
-  },
-  targetLabel: { ...typography.caption, fontSize: 8.5, color: colors.accent },
-  targetInput: {
-    flex: 1,
-    paddingVertical: 4,
-    ...typography.value,
-    textAlign: 'right',
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-  },
+  /* The same box as the value, marked out as the thing being aimed at. */
+  targetBox: { borderColor: colors.accent + '55' },
+  targetUnit: { ...typography.caption, fontSize: 9.5, color: colors.accent },
   /* Dimmer than the value: it is the reference, not the reading. */
   target: {
     ...typography.caption,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
+  removeButtonEdit: { position: 'absolute', top: -4, right: -4, zIndex: 10 },
+  removeButtonCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.warm, alignItems: 'center', justifyContent: 'center' },
+  removeButtonEditText: { fontSize: 14, color: 'white', fontWeight: '600', marginTop: -1 },
+  valueEditingSmall: { paddingVertical: 2 },
 });

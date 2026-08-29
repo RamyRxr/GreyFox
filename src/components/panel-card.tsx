@@ -10,7 +10,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { ArrowUUpLeftIcon, CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
+import { ArrowUUpLeftIcon, CheckIcon, GearIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
 import { Card } from './card';
 import { PressableScale } from './pressable-scale';
@@ -37,6 +37,8 @@ interface Props {
   /** Overrides the default "Edit" / "Done" wording. */
   editLabel?: string;
   doneLabel?: string;
+  /** Called when the settings button is pressed. */
+  onSettings?: () => void;
 }
 
 /**
@@ -60,7 +62,7 @@ interface Props {
  */
 export function PanelCard({
   title, subtitle, children, editing, dimmed, onToggleEdit, onDiscard,
-  editLabel = 'Edit', doneLabel = 'Done',
+  editLabel = 'Edit', doneLabel = 'Done', onSettings,
 }: Props) {
   const showDiscard = !!editing && !!onDiscard;
 
@@ -104,6 +106,19 @@ export function PanelCard({
               title={title}
             />
           </Animated.View>
+
+          {onSettings ? (
+            <Animated.View layout={LinearTransition.springify()}>
+              <PressableScale
+                style={[styles.pill, styles.settingsPill]}
+                onPress={onSettings}
+                accessibilityRole="button"
+                accessibilityLabel={`Settings for ${title}`}
+              >
+                <GearIcon size={16} color={colors.textSecondary} />
+              </PressableScale>
+            </Animated.View>
+          ) : null}
         </Animated.View>
       ) : null}
     </Card>
@@ -231,6 +246,13 @@ const styles = StyleSheet.create({
   discardPill: {
     backgroundColor: 'transparent',
     borderColor: colors.warm + '44',
+  },
+  settingsPill: {
+    backgroundColor: colors.inset,
+    borderColor: colors.divider,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    minHeight: 44,
   },
   /** Occupies the pill's space without being seen. See `EditPill`. */
   sizer: { flexDirection: 'row', alignItems: 'center', gap: 6, opacity: 0 },
