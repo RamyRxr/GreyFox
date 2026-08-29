@@ -14,7 +14,9 @@ interface Props {
 
 export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
   const [name, setName] = useState('');
-  const [color, setColor] = useState(categoryColors[0]);
+  // Typed as string, not inferred: `categoryColors` is a const tuple, so the
+  // inferred type would be the literal first colour and no other could be set.
+  const [color, setColor] = useState<string>(categoryColors[0]);
   const [targetHours, setTargetHours] = useState('');
 
   useEffect(() => {

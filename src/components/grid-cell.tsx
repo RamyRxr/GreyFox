@@ -383,7 +383,21 @@ const styles = StyleSheet.create({
   label: { ...typography.label, color: colors.textSecondary, flex: 1 },
   labelReading: { ...typography.caption },
   labelEditing: { flex: 0 },
-  labelEditInput: { borderWidth: 1, borderColor: colors.divider, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2, color: colors.text, flex: 1 },
+  /*
+    Fills the cell's width so the box lines up with the target field beneath it,
+    but centres its text: at a third of the screen the name is usually shorter
+    than the box, and left-aligned it sat off to one side of a centred column.
+  */
+  labelEditInput: {
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.sm,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    color: colors.text,
+    flex: 1,
+    textAlign: 'center',
+  },
   valueBox: {
     marginTop: 4,
     flexDirection: 'row',

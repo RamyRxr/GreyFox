@@ -256,6 +256,7 @@ export default function TodayScreen() {
                   : String(category.targetHoursPerDay))
               }
               onChangeTarget={(text) => editTarget(category.id, text)}
+              onChangeLabel={(text) => updateCategory(category.id, { name: text })}
             />
           ))}
           {hoursEdit.editing ? (
