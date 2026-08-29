@@ -290,6 +290,27 @@ export default function TodayScreen() {
           </View>
         ) : null}
 
+        {fields
+          .filter((f) => f.unit === 'g')
+          .some((f) => (nutritionTotals[f.id] ?? 0) > 0) ? (
+          <View style={styles.barWrap}>
+            <StackedBar
+              segments={fields
+                .filter((f) => f.unit === 'g')
+                .map((f) => ({
+                  id: f.id,
+                  label: f.name,
+                  value: nutritionTotals[f.id] ?? 0,
+                  color: f.color,
+                }))}
+              total={fields
+                .filter((f) => f.unit === 'g' && f.dailyTarget)
+                .reduce((sum, f) => sum + (f.dailyTarget ?? 0), 0) || 1000}
+              caption="grams tracked"
+            />
+          </View>
+        ) : null}
+
         {/*
           These totals are the sum of the day's meals, so the cells open the
           meal list rather than accepting a number that would have nothing
@@ -300,16 +321,26 @@ export default function TodayScreen() {
             <GridCell
               key={field.id}
               label={field.name}
-              unit={field.unit === 'kcal' ? undefined : field.unit}
+              unit={field.unit}
               editing={nutritionEdit.editing}
               onRemove={() => archiveField(field.id)}
-              readOnly
-              onPress={() => setMealsOpen(true)}
               value={
                 nutritionTotals[field.id] === undefined
                   ? ''
                   : String(Math.round(nutritionTotals[field.id]))
               }
+              onChangeValue={(text) => {
+                // TODO: implement direct nutrition entry
+              }}
+              target={field.dailyTarget}
+              targetText={field.dailyTarget === null ? '' : String(field.dailyTarget)}
+              onChangeTarget={(text) => {
+                // TODO: implement target update
+              }}
+              onChangeLabel={(text) => {
+                // TODO: implement field name update
+              }}
+              cellWrapWidthPercent={nutritionEdit.editing ? 0.3 : 0.5}
             />
           ))}
           {nutritionEdit.editing ? (
