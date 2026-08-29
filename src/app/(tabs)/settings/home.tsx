@@ -261,26 +261,6 @@ export default function HomeSettingsScreen() {
       <AddButton label="Add category" onPress={() => setAdding(true)} />
 
       <Card>
-        <CardLabel>Graph</CardLabel>
-        <Row
-          label="Show targets on the chart"
-          sub={
-            settings.showHourTargets
-              ? 'A goal line is drawn across the Home chart'
-              : 'The Home chart shows only what you logged'
-          }
-          icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
-          right={
-            <Toggle
-              value={settings.showHourTargets}
-              onValueChange={(value) => updateSettings({ showHourTargets: value })}
-              label="Show targets on the chart"
-            />
-          }
-        />
-      </Card>
-
-      <Card>
         <CardLabel>Archive</CardLabel>
 
         {archived.length === 0 ? (
@@ -330,6 +310,47 @@ export default function HomeSettingsScreen() {
                 </Text>
               </Pressable>
             ) : null}
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <CardLabel>Graph</CardLabel>
+        <Row
+          label="Show targets on the chart"
+          sub={
+            settings.showHourTargets
+              ? 'A goal line is drawn across the Home chart'
+              : 'The Home chart shows only what you logged'
+          }
+          icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
+          right={
+            <Toggle
+              value={settings.showHourTargets}
+              onValueChange={(value) => updateSettings({ showHourTargets: value })}
+              label="Show targets on the chart"
+            />
+          }
+        />
+
+        {settings.showHourTargets && (
+          <>
+            {live
+              .filter((category) => category.targetHoursPerDay && category.targetHoursPerDay > 0)
+              .map((category) => (
+                <Row
+                  key={category.id}
+                  label={category.name}
+                  icon={<View style={[styles.dot, { backgroundColor: category.color }]} />}
+                  right={
+                    <Toggle
+                      value={category.showOnGraph}
+                      onValueChange={(value) => setOnGraph(category.id, value)}
+                      label={`Show ${category.name} target`}
+                    />
+                  }
+                />
+              ))}
           </>
         )}
       </Card>

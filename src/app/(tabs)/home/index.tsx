@@ -165,16 +165,16 @@ function HoursSection({
   );
   const total = Object.values(data.hoursByCategory).flat().reduce((sum, h) => sum + h, 0);
 
-  // A daily target is a flat line across the period, drawn as a series of
-  // identical values — gifted-charts has no reference-line prop. Whether it is
-  // drawn at all is a preference: a goal line is guidance while you are working
-  // to one, and one line too many while you are just reading what happened.
   const { showHourTargets } = useSettings();
-  const goalCategory = showHourTargets
-    ? visible.find((category) => category.targetHoursPerDay !== null)
+  // Collect goal lines for all visible categories with targets when showHourTargets is on
+  const goalCategories = showHourTargets
+    ? visible.filter((category) => category.targetHoursPerDay && category.targetHoursPerDay > 0)
+    : [];
+  const goalLine = goalCategories.length > 0
+    ? data.buckets.map(() => ({ value: goalCategories[0].targetHoursPerDay as number }))
     : undefined;
-  const goalLine = goalCategory
-    ? data.buckets.map(() => ({ value: goalCategory.targetHoursPerDay as number }))
+  const goalLine2 = goalCategories.length > 1
+    ? data.buckets.map(() => ({ value: goalCategories[1].targetHoursPerDay as number }))
     : undefined;
 
   const peak = Math.max(...Object.values(data.hoursByCategory).flat(), 1);
@@ -219,15 +219,16 @@ function HoursSection({
                 data={series[0]}
                 data2={series[1]}
                 data3={series[2]}
-                data4={series[3]}
-                data5={goalLine}
+                data4={goalLine}
+                data5={goalLine2}
                 disableScroll
                 color1={visible[0]?.color}
                 color2={visible[1]?.color}
                 color3={visible[2]?.color}
-                color4={visible[3]?.color}
-                color5={colors.neutral700}
-                strokeDashArray5={[4, 4]}
+                color4={goalLine ? goalCategories[0]?.color : colors.neutral700}
+                color5={goalLine2 ? goalCategories[1]?.color : colors.neutral700}
+                strokeDashArray4={goalLine ? [4, 4] : undefined}
+                strokeDashArray5={goalLine2 ? [4, 4] : undefined}
                 thickness={2}
                 curved
                 hideDataPoints
@@ -252,12 +253,12 @@ function HoursSection({
                   <Text style={styles.legendLabel}>{category.name}</Text>
                 </View>
               ))}
-              {goalCategory ? (
-                <View style={styles.legendItem}>
-                  <View style={[styles.dot, { backgroundColor: colors.neutral700 }]} />
-                  <Text style={styles.legendLabel}>{goalCategory.name} goal</Text>
+              {goalCategories.map((category) => (
+                <View key={`${category.id}-goal`} style={styles.legendItem}>
+                  <View style={[styles.dot, styles.dotDashed, { backgroundColor: category.color }]} />
+                  <Text style={styles.legendLabel}>{category.name} goal</Text>
                 </View>
-              ) : null}
+              ))}
             </View>
           </>
         )}
@@ -533,6 +534,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendLabel: { ...typography.caption, color: colors.textMuted },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  dotDashed: { borderWidth: 1, backgroundColor: 'transparent' },
   swatch: { width: 8, height: 8, borderRadius: 2 },
   note: {
     ...typography.caption,
