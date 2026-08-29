@@ -8,7 +8,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { MinusCircleIcon, PlusIcon } from 'phosphor-react-native';
+import { MinusCircleIcon, PlusIcon, DotsNineIcon } from 'phosphor-react-native';
 
 import { PressableScale } from './pressable-scale';
 import { colors, radius, spacing, springs, typography } from '@/theme';
@@ -28,6 +28,8 @@ interface Props {
   /** Swaps the dot for a remove button. */
   editing?: boolean;
   onRemove?: () => void;
+  /** Drag handle visibility in edit mode. */
+  draggable?: boolean;
   /**
    * Render the value as a tappable summary rather than an input.
    *
@@ -68,7 +70,7 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget, onChangeLabel,
+  target, targetText, onChangeTarget, onChangeLabel, draggable,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
 
@@ -200,6 +202,11 @@ export function GridCell({
         editing && styles.cellWrapEditing,
       ]}
     >
+      {editing && draggable && (
+        <View style={styles.dragHandle}>
+          <DotsNineIcon size={14} color={colors.textFaint} />
+        </View>
+      )}
       <View style={[styles.cell, styles.cellReading]}>
         {body}
       </View>
@@ -420,6 +427,15 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
+  },
+  dragHandle: {
+    position: 'absolute',
+    left: -18,
+    top: 0,
+    bottom: 0,
+    width: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   removeButtonEdit: { position: 'absolute', top: -4, right: -4, zIndex: 10 },
   removeButtonCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.warm, alignItems: 'center', justifyContent: 'center' },

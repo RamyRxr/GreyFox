@@ -70,6 +70,10 @@ export function useSetHourCategoryOnGraph() {
   return useAppData((state) => state.setHourCategoryOnGraph);
 }
 
+export function useReorderHourCategories() {
+  return useAppData((state) => state.reorderHourCategories);
+}
+
 export function useRestoreAllHourCategories() {
   return useAppData((state) => state.restoreAllHourCategories);
 }

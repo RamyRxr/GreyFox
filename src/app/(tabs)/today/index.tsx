@@ -4,12 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  AddCell, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, MealsSheet,
+  AddCell, AddCategoryDialog, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, MealsSheet,
   NameDialog, PanelCard, Screen, ScreenHeader, StackedBar, TodoCard, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
-  useSetHourEntry, useUpdateHourCategory,
+  useSetHourEntry, useUpdateHourCategory, useReorderHourCategories,
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
@@ -25,7 +25,7 @@ import { useAppData } from '@/stores/app-data';
 import {
   HOURS_IN_DAY, fitsInDay, formatFullDate, freeTargetHours, parseNumber, todayKey,
 } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 /**
@@ -107,6 +107,15 @@ export default function TodayScreen() {
   );
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
   const [mealsOpen, setMealsOpen] = useState(false);
+
+  // Reordering state for hours categories
+  const [categoryOrder, setCategoryOrder] = useState<string[]>(categories.map((c) => c.id));
+  const reorder = useReorderHourCategories();
+
+  // Update categoryOrder when categories change
+  useEffect(() => {
+    setCategoryOrder(categories.map((c) => c.id));
+  }, [categories]);
 
   const activeDays = week.filter((day) => day.state === 'completed').length;
   const doneExercises = workout.entries.filter(isEntryComplete).length;
@@ -242,6 +251,7 @@ export default function TodayScreen() {
               color={category.color}
               unit="h"
               editing={hoursEdit.editing}
+              draggable={hoursEdit.editing}
               onRemove={() => archiveCategory(category.id)}
               value={valueToText(hourEntries[category.id])}
               onChangeValue={(text) => {
@@ -395,15 +405,11 @@ export default function TodayScreen() {
         onSaveRecipe={addSavedMeal}
       />
 
-      <NameDialog
+      <AddCategoryDialog
         visible={dialog === 'category'}
-        title="New hours category"
-        label="Name"
-        placeholder="Reading"
         onCancel={() => setDialog(null)}
-        onSubmit={(name) => {
-          // Colours cycle by position so a new category never matches its neighbour.
-          addCategory(name, categoryColors[categories.length % categoryColors.length]);
+        onSubmit={(name, color, targetHours) => {
+          addCategory(name, color, targetHours);
           setDialog(null);
         }}
       />

@@ -118,6 +118,7 @@ interface AppData {
    * sets has to live where preferences live.
    */
   setHourCategoryOnGraph: (id: string, showOnGraph: boolean) => void;
+  reorderHourCategories: (categoryIds: string[]) => void;
   archiveHourCategory: (id: string) => void;
   restoreAllHourCategories: () => void;
 
@@ -301,6 +302,20 @@ export const useAppData = create<AppData>((set, get) => ({
         category.id === id ? { ...category, showOnGraph, updatedAt: stamp() } : category,
       ),
     })),
+
+  reorderHourCategories: (categoryIds) =>
+    set((state) => {
+      const idToIndex = new Map(categoryIds.map((id, index) => [id, index]));
+      return {
+        hourCategories: state.hourCategories
+          .map((category) => ({
+            ...category,
+            sortOrder: idToIndex.get(category.id) ?? category.sortOrder,
+            updatedAt: stamp(),
+          }))
+          .sort((a, b) => a.sortOrder - b.sortOrder),
+      };
+    }),
 
   restoreAllHourCategories: () =>
     set((state) => ({
