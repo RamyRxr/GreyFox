@@ -9,7 +9,7 @@ import {
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
-  useSetHourEntry, useUpdateHourCategory, useReorderHourCategories,
+  useSetHourEntry, useUpdateHourCategory,
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
@@ -107,38 +107,6 @@ export default function TodayScreen() {
   );
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
   const [mealsOpen, setMealsOpen] = useState(false);
-
-  // Reordering state for hours categories
-  const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [reorderingCategories, setReorderingCategories] = useState<string[]>(
-    categories.map((c) => c.id)
-  );
-  const reorder = useReorderHourCategories();
-
-  // Update reordering categories when categories change and not dragging
-  useEffect(() => {
-    if (!draggingId) {
-      setReorderingCategories(categories.map((c) => c.id));
-    }
-  }, [categories, draggingId]);
-
-  const handleCategoryDragStart = (categoryId: string) => {
-    setDraggingId(categoryId);
-  };
-
-  const handleCategoryDragEnd = () => {
-    if (draggingId && reorder) {
-      reorder(reorderingCategories);
-    }
-    setDraggingId(null);
-  };
-
-  // Sort categories based on reorderingCategories
-  const sortedCategories = [...categories].sort((a, b) => {
-    const aIndex = reorderingCategories.indexOf(a.id);
-    const bIndex = reorderingCategories.indexOf(b.id);
-    return aIndex - bIndex;
-  });
 
   const activeDays = week.filter((day) => day.state === 'completed').length;
   const doneExercises = workout.entries.filter(isEntryComplete).length;
@@ -267,16 +235,13 @@ export default function TodayScreen() {
         ) : null}
 
         <Grid editing={hoursEdit.editing}>
-          {sortedCategories.map((category) => (
+          {categories.map((category) => (
             <GridCell
               key={category.id}
               label={category.name}
               color={category.color}
               unit="h"
               editing={hoursEdit.editing}
-              isDragging={draggingId === category.id}
-              onDragStart={() => handleCategoryDragStart(category.id)}
-              onDragEnd={handleCategoryDragEnd}
               onRemove={() => archiveCategory(category.id)}
               value={valueToText(hourEntries[category.id])}
               onChangeValue={(text) => {
