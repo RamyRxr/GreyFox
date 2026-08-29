@@ -1,0 +1,222 @@
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Button } from './button';
+import { ColorHoneycomb } from './color-honeycomb';
+import { colors, radius, spacing, typography } from '@/theme';
+import { categoryColors } from '@/theme';
+
+interface Props {
+  visible: boolean;
+  onCancel: () => void;
+  onSubmit: (name: string, color: string, targetHours: number | null) => void;
+}
+
+export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
+  const [name, setName] = useState('');
+  const [color, setColor] = useState(categoryColors[0]);
+  const [targetHours, setTargetHours] = useState('');
+
+  useEffect(() => {
+    if (visible) {
+      setName('');
+      setColor(categoryColors[0]);
+      setTargetHours('');
+    }
+  }, [visible]);
+
+  const canSubmit = name.trim().length > 0;
+  const parsedTarget = targetHours.trim() === '' ? null : Number(targetHours.replace(',', '.'));
+
+  const handleSubmit = () => {
+    if (canSubmit) {
+      onSubmit(name.trim(), color, parsedTarget && Number.isFinite(parsedTarget) ? parsedTarget : null);
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable style={styles.backdrop} onPress={onCancel}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <View style={styles.header}>
+              <Text style={styles.title}>New hours category</Text>
+              <Text style={styles.subtitle}>Give it a name and choose its color</Text>
+            </View>
+
+            {/* Name Input */}
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>Category name</Text>
+              <View style={styles.inputBox}>
+                <TextInput
+                  style={styles.input}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Reading, Sleep, Work…"
+                  placeholderTextColor={colors.textFaint}
+                  returnKeyType="next"
+                  accessibilityLabel="Category name"
+                />
+              </View>
+            </View>
+
+            {/* Color Selector */}
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>Color</Text>
+              <View style={styles.colorPreview}>
+                <View style={[styles.colorDot, { backgroundColor: color }]} />
+                <Text style={styles.colorName}>
+                  {color.toUpperCase()}
+                </Text>
+              </View>
+              <ColorHoneycomb value={color} onChange={setColor} />
+            </View>
+
+            {/* Target Hours (Optional) */}
+            <View style={styles.section}>
+              <View style={styles.labelRow}>
+                <Text style={styles.sectionLabel}>Daily target</Text>
+                <Text style={styles.optional}>(optional)</Text>
+              </View>
+              <View style={styles.inputBox}>
+                <TextInput
+                  style={styles.input}
+                  value={targetHours}
+                  onChangeText={setTargetHours}
+                  placeholder="8"
+                  placeholderTextColor={colors.textFaint}
+                  keyboardType="decimal-pad"
+                  returnKeyType="done"
+                  accessibilityLabel="Daily target hours"
+                />
+                <Text style={styles.inputUnit}>h</Text>
+              </View>
+            </View>
+
+            {/* Actions */}
+            <View style={styles.actions}>
+              <Button
+                variant="secondary"
+                label="Cancel"
+                onPress={onCancel}
+                style={styles.action}
+              />
+              <Button
+                label="Create"
+                onPress={handleSubmit}
+                style={[styles.action, !canSubmit && styles.disabled]}
+              />
+            </View>
+          </Pressable>
+        </ScrollView>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
+    gap: spacing.lg,
+  },
+  header: {
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  title: {
+    ...typography.title,
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  subtitle: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  section: {
+    gap: spacing.sm,
+  },
+  sectionLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    letterSpacing: -0.2,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  optional: {
+    fontSize: 12,
+    color: colors.textFaint,
+    fontStyle: 'italic',
+  },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  input: {
+    flex: 1,
+    ...typography.row,
+    color: colors.text,
+    paddingVertical: spacing.md,
+  },
+  inputUnit: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  colorPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+  },
+  colorDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+  },
+  colorName: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  action: {
+    flex: 1,
+  },
+  disabled: {
+    opacity: 0.4,
+  },
+});

@@ -5,7 +5,7 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, Card, CardLabel, ColorHoneycomb, NameDialog, Row, Screen,
+  AddButton, AddCategoryDialog, Button, Card, CardLabel, ColorHoneycomb, Row, Screen,
   ScreenHeader, StackedBar, Toggle, type Segment,
 } from '@/components';
 import {
@@ -381,16 +381,11 @@ export default function HomeSettingsScreen() {
         />
       </Card>
 
-      <NameDialog
+      <AddCategoryDialog
         visible={adding}
-        title="New hours category"
-        label="Name"
-        placeholder="Reading"
         onCancel={() => setAdding(false)}
-        onSubmit={(name) => {
-          // Colours cycle by position so a new category never matches its
-          // neighbour. It can be changed straight afterwards with Edit.
-          addCategory(name, categoryColors[live.length % categoryColors.length]);
+        onSubmit={(name, color, targetHours) => {
+          addCategory(name, color, targetHours);
           setAdding(false);
         }}
       />

@@ -19,6 +19,7 @@ export { Field } from './field';
 export { Toggle } from './toggle';
 export { ColorHoneycomb } from './color-honeycomb';
 export { NameDialog } from './name-dialog';
+export { AddCategoryDialog } from './add-category-dialog';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';

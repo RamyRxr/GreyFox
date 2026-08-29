@@ -98,7 +98,7 @@ interface AppData {
   togglePin: (kind: PinKind, id: string) => void;
 
   setHourEntry: (categoryId: string, date: DateKey, hours: number | null) => void;
-  addHourCategory: (name: string, color: string) => void;
+  addHourCategory: (name: string, color: string, targetHoursPerDay?: number | null) => void;
   /**
    * Rename, recolour and re-target in one write.
    *
@@ -275,12 +275,12 @@ export const useAppData = create<AppData>((set, get) => ({
       return { hourEntries: { ...state.hourEntries, [date]: day } };
     }),
 
-  addHourCategory: (name, color) =>
+  addHourCategory: (name, color, targetHoursPerDay = null) =>
     set((state) => ({
       hourCategories: [
         ...state.hourCategories,
         {
-          ...entity('hc'), name, color, targetHoursPerDay: null,
+          ...entity('hc'), name, color, targetHoursPerDay,
           showOnGraph: true, sortOrder: state.hourCategories.length, archivedAt: null,
         },
       ],
