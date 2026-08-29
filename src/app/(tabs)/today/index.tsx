@@ -109,13 +109,36 @@ export default function TodayScreen() {
   const [mealsOpen, setMealsOpen] = useState(false);
 
   // Reordering state for hours categories
-  const [categoryOrder, setCategoryOrder] = useState<string[]>(categories.map((c) => c.id));
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [reorderingCategories, setReorderingCategories] = useState<string[]>(
+    categories.map((c) => c.id)
+  );
   const reorder = useReorderHourCategories();
 
-  // Update categoryOrder when categories change
+  // Update reordering categories when categories change and not dragging
   useEffect(() => {
-    setCategoryOrder(categories.map((c) => c.id));
-  }, [categories]);
+    if (!draggingId) {
+      setReorderingCategories(categories.map((c) => c.id));
+    }
+  }, [categories, draggingId]);
+
+  const handleCategoryDragStart = (categoryId: string) => {
+    setDraggingId(categoryId);
+  };
+
+  const handleCategoryDragEnd = () => {
+    if (draggingId && reorder) {
+      reorder(reorderingCategories);
+    }
+    setDraggingId(null);
+  };
+
+  // Sort categories based on reorderingCategories
+  const sortedCategories = [...categories].sort((a, b) => {
+    const aIndex = reorderingCategories.indexOf(a.id);
+    const bIndex = reorderingCategories.indexOf(b.id);
+    return aIndex - bIndex;
+  });
 
   const activeDays = week.filter((day) => day.state === 'completed').length;
   const doneExercises = workout.entries.filter(isEntryComplete).length;
@@ -244,14 +267,16 @@ export default function TodayScreen() {
         ) : null}
 
         <Grid editing={hoursEdit.editing}>
-          {categories.map((category) => (
+          {sortedCategories.map((category) => (
             <GridCell
               key={category.id}
               label={category.name}
               color={category.color}
               unit="h"
               editing={hoursEdit.editing}
-              draggable={hoursEdit.editing}
+              isDragging={draggingId === category.id}
+              onDragStart={() => handleCategoryDragStart(category.id)}
+              onDragEnd={handleCategoryDragEnd}
               onRemove={() => archiveCategory(category.id)}
               value={valueToText(hourEntries[category.id])}
               onChangeValue={(text) => {

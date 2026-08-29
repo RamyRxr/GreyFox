@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -8,7 +8,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { MinusCircleIcon, PlusIcon, DotsNineIcon } from 'phosphor-react-native';
+import { MinusCircleIcon, PlusIcon } from 'phosphor-react-native';
 
 import { PressableScale } from './pressable-scale';
 import { colors, radius, spacing, springs, typography } from '@/theme';
@@ -28,8 +28,12 @@ interface Props {
   /** Swaps the dot for a remove button. */
   editing?: boolean;
   onRemove?: () => void;
-  /** Drag handle visibility in edit mode. */
-  draggable?: boolean;
+  /** Called when user starts dragging this cell. */
+  onDragStart?: () => void;
+  /** Called when user ends dragging this cell. */
+  onDragEnd?: () => void;
+  /** Whether this cell is currently being dragged. */
+  isDragging?: boolean;
   /**
    * Render the value as a tappable summary rather than an input.
    *
@@ -70,7 +74,7 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget, onChangeLabel, draggable,
+  target, targetText, onChangeTarget, onChangeLabel, onDragStart, onDragEnd, isDragging,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
 
@@ -200,16 +204,18 @@ export function GridCell({
       style={[
         styles.cellWrap,
         editing && styles.cellWrapEditing,
+        isDragging && styles.cellWrapDragging,
       ]}
     >
-      {editing && draggable && (
-        <View style={styles.dragHandle}>
-          <DotsNineIcon size={14} color={colors.textFaint} />
+      <Pressable
+        style={[styles.cell, styles.cellReading]}
+        onLongPress={editing ? onDragStart : undefined}
+        delayLongPress={editing ? 200 : undefined}
+      >
+        <View style={[styles.cell, styles.cellReading]}>
+          {body}
         </View>
-      )}
-      <View style={[styles.cell, styles.cellReading]}>
-        {body}
-      </View>
+      </Pressable>
       {editing && (
         <Pressable
           style={styles.removeButtonEdit}
@@ -428,14 +434,9 @@ const styles = StyleSheet.create({
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  dragHandle: {
-    position: 'absolute',
-    left: -18,
-    top: 0,
-    bottom: 0,
-    width: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
+  cellWrapDragging: {
+    opacity: 0.7,
+    transform: [{ scale: 1.02 }],
   },
   removeButtonEdit: { position: 'absolute', top: -4, right: -4, zIndex: 10 },
   removeButtonCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.warm, alignItems: 'center', justifyContent: 'center' },
