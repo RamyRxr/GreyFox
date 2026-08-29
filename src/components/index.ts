@@ -20,6 +20,7 @@ export { Toggle } from './toggle';
 export { ColorHoneycomb } from './color-honeycomb';
 export { NameDialog } from './name-dialog';
 export { AddCategoryDialog } from './add-category-dialog';
+export { AddFieldDialog, NUTRITION_UNITS } from './add-field-dialog';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';

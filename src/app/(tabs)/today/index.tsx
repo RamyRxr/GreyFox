@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  AddCell, AddCategoryDialog, Card, CardLabel, DayStrip, Grid, GridCell, HeroStreak, MealsSheet,
-  NameDialog, PanelCard, Screen, ScreenHeader, StackedBar, TodoCard, type Segment,
+  AddCell, AddCategoryDialog, AddFieldDialog, Card, CardLabel, DayStrip, Grid, GridCell,
+  HeroStreak, MealsSheet, PanelCard, Screen, ScreenHeader, StackedBar, TodoCard, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
@@ -14,6 +14,7 @@ import {
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
   useNutritionFields, useNutritionTotals, useSavedMealActions, useSavedMeals,
+  useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useEditSession } from '@/features/editing';
 import { usePinFirst } from '@/features/pins';
@@ -26,7 +27,7 @@ import {
   HOURS_IN_DAY, fitsInDay, formatFullDate, freeTargetHours, parseNumber, todayKey,
 } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { DateKey } from '@/types';
+import type { DateKey, NutritionField } from '@/types';
 
 /**
  * `today` — the app's write surface, for any day.
@@ -70,6 +71,7 @@ export default function TodayScreen() {
   const savedMeals = useSavedMeals();
   const { addSavedMeal } = useSavedMealActions();
   const addField = useAddNutritionField();
+  const updateField = useUpdateNutritionField();
   const archiveField = useArchiveNutritionField();
 
   const todos = useTodos(date);
@@ -150,6 +152,44 @@ export default function TodayScreen() {
   const kcalField = fields.find((field) => field.unit === 'kcal');
   const kcal = kcalField ? nutritionTotals[kcalField.id] ?? 0 : 0;
   const kcalTarget = kcalField?.dailyTarget ?? null;
+
+  /*
+    Nutrition is measured in several units at once, and grams added to litres
+    is not a number. So the panel draws one bar per unit rather than one bar
+    for the panel.
+
+    Every unit but kcal gets a *proportional* bar: the day's total for that
+    unit, split into each field's share of it. Passing no `total` to StackedBar
+    is what makes it proportional — the segments fill the track between them.
+
+    Only units with two or more fields qualify. One field's share of itself is
+    always the whole bar, which is a full-width block saying nothing the cell
+    above it did not already say.
+  */
+  const unitBars = useMemo(() => {
+    const groups = new Map<string, NutritionField[]>();
+    for (const field of fields) {
+      if (field.unit === 'kcal') continue;
+      const group = groups.get(field.unit);
+      if (group) group.push(field);
+      else groups.set(field.unit, [field]);
+    }
+
+    return [...groups.entries()]
+      .filter(([, group]) => group.length > 1)
+      .map(([unit, group]) => {
+        const segments: Segment[] = group.map((field) => ({
+          id: field.id,
+          label: field.name,
+          value: nutritionTotals[field.id] ?? 0,
+          color: field.color,
+        }));
+        const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+        return { unit, segments, total };
+      })
+      // Nothing eaten in that unit yet means an empty track and a "0 g" caption.
+      .filter((bar) => bar.total > 0);
+  }, [fields, nutritionTotals]);
 
   return (
     <Screen>
@@ -276,11 +316,19 @@ export default function TodayScreen() {
         dimmed={hoursEdit.editing}
         onToggleEdit={nutritionEdit.toggle}
         onDiscard={nutritionEdit.discard}
+        onSettings={() => router.push('/(tabs)/settings/food')}
       >
-        {kcalTarget && kcal > 0 ? (
+        {/*
+          Kcal is the one unit with a number worth chasing rather than a share
+          worth comparing, so it gets a progress bar against its target instead
+          of a slice of a proportional one.
+        */}
+        {kcalField && kcalTarget && kcal > 0 ? (
           <View style={styles.barWrap}>
             <StackedBar
-              segments={[{ id: 'kcal', label: 'Eaten', value: kcal, color: colors.accent }]}
+              segments={[
+                { id: kcalField.id, label: 'Eaten', value: kcal, color: kcalField.color },
+              ]}
               total={kcalTarget}
               caption={
                 kcal >= kcalTarget
@@ -291,21 +339,36 @@ export default function TodayScreen() {
           </View>
         ) : null}
 
+        {unitBars.map((bar) => (
+          <View key={bar.unit} style={styles.barWrap}>
+            <StackedBar
+              segments={bar.segments}
+              caption={`${Math.round(bar.total)} ${bar.unit} tracked`}
+            />
+          </View>
+        ))}
+
         {/*
           These totals are the sum of the day's meals, so the cells open the
           meal list rather than accepting a number that would have nothing
-          behind it.
+          behind it. The target still shows beside the total — reading "40 of
+          160" is the whole point of having set one.
         */}
         <Grid editing={nutritionEdit.editing}>
           {fields.map((field) => (
             <GridCell
               key={field.id}
               label={field.name}
+              color={field.color}
+              // Kcal reads as a bare "1200 / 2500": the unit is already the
+              // field's name, and repeating it says nothing twice.
               unit={field.unit === 'kcal' ? undefined : field.unit}
               editing={nutritionEdit.editing}
               onRemove={() => archiveField(field.id)}
+              onChangeLabel={(text) => updateField(field.id, { name: text })}
               readOnly
               onPress={() => setMealsOpen(true)}
+              target={field.dailyTarget}
               value={
                 nutritionTotals[field.id] === undefined
                   ? ''
@@ -404,16 +467,11 @@ export default function TodayScreen() {
           setDialog(null);
         }}
       />
-      <NameDialog
+      <AddFieldDialog
         visible={dialog === 'field'}
-        title="New nutrition field"
-        label="Name"
-        placeholder="Fibre"
-        secondLabel="Unit"
-        secondPlaceholder="g"
         onCancel={() => setDialog(null)}
-        onSubmit={(name, unit) => {
-          addField(name, unit || 'g');
+        onSubmit={(name, unit, color, dailyTarget) => {
+          addField(name, unit, color, dailyTarget);
           setDialog(null);
         }}
       />

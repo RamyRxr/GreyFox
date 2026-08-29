@@ -18,6 +18,7 @@ import {
   workoutTemplates as seedTemplates,
 } from '@/mocks';
 import { todayKey } from '@/lib';
+import { categoryColors } from '@/theme';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
   DraftMedia, Food, Meal, MealItem, MeasurementKind, MuscleGroup, NutritionField,
@@ -144,9 +145,17 @@ interface AppData {
     values: Record<string, number>, items: MealItem[],
   ) => void;
   removeMeal: (date: DateKey, id: string) => void;
-  addNutritionField: (name: string, unit: string) => void;
+  /**
+   * Colour and target are optional so Settings can keep adding a bare field.
+   * The Today dialog collects all four; an omitted colour cycles the palette.
+   */
+  addNutritionField: (
+    name: string, unit: string, color?: string, dailyTarget?: number | null,
+  ) => void;
+  /** Partial so a rename from Today does not have to restate unit and target. */
   updateNutritionField: (
-    id: string, patch: { name: string; unit: string; dailyTarget: number | null },
+    id: string,
+    patch: Partial<Pick<NutritionField, 'name' | 'unit' | 'color' | 'dailyTarget'>>,
   ) => void;
   archiveNutritionField: (id: string) => void;
 
@@ -430,13 +439,18 @@ export const useAppData = create<AppData>((set, get) => ({
       },
     })),
 
-  addNutritionField: (name, unit) =>
+  addNutritionField: (name, unit, color, dailyTarget = null) =>
     set((state) => ({
       nutritionFields: [
         ...state.nutritionFields,
         {
-          ...entity('nf'), name, unit, dailyTarget: null,
-          sortOrder: state.nutritionFields.length, archivedAt: null,
+          ...entity('nf'),
+          name,
+          unit,
+          color: color ?? categoryColors[state.nutritionFields.length % categoryColors.length],
+          dailyTarget,
+          sortOrder: state.nutritionFields.length,
+          archivedAt: null,
         },
       ],
     })),

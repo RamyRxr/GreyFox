@@ -95,10 +95,10 @@ export const todayTodos: TodoItem[] = [
 /* -------------------------------------------------------------- nutrition */
 
 export const nutritionFields: NutritionField[] = [
-  { ...entity('nf-kcal'), name: 'Kcal', unit: 'kcal', dailyTarget: 2400, sortOrder: 0, archivedAt: null },
-  { ...entity('nf-protein'), name: 'Protein', unit: 'g', dailyTarget: 160, sortOrder: 1, archivedAt: null },
-  { ...entity('nf-carbs'), name: 'Carbs', unit: 'g', dailyTarget: null, sortOrder: 2, archivedAt: null },
-  { ...entity('nf-fat'), name: 'Fat', unit: 'g', dailyTarget: null, sortOrder: 3, archivedAt: null },
+  { ...entity('nf-kcal'), name: 'Kcal', unit: 'kcal', color: '#d98fa8', dailyTarget: 2400, sortOrder: 0, archivedAt: null },
+  { ...entity('nf-protein'), name: 'Protein', unit: 'g', color: '#7ab8b0', dailyTarget: 160, sortOrder: 1, archivedAt: null },
+  { ...entity('nf-carbs'), name: 'Carbs', unit: 'g', color: '#d9b784', dailyTarget: 240, sortOrder: 2, archivedAt: null },
+  { ...entity('nf-fat'), name: 'Fat', unit: 'g', color: '#7a9fd9', dailyTarget: 70, sortOrder: 3, archivedAt: null },
 ];
 
 /**

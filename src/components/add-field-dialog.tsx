@@ -1,0 +1,275 @@
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Button } from './button';
+import { ColorHoneycomb } from './color-honeycomb';
+import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+
+/**
+ * The units a nutrition field can be measured in.
+ *
+ * A closed list rather than a free-text box, because the unit is not decoration
+ * — the Today screen groups fields by it to decide which bars to draw. A typo
+ * of "gr" for "g" would silently split protein and carbs onto two bars that
+ * each look like a whole.
+ *
+ * `kcal` is the odd one: it is the only unit shown as a bare number, since
+ * "1200 / 2500 kcal" says nothing "1200 / 2500" under a Kcal label does not.
+ */
+export const NUTRITION_UNITS = ['kcal', 'g', 'mg', 'L'] as const;
+
+interface Props {
+  visible: boolean;
+  onCancel: () => void;
+  onSubmit: (name: string, unit: string, color: string, dailyTarget: number | null) => void;
+}
+
+export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
+  const [name, setName] = useState('');
+  const [unit, setUnit] = useState<string>('g');
+  // Typed as string, not inferred: `categoryColors` is a const tuple, so the
+  // inferred type would be the literal first colour and no other could be set.
+  const [color, setColor] = useState<string>(categoryColors[0]);
+  const [target, setTarget] = useState('');
+
+  useEffect(() => {
+    if (visible) {
+      setName('');
+      setUnit('g');
+      setColor(categoryColors[0]);
+      setTarget('');
+    }
+  }, [visible]);
+
+  const canSubmit = name.trim().length > 0;
+  const parsedTarget = target.trim() === '' ? null : Number(target.replace(',', '.'));
+
+  const handleSubmit = () => {
+    if (!canSubmit) return;
+    onSubmit(
+      name.trim(),
+      unit,
+      color,
+      // An empty target is null, not zero. "No goal" and "a goal of nothing"
+      // are different facts, and a zero would draw a full progress bar.
+      parsedTarget && Number.isFinite(parsedTarget) ? parsedTarget : null,
+    );
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable style={styles.backdrop} onPress={onCancel}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <View style={styles.header}>
+              <Text style={styles.title}>New nutrition field</Text>
+              <Text style={styles.subtitle}>Give it a name, a unit and a color</Text>
+            </View>
+
+            {/* Name */}
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>Field name</Text>
+              <View style={styles.inputBox}>
+                <TextInput
+                  style={styles.input}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Fibre, Sugar, Water…"
+                  placeholderTextColor={colors.textFaint}
+                  returnKeyType="next"
+                  accessibilityLabel="Field name"
+                />
+              </View>
+            </View>
+
+            {/* Unit */}
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>Unit</Text>
+              <View style={styles.units}>
+                {NUTRITION_UNITS.map((option) => {
+                  const selected = option === unit;
+                  return (
+                    <Pressable
+                      key={option}
+                      style={[styles.unitChip, selected && styles.unitChipOn]}
+                      onPress={() => setUnit(option)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      accessibilityLabel={`Measure in ${option}`}
+                    >
+                      <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
+                        {option}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Color */}
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>Color</Text>
+              <View style={styles.colorPreview}>
+                <View style={[styles.colorDot, { backgroundColor: color }]} />
+                <Text style={styles.colorName}>{color.toUpperCase()}</Text>
+              </View>
+              <ColorHoneycomb value={color} onChange={setColor} />
+            </View>
+
+            {/* Target */}
+            <View style={styles.section}>
+              <View style={styles.labelRow}>
+                <Text style={styles.sectionLabel}>Daily target</Text>
+                <Text style={styles.optional}>(optional)</Text>
+              </View>
+              <View style={styles.inputBox}>
+                <TextInput
+                  style={styles.input}
+                  value={target}
+                  onChangeText={setTarget}
+                  placeholder="160"
+                  placeholderTextColor={colors.textFaint}
+                  keyboardType="decimal-pad"
+                  returnKeyType="done"
+                  accessibilityLabel="Daily target"
+                />
+                <Text style={styles.inputUnit}>{unit}</Text>
+              </View>
+            </View>
+
+            <View style={styles.actions}>
+              <Button
+                variant="secondary"
+                label="Cancel"
+                onPress={onCancel}
+                style={styles.action}
+              />
+              <Button
+                label="Create"
+                onPress={handleSubmit}
+                style={[styles.action, !canSubmit && styles.disabled]}
+              />
+            </View>
+          </Pressable>
+        </ScrollView>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.xl,
+    gap: spacing.lg,
+  },
+  header: {
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  title: {
+    ...typography.title,
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  subtitle: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  section: { gap: spacing.sm },
+  sectionLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    letterSpacing: -0.2,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  optional: {
+    fontSize: 12,
+    color: colors.textFaint,
+    fontStyle: 'italic',
+  },
+  units: { flexDirection: 'row', gap: spacing.sm },
+  unitChip: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  unitChipOn: {
+    backgroundColor: colors.accentMuted,
+    borderColor: colors.accent,
+  },
+  unitLabel: {
+    ...typography.label,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  unitLabelOn: { color: colors.accent },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  input: {
+    flex: 1,
+    ...typography.row,
+    color: colors.text,
+    paddingVertical: spacing.md,
+  },
+  inputUnit: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  colorPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+  },
+  colorDot: { width: 16, height: 16, borderRadius: 8 },
+  colorName: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  action: { flex: 1 },
+  disabled: { opacity: 0.4 },
+});

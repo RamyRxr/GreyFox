@@ -45,7 +45,10 @@ export interface HourEntry extends Entity {
 
 export interface NutritionField extends Entity {
   name: string;
+  /** `kcal`, `g`, `mg`, `L` — chosen when the field is created. */
   unit: string;
+  /** The dot beside the name, and this field's slice of its unit's bar. */
+  color: string;
   dailyTarget: number | null;
   sortOrder: number;
   archivedAt: Timestamp | null;

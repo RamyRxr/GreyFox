@@ -172,14 +172,17 @@ export function GridCell({
     </>
   );
 
+  /*
+    A read-only cell is a button that opens something else — until edit mode,
+    where its name becomes an input and the whole cell has to stop swallowing
+    taps meant for that field. So "read-only" only means "pressable" while the
+    panel is being read; editing collapses both kinds of cell onto one layout.
+  */
   // `layout` on the cell itself is what makes archiving one smooth: the cells
   // after it slide into the gap instead of snapping.
-  if (readOnly) {
+  if (readOnly && !editing) {
     return (
-      <Animated.View
-        layout={LinearTransition.springify()}
-        style={[styles.cellWrap, editing && styles.cellWrapEditing]}
-      >
+      <Animated.View layout={LinearTransition.springify()} style={styles.cellWrap}>
         <PressableScale
           style={[styles.cell, styles.cellReading]}
           onPress={onPress}
