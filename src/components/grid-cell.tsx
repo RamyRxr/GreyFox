@@ -58,10 +58,20 @@ interface Props {
   /**
    * Cycles the unit, in edit mode, when the unit chip is tapped.
    *
-   * Only nutrition passes this — hours are always hours. Given it, the edit
-   * row splits into a wide target box and a narrow unit chip beside it.
+   * Only nutrition passes this. Given it, the edit row splits into a wide
+   * target box and a narrow unit chip; without it the cell keeps the single
+   * box hours has always used.
    */
   onCycleUnit?: () => void;
+  /**
+   * Widens the cell and lets the value box fill it.
+   *
+   * Nutrition only. An hours reading is "3.5 / 8" and looks right in a box
+   * that hugs it; a nutrition reading is "1200 / 2400 " and overflowed that
+   * same box entirely. Rather than widen every cell in the app — hours was
+   * already right — the roomier layout is opt-in per panel.
+   */
+  wide?: boolean;
 }
 
 /**
@@ -75,7 +85,7 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget, onChangeLabel, onCycleUnit,
+  target, targetText, onChangeTarget, onChangeLabel, onCycleUnit, wide,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
 
@@ -120,17 +130,17 @@ export function GridCell({
         cell in normal mode, so repeating that field here would be two inputs
         for one number and a cell too tall for three columns.
       */}
-      {editingTarget ? (
+      {editingTarget && onCycleUnit ? (
+        /*
+          Nutrition's edit row: two thirds target, one third unit. The target
+          is the number being typed and needs the room; the unit is three
+          characters at most and is chosen by tapping, not typing.
+        */
         <Animated.View
           entering={FadeIn.duration(180)}
           exiting={FadeOut.duration(110)}
           style={styles.editRow}
         >
-          {/*
-            Two thirds target, one third unit. The target is the number being
-            typed and needs the room; the unit is three characters at most and
-            is chosen by tapping, not typing.
-          */}
           <View style={[styles.valueBox, styles.targetBox, styles.targetBoxWide]}>
             <TextInput
               style={[styles.value, styles.valueEditingSmall]}
@@ -145,28 +155,48 @@ export function GridCell({
             />
           </View>
 
-          {onCycleUnit ? (
-            <Pressable
-              style={[styles.valueBox, styles.targetBox, styles.unitChip]}
-              onPress={onCycleUnit}
-              accessibilityRole="button"
-              accessibilityLabel={`${label} unit, currently ${unit ?? 'kcal'}. Tap to change.`}
-            >
-              <Text style={styles.unitChipLabel} numberOfLines={1}>{unit ?? 'kcal'}</Text>
-            </Pressable>
-          ) : (
-            <View style={[styles.valueBox, styles.targetBox, styles.unitChip]}>
-              <Text style={styles.unitChipLabel}>h</Text>
-            </View>
-          )}
+          <Pressable
+            style={[styles.valueBox, styles.targetBox, styles.unitChip]}
+            onPress={onCycleUnit}
+            accessibilityRole="button"
+            accessibilityLabel={`${label} unit, currently ${unit ?? 'kcal'}. Tap to change.`}
+          >
+            <Text style={styles.unitChipLabel} numberOfLines={1}>{unit ?? 'kcal'}</Text>
+          </Pressable>
+        </Animated.View>
+      ) : editingTarget ? (
+        <Animated.View
+          entering={FadeIn.duration(180)}
+          exiting={FadeOut.duration(110)}
+          style={[styles.valueBox, styles.valueBoxEditing, styles.targetBox]}
+        >
+          <TextInput
+            style={[styles.value, styles.valueReading, styles.valueEditingSmall]}
+            value={targetText}
+            onChangeText={onChangeTarget}
+            placeholder="—"
+            placeholderTextColor={colors.textFaint}
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            selectTextOnFocus
+            accessibilityLabel={`${label} daily target in hours`}
+          />
+          <Text style={styles.targetUnit}>h</Text>
         </Animated.View>
       ) : (
-        <View style={[styles.valueBox, reading && styles.valueBoxReading]}>
+        <View
+          style={[
+            styles.valueBox,
+            reading && styles.valueBoxReading,
+            reading && wide && styles.valueBoxWide,
+          ]}
+        >
           {readOnly ? (
             <Text
               style={[
                 styles.value,
                 reading && styles.valueReading,
+                reading && wide && styles.valueWide,
                 value === '' && { color: colors.textFaint },
               ]}
             >
@@ -210,7 +240,10 @@ export function GridCell({
   // after it slide into the gap instead of snapping.
   if (readOnly && !editing) {
     return (
-      <Animated.View layout={LinearTransition.springify()} style={styles.cellWrap}>
+      <Animated.View
+        layout={LinearTransition.springify()}
+        style={[styles.cellWrap, wide && styles.cellWrapWide]}
+      >
         <PressableScale
           style={[styles.cell, styles.cellReading]}
           onPress={onPress}
@@ -229,6 +262,7 @@ export function GridCell({
       style={[
         styles.cellWrap,
         editing && styles.cellWrapEditing,
+        wide && styles.cellWrapWide,
       ]}
     >
       <View style={[styles.cell, styles.cellReading]}>
@@ -322,14 +356,20 @@ export function AddCell({ label, onPress }: { label: string; onPress?: () => voi
  * leave a lopsided gap; centred, the margins match whatever the count is.
  */
 export function Grid({
-  children, editing,
+  children, editing, wide,
 }: {
   children: ReactNode;
   editing?: boolean;
+  /** See `GridCell`'s `wide` — nutrition only, hours keeps the tighter grid. */
+  wide?: boolean;
 }) {
   return (
     <Animated.View
-      style={[styles.grid, editing ? styles.gridEditing : styles.gridReading]}
+      style={[
+        styles.grid,
+        editing ? styles.gridEditing : styles.gridReading,
+        wide && styles.gridWide,
+      ]}
       layout={LinearTransition.springify()}
     >
       {children}
@@ -341,12 +381,8 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    // Tighter than the card's usual padding, and a tighter gap. Both were
-    // spent on the cells: at three across, every point given back to the grid
-    // is a point the number inside cannot use, and a nutrition figure is
-    // "1200 / 2400" rather than an hours figure's "3.5 / 8".
-    gap: spacing.sm,
-    paddingHorizontal: 8,
+    gap: spacing.md,
+    paddingHorizontal: 11,
     paddingBottom: 11,
   },
   /* Reading centres its rows, so short rows sit under the middle of the grid. */
@@ -358,12 +394,18 @@ const styles = StyleSheet.create({
     through rather than a composition.
   */
   gridEditing: { justifyContent: 'flex-start' },
+  /*
+    Nutrition's grid, and only nutrition's. A tighter gap and less side padding
+    buy the cells the width a "1200 / 2400" reading needs. Hours does not need
+    it and does not get it.
+  */
+  gridWide: { gap: spacing.sm, paddingHorizontal: 8 },
   /** Carries the grid sizing so the inner pressable can scale freely. */
   cellWrap: {
     // Three per row, every cell the same width whatever the row holds. No
     // `flexGrow`: growing would make the last row's cells wider than the
     // first's, which is exactly the raggedness this avoids.
-    width: '31.5%',
+    width: '30%',
     position: 'relative',
   },
   /**
@@ -372,7 +414,9 @@ const styles = StyleSheet.create({
    * It fits because an editing cell carries one box, not two: the hours field
    * is not repeated here, so the cell is no taller than a reading one.
    */
-  cellWrapEditing: { width: '31.5%' },
+  cellWrapEditing: { width: '30%' },
+  /** Wider cells, paid for by `gridWide`'s tighter gap. Nutrition only. */
+  cellWrapWide: { width: '31.5%' },
   cell: {
     backgroundColor: colors.inset,
     borderWidth: 1,
@@ -453,29 +497,28 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   /*
-    Reading fills the cell rather than hugging the number.
-
-    It used to hug — a fixed 34pt box, on the reasoning that an hours figure is
-    three characters and a full-width box would look like a field waiting for
-    more. Nutrition broke that: "1200 / 2400 " does not fit in 34pt plus its
-    suffixes, so the contents overflowed the cell entirely. A box the width of
-    its cell cannot overflow it, and it centres the reading in the cell, which
-    is what the hugging version was really after.
+    Reading hugs the number instead of filling the cell. An hours figure is
+    three characters, and a full-width box left most of itself empty — which
+    read as a field waiting for more rather than one already answered.
   */
-  valueBoxReading: {
-    marginTop: 3,
-    alignSelf: 'stretch',
-    justifyContent: 'center',
-    paddingHorizontal: 5,
-    gap: 3,
-  },
+  valueBoxReading: { marginTop: 3, alignSelf: 'flex-start', paddingHorizontal: 7 },
   valueBoxEditing: { alignSelf: 'center' },
-  /* Takes what the target and unit leave, so the pair reads as one number. */
-  valueReading: { flex: 1, minWidth: 22, textAlign: 'right' },
-  unit: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  valueReading: { flex: 0, width: 34 },
+  /*
+    Nutrition's reading box fills its cell instead of hugging the number.
+
+    Hugging is right for hours — three characters in a box that fits them. It
+    is wrong for "1200 / 2400", which simply did not fit in 34pt and spilled
+    out of the cell. A box the width of its cell cannot overflow it, and the
+    number lands centred in the cell either way.
+  */
+  valueBoxWide: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 5, gap: 3 },
+  /* Takes whatever the target and unit leave, so the pair reads as one number. */
+  valueWide: { flex: 1, width: undefined, minWidth: 22, textAlign: 'right' },
+  unit: { ...typography.caption, color: colors.textMuted },
   /* The same box as the value, marked out as the thing being aimed at. */
   targetBox: { borderColor: colors.accent + '55' },
-  /** Edit mode's two boxes: target takes two thirds, unit the last third. */
+  /** Nutrition's edit row: target takes two thirds, unit the last third. */
   editRow: { flexDirection: 'row', alignItems: 'stretch', gap: 4, marginTop: 4 },
   targetBoxWide: { flex: 2, marginTop: 0, paddingHorizontal: 4 },
   unitChip: {

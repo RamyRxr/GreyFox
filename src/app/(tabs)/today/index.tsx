@@ -382,7 +382,7 @@ export default function TodayScreen() {
           behind it. The target still shows beside the total — reading "40 of
           160" is the whole point of having set one.
         */}
-        <Grid editing={nutritionEdit.editing}>
+        <Grid editing={nutritionEdit.editing} wide>
           {fields.map((field) => (
             <GridCell
               key={field.id}
@@ -400,6 +400,7 @@ export default function TodayScreen() {
               }
               onChangeTarget={(text) => editFieldTarget(field.id, text)}
               onCycleUnit={() => cycleFieldUnit(field.id, field.unit)}
+              wide
               readOnly
               onPress={() => setMealsOpen(true)}
               target={field.dailyTarget}
