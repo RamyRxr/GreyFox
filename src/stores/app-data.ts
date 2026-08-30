@@ -151,7 +151,7 @@ interface AppData {
    */
   addNutritionField: (
     name: string, unit: string, color?: string, dailyTarget?: number | null,
-  ) => void;
+  ) => string;
   /** Partial so a rename from Today does not have to restate unit and target. */
   updateNutritionField: (
     id: string,
@@ -442,12 +442,20 @@ export const useAppData = create<AppData>((set, get) => ({
       },
     })),
 
-  addNutritionField: (name, unit, color, dailyTarget = null) =>
+  /*
+    Returns the new id.
+
+    The food form creates a value mid-edit and has to tick it on for the food
+    being typed. Without the id back it could only guess — "the last one in the
+    array" — which is wrong the moment anything else writes in between.
+  */
+  addNutritionField: (name, unit, color, dailyTarget = null) => {
+    const field = entity('nf');
     set((state) => ({
       nutritionFields: [
         ...state.nutritionFields,
         {
-          ...entity('nf'),
+          ...field,
           name,
           unit,
           color: color ?? categoryColors[state.nutritionFields.length % categoryColors.length],
@@ -457,7 +465,9 @@ export const useAppData = create<AppData>((set, get) => ({
           archivedAt: null,
         },
       ],
-    })),
+    }));
+    return field.id;
+  },
 
   setNutritionFieldOnGraph: (id, showOnGraph) =>
     set((state) => ({

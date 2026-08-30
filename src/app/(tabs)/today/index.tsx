@@ -166,6 +166,20 @@ export default function TodayScreen() {
     updateField(fieldId, { dailyTarget: parseNumber(text) });
   };
 
+  /*
+    Drafts are dropped whenever edit mode closes, either way out.
+
+    They take priority over the stored value when the cell renders, so a draft
+    that outlived its session kept displaying a number the store no longer
+    held — Discard reverted the target correctly and the cell went on showing
+    the discarded one, for the rest of the session and from every other screen
+    that changed it.
+  */
+  const closeNutritionEdit = (finish: () => void) => {
+    setFieldTargetDrafts({});
+    finish();
+  };
+
   /**
    * Steps a field through the unit list, one tap at a time.
    *
@@ -343,8 +357,8 @@ export default function TodayScreen() {
         }
         editing={nutritionEdit.editing}
         dimmed={hoursEdit.editing}
-        onToggleEdit={nutritionEdit.toggle}
-        onDiscard={nutritionEdit.discard}
+        onToggleEdit={() => closeNutritionEdit(nutritionEdit.toggle)}
+        onDiscard={() => closeNutritionEdit(nutritionEdit.discard)}
         onSettings={() => router.push('/(tabs)/settings/nutrition')}
       >
         {/*

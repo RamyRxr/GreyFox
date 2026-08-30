@@ -20,7 +20,7 @@ interface Props {
   /** Saves a food created from inside this form, without leaving it. */
   onSaveFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
   /** Creates a nutrition value from inside the nested food form. */
-  onAddField: (name: string, unit: string) => void;
+  onAddField: (name: string, unit: string) => string;
 }
 
 /**
@@ -47,6 +47,8 @@ export function MealFormSheet({
     meal ? toPortions(meal.items) : [],
   );
   const [addingFood, setAddingFood] = useState(false);
+  /** Bumped on each open, so the nested form remounts fresh. See its key. */
+  const [foodFormOpens, setFoodFormOpens] = useState(0);
 
   const items = toItems(portions);
   const totals = totalsForItems(items, foods);
@@ -66,8 +68,19 @@ export function MealFormSheet({
   };
 
   return (
+    /*
+      Two sheets, never two open windows.
+
+      Both of these are native `Modal`s, and React Native does not reliably
+      support two mounted at once — on Android the one underneath can go blank
+      or fight the newer one for the status bar. So the food form is a sibling
+      rather than a child, and this sheet hides itself while that one is up.
+      Hiding rather than unmounting is what keeps the half-composed meal
+      waiting underneath.
+    */
+    <>
     <SheetFrame
-      visible={visible}
+      visible={visible && !addingFood}
       title={meal ? 'Edit meal' : 'New meal'}
       subtitle="Foods and weights"
       onClose={onClose}
@@ -120,7 +133,7 @@ export function MealFormSheet({
           onChange={setPortions}
           totals={totals}
           label="WHAT IS IN IT"
-          onAddFood={() => setAddingFood(true)}
+          onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
           showTotals={false}
         />
       </View>
@@ -130,24 +143,27 @@ export function MealFormSheet({
         corrects every meal that contains it.
       </Text>
 
-      {/*
-        The food form, opened from inside this one. Keyed so each open starts
-        blank, and it saves through the caller so the new food is in the
-        library — and in the chip row above — the moment it closes.
-      */}
-      <FoodFormSheet
-        key={addingFood ? 'nested-food-open' : 'nested-food-closed'}
-        visible={addingFood}
-        food={null}
-        fields={fields}
-        onClose={() => setAddingFood(false)}
-        onSave={(foodName, per100g, imageUri) => {
-          onSaveFood(foodName, per100g, imageUri);
-          setAddingFood(false);
-        }}
-        onAddField={onAddField}
-      />
     </SheetFrame>
+
+    {/*
+      Keyed on how many times it has been opened, so each open starts blank
+      while the key stays put on the way out — a key that changed on close
+      would swap the mounted sheet for a fresh hidden one and the closing
+      animation would never play.
+    */}
+    <FoodFormSheet
+      key={`nested-food-${foodFormOpens}`}
+      visible={addingFood}
+      food={null}
+      fields={fields}
+      onClose={() => setAddingFood(false)}
+      onSave={(foodName, per100g, imageUri) => {
+        onSaveFood(foodName, per100g, imageUri);
+        setAddingFood(false);
+      }}
+      onAddField={onAddField}
+    />
+    </>
   );
 }
 

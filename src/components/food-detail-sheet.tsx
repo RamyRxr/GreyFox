@@ -6,6 +6,15 @@ import { colors, radius, spacing, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
 interface Props {
+  /**
+   * Separate from `food` on purpose.
+   *
+   * Closing used to mean setting the subject to null, which emptied the sheet
+   * in the same render that started its slide-out — so the animation played
+   * over a blank screen with a blank title. The subject now outlives the
+   * dismissal and only changes on the next open.
+   */
+  visible: boolean;
   food: Food | null;
   fields: NutritionField[];
   onClose: () => void;
@@ -23,14 +32,14 @@ interface Props {
  * "No data" and "none of it" are different facts, and printing 0 g of fat
  * against a food nobody measured is the app inventing a number.
  */
-export function FoodDetailSheet({ food, fields, onClose }: Props) {
+export function FoodDetailSheet({ visible, food, fields, onClose }: Props) {
   const carried = food
     ? fields.filter((field) => food.per100g[field.id] !== undefined)
     : [];
 
   return (
     <SheetFrame
-      visible={food !== null}
+      visible={visible}
       title={food?.name ?? ''}
       subtitle="per 100 g"
       onClose={onClose}

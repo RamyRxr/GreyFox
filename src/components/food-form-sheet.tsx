@@ -18,7 +18,7 @@ interface Props {
   onClose: () => void;
   onSave: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
   /** Creates a value that does not exist yet, without leaving this form. */
-  onAddField: (name: string, unit: string) => void;
+  onAddField: (name: string, unit: string) => string;
 }
 
 /**
@@ -91,7 +91,12 @@ export function FoodFormSheet({
   const commitField = () => {
     const trimmed = fieldName.trim();
     if (trimmed.length === 0) return;
-    onAddField(trimmed, fieldUnit);
+    // Carry it straight away. Creating a value here means you are about to
+    // type a number into it, and leaving the new chip switched off gave it
+    // nowhere to be typed — the one value excluded by default was the one
+    // just asked for.
+    const id = onAddField(trimmed, fieldUnit);
+    setCarried((current) => (current.includes(id) ? current : [...current, id]));
     setFieldName('');
     setFieldUnit('g');
     setAddingField(false);
@@ -102,7 +107,22 @@ export function FoodFormSheet({
       Alert.alert('Name required', 'Give the food a name before saving.');
       return;
     }
+
+    /*
+      Start from what this form cannot see.
+
+      `fields` is the *live* list, so an archived value is not in it — and the
+      store replaces `per100g` wholesale rather than merging. Rebuilding purely
+      from `fields` therefore deleted every archived value from a food the next
+      time it was edited, however unrelated the edit. Archiving is supposed to
+      hide a value, not destroy the numbers recorded under it.
+    */
+    const active = new Set(fields.map((field) => field.id));
     const per100g: Record<string, number> = {};
+    for (const [id, value] of Object.entries(food?.per100g ?? {})) {
+      if (!active.has(id)) per100g[id] = value;
+    }
+
     for (const field of fields) {
       // Only carried fields are stored, and only when a number was actually
       // typed — a value switched on and left blank is still "no data".

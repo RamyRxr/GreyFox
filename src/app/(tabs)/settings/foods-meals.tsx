@@ -23,6 +23,21 @@ import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
  */
 const PREVIEW = 5;
 
+/**
+ * One window's state: what it is showing, whether it is up, and how many
+ * times it has been opened.
+ *
+ * `subject` outlives `open` on purpose — it is what the sheet renders while
+ * it slides away. `opens` is what its `key` is built from.
+ */
+interface Sheet<T> {
+  subject: T | null;
+  open: boolean;
+  opens: number;
+}
+
+const CLOSED = { subject: null, open: false, opens: 0 };
+
 /** How many portions a meal card spells out underneath. */
 const DETAILED_PORTIONS = 2;
 
@@ -54,12 +69,37 @@ export default function FoodsMealsSettingsScreen() {
   const pinnedFoodIds = usePinnedIds('food');
   const pinnedMealIds = usePinnedIds('savedMeal');
 
+  /*
+    Every window carries its subject *and* whether it is open, rather than
+    using "subject is null" to mean closed.
+
+    Two reasons. A sheet whose content is `subject ? ... : null` blanked the
+    instant it was dismissed, so the close animation played over an empty
+    screen. And the `key` that guarantees a fresh form per open would have
+    changed on the way out too, swapping the mounted sheet for a hidden one
+    and cancelling the animation entirely. `opens` bumps only on opening, so
+    the key is stable while closing and new on each open.
+  */
   const [browsing, setBrowsing] = useState<'foods' | 'meals' | null>(null);
-  const [viewingFood, setViewingFood] = useState<Food | null>(null);
-  const [viewingMeal, setViewingMeal] = useState<SavedMeal | null>(null);
-  /** `'new'` while adding, a record while editing, null when closed. */
-  const [foodForm, setFoodForm] = useState<Food | 'new' | null>(null);
-  const [mealForm, setMealForm] = useState<SavedMeal | 'new' | null>(null);
+  const [foodView, setFoodView] = useState<Sheet<Food>>(CLOSED);
+  const [mealView, setMealView] = useState<Sheet<SavedMeal>>(CLOSED);
+  const [foodForm, setFoodForm] = useState<Sheet<Food | 'new'>>(CLOSED);
+  const [mealForm, setMealForm] = useState<Sheet<SavedMeal | 'new'>>(CLOSED);
+
+  const open = <T,>(
+    set: (next: (current: Sheet<T>) => Sheet<T>) => void,
+    subject: T,
+  ) => set((current) => ({ subject, open: true, opens: current.opens + 1 }));
+  const close = <T,>(set: (next: (current: Sheet<T>) => Sheet<T>) => void) =>
+    set((current) => ({ ...current, open: false }));
+
+  /*
+    React Native does not reliably support two mounted `Modal`s at once, so
+    the browse list hides itself whenever a window opens on top of it. Hidden,
+    not unmounted: the search query and scroll position are still there when
+    the window above closes.
+  */
+  const overlaid = foodView.open || mealView.open || foodForm.open || mealForm.open;
 
   const confirmRemoveFood = (food: Food) =>
     Alert.alert(
@@ -84,15 +124,17 @@ export default function FoodsMealsSettingsScreen() {
   const saveFood = (
     name: string, per100g: Record<string, number>, imageUri: string | null,
   ) => {
-    if (foodForm && foodForm !== 'new') updateFood(foodForm.id, name, per100g, imageUri);
+    const target = foodForm.subject;
+    if (target && target !== 'new') updateFood(target.id, name, per100g, imageUri);
     else addFood(name, per100g, imageUri);
-    setFoodForm(null);
+    close(setFoodForm);
   };
 
   const saveMeal = (name: string, items: MealItem[]) => {
-    if (mealForm && mealForm !== 'new') updateSavedMeal(mealForm.id, name, items);
+    const target = mealForm.subject;
+    if (target && target !== 'new') updateSavedMeal(target.id, name, items);
     else addSavedMeal(name, items);
-    setMealForm(null);
+    close(setMealForm);
   };
 
   const renderFood = (food: Food) => (
@@ -101,9 +143,9 @@ export default function FoodsMealsSettingsScreen() {
       food={food}
       fields={fields}
       pinned={pinnedFoodIds.includes(food.id)}
-      onOpen={() => setViewingFood(food)}
+      onOpen={() => open(setFoodView, food)}
       onTogglePin={() => togglePin('food', food.id)}
-      onEdit={() => setFoodForm(food)}
+      onEdit={() => open(setFoodForm, food)}
       onDelete={() => confirmRemoveFood(food)}
     />
   );
@@ -115,9 +157,9 @@ export default function FoodsMealsSettingsScreen() {
       foods={foods}
       fields={fields}
       pinned={pinnedMealIds.includes(meal.id)}
-      onOpen={() => setViewingMeal(meal)}
+      onOpen={() => open(setMealView, meal)}
       onTogglePin={() => togglePin('savedMeal', meal.id)}
-      onEdit={() => setMealForm(meal)}
+      onEdit={() => open(setMealForm, meal)}
       onDelete={() => confirmRemoveMeal(meal)}
     />
   );
@@ -163,7 +205,7 @@ export default function FoodsMealsSettingsScreen() {
         />
       ) : null}
 
-      <AddButton label="Add food" onPress={() => setFoodForm('new')} />
+      <AddButton label="Add food" onPress={() => open(setFoodForm, 'new')} />
 
       {/* ------------------------------------------------------------ meals */}
 
@@ -197,7 +239,7 @@ export default function FoodsMealsSettingsScreen() {
       ) : null}
 
       {foods.length > 0 ? (
-        <AddButton label="Add meal" onPress={() => setMealForm('new')} />
+        <AddButton label="Add meal" onPress={() => open(setMealForm, 'new')} />
       ) : null}
 
       <Text style={styles.note}>
@@ -208,7 +250,7 @@ export default function FoodsMealsSettingsScreen() {
       {/* ---------------------------------------------------------- windows */}
 
       <BrowseSheet
-        visible={browsing === 'foods'}
+        visible={browsing === 'foods' && !overlaid}
         title="All foods"
         onClose={() => setBrowsing(null)}
         items={orderedFoods}
@@ -219,7 +261,7 @@ export default function FoodsMealsSettingsScreen() {
       />
 
       <BrowseSheet
-        visible={browsing === 'meals'}
+        visible={browsing === 'meals' && !overlaid}
         title="All meals"
         onClose={() => setBrowsing(null)}
         items={orderedMeals}
@@ -239,39 +281,37 @@ export default function FoodsMealsSettingsScreen() {
       />
 
       <FoodDetailSheet
-        food={viewingFood}
+        visible={foodView.open}
+        food={foodView.subject}
         fields={fields}
-        onClose={() => setViewingFood(null)}
+        onClose={() => close(setFoodView)}
       />
 
       <MealDetailSheet
-        meal={viewingMeal}
+        visible={mealView.open}
+        meal={mealView.subject}
         foods={foods}
         fields={fields}
-        onClose={() => setViewingMeal(null)}
+        onClose={() => close(setMealView)}
       />
 
-      {/*
-        Keyed on what is being edited so each open remounts with fresh
-        initial state — see the note in FoodFormSheet.
-      */}
       <FoodFormSheet
-        key={foodForm === 'new' ? 'food-new' : `food-${foodForm?.id ?? 'closed'}`}
-        visible={foodForm !== null}
-        food={foodForm === 'new' ? null : foodForm}
+        key={`food-form-${foodForm.opens}`}
+        visible={foodForm.open}
+        food={foodForm.subject === 'new' ? null : foodForm.subject}
         fields={fields}
-        onClose={() => setFoodForm(null)}
+        onClose={() => close(setFoodForm)}
         onSave={saveFood}
         onAddField={addField}
       />
 
       <MealFormSheet
-        key={mealForm === 'new' ? 'meal-new' : `meal-${mealForm?.id ?? 'closed'}`}
-        visible={mealForm !== null}
-        meal={mealForm === 'new' ? null : mealForm}
+        key={`meal-form-${mealForm.opens}`}
+        visible={mealForm.open}
+        meal={mealForm.subject === 'new' ? null : mealForm.subject}
         foods={foods}
         fields={fields}
-        onClose={() => setMealForm(null)}
+        onClose={() => close(setMealForm)}
         onSave={saveMeal}
         onSaveFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
         onAddField={addField}

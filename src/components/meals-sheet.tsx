@@ -36,7 +36,7 @@ interface Props {
   /** Adds a food to the library from inside the composer. */
   onAddFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
   /** Creates a nutrition value from inside the nested food form. */
-  onAddField: (name: string, unit: string) => void;
+  onAddField: (name: string, unit: string) => string;
 }
 
 /**
@@ -62,12 +62,22 @@ export function MealsSheet({
   const [composing, setComposing] = useState(false);
   const [portions, setPortions] = useState<Portion[]>([]);
   const [addingFood, setAddingFood] = useState(false);
+  /** Bumped on each open, so the nested form remounts fresh. See its key. */
+  const [foodFormOpens, setFoodFormOpens] = useState(0);
 
   // Favourites first in both rows. This is the point of pinning: the breakfast
   // you log four times a week should not be the fifth chip along.
   const orderedSavedMeals = usePinFirst('savedMeal', savedMeals);
   const orderedFoods = usePinFirst('food', foods);
 
+  /*
+    Reset when the sheet opens — and only then.
+
+    `meals.length` used to be a dependency, so the effect also fired whenever
+    the list changed while the sheet was already open. Deleting one logged meal
+    while correcting another wiped the correction: the form cleared and closed
+    itself, and everything typed went with it.
+  */
   useEffect(() => {
     if (!visible) return;
     setComposing(meals.length === 0);
@@ -75,7 +85,9 @@ export function MealsSheet({
     setDescription('');
     setValues({});
     setPortions([]);
-  }, [visible, meals.length]);
+    // `meals.length` is read on open and must not re-trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const totals: Record<string, number> = {};
   for (const meal of meals) {
@@ -143,7 +155,23 @@ export function MealsSheet({
   const portionTotals = totalsForItems(items, foods);
 
   const save = () => {
+    /*
+      Values under archived fields survive an edit.
+
+      `fields` is the live list, so an archived value is absent from it, and
+      the store replaces `values` wholesale. Rebuilding purely from `fields`
+      deleted the archived figure from a day already logged — the opposite of
+      what archiving promises.
+    */
+    const active = new Set(fields.map((field) => field.id));
+    const existing = editingId
+      ? meals.find((meal) => meal.id === editingId)?.values ?? {}
+      : {};
     const parsed: Record<string, number> = {};
+    for (const [id, value] of Object.entries(existing)) {
+      if (!active.has(id)) parsed[id] = value;
+    }
+
     for (const field of fields) {
       const typed = parseNumber(values[field.id] ?? '');
       // Anything typed by hand wins over the computed figure — a portion is
@@ -178,7 +206,16 @@ export function MealsSheet({
     fields.some((field) => parseNumber(values[field.id] ?? '') !== null);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    /*
+      Two sheets, never two open windows. React Native does not reliably
+      support two mounted `Modal`s at once — on Android the one underneath can
+      go blank or fight the newer one for the status bar. So the food form is a
+      sibling rather than a child, and this sheet hides itself while that one
+      is up. Hiding rather than unmounting keeps the half-composed meal waiting
+      underneath.
+    */
+    <>
+    <Modal visible={visible && !addingFood} animationType="slide" onRequestClose={onClose}>
       <View style={styles.sheet}>
         <View style={styles.header}>
           <Pressable
@@ -288,12 +325,12 @@ export function MealsSheet({
                   portions={portions}
                   onChange={setPortions}
                   totals={portionTotals}
-                  onAddFood={() => setAddingFood(true)}
+                  onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
                 />
               ) : (
                 <Pressable
                   style={styles.addFood}
-                  onPress={() => setAddingFood(true)}
+                  onPress={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
                   accessibilityRole="button"
                 >
                   <PlusIcon size={13} color={colors.accent} />
@@ -380,23 +417,26 @@ export function MealsSheet({
         </ScrollView>
       </View>
 
-      {/*
-        Keyed so each open starts blank. It saves through the caller, so the
-        new food is in the chip row above the moment it closes.
-      */}
-      <FoodFormSheet
-        key={addingFood ? 'meal-food-open' : 'meal-food-closed'}
-        visible={addingFood}
-        food={null}
-        fields={fields}
-        onClose={() => setAddingFood(false)}
-        onSave={(foodName, per100g, imageUri) => {
-          onAddFood(foodName, per100g, imageUri);
-          setAddingFood(false);
-        }}
-        onAddField={onAddField}
-      />
     </Modal>
+
+    {/*
+      Keyed on how many times it has been opened, so each open starts blank
+      while the key stays put on the way out. It saves through the caller, so
+      the new food is in the chip row above the moment it closes.
+    */}
+    <FoodFormSheet
+      key={`meal-food-${foodFormOpens}`}
+      visible={addingFood}
+      food={null}
+      fields={fields}
+      onClose={() => setAddingFood(false)}
+      onSave={(foodName, per100g, imageUri) => {
+        onAddFood(foodName, per100g, imageUri);
+        setAddingFood(false);
+      }}
+      onAddField={onAddField}
+    />
+    </>
   );
 }
 

@@ -6,6 +6,15 @@ import { colors, radius, spacing, typography } from '@/theme';
 import type { Food, NutritionField, SavedMeal } from '@/types';
 
 interface Props {
+  /**
+   * Separate from `meal` on purpose.
+   *
+   * Closing used to mean setting the subject to null, which emptied the sheet
+   * in the same render that started its slide-out — so the animation played
+   * over a blank screen with a blank title. The subject now outlives the
+   * dismissal and only changes on the next open.
+   */
+  visible: boolean;
   meal: SavedMeal | null;
   foods: Food[];
   fields: NutritionField[];
@@ -25,13 +34,13 @@ interface Props {
  * up: it contributes to the total for its own field, and that field earns a
  * row because the sum is not empty.
  */
-export function MealDetailSheet({ meal, foods, fields, onClose }: Props) {
+export function MealDetailSheet({ visible, meal, foods, fields, onClose }: Props) {
   const totals = meal ? totalsForItems(meal.items, foods) : {};
   const present = fields.filter((field) => totals[field.id] !== undefined);
 
   return (
     <SheetFrame
-      visible={meal !== null}
+      visible={visible}
       title={meal?.name ?? ''}
       subtitle={meal ? `${meal.items.length} ingredient${meal.items.length === 1 ? '' : 's'}` : undefined}
       onClose={onClose}
