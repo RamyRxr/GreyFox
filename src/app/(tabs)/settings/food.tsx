@@ -1,18 +1,21 @@
+import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  ForkKnifeIcon, ImageIcon, PencilSimpleIcon, TrashIcon,
+  ArchiveIcon, BookmarkSimpleIcon, ChartLineUpIcon, ForkKnifeIcon, ImageIcon,
+  PencilSimpleIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import {
   AddButton, Button, Card, CardLabel, EmptyState, NutritionFieldsCard, PinButton,
-  PinnedGroups, Screen, ScreenHeader,
+  PinnedGroups, Row, Screen, ScreenHeader,
 } from '@/components';
 import {
   useAddNutritionField, useArchiveNutritionField, useArchivedNutritionFields, useFoodActions,
-  useFoods, useNutritionFields, useRestoreNutritionField, useSetNutritionFieldOnGraph,
-  useUpdateNutritionField,
+  useFoods, useNutritionFields, useRestoreAllNutritionFields, useRestoreNutritionField,
+  useSetNutritionFieldOnGraph, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useTogglePin } from '@/features/pins';
 import { parseNumber } from '@/lib';
@@ -39,6 +42,7 @@ import type { Food } from '@/types';
  * explains either of them.
  */
 export default function FoodSettingsScreen() {
+  const router = useRouter();
   const foods = useFoods();
   const fields = useNutritionFields();
   const archivedFields = useArchivedNutritionFields();
@@ -48,6 +52,7 @@ export default function FoodSettingsScreen() {
   const setFieldOnGraph = useSetNutritionFieldOnGraph();
   const archiveField = useArchiveNutritionField();
   const restoreField = useRestoreNutritionField();
+  const restoreAllFields = useRestoreAllNutritionFields();
   const togglePin = useTogglePin();
 
   const [editing, setEditing] = useState<Food | null>(null);
@@ -155,6 +160,7 @@ export default function FoodSettingsScreen() {
         onSetOnGraph={setFieldOnGraph}
         onArchive={archiveField}
         onRestore={restoreField}
+        onRestoreAll={restoreAllFields}
       />
 
       {foods.length === 0 && !composing ? (
@@ -318,15 +324,91 @@ export default function FoodSettingsScreen() {
         <AddButton label="Add food" onPress={beginAdd} />
       )}
 
+      {/*
+        Meals used to be one sentence of prose at the foot of the screen, which
+        made a whole other screen read as a footnote. It is a section like the
+        others now — its own card, its own row, its own way in.
+      */}
+      <Card>
+        <CardLabel>Meals</CardLabel>
+        <Row
+          label="Saved meals"
+          sub="Combine ingredients into a recipe you can log in one tap"
+          icon={<BookmarkSimpleIcon size={17} color={colors.textSecondary} />}
+          onPress={() => router.push('/(tabs)/settings/meals')}
+        />
+      </Card>
+
       <Text style={styles.note}>
         Foods are the ingredients. Combine them into repeatable recipes under
-        Settings → Meals, or pick them one by one when logging a day.
+        Meals, or pick them one by one when logging a day.
       </Text>
+
+      {/*
+        What the three controls on each Values tracked row do. Two of them are
+        icons with no label, and the difference between archiving and deleting
+        is the single most important thing to understand here — get it wrong
+        and you would expect months of meals to disappear.
+      */}
+      <Card>
+        <CardLabel>What the controls do</CardLabel>
+
+        <Legend
+          icon={<PencilSimpleIcon size={16} color={colors.accent} />}
+          title="Edit"
+          body="Rename the value, choose its unit, set a daily target and pick its colour. The colour is what identifies it everywhere — the dot on Today, its slice of the bar, its line on the chart."
+        />
+        <Legend
+          icon={<ArchiveIcon size={16} color={colors.textSecondary} />}
+          title="Archive"
+          body="Hides it from Today and from foods without touching a single meal you have logged. Past charts keep it, and it can be restored above. This is not delete, and there is no delete."
+        />
+        <Legend
+          icon={<ChartLineUpIcon size={16} color={colors.textSecondary} />}
+          title="Show on graph"
+          body="Whether it is drawn on the Home chart. Turning it off leaves it fully active on Today — it just stops competing for space on a chart that is already carrying several lines."
+        />
+      </Card>
     </Screen>
   );
 }
 
+/** One row of the control legend: an icon, a name, and what it actually does. */
+function Legend({
+  icon, title, body,
+}: {
+  icon: ReactNode;
+  title: string;
+  body: string;
+}) {
+  return (
+    <View style={styles.legend}>
+      <View style={styles.legendIcon}>{icon}</View>
+      <View style={styles.legendText}>
+        <Text style={styles.legendTitle}>{title}</Text>
+        <Text style={styles.legendBody}>{body}</Text>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  legend: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  legendIcon: {
+    width: 30, height: 30, borderRadius: radius.sm,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.inset,
+  },
+  legendText: { flex: 1, gap: 2 },
+  legendTitle: { ...typography.label, fontWeight: '600', color: colors.text },
+  legendBody: { ...typography.caption, color: colors.textMuted, lineHeight: 16 },
   foodRow: {
     flexDirection: 'row',
     alignItems: 'center',

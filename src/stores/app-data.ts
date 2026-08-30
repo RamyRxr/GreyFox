@@ -160,6 +160,7 @@ interface AppData {
   /** Whether the field is drawn on the Home chart. Mirrors hours categories. */
   setNutritionFieldOnGraph: (id: string, showOnGraph: boolean) => void;
   archiveNutritionField: (id: string) => void;
+  restoreAllNutritionFields: () => void;
 
   addExercise: (input: {
     name: string; muscleGroupId: string; equipment: string;
@@ -476,6 +477,13 @@ export const useAppData = create<AppData>((set, get) => ({
     set((state) => ({
       nutritionFields: state.nutritionFields.map((field) =>
         field.id === id ? { ...field, archivedAt: stamp() } : field,
+      ),
+    })),
+
+  restoreAllNutritionFields: () =>
+    set((state) => ({
+      nutritionFields: state.nutritionFields.map((field) =>
+        field.archivedAt ? { ...field, archivedAt: null, updatedAt: stamp() } : field,
       ),
     })),
 

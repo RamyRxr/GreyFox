@@ -86,6 +86,10 @@ export function useArchiveNutritionField() {
   return useAppData((state) => state.archiveNutritionField);
 }
 
+export function useRestoreAllNutritionFields() {
+  return useAppData((state) => state.restoreAllNutritionFields);
+}
+
 export function useRestoreNutritionField() {
   return useAppData((state) => state.restoreNutritionField);
 }

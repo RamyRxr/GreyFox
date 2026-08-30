@@ -199,6 +199,7 @@ export function GridCell({
                 reading && wide && styles.valueWide,
                 value === '' && { color: colors.textFaint },
               ]}
+              numberOfLines={1}
             >
               {value === '' ? '—' : value}
             </Text>
@@ -223,8 +224,12 @@ export function GridCell({
             reading — "three and a half of eight" — and splitting them across
             two rows turns one glance into two.
           */}
-          {target ? <Text style={styles.target}>/ {target}</Text> : null}
-          {unit ? <Text style={styles.unit}>{unit}</Text> : null}
+          {target ? (
+            <Text style={[styles.target, wide && styles.targetWide]}>/ {target}</Text>
+          ) : null}
+          {unit ? (
+            <Text style={[styles.unit, wide && styles.targetWide]}>{unit}</Text>
+          ) : null}
         </View>
       )}
     </>
@@ -512,9 +517,26 @@ const styles = StyleSheet.create({
     out of the cell. A box the width of its cell cannot overflow it, and the
     number lands centred in the cell either way.
   */
-  valueBoxWide: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 5, gap: 3 },
-  /* Takes whatever the target and unit leave, so the pair reads as one number. */
-  valueWide: { flex: 1, width: undefined, minWidth: 22, textAlign: 'right' },
+  valueBoxWide: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 4, gap: 3 },
+  /*
+    Sized to its own digits, not stretched.
+
+    It had `flex: 1`, which handed it every spare point in the box — so the
+    box's `justifyContent: 'center'` had nothing left to centre and the whole
+    reading sat hard against the right edge: `---29 / 70 g`. With the number
+    sized to its content, the three parts are one group and the box centres
+    that group: `--29 / 70 g--`. `flexShrink` keeps a long reading inside the
+    cell rather than pushing back out of it.
+  */
+  valueWide: {
+    flex: 0,
+    flexShrink: 1,
+    width: undefined,
+    fontSize: 13.5,
+    textAlign: 'center',
+  },
+  /* A size down from the value: the target is the reference, not the reading. */
+  targetWide: { fontSize: 10 },
   unit: { ...typography.caption, color: colors.textMuted },
   /* The same box as the value, marked out as the thing being aimed at. */
   targetBox: { borderColor: colors.accent + '55' },

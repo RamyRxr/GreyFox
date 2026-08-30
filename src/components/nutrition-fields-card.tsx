@@ -25,6 +25,7 @@ interface Props {
   onSetOnGraph: (id: string, showOnGraph: boolean) => void;
   onArchive: (id: string) => void;
   onRestore: (id: string) => void;
+  onRestoreAll: () => void;
 }
 
 /**
@@ -42,7 +43,7 @@ interface Props {
  * not there.
  */
 export function NutritionFieldsCard({
-  fields, archived, onAdd, onUpdate, onSetOnGraph, onArchive, onRestore,
+  fields, archived, onAdd, onUpdate, onSetOnGraph, onArchive, onRestore, onRestoreAll,
 }: Props) {
   /** `'new'` while adding, a field id while editing, null when closed. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -247,36 +248,67 @@ export function NutritionFieldsCard({
         )}
       </Card>
 
-      {archived.length > 0 ? (
-        <Card>
-          <CardLabel>Archived</CardLabel>
-          {archived.map((field) => (
-            <Row
-              key={field.id}
-              label={field.name}
-              sub="Hidden from Today and from foods, still in history"
-              icon={
-                <View
-                  style={[styles.dot, styles.dotArchived, { backgroundColor: field.color }]}
-                />
-              }
-              right={
-                <Pressable
-                  onPress={() => onRestore(field.id)}
-                  hitSlop={10}
-                  style={styles.restore}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Restore ${field.name}`}
-                >
-                  <ArrowCounterClockwiseIcon size={14} color={colors.accent} />
-                  <Text style={styles.restoreLabel}>Restore</Text>
-                </Pressable>
-              }
-              chevron={false}
-            />
-          ))}
-        </Card>
-      ) : null}
+      {/*
+        The Archive card is always here, empty or not — the same as Hours &
+        graphs. It is what makes the archive icon above safe to press: the
+        undo has to be visible before the action, not after it.
+      */}
+      <Card>
+        <CardLabel>Archive</CardLabel>
+
+        {archived.length === 0 ? (
+          <View style={styles.empty}>
+            <View style={styles.emptyIcon}>
+              <ArchiveIcon size={22} color={colors.textFaint} />
+            </View>
+            <Text style={styles.emptyTitle}>Nothing archived</Text>
+            <Text style={styles.emptyHint}>
+              Values you archive land here, with every meal that carries them.
+              This is the undo, so nothing you archive is ever really gone.
+            </Text>
+          </View>
+        ) : (
+          <>
+            {archived.map((field) => (
+              <Row
+                key={field.id}
+                label={field.name}
+                sub="Hidden from Today and from foods, still in your history"
+                icon={
+                  <View
+                    style={[styles.dot, styles.dotArchived, { backgroundColor: field.color }]}
+                  />
+                }
+                right={
+                  <Pressable
+                    onPress={() => onRestore(field.id)}
+                    hitSlop={10}
+                    style={styles.restore}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Restore ${field.name}`}
+                  >
+                    <ArrowCounterClockwiseIcon size={14} color={colors.accent} />
+                    <Text style={styles.restoreLabel}>Restore</Text>
+                  </Pressable>
+                }
+                chevron={false}
+              />
+            ))}
+
+            <Pressable
+              onPress={onRestoreAll}
+              style={styles.restoreAll}
+              accessibilityRole="button"
+              accessibilityLabel={`Restore all ${archived.length} archived values`}
+            >
+              <ArrowCounterClockwiseIcon size={14} color={colors.accent} />
+              <Text style={styles.restoreAllLabel}>
+                Restore all {archived.length}
+              </Text>
+            </Pressable>
+          </>
+        )}
+      </Card>
     </>
   );
 }
@@ -335,6 +367,37 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   restoreLabel: { ...typography.label, color: colors.accent },
+  restoreAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  restoreAllLabel: { ...typography.label, color: colors.accent },
+  empty: {
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xl,
+  },
+  emptyIcon: {
+    width: 46, height: 46, borderRadius: 23,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    marginBottom: 2,
+  },
+  emptyTitle: { ...typography.row, fontWeight: '600', color: colors.textSecondary },
+  emptyHint: {
+    ...typography.caption,
+    color: colors.textFaint,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
