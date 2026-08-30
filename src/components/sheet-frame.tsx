@@ -81,9 +81,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.md,
+    // A rule under the title, so the body scrolls *under* a header rather
+    // than starting in an ambiguous gap below one.
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.divider,
   },
+  /* 40pt, so the one way out of a full-screen sheet is not a 32pt target. */
   back: {
-    width: 32, height: 32, borderRadius: radius.sm,
+    width: 40, height: 40, borderRadius: radius.md,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface,
   },
@@ -93,8 +98,11 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   bodyContent: {
     paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
-    gap: spacing.sm,
+    // Panels are their own surfaces now, so they need air between them; at
+    // 7pt they read as one block with seams in it.
+    gap: spacing.md,
   },
   footer: {
     flexDirection: 'row',

@@ -126,33 +126,47 @@ export function FoodFormSheet({
         </>
       }
     >
-      <View style={styles.identity}>
-        <Pressable
-          style={styles.imagePicker}
-          onPress={pickImage}
-          accessibilityRole="button"
-          accessibilityLabel="Add a photo"
-        >
-          {imageUri ? (
-            <Image source={{ uri: imageUri }} style={styles.preview} />
-          ) : (
-            <ImageIcon size={20} color={colors.accent} />
-          )}
-        </Pressable>
+      {/*
+        Each part of the form sits on its own raised surface, the way every
+        other screen in the app groups things. Laid straight onto the
+        background with a 7pt gap between them, the photo, the name and the
+        values read as one undifferentiated column of controls rather than as
+        three questions being asked in turn.
+      */}
+      <View style={styles.panel}>
+        <Text style={styles.section}>WHAT IS IT CALLED?</Text>
+        <View style={styles.identity}>
+          <Pressable
+            style={styles.imagePicker}
+            onPress={pickImage}
+            accessibilityRole="button"
+            accessibilityLabel="Add a photo"
+          >
+            {imageUri ? (
+              <Image source={{ uri: imageUri }} style={styles.preview} />
+            ) : (
+              <>
+                <ImageIcon size={18} color={colors.accent} />
+                <Text style={styles.imageHint}>Photo</Text>
+              </>
+            )}
+          </Pressable>
 
-        <View style={styles.nameBox}>
-          <TextInput
-            style={styles.nameInput}
-            value={name}
-            onChangeText={setName}
-            placeholder="Chicken breast"
-            placeholderTextColor={colors.textFaint}
-            accessibilityLabel="Food name"
-          />
+          <View style={styles.nameBox}>
+            <TextInput
+              style={styles.nameInput}
+              value={name}
+              onChangeText={setName}
+              placeholder="Chicken breast"
+              placeholderTextColor={colors.textFaint}
+              accessibilityLabel="Food name"
+            />
+          </View>
         </View>
       </View>
 
-      <Text style={styles.section}>WHICH VALUES DOES IT CARRY?</Text>
+      <View style={styles.panel}>
+        <Text style={styles.section}>WHICH VALUES DOES IT CARRY?</Text>
       <View style={styles.chips}>
         {fields.map((field) => {
           const on = carried.includes(field.id);
@@ -191,58 +205,59 @@ export function FoodFormSheet({
         )}
       </View>
 
-      {addingField ? (
-        <View style={styles.newField}>
-          <View style={styles.newFieldHead}>
-            <Text style={styles.newFieldTitle}>New value</Text>
-            <Pressable
-              onPress={() => setAddingField(false)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel new value"
-            >
-              <XIcon size={14} color={colors.textMuted} />
-            </Pressable>
-          </View>
+        {addingField ? (
+          <View style={styles.newField}>
+            <View style={styles.newFieldHead}>
+              <Text style={styles.newFieldTitle}>New value</Text>
+              <Pressable
+                onPress={() => setAddingField(false)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel new value"
+              >
+                <XIcon size={14} color={colors.textMuted} />
+              </Pressable>
+            </View>
 
-          <View style={styles.inputBox}>
-            <TextInput
-              style={styles.input}
-              value={fieldName}
-              onChangeText={setFieldName}
-              placeholder="Sodium, Fibre, Water…"
-              placeholderTextColor={colors.textFaint}
-              accessibilityLabel="New value name"
+            <View style={styles.inputBox}>
+              <TextInput
+                style={styles.input}
+                value={fieldName}
+                onChangeText={setFieldName}
+                placeholder="Sodium, Fibre, Water…"
+                placeholderTextColor={colors.textFaint}
+                accessibilityLabel="New value name"
+              />
+            </View>
+
+            <View style={styles.units}>
+              {NUTRITION_UNITS.map((option) => {
+                const selected = option === fieldUnit;
+                return (
+                  <Pressable
+                    key={option}
+                    style={[styles.unitChip, selected && styles.unitChipOn]}
+                    onPress={() => setFieldUnit(option)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Measure in ${option}`}
+                  >
+                    <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
+                      {option}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Button
+              label="Create value"
+              onPress={commitField}
+              style={fieldName.trim().length === 0 ? styles.disabled : undefined}
             />
           </View>
-
-          <View style={styles.units}>
-            {NUTRITION_UNITS.map((option) => {
-              const selected = option === fieldUnit;
-              return (
-                <Pressable
-                  key={option}
-                  style={[styles.unitChip, selected && styles.unitChipOn]}
-                  onPress={() => setFieldUnit(option)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`Measure in ${option}`}
-                >
-                  <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
-                    {option}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Button
-            label="Create value"
-            onPress={commitField}
-            style={fieldName.trim().length === 0 ? styles.disabled : undefined}
-          />
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
       {carried.length === 0 ? (
         <Text style={styles.warning}>
@@ -282,43 +297,62 @@ export function FoodFormSheet({
 }
 
 const styles = StyleSheet.create({
+  /*
+    One raised surface per question.
+
+    Radius follows the concentric rule — a 10pt inner box inside a 14pt panel
+    with 14pt of padding reads as nested rather than as two rectangles that
+    happen to overlap.
+  */
+  panel: {
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+  },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   imagePicker: {
-    width: 46, height: 46, borderRadius: radius.md,
+    width: 52, height: 52, borderRadius: radius.md,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface,
+    gap: 1,
+    backgroundColor: colors.inset,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.accent + '55',
     overflow: 'hidden',
   },
+  imageHint: { ...typography.caption, fontSize: 8.5, color: colors.accent },
   preview: { width: '100%', height: '100%' },
   nameBox: {
     flex: 1,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  nameInput: { ...typography.row, color: colors.text, paddingVertical: 12 },
+  /* 52pt tall: the primary field on the form, and a comfortable target. */
+  nameInput: { ...typography.row, color: colors.text, paddingVertical: 15 },
   section: {
     ...typography.caption,
     fontSize: 9.5,
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
     color: colors.textMuted,
-    paddingTop: spacing.md,
-    paddingLeft: 2,
+    paddingLeft: 1,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 7,
-    paddingHorizontal: 11,
+    // 38pt tall once the label's line box is counted — the most a chip row
+    // can give and still fit four across on a narrow phone.
+    paddingVertical: 10,
+    paddingHorizontal: 13,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
   },
@@ -329,9 +363,9 @@ const styles = StyleSheet.create({
   chipLabelOn: { color: colors.accent },
   newField: {
     gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.accent + '55',
   },
@@ -344,12 +378,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  input: { ...typography.row, color: colors.text, paddingVertical: 10 },
+  input: { ...typography.row, color: colors.text, paddingVertical: 12 },
   units: { flexDirection: 'row', gap: 6 },
   unitChip: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 9,
+    paddingVertical: 11,
     borderRadius: radius.sm,
     backgroundColor: colors.inset,
     borderWidth: 1,
@@ -370,7 +404,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
   },
   divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
   dot: { width: 9, height: 9, borderRadius: 5 },
@@ -387,7 +421,7 @@ const styles = StyleSheet.create({
   valueInput: {
     ...typography.value,
     color: colors.text,
-    paddingVertical: 8,
+    paddingVertical: 10,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },

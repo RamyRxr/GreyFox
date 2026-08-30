@@ -78,7 +78,12 @@ export function MealFormSheet({
         </>
       }
     >
-      <Text style={styles.section}>NAME</Text>
+      {/*
+        One raised surface per question, matching the food form. Controls laid
+        straight onto the background read as a single undifferentiated column.
+      */}
+      <View style={styles.panel}>
+        <Text style={styles.section}>WHAT IS IT CALLED?</Text>
       <View style={styles.nameBox}>
         <TextInput
           style={styles.nameInput}
@@ -89,9 +94,10 @@ export function MealFormSheet({
           accessibilityLabel="Meal name"
         />
       </View>
+      </View>
 
       {present.length > 0 ? (
-        <>
+        <View style={styles.panel}>
           <Text style={styles.section}>IT ADDS UP TO</Text>
         <View style={styles.totals}>
           {present.map((field) => (
@@ -103,7 +109,7 @@ export function MealFormSheet({
             </View>
           ))}
         </View>
-        </>
+        </View>
       ) : null}
 
       <View style={styles.card}>
@@ -149,26 +155,26 @@ const styles = StyleSheet.create({
   section: {
     ...typography.caption,
     fontSize: 9.5,
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
     color: colors.textMuted,
-    paddingTop: spacing.sm,
-    paddingLeft: 2,
+    paddingLeft: 1,
   },
   nameBox: {
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  nameInput: { ...typography.row, color: colors.text, paddingVertical: 12 },
+  /* 52pt tall: the primary field on the form, and a comfortable target. */
+  nameInput: { ...typography.row, color: colors.text, paddingVertical: 15 },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 11,
     borderRadius: radius.pill,
     backgroundColor: colors.inset,
   },
@@ -180,11 +186,19 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   card: {
+    padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
-    paddingVertical: spacing.sm,
+  },
+  panel: {
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
   },
   note: {
     ...typography.caption,

@@ -3,8 +3,8 @@ import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BowlFoodIcon, CaretRightIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, BrowseSheet, Card, CardLabel, EmptyState, FoodDetailSheet, FoodFormSheet,
-  MealDetailSheet, MealFormSheet, PinButton, Screen, ScreenHeader,
+  AddButton, BrowseSheet, Card, EmptyState, FoodDetailSheet, FoodFormSheet,
+  MealDetailSheet, MealFormSheet, PinButton, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
   totalsForItems, useAddNutritionField, useFoodActions, useFoods, useNutritionFields,
@@ -132,16 +132,27 @@ export default function FoodsMealsSettingsScreen() {
 
       {/* ------------------------------------------------------------ foods */}
 
-      <Card>
-        <CardLabel>Foods</CardLabel>
-        {foods.length === 0 ? (
+      {/*
+        A rule, not a card. The heading was a Card holding nothing but its own
+        label — a container with no contents, sitting above the cards it was
+        supposed to be introducing. SectionDivider is the thing for this, and
+        says so in its own comment: a chapter break rather than another box.
+      */}
+      <SectionDivider
+        label="Foods"
+        icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+        value={foods.length > 0 ? String(foods.length) : undefined}
+      />
+
+      {foods.length === 0 ? (
+        <Card>
           <EmptyState
             icon={<ForkKnifeIcon size={28} color={colors.textFaint} />}
             title="No foods yet"
             hint="Save what you eat often, with its values per 100 g, and logging becomes a weight."
           />
-        ) : null}
-      </Card>
+        </Card>
+      ) : null}
 
       {orderedFoods.slice(0, PREVIEW).map((food) => renderFood(food))}
 
@@ -156,9 +167,14 @@ export default function FoodsMealsSettingsScreen() {
 
       {/* ------------------------------------------------------------ meals */}
 
-      <Card>
-        <CardLabel>Saved meals</CardLabel>
-        {savedMeals.length === 0 ? (
+      <SectionDivider
+        label="Saved meals"
+        icon={<BowlFoodIcon size={13} color={colors.textSecondary} />}
+        value={savedMeals.length > 0 ? String(savedMeals.length) : undefined}
+      />
+
+      {savedMeals.length === 0 ? (
+        <Card>
           <EmptyState
             icon={<BowlFoodIcon size={28} color={colors.textFaint} />}
             title={foods.length === 0 ? 'Add some foods first' : 'No saved meals yet'}
@@ -168,8 +184,8 @@ export default function FoodsMealsSettingsScreen() {
                 : 'Save what you eat regularly and logging it becomes one tap.'
             }
           />
-        ) : null}
-      </Card>
+        </Card>
+      ) : null}
 
       {orderedMeals.slice(0, PREVIEW).map((meal) => renderMeal(meal))}
 
