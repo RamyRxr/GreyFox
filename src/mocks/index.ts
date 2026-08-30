@@ -136,6 +136,40 @@ export const savedMeals: SavedMeal[] = [
       { foodId: 'food-banana', grams: 120 },
     ],
   },
+  {
+    id: 'sm-oats',
+    name: 'Overnight oats',
+    items: [
+      { foodId: 'food-oats', grams: 80 },
+      { foodId: 'food-yoghurt', grams: 150 },
+      { foodId: 'food-banana', grams: 100 },
+    ],
+  },
+  {
+    id: 'sm-omelette',
+    name: 'Omelette and rice',
+    items: [
+      { foodId: 'food-eggs', grams: 180 },
+      { foodId: 'food-rice', grams: 200 },
+    ],
+  },
+  {
+    id: 'sm-chicken-broccoli',
+    name: 'Chicken and broccoli',
+    items: [
+      { foodId: 'food-chicken', grams: 250 },
+      { foodId: 'food-broccoli', grams: 200 },
+    ],
+  },
+  {
+    id: 'sm-recovery',
+    name: 'Post-workout',
+    items: [
+      { foodId: 'food-whey', grams: 40 },
+      { foodId: 'food-oats', grams: 50 },
+      { foodId: 'food-banana', grams: 130 },
+    ],
+  },
 ];
 
 /**

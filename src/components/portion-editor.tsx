@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { TrashIcon } from 'phosphor-react-native';
+import { MinusIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
 
 import { parseNumber } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -38,6 +38,22 @@ interface Props {
   /** What the chosen portions add up to, so the caller computes it once. */
   totals: Record<string, number>;
   label?: string;
+  /**
+   * Opens the food form, from the end of the chip row.
+   *
+   * Composing a meal is exactly when you notice the library is missing
+   * something. Without this the only way out is to abandon the meal, go and
+   * add the food, then start again.
+   */
+  onAddFood?: () => void;
+  /**
+   * Hide the totals strip when the caller shows a better one.
+   *
+   * The strip prints every field, including the ones this meal has no figure
+   * for, so it reads as a row of zeroes. A caller with its own summary should
+   * not have to show both.
+   */
+  showTotals?: boolean;
 }
 
 /**
@@ -53,6 +69,7 @@ interface Props {
  */
 export function PortionEditor({
   foods, fields, portions, onChange, totals, label = 'FROM YOUR LIBRARY',
+  onAddFood, showTotals = true,
 }: Props) {
   const foodById = (id: string) => foods.find((food) => food.id === id);
 
@@ -98,20 +115,46 @@ export function PortionEditor({
             </Pressable>
           );
         })}
+
+        {onAddFood ? (
+          <Pressable
+            style={[styles.chip, styles.chipNew]}
+            onPress={onAddFood}
+            accessibilityRole="button"
+            accessibilityLabel="Add a new food"
+          >
+            <PlusIcon size={11} color={colors.accent} />
+            <Text style={[styles.chipLabel, { color: colors.accent }]}>New food</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {portions.map((portion) => {
         const food = foodById(portion.foodId);
         if (!food) return null;
         return (
-          <View key={portion.foodId} style={styles.portion}>
-            <Text style={styles.portionName} numberOfLines={1}>{food.name}</Text>
+          /*
+            Two lines, not one.
 
-            {/*
-              A compact stepper rather than a wide text field: weights are short
-              numbers and usually a nudge from the default, so the buttons do
-              most of the work and the box only has to hold three digits.
-            */}
+            The name, a stepper and a delete button crammed onto a single row
+            left the weight — the only thing actually being edited — in a 46pt
+            box between two small buttons. Giving the stepper its own full-width
+            line makes the targets real and the number legible, and the name
+            gets the whole first line however long it is.
+          */
+          <View key={portion.foodId} style={styles.portion}>
+            <View style={styles.portionHead}>
+              <Text style={styles.portionName} numberOfLines={1}>{food.name}</Text>
+              <Pressable
+                onPress={() => toggle(food)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${food.name}`}
+              >
+                <TrashIcon size={15} color={colors.textFaint} />
+              </Pressable>
+            </View>
+
             <View style={styles.stepper}>
               <Pressable
                 style={styles.stepperButton}
@@ -119,18 +162,20 @@ export function PortionEditor({
                 accessibilityRole="button"
                 accessibilityLabel={`Less ${food.name}`}
               >
-                <Text style={styles.stepperSign}>−</Text>
+                <MinusIcon size={15} color={colors.accent} weight="bold" />
               </Pressable>
 
-              <TextInput
-                style={styles.gramsInput}
-                value={portion.grams}
-                onChangeText={(text) => setGrams(portion.foodId, text)}
-                keyboardType="decimal-pad"
-                selectTextOnFocus
-                accessibilityLabel={`${food.name} weight in grams`}
-              />
-              <Text style={styles.gramsUnit}>g</Text>
+              <View style={styles.gramsBox}>
+                <TextInput
+                  style={styles.gramsInput}
+                  value={portion.grams}
+                  onChangeText={(text) => setGrams(portion.foodId, text)}
+                  keyboardType="decimal-pad"
+                  selectTextOnFocus
+                  accessibilityLabel={`${food.name} weight in grams`}
+                />
+                <Text style={styles.gramsUnit}>g</Text>
+              </View>
 
               <Pressable
                 style={styles.stepperButton}
@@ -138,23 +183,14 @@ export function PortionEditor({
                 accessibilityRole="button"
                 accessibilityLabel={`More ${food.name}`}
               >
-                <Text style={styles.stepperSign}>+</Text>
+                <PlusIcon size={15} color={colors.accent} weight="bold" />
               </Pressable>
             </View>
-
-            <Pressable
-              onPress={() => toggle(food)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${food.name}`}
-            >
-              <TrashIcon size={14} color={colors.textFaint} />
-            </Pressable>
           </View>
         );
       })}
 
-      {portions.length > 0 ? (
+      {showTotals && portions.length > 0 ? (
         <View style={styles.totals}>
           {fields.map((field) => (
             <View key={field.id} style={styles.total}>
@@ -170,52 +206,63 @@ export function PortionEditor({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  label: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
+  label: { ...typography.caption, fontSize: 9.5, letterSpacing: 0.6, color: colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
-    paddingVertical: 7,
-    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 13,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.divider,
   },
   chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  chipNew: { borderStyle: 'dashed', borderColor: colors.accent + '66' },
   chipLabel: { fontSize: 12.5, color: colors.textSecondary },
   portion: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  portionName: { flex: 1, ...typography.label, color: colors.text },
-  stepper: {
+  portionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  portionName: { flex: 1, ...typography.row, fontWeight: '500', color: colors.text },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  /* 40pt square: a real target, rather than something to aim at. */
+  stepperButton: {
+    width: 40, height: 40, borderRadius: radius.md,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  gramsBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    borderRadius: radius.pill,
+    justifyContent: 'center',
+    gap: 4,
+    height: 40,
+    borderRadius: radius.md,
     backgroundColor: colors.inset,
-    paddingHorizontal: 3,
+    borderWidth: 1,
+    borderColor: colors.divider,
   },
-  stepperButton: {
-    width: 28, height: 28, borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  stepperSign: { fontSize: 16, fontWeight: '600', color: colors.accent },
   gramsInput: {
-    width: 46,
-    textAlign: 'center',
-    ...typography.value,
+    minWidth: 42,
+    textAlign: 'right',
+    fontSize: 17,
     fontWeight: '600',
     color: colors.text,
-    paddingVertical: 5,
+    paddingVertical: 0,
     fontVariant: ['tabular-nums'],
   },
-  gramsUnit: { ...typography.caption, fontSize: 10, color: colors.textMuted, marginRight: 2 },
+  gramsUnit: { ...typography.caption, color: colors.textMuted },
   totals: {
     flexDirection: 'row',
     paddingVertical: spacing.md,

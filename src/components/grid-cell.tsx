@@ -531,11 +531,18 @@ const styles = StyleSheet.create({
     flex: 1,
     width: undefined,
     minWidth: 20,
-    fontSize: 13.5,
+    fontSize: 14,
     textAlign: 'center',
   },
-  /* A size down from the value: the target is the reference, not the reading. */
-  targetWide: { fontSize: 10 },
+  /*
+    Only a shade under the value.
+
+    It was 10pt against a 13.5pt value, which made the target read as a
+    footnote rather than as the other half of "twenty-nine of seventy". Hours
+    sets its target in the same caption size it uses everywhere; this is the
+    same idea at the smaller scale a three-across nutrition cell allows.
+  */
+  targetWide: { fontSize: 12 },
   unit: { ...typography.caption, color: colors.textMuted },
   /* The same box as the value, marked out as the thing being aimed at. */
   targetBox: { borderColor: colors.accent + '55' },

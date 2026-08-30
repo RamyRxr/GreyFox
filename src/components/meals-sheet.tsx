@@ -7,6 +7,7 @@ import {
 } from 'phosphor-react-native';
 
 import { Button } from './button';
+import { FoodFormSheet } from './food-form-sheet';
 import { EmptyState } from './empty-state';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { parseNumber } from '@/lib';
@@ -32,6 +33,10 @@ interface Props {
   onRemove: (id: string) => void;
   /** Saves what is currently composed as a reusable recipe. */
   onSaveRecipe: (name: string, items: MealItem[]) => void;
+  /** Adds a food to the library from inside the composer. */
+  onAddFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  /** Creates a nutrition value from inside the nested food form. */
+  onAddField: (name: string, unit: string) => void;
 }
 
 /**
@@ -49,13 +54,14 @@ interface Props {
  */
 export function MealsSheet({
   visible, date, fields, meals, foods, savedMeals,
-  onClose, onAdd, onUpdate, onRemove, onSaveRecipe,
+  onClose, onAdd, onUpdate, onRemove, onSaveRecipe, onAddFood, onAddField,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [composing, setComposing] = useState(false);
   const [portions, setPortions] = useState<Portion[]>([]);
+  const [addingFood, setAddingFood] = useState(false);
 
   // Favourites first in both rows. This is the point of pinning: the breakfast
   // you log four times a week should not be the fifth chip along.
@@ -282,8 +288,18 @@ export function MealsSheet({
                   portions={portions}
                   onChange={setPortions}
                   totals={portionTotals}
+                  onAddFood={() => setAddingFood(true)}
                 />
-              ) : null}
+              ) : (
+                <Pressable
+                  style={styles.addFood}
+                  onPress={() => setAddingFood(true)}
+                  accessibilityRole="button"
+                >
+                  <PlusIcon size={13} color={colors.accent} />
+                  <Text style={styles.addFoodLabel}>Add your first food</Text>
+                </Pressable>
+              )}
 
               <TextInput
                 style={styles.descriptionInput}
@@ -363,6 +379,23 @@ export function MealsSheet({
           )}
         </ScrollView>
       </View>
+
+      {/*
+        Keyed so each open starts blank. It saves through the caller, so the
+        new food is in the chip row above the moment it closes.
+      */}
+      <FoodFormSheet
+        key={addingFood ? 'meal-food-open' : 'meal-food-closed'}
+        visible={addingFood}
+        food={null}
+        fields={fields}
+        onClose={() => setAddingFood(false)}
+        onSave={(foodName, per100g, imageUri) => {
+          onAddFood(foodName, per100g, imageUri);
+          setAddingFood(false);
+        }}
+        onAddField={onAddField}
+      />
     </Modal>
   );
 }
@@ -431,6 +464,18 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   addMealLabel: { ...typography.row, color: colors.accent },
+  addFood: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.md,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '55',
+  },
+  addFoodLabel: { ...typography.label, color: colors.accent },
   form: {
     padding: spacing.lg,
     borderRadius: radius.lg,

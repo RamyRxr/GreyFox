@@ -23,8 +23,6 @@ import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
  */
 const PREVIEW = 5;
 
-/** How many ingredients a meal card names before it trails off. */
-const NAMED_INGREDIENTS = 3;
 /** How many portions a meal card spells out underneath. */
 const DETAILED_PORTIONS = 2;
 
@@ -259,6 +257,8 @@ export default function FoodsMealsSettingsScreen() {
         fields={fields}
         onClose={() => setMealForm(null)}
         onSave={saveMeal}
+        onSaveFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
+        onAddField={addField}
       />
     </Screen>
   );
@@ -279,7 +279,19 @@ function SeeMore({ label, onPress }: { label: string; onPress: () => void }) {
     </Pressable>
   );
 }
-
+/**
+ * A food, at a glance.
+ *
+ * **Content left, controls right, one row.** The controls used to sit on a
+ * line of their own under the text, which gave every card a strip of empty
+ * space the width of the screen and made a list of five foods twice as tall as
+ * it needed to be. A column of three icons beside the text is exactly as tall
+ * as the text already is.
+ *
+ * The values run **two per line, two lines**, for the same reason: four pills
+ * on one line either overflow or shrink to nothing on a narrow phone, and four
+ * on four lines is the tall card again.
+ */
 function FoodCard({
   food, fields, pinned, onOpen, onTogglePin, onEdit, onDelete,
 }: {
@@ -297,59 +309,59 @@ function FoodCard({
 
   return (
     <Card>
-      <Pressable
-        style={styles.row}
-        onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={`${food.name} details`}
-      >
-        {food.imageUri ? (
-          <Image source={{ uri: food.imageUri }} style={styles.thumb} />
-        ) : (
-          <View style={[styles.thumb, styles.thumbEmpty]}>
-            <ForkKnifeIcon size={18} color={colors.textFaint} />
+      <View style={styles.card}>
+        <Pressable
+          style={styles.cardBody}
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel={`${food.name} details`}
+        >
+          <View style={styles.foodHead}>
+            {food.imageUri ? (
+              <Image source={{ uri: food.imageUri }} style={styles.thumb} />
+            ) : (
+              <View style={[styles.thumb, styles.thumbEmpty]}>
+                <ForkKnifeIcon size={16} color={colors.textFaint} />
+              </View>
+            )}
+            <View style={styles.foodNames}>
+              <Text style={styles.name} numberOfLines={1}>{food.name}</Text>
+              <Text style={styles.per}>per 100 g</Text>
+            </View>
           </View>
-        )}
 
-        <View style={styles.rowText}>
-          <Text style={styles.name} numberOfLines={1}>{food.name}</Text>
-          <View style={styles.pills}>
+          <View style={styles.pillGrid}>
             {shown.map((field) => (
-              <View key={field.id} style={styles.pill}>
+              <View key={field.id} style={styles.pillHalf}>
                 <View style={[styles.pillDot, { backgroundColor: field.color }]} />
-                <Text style={styles.pillText}>
+                <Text style={styles.pillText} numberOfLines={1}>
                   {food.per100g[field.id]} {field.unit}
                 </Text>
               </View>
             ))}
           </View>
-          <Text style={styles.per}>per 100 g</Text>
-        </View>
-      </Pressable>
+        </Pressable>
 
-      <View style={styles.actions}>
-        <PinButton pinned={pinned} label={food.name} onPress={onTogglePin} />
-        <Pressable
-          onPress={onEdit}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={`Edit ${food.name}`}
-        >
-          <PencilSimpleIcon size={16} color={colors.accent} />
-        </Pressable>
-        <Pressable
-          onPress={onDelete}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={`Delete ${food.name}`}
-        >
-          <TrashIcon size={16} color={colors.warm} />
-        </Pressable>
+        <CardActions
+          name={food.name}
+          pinned={pinned}
+          onTogglePin={onTogglePin}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       </View>
     </Card>
   );
 }
 
+/**
+ * A meal, at a glance: three lines and the controls beside them.
+ *
+ * Name, then what it adds up to, then what is actually on the plate. The
+ * portions line is the one that identifies a recipe you have four versions of
+ * — "Chicken breast 200 g" is the difference between lunch and dinner, and the
+ * name rarely is.
+ */
 function MealCard({
   meal, foods, fields, pinned, onOpen, onTogglePin, onEdit, onDelete,
 }: {
@@ -362,89 +374,100 @@ function MealCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const named = meal.items
-    .slice(0, NAMED_INGREDIENTS)
-    .map((item) => foods.find((food) => food.id === item.foodId)?.name ?? 'Removed food');
-  const rest = meal.items.length - named.length;
-
   const totals = totalsForItems(meal.items, foods);
   const shown = fields.filter((field) => totals[field.id] !== undefined).slice(0, 4);
 
+  const portions = meal.items.slice(0, DETAILED_PORTIONS).map((item) => {
+    const food = foods.find((candidate) => candidate.id === item.foodId);
+    // A food deleted from the library leaves a visible gap rather than
+    // silently shrinking the recipe.
+    return `${food ? food.name : 'Removed food'} ${item.grams} g`;
+  });
+  const rest = meal.items.length - portions.length;
+
   return (
     <Card>
-      <Pressable
-        style={styles.mealBody}
-        onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={`${meal.name} details`}
-      >
-        <Text style={styles.name} numberOfLines={1}>{meal.name}</Text>
-
-        <Text style={styles.ingredients} numberOfLines={1}>
-          {named.join(', ')}{rest > 0 ? `, +${rest} more` : ''}
-        </Text>
-
-        <View style={styles.pills}>
-          {shown.map((field) => (
-            <View key={field.id} style={styles.pill}>
-              <View style={[styles.pillDot, { backgroundColor: field.color }]} />
-              <Text style={styles.pillText}>
-                {Math.round(totals[field.id])} {field.unit}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.portions}>
-          {meal.items.slice(0, DETAILED_PORTIONS).map((item) => {
-            const food = foods.find((candidate) => candidate.id === item.foodId);
-            return (
-              <Text key={item.foodId} style={styles.portion}>
-                {food ? food.name : 'Removed food'} : {item.grams} g
-              </Text>
-            );
-          })}
-          {meal.items.length > DETAILED_PORTIONS ? (
-            <Text style={styles.portionMore}>
-              +{meal.items.length - DETAILED_PORTIONS} more — tap to see it all
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-
-      <View style={styles.actions}>
-        <PinButton pinned={pinned} label={meal.name} onPress={onTogglePin} />
+      <View style={styles.card}>
         <Pressable
-          onPress={onEdit}
-          hitSlop={10}
+          style={styles.cardBody}
+          onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`Edit ${meal.name}`}
+          accessibilityLabel={`${meal.name} details`}
         >
-          <PencilSimpleIcon size={16} color={colors.accent} />
+          <Text style={styles.name} numberOfLines={1}>{meal.name}</Text>
+
+          <View style={styles.pillGrid}>
+            {shown.map((field) => (
+              <View key={field.id} style={styles.pillHalf}>
+                <View style={[styles.pillDot, { backgroundColor: field.color }]} />
+                <Text style={styles.pillText} numberOfLines={1}>
+                  {Math.round(totals[field.id])} {field.unit}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <Text style={styles.portions} numberOfLines={1}>
+            {portions.join('  ·  ')}{rest > 0 ? `  ·  +${rest} more` : ''}
+          </Text>
         </Pressable>
-        <Pressable
-          onPress={onDelete}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={`Delete ${meal.name}`}
-        >
-          <TrashIcon size={16} color={colors.warm} />
-        </Pressable>
+
+        <CardActions
+          name={meal.name}
+          pinned={pinned}
+          onTogglePin={onTogglePin}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       </View>
     </Card>
   );
 }
 
+/** Pin, edit and delete, stacked in the space beside a card's content. */
+function CardActions({
+  name, pinned, onTogglePin, onEdit, onDelete,
+}: {
+  name: string;
+  pinned: boolean;
+  onTogglePin: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <View style={styles.actions}>
+      <PinButton pinned={pinned} label={name} onPress={onTogglePin} />
+      <Pressable
+        onPress={onEdit}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${name}`}
+      >
+        <PencilSimpleIcon size={16} color={colors.accent} />
+      </Pressable>
+      <Pressable
+        onPress={onDelete}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete ${name}`}
+      >
+        <TrashIcon size={16} color={colors.warm} />
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    padding: spacing.lg,
   },
-  rowText: { flex: 1, gap: 4 },
-  thumb: { width: 44, height: 44, borderRadius: radius.md },
+  cardBody: { flex: 1, gap: 6 },
+  foodHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  foodNames: { flex: 1, gap: 1 },
+  thumb: { width: 34, height: 34, borderRadius: radius.sm },
   thumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -453,14 +476,17 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   name: { ...typography.row, fontWeight: '500', color: colors.text },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  pill: {
+  per: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  /* Two per line: four across is either an overflow or four unreadable pills. */
+  pillGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  pillHalf: {
+    width: '47%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 3,
+    gap: 5,
+    paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     backgroundColor: colors.inset,
   },
   pillDot: { width: 5, height: 5, borderRadius: 3 },
@@ -470,40 +496,21 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  per: { ...typography.caption, fontSize: 10, color: colors.textFaint },
-  mealBody: {
-    gap: 5,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-  },
-  ingredients: { ...typography.caption, color: colors.textMuted },
-  portions: { gap: 1, paddingTop: 2 },
-  portion: {
+  portions: {
     ...typography.caption,
     fontSize: 11,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  portionMore: { ...typography.caption, fontSize: 10.5, color: colors.accent },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-  },
+  /* Beside the content, not under it — that strip was the wasted height. */
+  actions: { alignItems: 'center', gap: spacing.md },
+  /* A link, not a button. It goes somewhere; it does not do anything. */
   seeMore: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.divider,
+    paddingVertical: spacing.sm,
   },
   seeMoreLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
   note: {

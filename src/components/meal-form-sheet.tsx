@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from './button';
+import { FoodFormSheet } from './food-form-sheet';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { SheetFrame } from './sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
@@ -16,6 +17,10 @@ interface Props {
   fields: NutritionField[];
   onClose: () => void;
   onSave: (name: string, items: MealItem[]) => void;
+  /** Saves a food created from inside this form, without leaving it. */
+  onSaveFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  /** Creates a nutrition value from inside the nested food form. */
+  onAddField: (name: string, unit: string) => void;
 }
 
 /**
@@ -30,7 +35,7 @@ interface Props {
  * the numbers move as weights are nudged rather than appearing only on save.
  */
 export function MealFormSheet({
-  visible, meal, foods, fields, onClose, onSave,
+  visible, meal, foods, fields, onClose, onSave, onSaveFood, onAddField,
 }: Props) {
   /*
     Opened once, per meal — the caller keys this sheet on what is being edited,
@@ -41,6 +46,7 @@ export function MealFormSheet({
   const [portions, setPortions] = useState<Portion[]>(() =>
     meal ? toPortions(meal.items) : [],
   );
+  const [addingFood, setAddingFood] = useState(false);
 
   const items = toItems(portions);
   const totals = totalsForItems(items, foods);
@@ -72,6 +78,7 @@ export function MealFormSheet({
         </>
       }
     >
+      <Text style={styles.section}>NAME</Text>
       <View style={styles.nameBox}>
         <TextInput
           style={styles.nameInput}
@@ -84,6 +91,8 @@ export function MealFormSheet({
       </View>
 
       {present.length > 0 ? (
+        <>
+          <Text style={styles.section}>IT ADDS UP TO</Text>
         <View style={styles.totals}>
           {present.map((field) => (
             <View key={field.id} style={styles.pill}>
@@ -94,6 +103,7 @@ export function MealFormSheet({
             </View>
           ))}
         </View>
+        </>
       ) : null}
 
       <View style={styles.card}>
@@ -104,6 +114,8 @@ export function MealFormSheet({
           onChange={setPortions}
           totals={totals}
           label="WHAT IS IN IT"
+          onAddFood={() => setAddingFood(true)}
+          showTotals={false}
         />
       </View>
 
@@ -111,11 +123,37 @@ export function MealFormSheet({
         A meal stores its foods and weights, never its totals. Correcting a food
         corrects every meal that contains it.
       </Text>
+
+      {/*
+        The food form, opened from inside this one. Keyed so each open starts
+        blank, and it saves through the caller so the new food is in the
+        library — and in the chip row above — the moment it closes.
+      */}
+      <FoodFormSheet
+        key={addingFood ? 'nested-food-open' : 'nested-food-closed'}
+        visible={addingFood}
+        food={null}
+        fields={fields}
+        onClose={() => setAddingFood(false)}
+        onSave={(foodName, per100g, imageUri) => {
+          onSaveFood(foodName, per100g, imageUri);
+          setAddingFood(false);
+        }}
+        onAddField={onAddField}
+      />
     </SheetFrame>
   );
 }
 
 const styles = StyleSheet.create({
+  section: {
+    ...typography.caption,
+    fontSize: 9.5,
+    letterSpacing: 0.6,
+    color: colors.textMuted,
+    paddingTop: spacing.sm,
+    paddingLeft: 2,
+  },
   nameBox: {
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,

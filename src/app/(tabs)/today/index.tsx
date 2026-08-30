@@ -14,8 +14,8 @@ import {
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
-  useNutritionFields, useNutritionTotals, useSavedMealActions, useSavedMeals,
-  useUpdateNutritionField,
+  useFoodActions, useNutritionFields, useNutritionTotals, useSavedMealActions,
+  useSavedMeals, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useEditSession } from '@/features/editing';
 import { usePinFirst } from '@/features/pins';
@@ -69,6 +69,7 @@ export default function TodayScreen() {
   const meals = useMeals(date);
   const { addMeal, updateMeal, removeMeal } = useMealActions();
   const foods = useFoods();
+  const { addFood } = useFoodActions();
   const savedMeals = useSavedMeals();
   const { addSavedMeal } = useSavedMealActions();
   const addField = useAddNutritionField();
@@ -492,6 +493,8 @@ export default function TodayScreen() {
         }
         onRemove={(id) => removeMeal(date, id)}
         onSaveRecipe={addSavedMeal}
+        onAddFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
+        onAddField={addField}
       />
 
       <AddCategoryDialog
