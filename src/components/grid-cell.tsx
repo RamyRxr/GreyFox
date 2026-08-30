@@ -519,19 +519,18 @@ const styles = StyleSheet.create({
   */
   valueBoxWide: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: 4, gap: 3 },
   /*
-    Sized to its own digits, not stretched.
+    Takes the space the target leaves, and centres itself inside it.
 
-    It had `flex: 1`, which handed it every spare point in the box — so the
-    box's `justifyContent: 'center'` had nothing left to centre and the whole
-    reading sat hard against the right edge: `---29 / 70 g`. With the number
-    sized to its content, the three parts are one group and the box centres
-    that group: `--29 / 70 g--`. `flexShrink` keeps a long reading inside the
-    cell rather than pushing back out of it.
+    Three arrangements were tried. `flex: 1` with `textAlign: 'right'` pushed
+    the number up against the target — `---29/ 70 g`. Sizing it to its own
+    digits pulled the whole reading into the middle as one lump. Filling the
+    space and centring *within* it gives the number its own room on both
+    sides while the target keeps the right edge: `--29--/ 70 g`.
   */
   valueWide: {
-    flex: 0,
-    flexShrink: 1,
+    flex: 1,
     width: undefined,
+    minWidth: 20,
     fontSize: 13.5,
     textAlign: 'center',
   },

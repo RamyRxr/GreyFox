@@ -344,7 +344,7 @@ export default function TodayScreen() {
         dimmed={hoursEdit.editing}
         onToggleEdit={nutritionEdit.toggle}
         onDiscard={nutritionEdit.discard}
-        onSettings={() => router.push('/(tabs)/settings/food')}
+        onSettings={() => router.push('/(tabs)/settings/nutrition')}
       >
         {/*
           Kcal is the one unit with a number worth chasing rather than a share

@@ -1,0 +1,129 @@
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { ForkKnifeIcon } from 'phosphor-react-native';
+
+import { SheetFrame } from './sheet-frame';
+import { colors, radius, spacing, typography } from '@/theme';
+import type { Food, NutritionField } from '@/types';
+
+interface Props {
+  food: Food | null;
+  fields: NutritionField[];
+  onClose: () => void;
+}
+
+/**
+ * Everything one food carries, per 100 g.
+ *
+ * The card on the screen behind shows four values because four is what fits on
+ * a card. This shows all of them — whatever the user has defined, in the order
+ * the fields themselves are in — because "what is actually in this" is the
+ * question a card can only ever half-answer.
+ *
+ * A field the food has no figure for is left out rather than shown as zero.
+ * "No data" and "none of it" are different facts, and printing 0 g of fat
+ * against a food nobody measured is the app inventing a number.
+ */
+export function FoodDetailSheet({ food, fields, onClose }: Props) {
+  const carried = food
+    ? fields.filter((field) => food.per100g[field.id] !== undefined)
+    : [];
+
+  return (
+    <SheetFrame
+      visible={food !== null}
+      title={food?.name ?? ''}
+      subtitle="per 100 g"
+      onClose={onClose}
+    >
+      {food ? (
+        <>
+          <View style={styles.hero}>
+            {food.imageUri ? (
+              <Image source={{ uri: food.imageUri }} style={styles.image} />
+            ) : (
+              <View style={[styles.image, styles.imageEmpty]}>
+                <ForkKnifeIcon size={30} color={colors.textFaint} />
+              </View>
+            )}
+          </View>
+
+          {carried.length === 0 ? (
+            <Text style={styles.empty}>
+              This food carries no values yet. Edit it to add some.
+            </Text>
+          ) : (
+            <View style={styles.card}>
+              {carried.map((field, index) => (
+                <View
+                  key={field.id}
+                  style={[styles.row, index > 0 && styles.rowDivided]}
+                >
+                  <View style={[styles.dot, { backgroundColor: field.color }]} />
+                  <Text style={styles.name}>{field.name}</Text>
+                  <Text style={styles.value}>
+                    {food.per100g[field.id].toLocaleString()}
+                  </Text>
+                  <Text style={styles.unit}>{field.unit}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          <Text style={styles.note}>
+            Stored per 100 g, the way a label is written. Logging a portion needs
+            only its weight — the arithmetic happens on read.
+          </Text>
+        </>
+      ) : null}
+    </SheetFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { alignItems: 'center', paddingVertical: spacing.md },
+  image: { width: 96, height: 96, borderRadius: radius.lg },
+  imageEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  card: {
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  name: { flex: 1, ...typography.row, color: colors.text },
+  value: {
+    ...typography.value,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  unit: { ...typography.caption, color: colors.textMuted, minWidth: 26 },
+  empty: {
+    ...typography.caption,
+    color: colors.textFaint,
+    textAlign: 'center',
+    paddingVertical: spacing.xl,
+  },
+  note: {
+    ...typography.caption,
+    fontSize: 10.5,
+    color: colors.textFaint,
+    textAlign: 'center',
+    lineHeight: 15,
+    paddingTop: spacing.sm,
+  },
+});

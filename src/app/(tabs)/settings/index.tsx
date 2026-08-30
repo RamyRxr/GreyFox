@@ -53,16 +53,16 @@ export default function SettingsScreen() {
           onPress={() => router.push('/settings/home')}
         />
         <Row
-          label="Food"
-          sub="Ingredients, their values per 100 g, and what you track"
+          label="Nutrition"
+          sub="The values you track, their colours and targets"
           icon={<CarrotIcon size={17} color={colors.textSecondary} />}
-          onPress={() => router.push('/settings/food')}
+          onPress={() => router.push('/settings/nutrition')}
         />
         <Row
-          label="Meals"
-          sub="Saved recipes, ready to log in one tap"
+          label="Foods & Meals"
+          sub="Ingredients per 100 g, and the recipes built from them"
           icon={<BowlFoodIcon size={17} color={colors.textSecondary} />}
-          onPress={() => router.push('/settings/meals')}
+          onPress={() => router.push('/settings/foods-meals')}
         />
         <Row
           label="Gym"

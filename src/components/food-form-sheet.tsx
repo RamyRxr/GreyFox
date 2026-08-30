@@ -1,0 +1,410 @@
+import { useState } from 'react';
+import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageIcon, PlusIcon, XIcon } from 'phosphor-react-native';
+
+import { Button } from './button';
+import { NUTRITION_UNITS } from './add-field-dialog';
+import { SheetFrame } from './sheet-frame';
+import { parseNumber } from '@/lib';
+import { colors, radius, spacing, typography } from '@/theme';
+import type { Food, NutritionField } from '@/types';
+
+interface Props {
+  visible: boolean;
+  /** Null while adding, the food being changed while editing. */
+  food: Food | null;
+  fields: NutritionField[];
+  onClose: () => void;
+  onSave: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  /** Creates a value that does not exist yet, without leaving this form. */
+  onAddField: (name: string, unit: string) => void;
+}
+
+/**
+ * Add or edit a food — its name, a photo, and its values per 100 g.
+ *
+ * **The values are a list, not a grid.** They were a two-column grid of boxes,
+ * each nearly half the screen wide to hold three digits, with the field name
+ * shouted in caps above it. One row per value — name on the left, a box just
+ * wide enough for a number on the right — is shorter, reads down the way a
+ * label does, and leaves the numbers in a single column the eye can scan.
+ *
+ * **A missing value can be created from here.** Typing in a food is exactly
+ * when you discover the label lists something you never set up, and being sent
+ * to another screen to add it means losing everything typed so far.
+ */
+export function FoodFormSheet({
+  visible, food, fields, onClose, onSave, onAddField,
+}: Props) {
+  /*
+    Opened once, per food.
+
+    The caller gives this sheet a `key` that changes with what is being edited,
+    so every open is a fresh mount and these initialisers run again. That is
+    why there is no "reset the form when it opens" effect: an effect that
+    writes state during render is a cascade, and remounting says the same thing
+    without one.
+  */
+  const [name, setName] = useState(food?.name ?? '');
+  const [imageUri, setImageUri] = useState<string | null>(food?.imageUri ?? null);
+  /** Which fields this food carries. Absent means "no data", not zero. */
+  const [carried, setCarried] = useState<string[]>(() =>
+    food
+      ? Object.keys(food.per100g)
+      // A new food starts with every value offered, because the common case is
+      // a label that lists all of them. Unwanted ones are switched off.
+      : fields.map((field) => field.id),
+  );
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    food
+      ? Object.fromEntries(
+          Object.entries(food.per100g).map(([id, value]) => [id, String(value)]),
+        )
+      : {},
+  );
+
+  const [addingField, setAddingField] = useState(false);
+  const [fieldName, setFieldName] = useState('');
+  const [fieldUnit, setFieldUnit] = useState<string>('g');
+
+  const toggleCarried = (fieldId: string) =>
+    setCarried((current) =>
+      current.includes(fieldId)
+        ? current.filter((id) => id !== fieldId)
+        : [...current, fieldId],
+    );
+
+  const pickImage = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'GreyFox needs access to your photos.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets.length > 0) setImageUri(result.assets[0].uri);
+  };
+
+  const commitField = () => {
+    const trimmed = fieldName.trim();
+    if (trimmed.length === 0) return;
+    onAddField(trimmed, fieldUnit);
+    setFieldName('');
+    setFieldUnit('g');
+    setAddingField(false);
+  };
+
+  const save = () => {
+    if (name.trim().length === 0) {
+      Alert.alert('Name required', 'Give the food a name before saving.');
+      return;
+    }
+    const per100g: Record<string, number> = {};
+    for (const field of fields) {
+      // Only carried fields are stored, and only when a number was actually
+      // typed — a value switched on and left blank is still "no data".
+      if (!carried.includes(field.id)) continue;
+      const parsed = parseNumber(values[field.id] ?? '');
+      if (parsed !== null) per100g[field.id] = parsed;
+    }
+    onSave(name.trim(), per100g, imageUri);
+  };
+
+  return (
+    <SheetFrame
+      visible={visible}
+      title={food ? 'Edit food' : 'New food'}
+      subtitle="Values per 100 g"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
+          <Button label={food ? 'Save' : 'Add food'} onPress={save} style={styles.action} />
+        </>
+      }
+    >
+      <View style={styles.identity}>
+        <Pressable
+          style={styles.imagePicker}
+          onPress={pickImage}
+          accessibilityRole="button"
+          accessibilityLabel="Add a photo"
+        >
+          {imageUri ? (
+            <Image source={{ uri: imageUri }} style={styles.preview} />
+          ) : (
+            <ImageIcon size={20} color={colors.accent} />
+          )}
+        </Pressable>
+
+        <View style={styles.nameBox}>
+          <TextInput
+            style={styles.nameInput}
+            value={name}
+            onChangeText={setName}
+            placeholder="Chicken breast"
+            placeholderTextColor={colors.textFaint}
+            accessibilityLabel="Food name"
+          />
+        </View>
+      </View>
+
+      <Text style={styles.section}>WHICH VALUES DOES IT CARRY?</Text>
+      <View style={styles.chips}>
+        {fields.map((field) => {
+          const on = carried.includes(field.id);
+          return (
+            <Pressable
+              key={field.id}
+              style={[styles.chip, on && styles.chipOn]}
+              onPress={() => toggleCarried(field.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${field.name}${on ? ', carried' : ', not carried'}`}
+            >
+              <View
+                style={[
+                  styles.chipDot,
+                  { backgroundColor: on ? field.color : colors.divider },
+                ]}
+              />
+              <Text style={[styles.chipLabel, on && styles.chipLabelOn]}>
+                {field.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+
+        {addingField ? null : (
+          <Pressable
+            style={[styles.chip, styles.chipNew]}
+            onPress={() => setAddingField(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Add a new value"
+          >
+            <PlusIcon size={11} color={colors.accent} />
+            <Text style={[styles.chipLabel, styles.chipLabelOn]}>New value</Text>
+          </Pressable>
+        )}
+      </View>
+
+      {addingField ? (
+        <View style={styles.newField}>
+          <View style={styles.newFieldHead}>
+            <Text style={styles.newFieldTitle}>New value</Text>
+            <Pressable
+              onPress={() => setAddingField(false)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel new value"
+            >
+              <XIcon size={14} color={colors.textMuted} />
+            </Pressable>
+          </View>
+
+          <View style={styles.inputBox}>
+            <TextInput
+              style={styles.input}
+              value={fieldName}
+              onChangeText={setFieldName}
+              placeholder="Sodium, Fibre, Water…"
+              placeholderTextColor={colors.textFaint}
+              accessibilityLabel="New value name"
+            />
+          </View>
+
+          <View style={styles.units}>
+            {NUTRITION_UNITS.map((option) => {
+              const selected = option === fieldUnit;
+              return (
+                <Pressable
+                  key={option}
+                  style={[styles.unitChip, selected && styles.unitChipOn]}
+                  onPress={() => setFieldUnit(option)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`Measure in ${option}`}
+                >
+                  <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
+                    {option}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Button
+            label="Create value"
+            onPress={commitField}
+            style={fieldName.trim().length === 0 ? styles.disabled : undefined}
+          />
+        </View>
+      ) : null}
+
+      {carried.length === 0 ? (
+        <Text style={styles.warning}>
+          Pick at least one value, or this food adds nothing to a meal.
+        </Text>
+      ) : (
+        <View style={styles.card}>
+          {fields
+            .filter((field) => carried.includes(field.id))
+            .map((field, index) => (
+              <View key={field.id} style={[styles.valueRow, index > 0 && styles.divided]}>
+                <View style={[styles.dot, { backgroundColor: field.color }]} />
+                <Text style={styles.valueName} numberOfLines={1}>{field.name}</Text>
+                <View style={styles.valueBox}>
+                  <TextInput
+                    style={styles.valueInput}
+                    value={values[field.id] ?? ''}
+                    onChangeText={(text) =>
+                      setValues((current) => ({ ...current, [field.id]: text }))
+                    }
+                    keyboardType="decimal-pad"
+                    placeholder="—"
+                    placeholderTextColor={colors.textFaint}
+                    selectTextOnFocus
+                    accessibilityLabel={`${field.name} per 100 grams`}
+                  />
+                </View>
+                <Text style={styles.valueUnit}>{field.unit}</Text>
+              </View>
+            ))}
+        </View>
+      )}
+
+      <Text style={styles.note}>Per 100 g, as written on the label.</Text>
+    </SheetFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  imagePicker: {
+    width: 46, height: 46, borderRadius: radius.md,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '55',
+    overflow: 'hidden',
+  },
+  preview: { width: '100%', height: '100%' },
+  nameBox: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  nameInput: { ...typography.row, color: colors.text, paddingVertical: 12 },
+  section: {
+    ...typography.caption,
+    fontSize: 9.5,
+    letterSpacing: 0.6,
+    color: colors.textMuted,
+    paddingTop: spacing.md,
+    paddingLeft: 2,
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 11,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  chipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '55' },
+  chipNew: { borderStyle: 'dashed', borderColor: colors.accent + '55' },
+  chipDot: { width: 6, height: 6, borderRadius: 3 },
+  chipLabel: { fontSize: 12.5, fontWeight: '500', color: colors.textSecondary },
+  chipLabelOn: { color: colors.accent },
+  newField: {
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.accent + '55',
+  },
+  newFieldHead: { flexDirection: 'row', alignItems: 'center' },
+  newFieldTitle: { flex: 1, ...typography.cardLabel, color: colors.accent },
+  inputBox: {
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  input: { ...typography.row, color: colors.text, paddingVertical: 10 },
+  units: { flexDirection: 'row', gap: 6 },
+  unitChip: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderRadius: radius.sm,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  unitChipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
+  unitLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
+  unitLabelOn: { color: colors.accent },
+  card: {
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+    overflow: 'hidden',
+  },
+  valueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  valueName: { flex: 1, ...typography.row, color: colors.text },
+  /* Wide enough for four digits and no wider — it holds a number, not a name. */
+  valueBox: {
+    width: 74,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  valueInput: {
+    ...typography.value,
+    color: colors.text,
+    paddingVertical: 8,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  valueUnit: { ...typography.caption, color: colors.textMuted, width: 30 },
+  warning: {
+    ...typography.caption,
+    color: colors.warm,
+    textAlign: 'center',
+    paddingVertical: spacing.md,
+  },
+  note: {
+    ...typography.caption,
+    fontSize: 10.5,
+    color: colors.textFaint,
+    textAlign: 'center',
+    paddingTop: spacing.sm,
+  },
+  action: { flex: 1 },
+  disabled: { opacity: 0.4 },
+});

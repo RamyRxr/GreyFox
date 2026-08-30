@@ -21,6 +21,12 @@ export { ColorHoneycomb } from './color-honeycomb';
 export { NameDialog } from './name-dialog';
 export { AddCategoryDialog } from './add-category-dialog';
 export { AddFieldDialog, NUTRITION_UNITS } from './add-field-dialog';
+export { SheetFrame } from './sheet-frame';
+export { BrowseSheet } from './browse-sheet';
+export { FoodDetailSheet } from './food-detail-sheet';
+export { MealDetailSheet } from './meal-detail-sheet';
+export { FoodFormSheet } from './food-form-sheet';
+export { MealFormSheet } from './meal-form-sheet';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';
