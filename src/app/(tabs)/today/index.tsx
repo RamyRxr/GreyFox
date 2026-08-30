@@ -5,7 +5,8 @@ import { BarbellIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-nati
 
 import {
   AddCell, AddCategoryDialog, AddFieldDialog, Card, CardLabel, DayStrip, Grid, GridCell,
-  HeroStreak, MealsSheet, PanelCard, Screen, ScreenHeader, StackedBar, TodoCard, type Segment,
+  HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, Screen, ScreenHeader, StackedBar,
+  TodoCard, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
@@ -148,6 +149,33 @@ export default function TodayScreen() {
     updateCategory(categoryId, { targetHoursPerDay: hours });
   };
 
+
+  /*
+    Nutrition targets, while edit mode is open.
+
+    Kept as text for the same reason hours are: a half-typed number is not a
+    number, and "1." has to survive a render on its way to "1.5". There is no
+    budget to check against here — grams in a day have no ceiling the way the
+    24 hours in one do — so the write is unconditional.
+  */
+  const [fieldTargetDrafts, setFieldTargetDrafts] = useState<Record<string, string>>({});
+
+  const editFieldTarget = (fieldId: string, text: string) => {
+    setFieldTargetDrafts((current) => ({ ...current, [fieldId]: text }));
+    updateField(fieldId, { dailyTarget: parseNumber(text) });
+  };
+
+  /**
+   * Steps a field through the unit list, one tap at a time.
+   *
+   * A four-item list does not need a picker, and a cell a third of the screen
+   * wide has nowhere to put one. Tapping cycles kcal → g → mg → L → kcal.
+   */
+  const cycleFieldUnit = (fieldId: string, current: string) => {
+    const index = NUTRITION_UNITS.indexOf(current as (typeof NUTRITION_UNITS)[number]);
+    const next = NUTRITION_UNITS[(index + 1) % NUTRITION_UNITS.length];
+    updateField(fieldId, { unit: next });
+  };
 
   const kcalField = fields.find((field) => field.unit === 'kcal');
   const kcal = kcalField ? nutritionTotals[kcalField.id] ?? 0 : 0;
@@ -366,6 +394,12 @@ export default function TodayScreen() {
               editing={nutritionEdit.editing}
               onRemove={() => archiveField(field.id)}
               onChangeLabel={(text) => updateField(field.id, { name: text })}
+              targetText={
+                fieldTargetDrafts[field.id] ??
+                (field.dailyTarget === null ? '' : String(field.dailyTarget))
+              }
+              onChangeTarget={(text) => editFieldTarget(field.id, text)}
+              onCycleUnit={() => cycleFieldUnit(field.id, field.unit)}
               readOnly
               onPress={() => setMealsOpen(true)}
               target={field.dailyTarget}

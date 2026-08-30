@@ -157,6 +157,8 @@ interface AppData {
     id: string,
     patch: Partial<Pick<NutritionField, 'name' | 'unit' | 'color' | 'dailyTarget'>>,
   ) => void;
+  /** Whether the field is drawn on the Home chart. Mirrors hours categories. */
+  setNutritionFieldOnGraph: (id: string, showOnGraph: boolean) => void;
   archiveNutritionField: (id: string) => void;
 
   addExercise: (input: {
@@ -448,11 +450,19 @@ export const useAppData = create<AppData>((set, get) => ({
           name,
           unit,
           color: color ?? categoryColors[state.nutritionFields.length % categoryColors.length],
+          showOnGraph: true,
           dailyTarget,
           sortOrder: state.nutritionFields.length,
           archivedAt: null,
         },
       ],
+    })),
+
+  setNutritionFieldOnGraph: (id, showOnGraph) =>
+    set((state) => ({
+      nutritionFields: state.nutritionFields.map((field) =>
+        field.id === id ? { ...field, showOnGraph, updatedAt: stamp() } : field,
+      ),
     })),
 
   updateNutritionField: (id, patch) =>

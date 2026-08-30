@@ -11,7 +11,8 @@ import {
 } from '@/components';
 import {
   useAddNutritionField, useArchiveNutritionField, useArchivedNutritionFields, useFoodActions,
-  useFoods, useNutritionFields, useRestoreNutritionField, useUpdateNutritionField,
+  useFoods, useNutritionFields, useRestoreNutritionField, useSetNutritionFieldOnGraph,
+  useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useTogglePin } from '@/features/pins';
 import { parseNumber } from '@/lib';
@@ -44,6 +45,7 @@ export default function FoodSettingsScreen() {
   const { addFood, updateFood, removeFood } = useFoodActions();
   const addField = useAddNutritionField();
   const updateField = useUpdateNutritionField();
+  const setFieldOnGraph = useSetNutritionFieldOnGraph();
   const archiveField = useArchiveNutritionField();
   const restoreField = useRestoreNutritionField();
   const togglePin = useTogglePin();
@@ -136,6 +138,23 @@ export default function FoodSettingsScreen() {
         variant="page"
         title="Food"
         subtitle={`Settings · ${foods.length} ingredient${foods.length === 1 ? '' : 's'}`}
+      />
+
+      {/*
+        The values come before the foods.
+
+        A food is a row of numbers under these columns, so the columns have to
+        exist before the food form makes any sense. Reading the screen top to
+        bottom now goes: what is measured, then what has been measured.
+      */}
+      <NutritionFieldsCard
+        fields={fields}
+        archived={archivedFields}
+        onAdd={addField}
+        onUpdate={updateField}
+        onSetOnGraph={setFieldOnGraph}
+        onArchive={archiveField}
+        onRestore={restoreField}
       />
 
       {foods.length === 0 && !composing ? (
@@ -298,15 +317,6 @@ export default function FoodSettingsScreen() {
       ) : (
         <AddButton label="Add food" onPress={beginAdd} />
       )}
-
-      <NutritionFieldsCard
-        fields={fields}
-        archived={archivedFields}
-        onAdd={addField}
-        onUpdate={updateField}
-        onArchive={archiveField}
-        onRestore={restoreField}
-      />
 
       <Text style={styles.note}>
         Foods are the ingredients. Combine them into repeatable recipes under

@@ -55,6 +55,13 @@ interface Props {
   onChangeTarget?: (text: string) => void;
   /** Edits the category name in edit mode. */
   onChangeLabel?: (text: string) => void;
+  /**
+   * Cycles the unit, in edit mode, when the unit chip is tapped.
+   *
+   * Only nutrition passes this — hours are always hours. Given it, the edit
+   * row splits into a wide target box and a narrow unit chip beside it.
+   */
+  onCycleUnit?: () => void;
 }
 
 /**
@@ -68,7 +75,7 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget, onChangeLabel,
+  target, targetText, onChangeTarget, onChangeLabel, onCycleUnit,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
 
@@ -117,20 +124,41 @@ export function GridCell({
         <Animated.View
           entering={FadeIn.duration(180)}
           exiting={FadeOut.duration(110)}
-          style={[styles.valueBox, styles.valueBoxEditing, styles.targetBox]}
+          style={styles.editRow}
         >
-          <TextInput
-            style={[styles.value, styles.valueReading, styles.valueEditingSmall]}
-            value={targetText}
-            onChangeText={onChangeTarget}
-            placeholder="—"
-            placeholderTextColor={colors.textFaint}
-            keyboardType="decimal-pad"
-            returnKeyType="done"
-            selectTextOnFocus
-            accessibilityLabel={`${label} daily target in hours`}
-          />
-          <Text style={styles.targetUnit}>h</Text>
+          {/*
+            Two thirds target, one third unit. The target is the number being
+            typed and needs the room; the unit is three characters at most and
+            is chosen by tapping, not typing.
+          */}
+          <View style={[styles.valueBox, styles.targetBox, styles.targetBoxWide]}>
+            <TextInput
+              style={[styles.value, styles.valueEditingSmall]}
+              value={targetText}
+              onChangeText={onChangeTarget}
+              placeholder="—"
+              placeholderTextColor={colors.textFaint}
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              selectTextOnFocus
+              accessibilityLabel={`${label} daily target${unit ? ` in ${unit}` : ''}`}
+            />
+          </View>
+
+          {onCycleUnit ? (
+            <Pressable
+              style={[styles.valueBox, styles.targetBox, styles.unitChip]}
+              onPress={onCycleUnit}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} unit, currently ${unit ?? 'kcal'}. Tap to change.`}
+            >
+              <Text style={styles.unitChipLabel} numberOfLines={1}>{unit ?? 'kcal'}</Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.valueBox, styles.targetBox, styles.unitChip]}>
+              <Text style={styles.unitChipLabel}>h</Text>
+            </View>
+          )}
         </Animated.View>
       ) : (
         <View style={[styles.valueBox, reading && styles.valueBoxReading]}>
@@ -313,8 +341,12 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
-    paddingHorizontal: 11,
+    // Tighter than the card's usual padding, and a tighter gap. Both were
+    // spent on the cells: at three across, every point given back to the grid
+    // is a point the number inside cannot use, and a nutrition figure is
+    // "1200 / 2400" rather than an hours figure's "3.5 / 8".
+    gap: spacing.sm,
+    paddingHorizontal: 8,
     paddingBottom: 11,
   },
   /* Reading centres its rows, so short rows sit under the middle of the grid. */
@@ -331,7 +363,7 @@ const styles = StyleSheet.create({
     // Three per row, every cell the same width whatever the row holds. No
     // `flexGrow`: growing would make the last row's cells wider than the
     // first's, which is exactly the raggedness this avoids.
-    width: '30%',
+    width: '31.5%',
     position: 'relative',
   },
   /**
@@ -340,7 +372,7 @@ const styles = StyleSheet.create({
    * It fits because an editing cell carries one box, not two: the hours field
    * is not repeated here, so the cell is no taller than a reading one.
    */
-  cellWrapEditing: { width: '30%' },
+  cellWrapEditing: { width: '31.5%' },
   cell: {
     backgroundColor: colors.inset,
     borderWidth: 1,
@@ -421,16 +453,45 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   /*
-    Reading hugs the number instead of filling the cell. An hours figure is
-    three characters, and a full-width box left most of itself empty — which
-    read as a field waiting for more rather than one already answered.
+    Reading fills the cell rather than hugging the number.
+
+    It used to hug — a fixed 34pt box, on the reasoning that an hours figure is
+    three characters and a full-width box would look like a field waiting for
+    more. Nutrition broke that: "1200 / 2400 " does not fit in 34pt plus its
+    suffixes, so the contents overflowed the cell entirely. A box the width of
+    its cell cannot overflow it, and it centres the reading in the cell, which
+    is what the hugging version was really after.
   */
-  valueBoxReading: { marginTop: 3, alignSelf: 'flex-start', paddingHorizontal: 7 },
+  valueBoxReading: {
+    marginTop: 3,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    paddingHorizontal: 5,
+    gap: 3,
+  },
   valueBoxEditing: { alignSelf: 'center' },
-  valueReading: { flex: 0, width: 34 },
-  unit: { ...typography.caption, color: colors.textMuted },
+  /* Takes what the target and unit leave, so the pair reads as one number. */
+  valueReading: { flex: 1, minWidth: 22, textAlign: 'right' },
+  unit: { ...typography.caption, fontSize: 10, color: colors.textMuted },
   /* The same box as the value, marked out as the thing being aimed at. */
   targetBox: { borderColor: colors.accent + '55' },
+  /** Edit mode's two boxes: target takes two thirds, unit the last third. */
+  editRow: { flexDirection: 'row', alignItems: 'stretch', gap: 4, marginTop: 4 },
+  targetBoxWide: { flex: 2, marginTop: 0, paddingHorizontal: 4 },
+  unitChip: {
+    flex: 1,
+    marginTop: 0,
+    paddingHorizontal: 2,
+    justifyContent: 'center',
+    backgroundColor: colors.inset,
+  },
+  unitChipLabel: {
+    ...typography.caption,
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.accent,
+    textAlign: 'center',
+  },
   targetUnit: { ...typography.caption, fontSize: 9.5, color: colors.accent },
   /* Dimmer than the value: it is the reference, not the reading. */
   target: {

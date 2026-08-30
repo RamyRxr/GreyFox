@@ -17,6 +17,11 @@ export function useNutritionFields(): NutritionField[] {
   );
 }
 
+/** Every field including archived — for Settings and for historical charts. */
+export function useAllNutritionFields(): NutritionField[] {
+  return useAppData((state) => state.nutritionFields);
+}
+
 export function useArchivedNutritionFields(): NutritionField[] {
   const fields = useAppData((state) => state.nutritionFields);
   return useMemo(() => fields.filter((field) => field.archivedAt), [fields]);
@@ -71,6 +76,10 @@ export function useAddNutritionField() {
 
 export function useUpdateNutritionField() {
   return useAppData((state) => state.updateNutritionField);
+}
+
+export function useSetNutritionFieldOnGraph() {
+  return useAppData((state) => state.setNutritionFieldOnGraph);
 }
 
 export function useArchiveNutritionField() {

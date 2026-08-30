@@ -49,6 +49,8 @@ export interface NutritionField extends Entity {
   unit: string;
   /** The dot beside the name, and this field's slice of its unit's bar. */
   color: string;
+  /** Whether this field is drawn on the Home tab's Nutrition chart. */
+  showOnGraph: boolean;
   dailyTarget: number | null;
   sortOrder: number;
   archivedAt: Timestamp | null;

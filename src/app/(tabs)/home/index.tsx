@@ -2,19 +2,20 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BarChart, LineChart } from 'react-native-gifted-charts';
-import { BarbellIcon, ClockIcon, SneakerMoveIcon } from 'phosphor-react-native';
+import { BarbellIcon, ClockIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
   Card, CardLabel, CategoryBar, DeltaChip, EmptyState, PeriodNav, Row, Screen,
   ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useHourCategories } from '@/features/hours';
+import { useNutritionFields } from '@/features/nutrition';
 import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
 import { useSettings, useStreak } from '@/features/settings';
 import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
-import type { GraphView, HourCategory } from '@/types';
+import type { GraphView, HourCategory, NutritionField } from '@/types';
 
 /** The chart library takes at most five series; one is spent on the goal line. */
 const MAX_SERIES = 4;
@@ -39,17 +40,21 @@ export default function HomeScreen() {
   const router = useRouter();
   const streak = useStreak();
   const categories = useHourCategories();
+  const fields = useNutritionFields();
   const sessions = useCardioSessions();
 
   // Three independent cursors, one per section.
   const [hoursView, setHoursView] = useState<GraphView>('week');
   const [hoursOffset, setHoursOffset] = useState(0);
+  const [nutritionView, setNutritionView] = useState<GraphView>('week');
+  const [nutritionOffset, setNutritionOffset] = useState(0);
   const [gymView, setGymView] = useState<GraphView>('week');
   const [gymOffset, setGymOffset] = useState(0);
   const [cardioView, setCardioView] = useState<GraphView>('week');
   const [cardioOffset, setCardioOffset] = useState(0);
 
   const hoursData = usePeriodData(hoursView, hoursOffset);
+  const nutritionData = usePeriodData(nutritionView, nutritionOffset);
   const gymData = usePeriodData(gymView, gymOffset);
   const cardioData = usePeriodData(cardioView, cardioOffset);
 
@@ -84,6 +89,16 @@ export default function HomeScreen() {
         onView={(next) => { setHoursView(next); setHoursOffset(0); }}
         onStep={(direction) => setHoursOffset((current) => current + direction)}
         onNow={() => setHoursOffset(0)}
+      />
+
+      <NutritionSection
+        data={nutritionData}
+        view={nutritionView}
+        offset={nutritionOffset}
+        fields={fields}
+        onView={(next) => { setNutritionView(next); setNutritionOffset(0); }}
+        onStep={(direction) => setNutritionOffset((current) => current + direction)}
+        onNow={() => setNutritionOffset(0)}
       />
 
       <GymSection
@@ -283,6 +298,217 @@ function HoursSection({
       </Card>
     </>
   );
+}
+
+/* --------------------------------------------------------------- nutrition */
+
+/**
+ * One chart per unit, not one chart for the section.
+ *
+ * Kcal runs to a couple of thousand and fat to seventy. Sharing a y-axis makes
+ * every gram-scale field a flat line along the bottom, and a line nobody can
+ * read is worse than no line. Grouping by unit is also the only honest
+ * reading: an axis carries one unit, so kcal and grams were never on the same
+ * one to begin with. This is the rule the Today panel's bars already follow.
+ *
+ * Which fields appear is the graph toggle on Settings → Food, exactly as the
+ * Hours section reads its own.
+ */
+function NutritionSection({
+  data, view, offset, fields, onView, onStep, onNow,
+}: SectionProps & { fields: NutritionField[] }) {
+  const { labels } = axisFor(data);
+
+  const visible = fields.filter(
+    (field) => field.showOnGraph && data.nutritionByField[field.id],
+  );
+
+  // Grouped in the order the fields are already in, so the charts arrive in
+  // the same order as the cells on Today.
+  const unitGroups: { unit: string; fields: NutritionField[] }[] = [];
+  for (const field of visible) {
+    const group = unitGroups.find((candidate) => candidate.unit === field.unit);
+    if (group) group.fields.push(field);
+    else unitGroups.push({ unit: field.unit, fields: [field] });
+  }
+
+  const kcalField = fields.find((field) => field.unit === 'kcal');
+  const kcalTotal = kcalField
+    ? (data.nutritionByField[kcalField.id] ?? []).reduce((sum, value) => sum + value, 0)
+    : 0;
+
+  return (
+    <>
+      <SectionDivider
+        label="Nutrition"
+        icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+        value={kcalTotal > 0 ? `${Math.round(kcalTotal).toLocaleString()} kcal` : undefined}
+      />
+
+      <PeriodNav
+        period={view}
+        onPeriodChange={onView}
+        label={data.label}
+        onStep={onStep}
+        canGoForward={data.canGoForward}
+        onNow={onNow}
+        atNow={offset === 0}
+      />
+
+      {unitGroups.length === 0 ? (
+        <Card>
+          <CardLabel>By {unitFor(view)}</CardLabel>
+          <EmptyState
+            title="Nothing to chart yet"
+            hint="Turn a value on under Settings → Food."
+          />
+        </Card>
+      ) : (
+        unitGroups.map((group) => (
+          <UnitChart key={group.unit} group={group} data={data} labels={labels} view={view} />
+        ))
+      )}
+
+      <Card>
+        <CardLabel>Totals</CardLabel>
+        {visible.map((field) => {
+          const values = data.nutritionByField[field.id] ?? [];
+          const total = values.reduce((sum, value) => sum + value, 0);
+          // Scaled against the biggest total *in the same unit*, so a bar
+          // compares against something comparable.
+          const peak = Math.max(
+            ...visible
+              .filter((other) => other.unit === field.unit)
+              .map((other) =>
+                (data.nutritionByField[other.id] ?? []).reduce((sum, v) => sum + v, 0),
+              ),
+            1,
+          );
+          return (
+            <CategoryBar
+              key={field.id}
+              name={`${field.name} (${field.unit})`}
+              color={field.color}
+              total={total}
+              goal={
+                field.dailyTarget === null
+                  ? null
+                  : field.dailyTarget * data.buckets.length
+              }
+              peak={peak}
+            />
+          );
+        })}
+      </Card>
+    </>
+  );
+}
+
+/** One unit's fields on one axis, with a dashed goal line per target. */
+function UnitChart({
+  group, data, labels, view,
+}: {
+  group: { unit: string; fields: NutritionField[] };
+  data: PeriodData;
+  labels: string[];
+  view: GraphView;
+}) {
+  const plotted = group.fields.slice(0, MAX_SERIES - 1);
+  const series = plotted.map((field) =>
+    (data.nutritionByField[field.id] ?? []).map((value, index) => ({
+      value,
+      label: labels[index],
+    })),
+  );
+
+  // Two goal lines is the ceiling: the chart takes five series and three are
+  // already spent on the values.
+  const goalFields = plotted.filter(
+    (field) => field.dailyTarget !== null && field.dailyTarget > 0,
+  );
+  const goalLine = goalFields.length > 0
+    ? data.buckets.map(() => ({ value: goalFields[0].dailyTarget as number }))
+    : undefined;
+  const goalLine2 = goalFields.length > 1
+    ? data.buckets.map(() => ({ value: goalFields[1].dailyTarget as number }))
+    : undefined;
+
+  const values = plotted.flatMap((field) => data.nutritionByField[field.id] ?? []);
+  const goals = goalFields.map((field) => field.dailyTarget as number);
+  // The goals count toward the ceiling too, so a target above every logged
+  // value still lands on the chart rather than off the top of it.
+  const peak = Math.max(...values, ...goals, 1);
+  const step = niceStep(peak);
+  const maxValue = Math.ceil(peak / step) * step;
+
+  return (
+    <Card>
+      <CardLabel>
+        {group.unit === 'kcal' ? 'Energy' : `Measured in ${group.unit}`} by {unitFor(view)}
+      </CardLabel>
+      <View style={styles.chart}>
+        <LineChart
+          data={series[0]}
+          data2={series[1]}
+          data3={series[2]}
+          data4={goalLine}
+          data5={goalLine2}
+          disableScroll
+          color1={plotted[0]?.color}
+          color2={plotted[1]?.color}
+          color3={plotted[2]?.color}
+          color4={goalLine ? goalFields[0]?.color : colors.neutral700}
+          color5={goalLine2 ? goalFields[1]?.color : colors.neutral700}
+          strokeDashArray4={goalLine ? [4, 4] : undefined}
+          strokeDashArray5={goalLine2 ? [4, 4] : undefined}
+          thickness={2}
+          curved
+          hideDataPoints
+          hideRules
+          xAxisColor={colors.divider}
+          xAxisLabelTextStyle={styles.axisLabel}
+          yAxisColor="transparent"
+          yAxisTextStyle={styles.axisLabel}
+          yAxisLabelSuffix={group.unit === 'kcal' ? '' : ` ${group.unit}`}
+          maxValue={maxValue}
+          noOfSections={4}
+          initialSpacing={10}
+          height={140}
+          adjustToWidth
+        />
+      </View>
+
+      <View style={styles.legend}>
+        {plotted.map((field) => (
+          <View key={field.id} style={styles.legendItem}>
+            <View style={[styles.dot, { backgroundColor: field.color }]} />
+            <Text style={styles.legendLabel}>{field.name}</Text>
+          </View>
+        ))}
+        {goalFields.map((field) => (
+          <View key={`${field.id}-goal`} style={styles.legendItem}>
+            <View style={[styles.dot, styles.dotDashed, { borderColor: field.color }]} />
+            <Text style={styles.legendLabel}>{field.name} goal</Text>
+          </View>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * A round number to step the y-axis by.
+ *
+ * Nutrition spans three orders of magnitude — 70 g of fat, 2400 kcal, 1500 mg
+ * of sodium — so one fixed step cannot suit them all. This picks 0.5, 1 or 2
+ * times a power of ten, which is what gives every chart gridlines a person can
+ * actually read a number off.
+ */
+function niceStep(peak: number): number {
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(peak, 1)));
+  const normalized = peak / magnitude;
+  const step = normalized <= 2 ? 0.5 : normalized <= 5 ? 1 : 2;
+  return step * magnitude;
 }
 
 /* --------------------------------------------------------------------- gym */

@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 
 import { useHourCategories } from '@/features/hours';
+import { useNutritionFields } from '@/features/nutrition';
 import { monthName, todayKey } from '@/lib';
-import type { GraphView, HourCategory } from '@/types';
+import type { GraphView, HourCategory, NutritionField } from '@/types';
 
 /**
  * The Home tab's data, bucketed by period.
@@ -33,6 +34,14 @@ export interface PeriodData {
   label: string;
   buckets: PeriodBucket[];
   hoursByCategory: Record<string, number[]>;
+  /**
+   * Per nutrition field: one value per bucket, in that field's own unit.
+   *
+   * Kept separate from `hoursByCategory` rather than merged into one map,
+   * because a nutrition value carries a unit and an hours value does not —
+   * and the Nutrition section has to group by unit before it can plot.
+   */
+  nutritionByField: Record<string, number[]>;
   /**
    * Per bucket: how long the session ran, how many exercises it covered,
    * and the volume moved. Time and exercise count are what a training log
@@ -167,6 +176,32 @@ function series(
 }
 
 /**
+ * The same shape for nutrition, scaled off each field's daily target.
+ *
+ * A field with no target has no natural magnitude to invent numbers around,
+ * so it falls back to a hundred of whatever it is measured in. Everything
+ * here is placeholder data on the same terms as the hours series — the shapes
+ * are honest, the numbers are not his yet.
+ */
+function nutritionSeries(
+  fields: NutritionField[],
+  period: GraphView,
+  offset: number,
+  count: number,
+): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  const scale = bucketScale(period);
+  for (const field of fields) {
+    const random = seeded(hash(field.id, 'nutrition', period, offset));
+    const base = field.dailyTarget ?? 100;
+    out[field.id] = Array.from({ length: count }, () =>
+      Math.round(base * (0.6 + random() * 0.75) * scale),
+    );
+  }
+  return out;
+}
+
+/**
  * A single day's hours, one value per category.
  *
  * Shaped like every other series — an array per category — so the chart code
@@ -188,6 +223,7 @@ function dayHours(categories: HourCategory[], offset: number): Record<string, nu
 
 export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const categories = useHourCategories();
+  const fields = useNutritionFields();
 
   return useMemo(() => {
     const buckets = bucketsFor(period, offset, categories);
@@ -219,6 +255,8 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
       ? dayHours(categories, offset)
       : series(categories, period, offset, count);
 
+    const nutritionByField = nutritionSeries(fields, period, offset, count);
+
     // The previous period, generated the same way, so the deltas are honest
     // about what they are comparing against.
     const prevHours = series(categories, period, offset - 1, count);
@@ -243,12 +281,13 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
       label: labelFor(period, offset),
       buckets,
       hoursByCategory,
+      nutritionByField,
       gym,
       cardioKm,
       previous,
       canGoForward: offset < 0,
     };
-  }, [categories, period, offset]);
+  }, [categories, fields, period, offset]);
 }
 
 /**

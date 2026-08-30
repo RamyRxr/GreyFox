@@ -118,8 +118,14 @@ export function MealsSheet({
    * this day, and editing the recipe next month must not rewrite it. The
    * weights stay editable because a recipe is a starting point — the same
    * breakfast with more oats is still the same breakfast.
+   *
+   * Named `apply`, not `use`. It was `useSavedMeal`, which reads as a hook —
+   * and the React Compiler is enabled for this app, so it treated a `use*`
+   * function called from an `onPress` as an illegal conditional hook call and
+   * crashed the sheet on the next state update. Never prefix a plain helper
+   * with `use`.
    */
-  const useSavedMeal = (saved: SavedMeal) => {
+  const applySavedMeal = (saved: SavedMeal) => {
     setPortions(toPortions(saved.items));
     // Only fill an empty name, so choosing a second recipe does not silently
     // rename a meal you already described.
@@ -257,7 +263,7 @@ export function MealsSheet({
                       <Pressable
                         key={saved.id}
                         style={styles.savedChip}
-                        onPress={() => useSavedMeal(saved)}
+                        onPress={() => applySavedMeal(saved)}
                         accessibilityRole="button"
                         accessibilityLabel={`Use ${saved.name}`}
                       >
