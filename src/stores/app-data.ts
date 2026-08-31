@@ -119,6 +119,18 @@ interface AppData {
    * sets has to live where preferences live.
    */
   setHourCategoryOnGraph: (id: string, showOnGraph: boolean) => void;
+  /** Whether this category's dashed target line is drawn. */
+  setHourCategoryTargetOnGraph: (id: string, showTargetOnGraph: boolean) => void;
+  /**
+   * The two master switches on the Graphs screen.
+   *
+   * They write every category rather than storing a separate global flag.
+   * A global would be a second source of truth for the same question, and the
+   * first time it disagreed with the per-category switches the screen would
+   * be showing one answer and the chart obeying another.
+   */
+  setAllHourCategoriesOnGraph: (showOnGraph: boolean) => void;
+  setAllHourTargetsOnGraph: (showTargetOnGraph: boolean) => void;
   reorderHourCategories: (categoryIds: string[]) => void;
   archiveHourCategory: (id: string) => void;
   restoreAllHourCategories: () => void;
@@ -171,6 +183,11 @@ interface AppData {
   ) => void;
   /** Whether the field is drawn on the Home chart. Mirrors hours categories. */
   setNutritionFieldOnGraph: (id: string, showOnGraph: boolean) => void;
+  /** Whether this field's dashed target line is drawn. */
+  setNutritionFieldTargetOnGraph: (id: string, showTargetOnGraph: boolean) => void;
+  /** The master switches. See `setAllHourCategoriesOnGraph`. */
+  setAllNutritionFieldsOnGraph: (showOnGraph: boolean) => void;
+  setAllNutritionTargetsOnGraph: (showTargetOnGraph: boolean) => void;
   archiveNutritionField: (id: string) => void;
   restoreAllNutritionFields: () => void;
 
@@ -306,7 +323,8 @@ export const useAppData = create<AppData>((set, get) => ({
         ...state.hourCategories,
         {
           ...entity('hc'), name, color, targetHoursPerDay,
-          showOnGraph: true, sortOrder: state.hourCategories.length, archivedAt: null,
+          showOnGraph: true, showTargetOnGraph: true,
+          sortOrder: state.hourCategories.length, archivedAt: null,
         },
       ],
     })),
@@ -325,6 +343,29 @@ export const useAppData = create<AppData>((set, get) => ({
       hourCategories: state.hourCategories.map((category) =>
         category.id === id ? { ...category, showOnGraph, updatedAt: stamp() } : category,
       ),
+    })),
+
+  setHourCategoryTargetOnGraph: (id, showTargetOnGraph) =>
+    set((state) => ({
+      hourCategories: state.hourCategories.map((category) =>
+        category.id === id
+          ? { ...category, showTargetOnGraph, updatedAt: stamp() }
+          : category,
+      ),
+    })),
+
+  setAllHourCategoriesOnGraph: (showOnGraph) =>
+    set((state) => ({
+      hourCategories: state.hourCategories.map((category) => ({
+        ...category, showOnGraph, updatedAt: stamp(),
+      })),
+    })),
+
+  setAllHourTargetsOnGraph: (showTargetOnGraph) =>
+    set((state) => ({
+      hourCategories: state.hourCategories.map((category) => ({
+        ...category, showTargetOnGraph, updatedAt: stamp(),
+      })),
     })),
 
   reorderHourCategories: (categoryIds) =>
@@ -486,6 +527,7 @@ export const useAppData = create<AppData>((set, get) => ({
           unit,
           color: color ?? categoryColors[state.nutritionFields.length % categoryColors.length],
           showOnGraph: true,
+          showTargetOnGraph: true,
           dailyTarget,
           sortOrder: state.nutritionFields.length,
           archivedAt: null,
@@ -500,6 +542,27 @@ export const useAppData = create<AppData>((set, get) => ({
       nutritionFields: state.nutritionFields.map((field) =>
         field.id === id ? { ...field, showOnGraph, updatedAt: stamp() } : field,
       ),
+    })),
+
+  setNutritionFieldTargetOnGraph: (id, showTargetOnGraph) =>
+    set((state) => ({
+      nutritionFields: state.nutritionFields.map((field) =>
+        field.id === id ? { ...field, showTargetOnGraph, updatedAt: stamp() } : field,
+      ),
+    })),
+
+  setAllNutritionFieldsOnGraph: (showOnGraph) =>
+    set((state) => ({
+      nutritionFields: state.nutritionFields.map((field) => ({
+        ...field, showOnGraph, updatedAt: stamp(),
+      })),
+    })),
+
+  setAllNutritionTargetsOnGraph: (showTargetOnGraph) =>
+    set((state) => ({
+      nutritionFields: state.nutritionFields.map((field) => ({
+        ...field, showTargetOnGraph, updatedAt: stamp(),
+      })),
     })),
 
   updateNutritionField: (id, patch) =>

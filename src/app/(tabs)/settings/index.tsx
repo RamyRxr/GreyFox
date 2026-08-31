@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import {
-  BarbellIcon, BowlFoodIcon, CarrotIcon, ChartLineUpIcon, DownloadSimpleIcon,
+  BarbellIcon, BowlFoodIcon, CarrotIcon, ChartLineUpIcon, ClockIcon, DownloadSimpleIcon,
   GearSixIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
@@ -47,9 +47,9 @@ export default function SettingsScreen() {
       <Card>
         <CardLabel>Domains</CardLabel>
         <Row
-          label="Hours & graphs"
-          sub="Colours, targets, what appears on the chart"
-          icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
+          label="Hours"
+          sub="Categories, their colours and daily targets"
+          icon={<ClockIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/home')}
         />
         <Row
@@ -63,6 +63,12 @@ export default function SettingsScreen() {
           sub="Ingredients per 100 g, and the recipes built from them"
           icon={<BowlFoodIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/foods-meals')}
+        />
+        <Row
+          label="Graphs"
+          sub="What the Home charts draw, across every domain"
+          icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
+          onPress={() => router.push('/settings/graphs')}
         />
         <Row
           label="Gym"

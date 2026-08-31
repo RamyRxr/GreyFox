@@ -83,6 +83,18 @@ export function useSetNutritionFieldOnGraph() {
   return useAppData((state) => state.setNutritionFieldOnGraph);
 }
 
+export function useSetNutritionFieldTargetOnGraph() {
+  return useAppData((state) => state.setNutritionFieldTargetOnGraph);
+}
+
+export function useSetAllNutritionFieldsOnGraph() {
+  return useAppData((state) => state.setAllNutritionFieldsOnGraph);
+}
+
+export function useSetAllNutritionTargetsOnGraph() {
+  return useAppData((state) => state.setAllNutritionTargetsOnGraph);
+}
+
 export function useArchiveNutritionField() {
   return useAppData((state) => state.archiveNutritionField);
 }

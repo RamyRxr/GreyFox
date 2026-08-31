@@ -31,6 +31,14 @@ export interface HourCategory extends Entity {
   color: string;
   targetHoursPerDay: number | null;
   showOnGraph: boolean;
+  /**
+   * Whether its dashed target line is drawn on that chart.
+   *
+   * Separate from `showOnGraph` because they answer different questions. A
+   * category can be worth charting without its goal cluttering the plot, and
+   * a goal is worth seeing only when the line it belongs to is there at all.
+   */
+  showTargetOnGraph: boolean;
   sortOrder: number;
   archivedAt: Timestamp | null;
 }
@@ -51,6 +59,8 @@ export interface NutritionField extends Entity {
   color: string;
   /** Whether this field is drawn on the Home tab's Nutrition chart. */
   showOnGraph: boolean;
+  /** Whether its dashed target line is drawn. See `HourCategory`. */
+  showTargetOnGraph: boolean;
   dailyTarget: number | null;
   sortOrder: number;
   archivedAt: Timestamp | null;

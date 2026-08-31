@@ -39,11 +39,11 @@ export const TODAY: string = '2026-08-19';
 /* ------------------------------------------------------------------ hours */
 
 export const hourCategories: HourCategory[] = [
-  { ...entity('hc-sleep'), name: 'Sleep', color: '#9184d9', targetHoursPerDay: 8, showOnGraph: true, sortOrder: 0, archivedAt: null },
-  { ...entity('hc-dev'), name: 'Dev', color: '#7ab8b0', targetHoursPerDay: 5, showOnGraph: true, sortOrder: 1, archivedAt: null },
-  { ...entity('hc-french'), name: 'French', color: '#7a9fd9', targetHoursPerDay: 2, showOnGraph: true, sortOrder: 2, archivedAt: null },
-  { ...entity('hc-design'), name: 'Design', color: '#d98fa8', targetHoursPerDay: 2, showOnGraph: true, sortOrder: 3, archivedAt: null },
-  { ...entity('hc-drawing'), name: 'Drawing', color: '#d9b784', targetHoursPerDay: 1, showOnGraph: false, sortOrder: 4, archivedAt: null },
+  { ...entity('hc-sleep'), name: 'Sleep', color: '#9184d9', targetHoursPerDay: 8, showOnGraph: true, showTargetOnGraph: true, sortOrder: 0, archivedAt: null },
+  { ...entity('hc-dev'), name: 'Dev', color: '#7ab8b0', targetHoursPerDay: 5, showOnGraph: true, showTargetOnGraph: true, sortOrder: 1, archivedAt: null },
+  { ...entity('hc-french'), name: 'French', color: '#7a9fd9', targetHoursPerDay: 2, showOnGraph: true, showTargetOnGraph: true, sortOrder: 2, archivedAt: null },
+  { ...entity('hc-design'), name: 'Design', color: '#d98fa8', targetHoursPerDay: 2, showOnGraph: true, showTargetOnGraph: true, sortOrder: 3, archivedAt: null },
+  { ...entity('hc-drawing'), name: 'Drawing', color: '#d9b784', targetHoursPerDay: 1, showOnGraph: false, showTargetOnGraph: false, sortOrder: 4, archivedAt: null },
 ];
 
 /** Today's logged hours, keyed by category id. Missing key = not logged yet. */
@@ -95,10 +95,10 @@ export const todayTodos: TodoItem[] = [
 /* -------------------------------------------------------------- nutrition */
 
 export const nutritionFields: NutritionField[] = [
-  { ...entity('nf-kcal'), name: 'Kcal', unit: 'kcal', color: '#d98fa8', showOnGraph: true, dailyTarget: 2400, sortOrder: 0, archivedAt: null },
-  { ...entity('nf-protein'), name: 'Protein', unit: 'g', color: '#7ab8b0', showOnGraph: true, dailyTarget: 160, sortOrder: 1, archivedAt: null },
-  { ...entity('nf-carbs'), name: 'Carbs', unit: 'g', color: '#d9b784', showOnGraph: true, dailyTarget: 240, sortOrder: 2, archivedAt: null },
-  { ...entity('nf-fat'), name: 'Fat', unit: 'g', color: '#7a9fd9', showOnGraph: true, dailyTarget: 70, sortOrder: 3, archivedAt: null },
+  { ...entity('nf-kcal'), name: 'Kcal', unit: 'kcal', color: '#d98fa8', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 2400, sortOrder: 0, archivedAt: null },
+  { ...entity('nf-protein'), name: 'Protein', unit: 'g', color: '#7ab8b0', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 160, sortOrder: 1, archivedAt: null },
+  { ...entity('nf-carbs'), name: 'Carbs', unit: 'g', color: '#d9b784', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 240, sortOrder: 2, archivedAt: null },
+  { ...entity('nf-fat'), name: 'Fat', unit: 'g', color: '#7a9fd9', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 70, sortOrder: 3, archivedAt: null },
 ];
 
 /**

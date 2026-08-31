@@ -8,6 +8,14 @@ interface Props {
   icon?: ReactNode;
   /** Right-aligned value, e.g. a total for the section. */
   value?: string;
+  /**
+   * A control at the far right of the rule — the section's settings.
+   *
+   * Outside the centred label group on purpose: the label says what the
+   * section is, and a button inside that group would read as part of the name.
+   * At the end of the rule it reads as belonging to the section instead.
+   */
+  action?: ReactNode;
 }
 
 /**
@@ -18,7 +26,7 @@ interface Props {
  * sections are peers of the cards inside them. A rule with the name set into
  * it does that: it reads as a chapter break rather than as another container.
  */
-export function SectionDivider({ label, icon, value }: Props) {
+export function SectionDivider({ label, icon, value, action }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.line} />
@@ -28,6 +36,7 @@ export function SectionDivider({ label, icon, value }: Props) {
         {value ? <Text style={styles.value}>{value}</Text> : null}
       </View>
       <View style={styles.line} />
+      {action}
     </View>
   );
 }

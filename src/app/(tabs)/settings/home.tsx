@@ -6,14 +6,13 @@ import {
 
 import {
   AddButton, AddCategoryDialog, Button, Card, CardLabel, ColorHoneycomb, Row, Screen,
-  ScreenHeader, StackedBar, Toggle, type Segment,
+  ScreenHeader, StackedBar, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useAllHourCategories, useArchiveHourCategory,
   useArchivedHourCategories, useRestoreAllHourCategories, useRestoreHourCategory,
-  useSetHourCategoryOnGraph, useUpdateHourCategory,
+  useUpdateHourCategory,
 } from '@/features/hours';
-import { useSettings, useUpdateSettings } from '@/features/settings';
 import {
   HOURS_IN_DAY, fitsInDay, freeTargetHours, maxTargetFor, parseNumber,
 } from '@/lib';
@@ -33,12 +32,9 @@ export default function HomeSettingsScreen() {
   const archived = useArchivedHourCategories();
   const addCategory = useAddHourCategory();
   const updateCategory = useUpdateHourCategory();
-  const setOnGraph = useSetHourCategoryOnGraph();
   const archiveCategory = useArchiveHourCategory();
   const restoreCategory = useRestoreHourCategory();
   const restoreAll = useRestoreAllHourCategories();
-  const settings = useSettings();
-  const updateSettings = useUpdateSettings();
 
   const [adding, setAdding] = useState(false);
   /** The category being edited, or null. Only ever one at a time. */
@@ -125,7 +121,7 @@ export default function HomeSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Hours & graphs" />
+      <ScreenHeader variant="page" subtitle="Settings" title="Hours" />
 
       <Card>
         <CardLabel>Categories</CardLabel>
@@ -187,11 +183,6 @@ export default function HomeSettingsScreen() {
                     <ArchiveIcon size={17} color={colors.textSecondary} />
                   </Pressable>
 
-                  <Toggle
-                    value={category.showOnGraph}
-                    onValueChange={(value) => setOnGraph(category.id, value)}
-                    label={`Show ${category.name} on the graph`}
-                  />
                 </View>
               }
             />
@@ -314,46 +305,6 @@ export default function HomeSettingsScreen() {
         )}
       </Card>
 
-      <Card>
-        <CardLabel>Graph</CardLabel>
-        <Row
-          label="Show targets on the chart"
-          sub={
-            settings.showHourTargets
-              ? 'A goal line is drawn across the Home chart'
-              : 'The Home chart shows only what you logged'
-          }
-          icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
-          right={
-            <Toggle
-              value={settings.showHourTargets}
-              onValueChange={(value) => updateSettings({ showHourTargets: value })}
-              label="Show targets on the chart"
-            />
-          }
-        />
-
-        {settings.showHourTargets && (
-          <>
-            {live
-              .filter((category) => category.targetHoursPerDay && category.targetHoursPerDay > 0)
-              .map((category) => (
-                <Row
-                  key={category.id}
-                  label={category.name}
-                  icon={<View style={[styles.dot, { backgroundColor: category.color }]} />}
-                  right={
-                    <Toggle
-                      value={category.showOnGraph}
-                      onValueChange={(value) => setOnGraph(category.id, value)}
-                      label={`Show ${category.name} target`}
-                    />
-                  }
-                />
-              ))}
-          </>
-        )}
-      </Card>
 
       {/*
         What the three controls on each row do. Two of them are icons with no
@@ -376,8 +327,8 @@ export default function HomeSettingsScreen() {
         />
         <Legend
           icon={<ChartLineUpIcon size={16} color={colors.textSecondary} />}
-          title="Show on graph"
-          body="Whether it is drawn on the Home chart. Turning it off leaves it fully active on Today — it just stops competing for space on a chart that is already carrying five lines."
+          title="On the chart"
+          body="Whether a category is drawn on Home, and whether its target line is, both live under Settings → Graphs now — beside the same switches for nutrition. This screen is about what a category is; that one is about what you are looking at."
         />
       </Card>
 

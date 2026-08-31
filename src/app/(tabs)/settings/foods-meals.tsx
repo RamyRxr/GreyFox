@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { BowlFoodIcon, CaretRightIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
@@ -38,6 +39,24 @@ interface Sheet<T> {
 }
 
 const CLOSED = { subject: null, open: false, opens: 0 };
+
+/**
+ * How a card moves when it is pinned, unpinned or deleted.
+ *
+ * Ported from `animation.jsx`, which does it with Motion's `layout` plus a
+ * spring on opacity, scale and y. Reanimated's `LinearTransition.springify()`
+ * is the same idea natively: it is what animates the *reorder* when a card
+ * jumps to the top of its section, which is the whole point — a list that
+ * silently reshuffles leaves you hunting for what you just pinned.
+ *
+ * Exit is quicker than entry, as everywhere else in this app: arriving should
+ * be noticed, leaving should not.
+ */
+const CARD_MOTION = {
+  layout: LinearTransition.springify().damping(20).stiffness(380).mass(0.8),
+  entering: FadeIn.duration(200),
+  exiting: FadeOut.duration(140),
+};
 
 /**
  * One value as it reads on a card: `56 kcal`, `32g P`, `70g C`.
@@ -398,6 +417,7 @@ function FoodCard({
   const shown = fields.filter((field) => food.per100g[field.id] !== undefined).slice(0, 4);
 
   return (
+    <Animated.View {...CARD_MOTION}>
     <Card>
       <View style={styles.card}>
         <Pressable
@@ -441,6 +461,7 @@ function FoodCard({
         />
       </View>
     </Card>
+    </Animated.View>
   );
 }
 
@@ -476,6 +497,7 @@ function MealCard({
   const rest = meal.items.length - portions.length;
 
   return (
+    <Animated.View {...CARD_MOTION}>
     <Card>
       <View style={styles.card}>
         <Pressable
@@ -511,6 +533,7 @@ function MealCard({
         />
       </View>
     </Card>
+    </Animated.View>
   );
 }
 

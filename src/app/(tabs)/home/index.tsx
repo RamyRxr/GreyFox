@@ -2,17 +2,19 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BarChart, LineChart } from 'react-native-gifted-charts';
-import { BarbellIcon, ClockIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
+import {
+  BarbellIcon, ClockIcon, ForkKnifeIcon, GearIcon, SneakerMoveIcon,
+} from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, CategoryBar, DeltaChip, EmptyState, PeriodNav, Row, Screen,
-  ScreenHeader, SectionDivider, StatRow, StatTile,
+  Card, CardLabel, CategoryBar, DeltaChip, EmptyState, PeriodNav, PressableScale, Row,
+  Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useHourCategories } from '@/features/hours';
 import { useNutritionFields } from '@/features/nutrition';
 import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
-import { useSettings, useStreak } from '@/features/settings';
+import { useStreak } from '@/features/settings';
 import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 import type { GraphView, HourCategory, NutritionField } from '@/types';
@@ -142,6 +144,27 @@ export default function HomeScreen() {
 
 /* ------------------------------------------------------------------ shared */
 
+/**
+ * The way from a chart to the switches that control it.
+ *
+ * A chart raises the question "why is that line missing?" exactly where it is
+ * drawn, and the answer used to be three taps away in Settings with no sign
+ * that it existed.
+ */
+function GraphSettingsButton({ label }: { label: string }) {
+  const router = useRouter();
+  return (
+    <PressableScale
+      style={styles.sectionSettings}
+      onPress={() => router.push('/settings/graphs')}
+      accessibilityRole="button"
+      accessibilityLabel={`Graph settings for ${label}`}
+    >
+      <GearIcon size={14} color={colors.textSecondary} />
+    </PressableScale>
+  );
+}
+
 interface SectionProps {
   data: PeriodData;
   view: GraphView;
@@ -180,11 +203,16 @@ function HoursSection({
   );
   const total = Object.values(data.hoursByCategory).flat().reduce((sum, h) => sum + h, 0);
 
-  const { showHourTargets } = useSettings();
-  // Collect goal lines for all visible categories with targets when showHourTargets is on
-  const goalCategories = showHourTargets
-    ? visible.filter((category) => category.targetHoursPerDay && category.targetHoursPerDay > 0)
-    : [];
+  /*
+    Each category decides whether its own goal is drawn — see Settings → Graphs.
+    It replaced one global switch, which could only say "all goals or none" on
+    a chart where one of five is usually the one worth seeing.
+  */
+  const goalCategories = visible.filter(
+    (category) => category.showTargetOnGraph
+      && category.targetHoursPerDay
+      && category.targetHoursPerDay > 0,
+  );
   const goalLine = goalCategories.length > 0
     ? data.buckets.map(() => ({ value: goalCategories[0].targetHoursPerDay as number }))
     : undefined;
@@ -207,6 +235,7 @@ function HoursSection({
         label="Hours"
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
         value={`${total.toFixed(0)} h`}
+        action={<GraphSettingsButton label="hours" />}
       />
 
       <PeriodNav
@@ -343,6 +372,7 @@ function NutritionSection({
         label="Nutrition"
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
         value={kcalTotal > 0 ? `${Math.round(kcalTotal).toLocaleString()} kcal` : undefined}
+        action={<GraphSettingsButton label="nutrition" />}
       />
 
       <PeriodNav
@@ -424,7 +454,7 @@ function UnitChart({
   // Two goal lines is the ceiling: the chart takes five series and three are
   // already spent on the values.
   const goalFields = plotted.filter(
-    (field) => field.dailyTarget !== null && field.dailyTarget > 0,
+    (field) => field.showTargetOnGraph && field.dailyTarget !== null && field.dailyTarget > 0,
   );
   const goalLine = goalFields.length > 0
     ? data.buckets.map(() => ({ value: goalFields[0].dailyTarget as number }))
@@ -748,6 +778,11 @@ function LegendSwatch({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  sectionSettings: {
+    width: 28, height: 28, borderRadius: 14,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.inset,
+  },
   chart: { paddingHorizontal: 8, paddingBottom: spacing.sm },
   axisLabel: { color: colors.textFaint, fontSize: 9 },
   legend: {
