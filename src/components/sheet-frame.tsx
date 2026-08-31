@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+} from 'react-native';
 import { CaretLeftIcon } from 'phosphor-react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';
@@ -33,7 +35,15 @@ export function SheetFrame({
 }: Props) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.sheet}>
+      {/*
+        A Modal is its own native window, so it does not inherit the activity's
+        keyboard resizing. Without this the keyboard covers whatever is being
+        typed into and the scroll view lurches trying to reveal it.
+      */}
+      <KeyboardAvoidingView
+        style={styles.sheet}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <View style={styles.head}>
           <Pressable
             onPress={onClose}
@@ -62,13 +72,22 @@ export function SheetFrame({
           style={styles.body}
           contentContainerStyle={styles.bodyContent}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          /*
+            Not `on-drag`.
+
+            The scroll this view does on its own to bring a focused field above
+            the keyboard registers as a drag, which dismissed the keyboard,
+            which refocused, which scrolled again — the flicker you get while
+            typing into a field on a sheet. A form should not close its own
+            keyboard; there is a Done key for that.
+          */
+          keyboardDismissMode="none"
         >
           {children}
         </ScrollView>
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

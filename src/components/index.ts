@@ -27,6 +27,7 @@ export { FoodDetailSheet } from './food-detail-sheet';
 export { MealDetailSheet } from './meal-detail-sheet';
 export { FoodFormSheet } from './food-form-sheet';
 export { MealFormSheet } from './meal-form-sheet';
+export { UndoBar } from './undo-bar';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';

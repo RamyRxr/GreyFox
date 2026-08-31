@@ -67,7 +67,8 @@ export function useSavedMealActions() {
   const addSavedMeal = useAppData((state) => state.addSavedMeal);
   const updateSavedMeal = useAppData((state) => state.updateSavedMeal);
   const removeSavedMeal = useAppData((state) => state.removeSavedMeal);
-  return { addSavedMeal, updateSavedMeal, removeSavedMeal };
+  const restoreSavedMeal = useAppData((state) => state.restoreSavedMeal);
+  return { addSavedMeal, updateSavedMeal, removeSavedMeal, restoreSavedMeal };
 }
 
 export function useAddNutritionField() {
@@ -103,7 +104,8 @@ export function useFoodActions() {
   const addFood = useAppData((state) => state.addFood);
   const updateFood = useAppData((state) => state.updateFood);
   const removeFood = useAppData((state) => state.removeFood);
-  return { addFood, updateFood, removeFood };
+  const restoreFood = useAppData((state) => state.restoreFood);
+  return { addFood, updateFood, removeFood, restoreFood };
 }
 
 /** Rounds to one decimal — the precision a kitchen scale actually gives. */

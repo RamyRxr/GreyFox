@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BowlFoodIcon, CaretRightIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
   AddButton, BrowseSheet, Card, EmptyState, FoodDetailSheet, FoodFormSheet,
   MealDetailSheet, MealFormSheet, PinButton, Screen, ScreenHeader, SectionDivider,
+  UndoBar,
 } from '@/components';
 import {
   totalsForItems, useAddNutritionField, useFoodActions, useFoods, useNutritionFields,
@@ -38,6 +39,21 @@ interface Sheet<T> {
 
 const CLOSED = { subject: null, open: false, opens: 0 };
 
+/**
+ * One value as it reads on a card: `56 kcal`, `32g P`, `70g C`.
+ *
+ * Energy keeps its unit spelled out because "kcal" *is* the reading — there is
+ * no ambiguity to resolve. Everything else is a bare number in grams or
+ * millilitres, where the unit alone says nothing about which of four values
+ * you are looking at, so the field's initial does the identifying and the
+ * colour dot beside it confirms it.
+ */
+function readValue(field: NutritionField, value: number): string {
+  const rounded = Math.round(value);
+  if (field.unit === 'kcal') return `${rounded} kcal`;
+  return `${rounded}${field.unit} ${field.name.charAt(0).toUpperCase()}`;
+}
+
 /** How many portions a meal card spells out underneath. */
 const DETAILED_PORTIONS = 2;
 
@@ -57,8 +73,10 @@ export default function FoodsMealsSettingsScreen() {
   const foods = useFoods();
   const savedMeals = useSavedMeals();
   const fields = useNutritionFields();
-  const { addFood, updateFood, removeFood } = useFoodActions();
-  const { addSavedMeal, updateSavedMeal, removeSavedMeal } = useSavedMealActions();
+  const { addFood, updateFood, removeFood, restoreFood } = useFoodActions();
+  const {
+    addSavedMeal, updateSavedMeal, removeSavedMeal, restoreSavedMeal,
+  } = useSavedMealActions();
   const addField = useAddNutritionField();
   const togglePin = useTogglePin();
 
@@ -101,25 +119,33 @@ export default function FoodsMealsSettingsScreen() {
   */
   const overlaid = foodView.open || mealView.open || foodForm.open || mealForm.open;
 
-  const confirmRemoveFood = (food: Food) =>
-    Alert.alert(
-      `Delete ${food.name}?`,
-      'Meals already logged keep their numbers. Saved meals containing it will show a gap.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => removeFood(food.id) },
-      ],
-    );
+  /*
+    Delete happens on the tap. No "are you sure?".
 
-  const confirmRemoveMeal = (meal: SavedMeal) =>
-    Alert.alert(
-      `Delete ${meal.name}?`,
-      'Meals already logged from it are kept — they hold their own copy.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => removeSavedMeal(meal.id) },
-      ],
-    );
+    A confirm dialog charges a tap on every deliberate delete to catch the rare
+    accidental one, and asks before you can see what happens. Deleting and
+    offering the way back for five seconds costs nothing until it is needed —
+    and unlike a dialog, it is still there after you notice the mistake.
+  */
+  const [undo, setUndo] = useState<{ message: string; restore: () => void } | null>(null);
+
+  const deleteFood = (food: Food) => {
+    const index = foods.indexOf(food);
+    removeFood(food.id);
+    setUndo({
+      message: `${food.name} deleted`,
+      restore: () => restoreFood(food, index),
+    });
+  };
+
+  const deleteMeal = (meal: SavedMeal) => {
+    const index = savedMeals.indexOf(meal);
+    removeSavedMeal(meal.id);
+    setUndo({
+      message: `${meal.name} deleted`,
+      restore: () => restoreSavedMeal(meal, index),
+    });
+  };
 
   const saveFood = (
     name: string, per100g: Record<string, number>, imageUri: string | null,
@@ -146,7 +172,7 @@ export default function FoodsMealsSettingsScreen() {
       onOpen={() => open(setFoodView, food)}
       onTogglePin={() => togglePin('food', food.id)}
       onEdit={() => open(setFoodForm, food)}
-      onDelete={() => confirmRemoveFood(food)}
+      onDelete={() => deleteFood(food)}
     />
   );
 
@@ -160,11 +186,12 @@ export default function FoodsMealsSettingsScreen() {
       onOpen={() => open(setMealView, meal)}
       onTogglePin={() => togglePin('savedMeal', meal.id)}
       onEdit={() => open(setMealForm, meal)}
-      onDelete={() => confirmRemoveMeal(meal)}
+      onDelete={() => deleteMeal(meal)}
     />
   );
 
   return (
+    <>
     <Screen>
       <ScreenHeader
         variant="page"
@@ -317,6 +344,13 @@ export default function FoodsMealsSettingsScreen() {
         onAddField={addField}
       />
     </Screen>
+
+    <UndoBar
+      message={undo?.message ?? null}
+      onUndo={() => { undo?.restore(); setUndo(null); }}
+      onDismiss={() => setUndo(null)}
+    />
+    </>
   );
 }
 
@@ -388,10 +422,10 @@ function FoodCard({
 
           <View style={styles.pillGrid}>
             {shown.map((field) => (
-              <View key={field.id} style={styles.pillHalf}>
+              <View key={field.id} style={styles.pill}>
                 <View style={[styles.pillDot, { backgroundColor: field.color }]} />
                 <Text style={styles.pillText} numberOfLines={1}>
-                  {food.per100g[field.id]} {field.unit}
+                  {readValue(field, food.per100g[field.id])}
                 </Text>
               </View>
             ))}
@@ -454,10 +488,10 @@ function MealCard({
 
           <View style={styles.pillGrid}>
             {shown.map((field) => (
-              <View key={field.id} style={styles.pillHalf}>
+              <View key={field.id} style={styles.pill}>
                 <View style={[styles.pillDot, { backgroundColor: field.color }]} />
                 <Text style={styles.pillText} numberOfLines={1}>
-                  {Math.round(totals[field.id])} {field.unit}
+                  {readValue(field, totals[field.id])}
                 </Text>
               </View>
             ))}
@@ -518,7 +552,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   cardBody: { flex: 1, gap: 6 },
   foodHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -533,10 +568,15 @@ const styles = StyleSheet.create({
   },
   name: { ...typography.row, fontWeight: '500', color: colors.text },
   per: { ...typography.caption, fontSize: 10, color: colors.textFaint },
-  /* Two per line: four across is either an overflow or four unreadable pills. */
+  /*
+    Pills sized to their own contents, wrapping as they need to.
+
+    They were a fixed 47% each, which padded "56 kcal" out to half the card and
+    left a gutter of dead space between every pair. A pill is a label, not a
+    column: it should be as wide as what it says.
+  */
   pillGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  pillHalf: {
-    width: '47%',
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -558,8 +598,14 @@ const styles = StyleSheet.create({
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  /* Beside the content, not under it — that strip was the wasted height. */
-  actions: { alignItems: 'center', gap: spacing.md },
+  /*
+    One row, beside the content.
+
+    They were stacked in a column, which is only worth its width when the
+    content beside it is tall. Now that the pills no longer stretch to half the
+    card, three icons fit on one line and the card gets shorter again.
+  */
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   /* A link, not a button. It goes somewhere; it does not do anything. */
   seeMore: {
     flexDirection: 'row',

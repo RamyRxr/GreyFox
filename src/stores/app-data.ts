@@ -132,10 +132,22 @@ interface AppData {
     id: string, name: string, per100g: Record<string, number>, imageUri: string | null,
   ) => void;
   removeFood: (id: string) => void;
+  /**
+   * Puts a deleted food back exactly where it was.
+   *
+   * Deleting is instant and undoable rather than guarded by a confirm dialog:
+   * a prompt costs a tap on every deliberate delete to prevent an accidental
+   * one, and an undo costs nothing until you need it. Restoring by index
+   * matters — the list order is the order things were added, and a restored
+   * food reappearing at the bottom would read as a different food.
+   */
+  restoreFood: (food: Food, index: number) => void;
 
   addSavedMeal: (name: string, items: MealItem[]) => void;
   updateSavedMeal: (id: string, name: string, items: MealItem[]) => void;
   removeSavedMeal: (id: string) => void;
+  /** The same undo, for a recipe. See `restoreFood`. */
+  restoreSavedMeal: (meal: SavedMeal, index: number) => void;
 
   addMeal: (
     date: DateKey, description: string, values: Record<string, number>, items: MealItem[],
@@ -384,6 +396,13 @@ export const useAppData = create<AppData>((set, get) => ({
   removeFood: (id) =>
     set((state) => ({ foods: state.foods.filter((food) => food.id !== id) })),
 
+  restoreFood: (food, index) =>
+    set((state) => {
+      const next = [...state.foods];
+      next.splice(Math.min(index, next.length), 0, food);
+      return { foods: next };
+    }),
+
   /**
    * Saving a recipe stores foods and weights only.
    *
@@ -405,6 +424,13 @@ export const useAppData = create<AppData>((set, get) => ({
 
   removeSavedMeal: (id) =>
     set((state) => ({ savedMeals: state.savedMeals.filter((saved) => saved.id !== id) })),
+
+  restoreSavedMeal: (meal, index) =>
+    set((state) => {
+      const next = [...state.savedMeals];
+      next.splice(Math.min(index, next.length), 0, meal);
+      return { savedMeals: next };
+    }),
 
   /**
    * A logged meal keeps both its computed values and the items behind them.

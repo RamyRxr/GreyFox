@@ -4,10 +4,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageIcon, PlusIcon, XIcon } from 'phosphor-react-native';
 
 import { Button } from './button';
+import { ColorHoneycomb } from './color-honeycomb';
 import { NUTRITION_UNITS } from './add-field-dialog';
 import { SheetFrame } from './sheet-frame';
 import { parseNumber } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
 interface Props {
@@ -17,8 +18,17 @@ interface Props {
   fields: NutritionField[];
   onClose: () => void;
   onSave: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
-  /** Creates a value that does not exist yet, without leaving this form. */
-  onAddField: (name: string, unit: string) => string;
+  /**
+   * Creates a value that does not exist yet, without leaving this form.
+   *
+   * Takes everything Settings -> Nutrition asks for, because a value made here
+   * is the same object: it gets a colour on the Today grid and a line on the
+   * Home chart either way, and one created in a hurry with neither is a value
+   * you have to go and finish somewhere else.
+   */
+  onAddField: (
+    name: string, unit: string, color: string, dailyTarget: number | null,
+  ) => string;
 }
 
 /**
@@ -67,6 +77,9 @@ export function FoodFormSheet({
   const [addingField, setAddingField] = useState(false);
   const [fieldName, setFieldName] = useState('');
   const [fieldUnit, setFieldUnit] = useState<string>('g');
+  const [fieldTarget, setFieldTarget] = useState('');
+  // Typed as string, not inferred: `categoryColors` is a const tuple.
+  const [fieldColor, setFieldColor] = useState<string>(categoryColors[0]);
 
   const toggleCarried = (fieldId: string) =>
     setCarried((current) =>
@@ -95,10 +108,12 @@ export function FoodFormSheet({
     // type a number into it, and leaving the new chip switched off gave it
     // nowhere to be typed — the one value excluded by default was the one
     // just asked for.
-    const id = onAddField(trimmed, fieldUnit);
+    const id = onAddField(trimmed, fieldUnit, fieldColor, parseNumber(fieldTarget));
     setCarried((current) => (current.includes(id) ? current : [...current, id]));
     setFieldName('');
     setFieldUnit('g');
+    setFieldTarget('');
+    setFieldColor(categoryColors[0]);
     setAddingField(false);
   };
 
@@ -239,15 +254,34 @@ export function FoodFormSheet({
               </Pressable>
             </View>
 
-            <View style={styles.inputBox}>
-              <TextInput
-                style={styles.input}
-                value={fieldName}
-                onChangeText={setFieldName}
-                placeholder="Sodium, Fibre, Water…"
-                placeholderTextColor={colors.textFaint}
-                accessibilityLabel="New value name"
-              />
+            {/*
+              Name and target on one line — the same shape the Nutrition
+              settings editor uses, so the two places that create a value do
+              not look like two different features.
+            */}
+            <View style={styles.newFieldRow}>
+              <View style={[styles.inputBox, styles.grow]}>
+                <TextInput
+                  style={styles.input}
+                  value={fieldName}
+                  onChangeText={setFieldName}
+                  placeholder="Sodium, Fibre…"
+                  placeholderTextColor={colors.textFaint}
+                  accessibilityLabel="New value name"
+                />
+              </View>
+              <View style={[styles.inputBox, styles.newTargetBox]}>
+                <TextInput
+                  style={styles.newTargetInput}
+                  value={fieldTarget}
+                  onChangeText={setFieldTarget}
+                  placeholder="—"
+                  placeholderTextColor={colors.textFaint}
+                  keyboardType="decimal-pad"
+                  accessibilityLabel="Daily target for the new value"
+                />
+                <Text style={styles.newTargetUnit}>{fieldUnit}</Text>
+              </View>
             </View>
 
             <View style={styles.units}>
@@ -269,6 +303,13 @@ export function FoodFormSheet({
                 );
               })}
             </View>
+
+            <Text style={styles.newFieldHint}>
+              Leave the target blank for no goal. The colour is what identifies
+              it on Today and on the chart.
+            </Text>
+
+            <ColorHoneycomb value={fieldColor} onChange={setFieldColor} />
 
             <Button
               label="Create value"
@@ -390,6 +431,24 @@ const styles = StyleSheet.create({
     borderColor: colors.accent + '55',
   },
   newFieldHead: { flexDirection: 'row', alignItems: 'center' },
+  newFieldRow: { flexDirection: 'row', gap: spacing.sm },
+  grow: { flex: 1 },
+  newTargetBox: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  newTargetInput: {
+    flex: 1,
+    ...typography.value,
+    color: colors.text,
+    paddingVertical: 12,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  newTargetUnit: { ...typography.caption, fontSize: 10, color: colors.accent },
+  newFieldHint: {
+    ...typography.caption,
+    fontSize: 10.5,
+    color: colors.textFaint,
+    lineHeight: 15,
+  },
   newFieldTitle: { flex: 1, ...typography.cardLabel, color: colors.accent },
   inputBox: {
     paddingHorizontal: spacing.md,

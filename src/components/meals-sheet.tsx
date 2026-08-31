@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text,
+  TextInput, View,
 } from 'react-native';
 import {
   BookmarkSimpleIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon,
@@ -216,7 +217,11 @@ export function MealsSheet({
     */
     <>
     <Modal visible={visible && !addingFood} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.sheet}>
+      {/* See SheetFrame: a Modal does not inherit the activity's keyboard resizing. */}
+      <KeyboardAvoidingView
+        style={styles.sheet}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <View style={styles.header}>
           <Pressable
             onPress={onClose}
@@ -249,7 +254,8 @@ export function MealsSheet({
           style={styles.list}
           contentContainerStyle={styles.listBody}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          // Not `on-drag` — see SheetFrame for why that flickers while typing.
+          keyboardDismissMode="none"
         >
           {meals.length === 0 && !composing ? (
             <EmptyState
@@ -415,8 +421,7 @@ export function MealsSheet({
             </Pressable>
           )}
         </ScrollView>
-      </View>
-
+      </KeyboardAvoidingView>
     </Modal>
 
     {/*
