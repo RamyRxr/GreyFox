@@ -220,7 +220,17 @@ export function MealsSheet({
       {/* See SheetFrame: a Modal does not inherit the activity's keyboard resizing. */}
       <KeyboardAvoidingView
         style={styles.sheet}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        /*
+          `undefined` on Android, not 'height'.
+
+          'height' makes KeyboardAvoidingView *shrink* its child when the
+          keyboard opens. Inside a Modal — its own native window, laid out at
+          full screen — that collapsed the sheet the moment a field took focus,
+          which read as being thrown back to the screen underneath. Android
+          resizes the window itself; it needs no help. `Screen` has always done
+          it this way.
+        */
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.header}>
           <Pressable

@@ -65,36 +65,50 @@ export function UndoBar({ message, onUndo, onDismiss }: Props) {
 }
 
 const styles = StyleSheet.create({
+  /*
+    Centred and only as wide as it needs to be.
+
+    It used to stretch the full width of the screen, which made a five-second
+    aside look like a permanent bar the layout had gained. A pill sized to its
+    own text reads as something passing through.
+  */
   wrap: {
     position: 'absolute',
     left: spacing.xl,
     right: spacing.xl,
+    alignItems: 'center',
     // Clear of the floating dock, which the whole app already reserves for.
     bottom: layout.tabBarClearance,
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
+    // `flexShrink` rather than a width: a long food name gets truncated
+    // instead of pushing the Undo off the end of the screen.
+    maxWidth: '100%',
+    gap: spacing.sm,
+    paddingVertical: 5,
     paddingLeft: spacing.lg,
-    paddingRight: spacing.sm,
-    borderRadius: radius.lg,
+    paddingRight: 5,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.divider,
     borderTopColor: colors.edgeHighlight,
   },
-  message: { flex: 1, ...typography.label, color: colors.text },
+  message: { flexShrink: 1, ...typography.label, color: colors.textSecondary },
   undo: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    // 40pt of hit area: this is a five-second window, so it has to be easy.
-    paddingVertical: 10,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
+    // 36pt of hit area inside a 46pt pill: this is a five-second window, so it
+    // has to be easy to hit without the pill becoming a slab.
+    paddingVertical: 9,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
     backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
   },
   undoLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
 });
