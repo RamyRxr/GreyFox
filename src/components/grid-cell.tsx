@@ -541,8 +541,8 @@ const styles = StyleSheet.create({
     marginTop: 3,
     alignSelf: 'center',
     maxWidth: '100%',
-    paddingHorizontal: 5,
-    gap: 3,
+    paddingHorizontal: 4,
+    gap: 2,
   },
   valueBoxEditing: { alignSelf: 'center' },
   /*
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
     that has to be picked by hand. 34pt held three characters and pushed the
     target out of the cell at the fourth.
   */
-  valueReading: { flex: 0, width: 30, paddingHorizontal: 0 },
+  valueReading: { flex: 0, width: 28, paddingHorizontal: 0 },
   /*
     Nutrition's reading box fills its cell instead of hugging the number.
 
@@ -612,10 +612,18 @@ const styles = StyleSheet.create({
   },
   targetUnit: { ...typography.caption, fontSize: 9.5, color: colors.accent },
   /* Dimmer than the value: it is the reference, not the reading. */
+  /*
+    The same size as the value it sits beside.
+
+    They are one reading — "five and a half of five and a half" — and setting
+    the second half four points smaller made it look like a footnote about the
+    first rather than the other half of it. Colour and weight carry the
+    difference instead: this is the reference, not the number you typed.
+  */
   target: {
-    ...typography.caption,
-    fontSize: 10,
+    ...typography.value,
     color: colors.textFaint,
+    opacity: 0.9,
     fontVariant: ['tabular-nums'],
   },
   removeButtonEdit: { position: 'absolute', top: -4, right: -4, zIndex: 10 },

@@ -184,7 +184,8 @@ export const savedMeals: SavedMeal[] = [
 export const todayMeals: Meal[] = [
   {
     id: 'meal-1',
-    description: 'Usual breakfast',
+    name: 'Usual breakfast',
+    description: 'Eggs, Greek yoghurt and oats',
     values: { 'nf-kcal': 583.9, 'nf-protein': 49.7, 'nf-carbs': 48.4, 'nf-fat': 21.5 },
     items: [
       { foodId: 'food-eggs', grams: 150 },
@@ -194,7 +195,8 @@ export const todayMeals: Meal[] = [
   },
   {
     id: 'meal-2',
-    description: 'Chicken, rice, broccoli',
+    name: 'Chicken, rice, broccoli',
+    description: 'The usual lunch',
     values: { 'nf-kcal': 707.5, 'nf-protein': 72.4, 'nf-carbs': 80.5, 'nf-fat': 7.2 },
     items: [
       { foodId: 'food-chicken', grams: 200 },
@@ -204,7 +206,8 @@ export const todayMeals: Meal[] = [
   },
   {
     id: 'meal-3',
-    description: 'Shake and a banana',
+    name: 'Shake and a banana',
+    description: 'Straight after training',
     values: { 'nf-kcal': 246.8, 'nf-protein': 29.3, 'nf-carbs': 27.6, 'nf-fat': 0.4 },
     items: [
       { foodId: 'food-whey', grams: 35 },

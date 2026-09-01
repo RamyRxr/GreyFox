@@ -18,7 +18,10 @@ interface Props {
   food: Food | null;
   fields: NutritionField[];
   onClose: () => void;
-  onSave: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  onSave: (
+    name: string, per100g: Record<string, number>,
+    imageUri: string | null, note: string,
+  ) => void;
   /**
    * Creates a value that does not exist yet, without leaving this form.
    *
@@ -59,6 +62,7 @@ export function FoodFormSheet({
   */
   const [name, setName] = useState(food?.name ?? '');
   const [imageUri, setImageUri] = useState<string | null>(food?.imageUri ?? null);
+  const [note, setNote] = useState(food?.note ?? '');
   /** Which fields this food carries. Absent means "no data", not zero. */
   const [carried, setCarried] = useState<string[]>(() =>
     food
@@ -146,7 +150,7 @@ export function FoodFormSheet({
       const parsed = parseNumber(values[field.id] ?? '');
       if (parsed !== null) per100g[field.id] = parsed;
     }
-    onSave(name.trim(), per100g, imageUri);
+    onSave(name.trim(), per100g, imageUri, note.trim());
   };
 
   return (
@@ -171,6 +175,30 @@ export function FoodFormSheet({
       */}
       <View style={styles.panel}>
         <Text style={styles.section}>WHAT IS IT CALLED?</Text>
+        {/*
+          The name gets its own line, full width.
+
+          It shared one with the photo picker, which left the field a stub —
+          the longest thing a food is called competing for space with a 52pt
+          square. The picker sits beside the optional note instead, where
+          neither needs the room.
+        */}
+        <View style={styles.nameBox}>
+          <TextField
+            style={styles.nameInput}
+            value={name}
+            onChangeText={setName}
+            placeholder="Chicken breast"
+            placeholderTextColor={colors.textFaint}
+            accessibilityLabel="Food name"
+          />
+        </View>
+
+        <View style={styles.labelRow}>
+          <Text style={styles.section}>PHOTO AND NOTE</Text>
+          <Text style={styles.optional}>optional</Text>
+        </View>
+
         <View style={styles.identity}>
           <Pressable
             style={styles.imagePicker}
@@ -188,14 +216,14 @@ export function FoodFormSheet({
             )}
           </Pressable>
 
-          <View style={styles.nameBox}>
+          <View style={styles.noteBox}>
             <TextField
-              style={styles.nameInput}
-              value={name}
-              onChangeText={setName}
-              placeholder="Chicken breast"
+              style={styles.noteInput}
+              value={note}
+              onChangeText={setNote}
+              placeholder="Brand, shop, how it is cooked…"
               placeholderTextColor={colors.textFaint}
-              accessibilityLabel="Food name"
+              accessibilityLabel="Note about this food"
             />
           </View>
         </View>
@@ -395,8 +423,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  /* 52pt tall: the primary field on the form, and a comfortable target. */
-  nameInput: { ...typography.row, color: colors.text, paddingVertical: 15 },
+  /* 54pt tall: the primary field on the form, and a comfortable target. */
+  nameInput: { ...typography.row, fontSize: 16, color: colors.text, paddingVertical: 16 },
+  noteBox: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  noteInput: { ...typography.row, color: colors.text, paddingVertical: 15 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  optional: { ...typography.caption, fontSize: 10, color: colors.textFaint, fontStyle: 'italic' },
   section: {
     ...typography.caption,
     fontSize: 9.5,

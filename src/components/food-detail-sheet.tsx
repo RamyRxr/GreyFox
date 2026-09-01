@@ -56,6 +56,8 @@ export function FoodDetailSheet({ visible, food, fields, onClose }: Props) {
             )}
           </View>
 
+          {food.note ? <Text style={styles.note}>{food.note}</Text> : null}
+
           {carried.length === 0 ? (
             <Text style={styles.empty}>
               This food carries no values yet. Edit it to add some.

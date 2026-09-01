@@ -19,7 +19,10 @@ interface Props {
   onClose: () => void;
   onSave: (name: string, items: MealItem[]) => void;
   /** Saves a food created from inside this form, without leaving it. */
-  onSaveFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  onSaveFood: (
+    name: string, per100g: Record<string, number>,
+    imageUri: string | null, note: string,
+  ) => void;
   /** Creates a nutrition value from inside the nested food form. */
   onAddField: (name: string, unit: string) => string;
 }
@@ -158,8 +161,8 @@ export function MealFormSheet({
       food={null}
       fields={fields}
       onClose={() => setAddingFood(false)}
-      onSave={(foodName, per100g, imageUri) => {
-        onSaveFood(foodName, per100g, imageUri);
+      onSave={(foodName, per100g, imageUri, note) => {
+        onSaveFood(foodName, per100g, imageUri, note);
         setAddingFood(false);
       }}
       onAddField={onAddField}

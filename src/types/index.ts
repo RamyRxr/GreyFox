@@ -97,6 +97,8 @@ export interface Food {
   name: string;
   /** A photo from the library. Temporary URI until persistence lands. */
   imageUri: string | null;
+  /** Optional: a brand, a shop, how it is prepared. Empty when unset. */
+  note?: string;
   per100g: Record<string, number>;
 }
 
@@ -129,6 +131,16 @@ export interface SavedMeal {
  */
 export interface Meal {
   id: string;
+  /**
+   * What it is called — "Usual breakfast".
+   *
+   * Separate from `description`, which is what was in it. A meal answers two
+   * questions and they are not the same one: the name is how you recognise it
+   * in a list, the description is what you actually ate. Folding them together
+   * meant every logged meal was titled with its own ingredient list.
+   */
+  name: string;
+  /** Free text: what was in it, or a note about it. May be empty. */
   description: string;
   values: Record<string, number>;
   items: MealItem[];

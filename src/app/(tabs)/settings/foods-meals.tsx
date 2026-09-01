@@ -167,11 +167,11 @@ export default function FoodsMealsSettingsScreen() {
   };
 
   const saveFood = (
-    name: string, per100g: Record<string, number>, imageUri: string | null,
+    name: string, per100g: Record<string, number>, imageUri: string | null, note: string,
   ) => {
     const target = foodForm.subject;
-    if (target && target !== 'new') updateFood(target.id, name, per100g, imageUri);
-    else addFood(name, per100g, imageUri);
+    if (target && target !== 'new') updateFood(target.id, name, per100g, imageUri, note);
+    else addFood(name, per100g, imageUri, note);
     close(setFoodForm);
   };
 
@@ -366,7 +366,7 @@ export default function FoodsMealsSettingsScreen() {
       fields={fields}
       onClose={() => close(setMealForm)}
       onSave={saveMeal}
-      onSaveFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
+      onSaveFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
       onAddField={addField}
     />
 

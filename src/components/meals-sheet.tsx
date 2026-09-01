@@ -1,18 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import {
-  BookmarkSimpleIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon,
+  PencilSimpleIcon, PlusIcon, TrashIcon, XIcon,
 } from 'phosphor-react-native';
 
-import { Button } from './button';
-import { TextField } from './text-field';
 import { FoodFormSheet } from './food-form-sheet';
 import { EmptyState } from './empty-state';
-import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
-import { parseNumber } from '@/lib';
-import { totalsForItems } from '@/features/nutrition';
+import { MealEntrySheet } from './meal-entry-sheet';
 import { usePinFirst } from '@/features/pins';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
@@ -27,17 +23,26 @@ interface Props {
   /** Saved recipes, usable in one tap. */
   savedMeals: SavedMeal[];
   onClose: () => void;
-  onAdd: (description: string, values: Record<string, number>, items: MealItem[]) => void;
+  onAdd: (
+    name: string, description: string,
+    values: Record<string, number>, items: MealItem[],
+  ) => void;
   onUpdate: (
-    id: string, description: string, values: Record<string, number>, items: MealItem[],
+    id: string, name: string, description: string,
+    values: Record<string, number>, items: MealItem[],
   ) => void;
   onRemove: (id: string) => void;
   /** Saves what is currently composed as a reusable recipe. */
   onSaveRecipe: (name: string, items: MealItem[]) => void;
   /** Adds a food to the library from inside the composer. */
-  onAddFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  onAddFood: (
+    name: string, per100g: Record<string, number>,
+    imageUri: string | null, note: string,
+  ) => void;
   /** Creates a nutrition value from inside the nested food form. */
-  onAddField: (name: string, unit: string) => string;
+  onAddField: (
+    name: string, unit: string, color: string, dailyTarget: number | null,
+  ) => string;
 }
 
 /**
@@ -57,11 +62,17 @@ export function MealsSheet({
   visible, date, fields, meals, foods, savedMeals,
   onClose, onAdd, onUpdate, onRemove, onSaveRecipe, onAddFood, onAddField,
 }: Props) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [description, setDescription] = useState('');
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [composing, setComposing] = useState(false);
-  const [portions, setPortions] = useState<Portion[]>([]);
+  /*
+    Composing happens in its own window now.
+
+    `composer.subject` is the meal being corrected, or null for a new one;
+    `opens` keys that window so each open starts from the right meal. It used
+    to unfold inside this list, which pushed the meals it was about down the
+    screen and left you typing in a form with no edges.
+  */
+  const [composer, setComposer] = useState<{
+    subject: Meal | null; open: boolean; opens: number;
+  }>({ subject: null, open: false, opens: 0 });
   const [addingFood, setAddingFood] = useState(false);
   /** Bumped on each open, so the nested form remounts fresh. See its key. */
   const [foodFormOpens, setFoodFormOpens] = useState(0);
@@ -79,16 +90,7 @@ export function MealsSheet({
     while correcting another wiped the correction: the form cleared and closed
     itself, and everything typed went with it.
   */
-  useEffect(() => {
-    if (!visible) return;
-    setComposing(meals.length === 0);
-    setEditingId(null);
-    setDescription('');
-    setValues({});
-    setPortions([]);
-    // `meals.length` is read on open and must not re-trigger this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+
 
   const totals: Record<string, number> = {};
   for (const meal of meals) {
@@ -97,17 +99,8 @@ export function MealsSheet({
     }
   }
 
-  const reset = () => {
-    setEditingId(null);
-    setDescription('');
-    setValues({});
-    setPortions([]);
-  };
-
-  const beginAdd = () => {
-    reset();
-    setComposing(true);
-  };
+  const beginAdd = () =>
+    setComposer((current) => ({ subject: null, open: true, opens: current.opens + 1 }));
 
   /**
    * Reopens a logged meal for correction.
@@ -118,93 +111,8 @@ export function MealsSheet({
    * hand. Typed values are loaded too — a hand-corrected figure has to survive
    * being reopened.
    */
-  const beginEdit = (meal: Meal) => {
-    setEditingId(meal.id);
-    setDescription(meal.description);
-    setPortions(toPortions(meal.items));
-    setValues(
-      Object.fromEntries(
-        Object.entries(meal.values).map(([id, value]) => [id, String(value)]),
-      ),
-    );
-    setComposing(true);
-  };
-
-  /**
-   * Loads a saved recipe into the composer.
-   *
-   * Its items are copied in, not referenced: what gets logged is a record of
-   * this day, and editing the recipe next month must not rewrite it. The
-   * weights stay editable because a recipe is a starting point — the same
-   * breakfast with more oats is still the same breakfast.
-   *
-   * Named `apply`, not `use`. It was `useSavedMeal`, which reads as a hook —
-   * and the React Compiler is enabled for this app, so it treated a `use*`
-   * function called from an `onPress` as an illegal conditional hook call and
-   * crashed the sheet on the next state update. Never prefix a plain helper
-   * with `use`.
-   */
-  const applySavedMeal = (saved: SavedMeal) => {
-    setPortions(toPortions(saved.items));
-    // Only fill an empty name, so choosing a second recipe does not silently
-    // rename a meal you already described.
-    setDescription((current) => (current.trim().length > 0 ? current : saved.name));
-    setValues({});
-  };
-
-  const items = toItems(portions);
-  const portionTotals = totalsForItems(items, foods);
-
-  const save = () => {
-    /*
-      Values under archived fields survive an edit.
-
-      `fields` is the live list, so an archived value is absent from it, and
-      the store replaces `values` wholesale. Rebuilding purely from `fields`
-      deleted the archived figure from a day already logged — the opposite of
-      what archiving promises.
-    */
-    const active = new Set(fields.map((field) => field.id));
-    const existing = editingId
-      ? meals.find((meal) => meal.id === editingId)?.values ?? {}
-      : {};
-    const parsed: Record<string, number> = {};
-    for (const [id, value] of Object.entries(existing)) {
-      if (!active.has(id)) parsed[id] = value;
-    }
-
-    for (const field of fields) {
-      const typed = parseNumber(values[field.id] ?? '');
-      // Anything typed by hand wins over the computed figure — a portion is
-      // rarely exactly what the label says, and a form that overrides your
-      // correction is worse than one that never helped.
-      const computed = portionTotals[field.id];
-      const value = typed ?? computed;
-      if (value !== undefined && value !== null) parsed[field.id] = value;
-    }
-    const fromFoods = items
-      .map((item) => {
-        const food = foods.find((candidate) => candidate.id === item.foodId);
-        return food ? `${food.name} ${item.grams} g` : null;
-      })
-      .filter(Boolean)
-      .join(', ');
-    const label = description.trim() || fromFoods || 'Meal';
-    if (editingId) onUpdate(editingId, label, parsed, items);
-    else onAdd(label, parsed, items);
-    setComposing(false);
-    reset();
-  };
-
-  const saveAsRecipe = () => {
-    const name = description.trim() || 'Saved meal';
-    onSaveRecipe(name, items);
-  };
-
-  const canSave =
-    portions.length > 0 ||
-    description.trim().length > 0 ||
-    fields.some((field) => parseNumber(values[field.id] ?? '') !== null);
+  const beginEdit = (meal: Meal) =>
+    setComposer((current) => ({ subject: meal, open: true, opens: current.opens + 1 }));
 
   return (
     /*
@@ -267,7 +175,7 @@ export function MealsSheet({
           // Not `on-drag` — see SheetFrame for why that flickers while typing.
           keyboardDismissMode="none"
         >
-          {meals.length === 0 && !composing ? (
+          {meals.length === 0 ? (
             <EmptyState
               title="Nothing logged yet"
               hint="Add what you ate and the totals add themselves up."
@@ -276,12 +184,12 @@ export function MealsSheet({
             meals.map((meal) => (
               <View key={meal.id} style={styles.meal}>
                 <View style={styles.mealHead}>
-                  <Text style={styles.mealName} numberOfLines={2}>{meal.description}</Text>
+                  <Text style={styles.mealName} numberOfLines={1}>{meal.name}</Text>
                   <Pressable
                     onPress={() => beginEdit(meal)}
                     hitSlop={10}
                     accessibilityRole="button"
-                    accessibilityLabel={`Edit ${meal.description}`}
+                    accessibilityLabel={`Edit ${meal.name}`}
                   >
                     <PencilSimpleIcon size={15} color={colors.accent} />
                   </Pressable>
@@ -289,11 +197,16 @@ export function MealsSheet({
                     onPress={() => onRemove(meal.id)}
                     hitSlop={10}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove ${meal.description}`}
+                    accessibilityLabel={`Remove ${meal.name}`}
                   >
                     <TrashIcon size={15} color={colors.warm} />
                   </Pressable>
                 </View>
+                {meal.description ? (
+                  <Text style={styles.mealDescription} numberOfLines={2}>
+                    {meal.description}
+                  </Text>
+                ) : null}
                 <Text style={styles.mealValues}>
                   {fields
                     .filter((field) => meal.values[field.id] !== undefined)
@@ -304,149 +217,53 @@ export function MealsSheet({
             ))
           )}
 
-          {composing ? (
-            <View style={styles.form}>
-              <Text style={styles.formTitle}>
-                {editingId ? 'Edit meal' : 'New meal'}
-              </Text>
-
-              {/*
-                Saved meals first, because the same breakfast three times a week
-                is the common case and it should cost one tap.
-              */}
-              {savedMeals.length > 0 ? (
-                <View style={styles.savedWrap}>
-                  <Text style={styles.savedLabel}>SAVED MEALS</Text>
-                  <View style={styles.savedRow}>
-                    {orderedSavedMeals.map((saved) => (
-                      <Pressable
-                        key={saved.id}
-                        style={styles.savedChip}
-                        onPress={() => applySavedMeal(saved)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Use ${saved.name}`}
-                      >
-                        <BookmarkSimpleIcon size={12} color={colors.accent} />
-                        <Text style={styles.savedChipLabel}>{saved.name}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-              ) : null}
-
-              {foods.length > 0 ? (
-                <PortionEditor
-                  foods={orderedFoods}
-                  fields={fields}
-                  portions={portions}
-                  onChange={setPortions}
-                  totals={portionTotals}
-                  onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
-                />
-              ) : (
-                <Pressable
-                  style={styles.addFood}
-                  onPress={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
-                  accessibilityRole="button"
-                >
-                  <PlusIcon size={13} color={colors.accent} />
-                  <Text style={styles.addFoodLabel}>Add your first food</Text>
-                </Pressable>
-              )}
-
-              <TextField
-                style={styles.descriptionInput}
-                value={description}
-                onChangeText={setDescription}
-                placeholder="Eggs, Greek yoghurt, oats"
-                placeholderTextColor={colors.textFaint}
-                multiline
-                accessibilityLabel="What you ate"
-              />
-
-              <View style={styles.fieldGrid}>
-                {fields.map((field) => (
-                  <View key={field.id} style={styles.field}>
-                    <Text style={styles.fieldLabel}>
-                      {field.name.toUpperCase()}
-                      {field.unit === 'kcal' ? '' : ` (${field.unit})`}
-                    </Text>
-                    <TextField
-                      style={styles.fieldInput}
-                      value={values[field.id] ?? ''}
-                      onChangeText={(text) =>
-                        setValues((current) => ({ ...current, [field.id]: text }))
-                      }
-                      keyboardType="decimal-pad"
-                      placeholder={
-                        portionTotals[field.id] === undefined
-                          ? '—'
-                          : String(Math.round(portionTotals[field.id]))
-                      }
-                      placeholderTextColor={colors.accent}
-                      accessibilityLabel={`${field.name} for this meal`}
-                    />
-                  </View>
-                ))}
-              </View>
-
-              {/*
-                Saving the plate as a recipe belongs here rather than on a form
-                of its own: you find out a meal is worth keeping just after you
-                have finished describing it, not before.
-              */}
-              {items.length > 0 ? (
-                <Pressable
-                  style={styles.saveRecipe}
-                  onPress={saveAsRecipe}
-                  accessibilityRole="button"
-                >
-                  <BookmarkSimpleIcon size={13} color={colors.accent} />
-                  <Text style={styles.saveRecipeLabel}>Save this as a meal</Text>
-                </Pressable>
-              ) : null}
-
-              <View style={styles.formActions}>
-                <Button
-                  variant="secondary"
-                  label="Cancel"
-                  onPress={() => { setComposing(false); reset(); }}
-                  style={styles.formButton}
-                />
-                <Button
-                  label={editingId ? 'Save meal' : 'Add meal'}
-                  onPress={() => canSave && save()}
-                  style={[styles.formButton, !canSave && styles.disabled]}
-                />
-              </View>
-            </View>
-          ) : (
-            <Pressable
-              style={styles.addMeal}
-              onPress={beginAdd}
-              accessibilityRole="button"
-            >
-              <PlusIcon size={14} color={colors.accent} />
-              <Text style={styles.addMealLabel}>Add a meal</Text>
-            </Pressable>
-          )}
+          <Pressable
+            style={styles.addMeal}
+            onPress={beginAdd}
+            accessibilityRole="button"
+          >
+            <PlusIcon size={14} color={colors.accent} />
+            <Text style={styles.addMealLabel}>Add a meal</Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
 
     {/*
-      Keyed on how many times it has been opened, so each open starts blank
-      while the key stays put on the way out. It saves through the caller, so
-      the new food is in the chip row above the moment it closes.
+      One window at a time. Both of these are Modals, and React Native does
+      not reliably support two mounted at once, so the composer hides while
+      the food form is up rather than unmounting — the half-typed meal waits
+      underneath.
     */}
+    <MealEntrySheet
+      key={`meal-entry-${composer.opens}`}
+      visible={composer.open && !addingFood}
+      meal={composer.subject}
+      fields={fields}
+      foods={orderedFoods}
+      savedMeals={orderedSavedMeals}
+      onClose={() => setComposer((current) => ({ ...current, open: false }))}
+      onSave={(mealName, mealDescription, mealValues, mealItems) => {
+        if (composer.subject) {
+          onUpdate(composer.subject.id, mealName, mealDescription, mealValues, mealItems);
+        } else {
+          onAdd(mealName, mealDescription, mealValues, mealItems);
+        }
+        setComposer((current) => ({ ...current, open: false }));
+      }}
+      onSaveRecipe={onSaveRecipe}
+      onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
+      onAddField={onAddField}
+    />
+
     <FoodFormSheet
       key={`meal-food-${foodFormOpens}`}
       visible={addingFood}
       food={null}
       fields={fields}
       onClose={() => setAddingFood(false)}
-      onSave={(foodName, per100g, imageUri) => {
-        onAddFood(foodName, per100g, imageUri);
+      onSave={(foodName, per100g, imageUri, note) => {
+        onAddFood(foodName, per100g, imageUri, note);
         setAddingFood(false);
       }}
       onAddField={onAddField}
@@ -502,6 +319,7 @@ const styles = StyleSheet.create({
   },
   mealHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   mealName: { flex: 1, ...typography.row, color: colors.text },
+  mealDescription: { ...typography.caption, color: colors.textMuted },
   mealValues: {
     ...typography.caption,
     color: colors.textMuted,

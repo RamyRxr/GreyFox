@@ -541,13 +541,15 @@ export default function TodayScreen() {
       foods={foods}
       savedMeals={savedMeals}
       onClose={() => setMealsOpen(false)}
-      onAdd={(description, values, items) => addMeal(date, description, values, items)}
-      onUpdate={(id, description, values, items) =>
-        updateMeal(date, id, description, values, items)
+      onAdd={(name, description, values, items) =>
+        addMeal(date, name, description, values, items)
+      }
+      onUpdate={(id, name, description, values, items) =>
+        updateMeal(date, id, name, description, values, items)
       }
       onRemove={(id) => removeMeal(date, id)}
       onSaveRecipe={addSavedMeal}
-      onAddFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
+      onAddFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
       onAddField={addField}
     />
 

@@ -71,20 +71,51 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
               <Text style={styles.subtitle}>Give it a name, a unit and a color</Text>
             </View>
 
-            {/* Name */}
+            {/*
+              Name and target on one line.
+
+              Full-width apart they were two long, shallow boxes stacked up —
+              a name field wide enough for a sentence to hold one word, and a
+              target field wide enough for a sentence to hold three digits.
+              Side by side each one is the width of what goes in it.
+            */}
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Field name</Text>
-              <View style={styles.inputBox}>
-                <TextField
-                  style={styles.input}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Fibre, Sugar, Water…"
-                  placeholderTextColor={colors.textFaint}
-                  returnKeyType="next"
-                  accessibilityLabel="Field name"
-                />
+              <View style={styles.pairRow}>
+                <View style={styles.grow}>
+                  <Text style={styles.sectionLabel}>Field name</Text>
+                  <View style={styles.inputBox}>
+                    <TextField
+                      style={styles.input}
+                      value={name}
+                      onChangeText={setName}
+                      placeholder="Fibre, Sugar…"
+                      placeholderTextColor={colors.textFaint}
+                      returnKeyType="next"
+                      accessibilityLabel="Field name"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.targetColumn}>
+                  <View style={styles.labelRow}>
+                    <Text style={styles.sectionLabel}>Target</Text>
+                  </View>
+                  <View style={styles.inputBox}>
+                    <TextField
+                      style={[styles.input, styles.targetInput]}
+                      value={target}
+                      onChangeText={setTarget}
+                      placeholder="—"
+                      placeholderTextColor={colors.textFaint}
+                      keyboardType="decimal-pad"
+                      returnKeyType="done"
+                      accessibilityLabel="Daily target"
+                    />
+                    <Text style={styles.inputUnit}>{unit}</Text>
+                  </View>
+                </View>
               </View>
+              <Text style={styles.optional}>A target is optional</Text>
             </View>
 
             {/* Unit */}
@@ -121,26 +152,6 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
               <ColorHoneycomb value={color} onChange={setColor} />
             </View>
 
-            {/* Target */}
-            <View style={styles.section}>
-              <View style={styles.labelRow}>
-                <Text style={styles.sectionLabel}>Daily target</Text>
-                <Text style={styles.optional}>(optional)</Text>
-              </View>
-              <View style={styles.inputBox}>
-                <TextField
-                  style={styles.input}
-                  value={target}
-                  onChangeText={setTarget}
-                  placeholder="160"
-                  placeholderTextColor={colors.textFaint}
-                  keyboardType="decimal-pad"
-                  returnKeyType="done"
-                  accessibilityLabel="Daily target"
-                />
-                <Text style={styles.inputUnit}>{unit}</Text>
-              </View>
-            </View>
 
             <View style={styles.actions}>
               <Button
@@ -240,12 +251,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
+  pairRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' },
+  grow: { flex: 1, gap: spacing.sm },
+  targetColumn: { width: 104, gap: spacing.sm },
+  /* 50pt tall: the same as the unit chips it sits above. */
   input: {
     flex: 1,
     ...typography.row,
     color: colors.text,
-    paddingVertical: spacing.md,
+    paddingVertical: 15,
   },
+  targetInput: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   inputUnit: {
     ...typography.caption,
     color: colors.textMuted,

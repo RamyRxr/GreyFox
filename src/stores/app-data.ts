@@ -139,9 +139,12 @@ interface AppData {
   toggleTodo: (date: DateKey, id: string) => void;
   removeTodo: (date: DateKey, id: string) => void;
 
-  addFood: (name: string, per100g: Record<string, number>, imageUri: string | null) => void;
+  addFood: (
+    name: string, per100g: Record<string, number>, imageUri: string | null, note?: string,
+  ) => void;
   updateFood: (
-    id: string, name: string, per100g: Record<string, number>, imageUri: string | null,
+    id: string, name: string, per100g: Record<string, number>,
+    imageUri: string | null, note?: string,
   ) => void;
   removeFood: (id: string) => void;
   /**
@@ -162,10 +165,11 @@ interface AppData {
   restoreSavedMeal: (meal: SavedMeal, index: number) => void;
 
   addMeal: (
-    date: DateKey, description: string, values: Record<string, number>, items: MealItem[],
+    date: DateKey, name: string, description: string,
+    values: Record<string, number>, items: MealItem[],
   ) => void;
   updateMeal: (
-    date: DateKey, id: string, description: string,
+    date: DateKey, id: string, name: string, description: string,
     values: Record<string, number>, items: MealItem[],
   ) => void;
   removeMeal: (date: DateKey, id: string) => void;
@@ -422,15 +426,15 @@ export const useAppData = create<AppData>((set, get) => ({
       },
     })),
 
-  addFood: (name, per100g, imageUri) =>
+  addFood: (name, per100g, imageUri, note) =>
     set((state) => ({
-      foods: [...state.foods, { id: nextId('food'), name, per100g, imageUri }],
+      foods: [...state.foods, { id: nextId('food'), name, per100g, imageUri, note }],
     })),
 
-  updateFood: (id, name, per100g, imageUri) =>
+  updateFood: (id, name, per100g, imageUri, note) =>
     set((state) => ({
       foods: state.foods.map((food) =>
-        food.id === id ? { ...food, name, per100g, imageUri } : food,
+        food.id === id ? { ...food, name, per100g, imageUri, note } : food,
       ),
     })),
 
@@ -480,23 +484,23 @@ export const useAppData = create<AppData>((set, get) => ({
    * must not change because the recipe was edited afterwards. Keeping them is
    * what lets the meal be reopened as a plate rather than as four numbers.
    */
-  addMeal: (date, description, values, items) =>
+  addMeal: (date, name, description, values, items) =>
     set((state) => ({
       meals: {
         ...state.meals,
         [date]: [
           ...(state.meals[date] ?? []),
-          { id: nextId('meal'), description, values, items },
+          { id: nextId('meal'), name, description, values, items },
         ],
       },
     })),
 
-  updateMeal: (date, id, description, values, items) =>
+  updateMeal: (date, id, name, description, values, items) =>
     set((state) => ({
       meals: {
         ...state.meals,
         [date]: (state.meals[date] ?? []).map((meal) =>
-          meal.id === id ? { ...meal, description, values, items } : meal,
+          meal.id === id ? { ...meal, name, description, values, items } : meal,
         ),
       },
     })),
