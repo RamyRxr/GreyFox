@@ -293,76 +293,83 @@ export default function FoodsMealsSettingsScreen() {
         corrects every meal that contains it.
       </Text>
 
-      {/* ---------------------------------------------------------- windows */}
-
-      <BrowseSheet
-        visible={browsing === 'foods' && !overlaid}
-        title="All foods"
-        onClose={() => setBrowsing(null)}
-        items={orderedFoods}
-        keyOf={(food) => food.id}
-        searchText={(food) => food.name}
-        renderItem={(food) => renderFood(food)}
-        placeholder="Search foods"
-      />
-
-      <BrowseSheet
-        visible={browsing === 'meals' && !overlaid}
-        title="All meals"
-        onClose={() => setBrowsing(null)}
-        items={orderedMeals}
-        keyOf={(meal) => meal.id}
-        // Searchable by what is in it, not only by what it is called — you
-        // remember the chicken one long before you remember its name.
-        searchText={(meal) =>
-          [
-            meal.name,
-            ...meal.items.map(
-              (item) => foods.find((food) => food.id === item.foodId)?.name ?? '',
-            ),
-          ].join(' ')
-        }
-        renderItem={(meal) => renderMeal(meal)}
-        placeholder="Search meals or ingredients"
-      />
-
-      <FoodDetailSheet
-        visible={foodView.open}
-        food={foodView.subject}
-        fields={fields}
-        onClose={() => close(setFoodView)}
-      />
-
-      <MealDetailSheet
-        visible={mealView.open}
-        meal={mealView.subject}
-        foods={foods}
-        fields={fields}
-        onClose={() => close(setMealView)}
-      />
-
-      <FoodFormSheet
-        key={`food-form-${foodForm.opens}`}
-        visible={foodForm.open}
-        food={foodForm.subject === 'new' ? null : foodForm.subject}
-        fields={fields}
-        onClose={() => close(setFoodForm)}
-        onSave={saveFood}
-        onAddField={addField}
-      />
-
-      <MealFormSheet
-        key={`meal-form-${mealForm.opens}`}
-        visible={mealForm.open}
-        meal={mealForm.subject === 'new' ? null : mealForm.subject}
-        foods={foods}
-        fields={fields}
-        onClose={() => close(setMealForm)}
-        onSave={saveMeal}
-        onSaveFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
-        onAddField={addField}
-      />
     </Screen>
+
+    {/*
+      Outside Screen: its ScrollView clips offscreen children away, and a
+      Modal that has been clipped is open with nothing to show. See the same
+      note on the Today screen.
+    */}
+    {/* ---------------------------------------------------------- windows */}
+
+    <BrowseSheet
+      visible={browsing === 'foods' && !overlaid}
+      title="All foods"
+      onClose={() => setBrowsing(null)}
+      items={orderedFoods}
+      keyOf={(food) => food.id}
+      searchText={(food) => food.name}
+      renderItem={(food) => renderFood(food)}
+      placeholder="Search foods"
+    />
+
+    <BrowseSheet
+      visible={browsing === 'meals' && !overlaid}
+      title="All meals"
+      onClose={() => setBrowsing(null)}
+      items={orderedMeals}
+      keyOf={(meal) => meal.id}
+      // Searchable by what is in it, not only by what it is called — you
+      // remember the chicken one long before you remember its name.
+      searchText={(meal) =>
+        [
+          meal.name,
+          ...meal.items.map(
+            (item) => foods.find((food) => food.id === item.foodId)?.name ?? '',
+          ),
+        ].join(' ')
+      }
+      renderItem={(meal) => renderMeal(meal)}
+      placeholder="Search meals or ingredients"
+    />
+
+    <FoodDetailSheet
+      visible={foodView.open}
+      food={foodView.subject}
+      fields={fields}
+      onClose={() => close(setFoodView)}
+    />
+
+    <MealDetailSheet
+      visible={mealView.open}
+      meal={mealView.subject}
+      foods={foods}
+      fields={fields}
+      onClose={() => close(setMealView)}
+    />
+
+    <FoodFormSheet
+      key={`food-form-${foodForm.opens}`}
+      visible={foodForm.open}
+      food={foodForm.subject === 'new' ? null : foodForm.subject}
+      fields={fields}
+      onClose={() => close(setFoodForm)}
+      onSave={saveFood}
+      onAddField={addField}
+    />
+
+    <MealFormSheet
+      key={`meal-form-${mealForm.opens}`}
+      visible={mealForm.open}
+      meal={mealForm.subject === 'new' ? null : mealForm.subject}
+      foods={foods}
+      fields={fields}
+      onClose={() => close(setMealForm)}
+      onSave={saveMeal}
+      onSaveFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
+      onAddField={addField}
+    />
+
 
     <UndoBar
       message={undo?.message ?? null}

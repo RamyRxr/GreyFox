@@ -243,10 +243,14 @@ export function GridCell({
             two rows turns one glance into two.
           */}
           {target ? (
-            <Text style={[styles.target, wide && styles.targetWide]}>/ {target}</Text>
+            <Text style={[styles.target, wide && styles.targetWide]} numberOfLines={1}>
+              / {target}
+            </Text>
           ) : null}
           {unit ? (
-            <Text style={[styles.unit, wide && styles.targetWide]}>{unit}</Text>
+            <Text style={[styles.unit, wide && styles.targetWide]} numberOfLines={1}>
+              {unit}
+            </Text>
           ) : null}
         </View>
       )}
@@ -524,9 +528,31 @@ const styles = StyleSheet.create({
     three characters, and a full-width box left most of itself empty — which
     read as a field waiting for more rather than one already answered.
   */
-  valueBoxReading: { marginTop: 3, alignSelf: 'flex-start', paddingHorizontal: 7 },
+  /*
+    Hugs its contents, and is capped at the cell.
+
+    `alignSelf: 'flex-start'` sized the box to whatever it held and let it grow
+    straight past the cell's edge — which is what happened the first time a
+    target went from "5" to "5.5": two more characters, and the box hung out of
+    the card. Centred with a 100% cap it still shrinks to fit a short reading
+    but can never be wider than the cell it lives in.
+  */
+  valueBoxReading: {
+    marginTop: 3,
+    alignSelf: 'center',
+    maxWidth: '100%',
+    paddingHorizontal: 5,
+    gap: 3,
+  },
   valueBoxEditing: { alignSelf: 'center' },
-  valueReading: { flex: 0, width: 34 },
+  /*
+    Four characters wide — "12.5" — and no wider.
+
+    A TextInput cannot size itself to its text, so this is the one measurement
+    that has to be picked by hand. 34pt held three characters and pushed the
+    target out of the cell at the fourth.
+  */
+  valueReading: { flex: 0, width: 30, paddingHorizontal: 0 },
   /*
     Nutrition's reading box fills its cell instead of hugging the number.
 
@@ -588,6 +614,7 @@ const styles = StyleSheet.create({
   /* Dimmer than the value: it is the reference, not the reading. */
   target: {
     ...typography.caption,
+    fontSize: 10,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },

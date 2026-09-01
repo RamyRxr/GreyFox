@@ -112,6 +112,7 @@ export default function GraphsSettingsScreen() {
   const claimed = targetSegments.reduce((sum, segment) => sum + segment.value, 0);
 
   return (
+    <>
     <Screen>
       <ScreenHeader
         variant="page"
@@ -279,16 +280,19 @@ export default function GraphsSettingsScreen() {
         draws — the numbers are the same either way.
       </Text>
 
-      <EditSeriesDialog
-        key={`edit-${editing.opens}`}
-        visible={editing.open}
-        kind={editing.kind}
-        initialName={editing.name}
-        initialColor={editing.color}
-        onCancel={() => setEditing((current) => ({ ...current, open: false }))}
-        onSubmit={saveEdit}
-      />
     </Screen>
+
+    {/* Outside Screen — its ScrollView clips offscreen children. */}
+    <EditSeriesDialog
+      key={`edit-${editing.opens}`}
+      visible={editing.open}
+      kind={editing.kind}
+      initialName={editing.name}
+      initialColor={editing.color}
+      onCancel={() => setEditing((current) => ({ ...current, open: false }))}
+      onSubmit={saveEdit}
+    />
+    </>
   );
 }
 

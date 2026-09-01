@@ -261,6 +261,7 @@ export default function TodayScreen() {
   }, [fields, nutritionTotals]);
 
   return (
+    <>
     <Screen>
       <ScreenHeader
         variant="root"
@@ -520,41 +521,53 @@ export default function TodayScreen() {
         </>
       ) : null}
 
-      <MealsSheet
-        visible={mealsOpen}
-        date={date}
-        fields={fields}
-        meals={meals}
-        foods={foods}
-        savedMeals={savedMeals}
-        onClose={() => setMealsOpen(false)}
-        onAdd={(description, values, items) => addMeal(date, description, values, items)}
-        onUpdate={(id, description, values, items) =>
-          updateMeal(date, id, description, values, items)
-        }
-        onRemove={(id) => removeMeal(date, id)}
-        onSaveRecipe={addSavedMeal}
-        onAddFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
-        onAddField={addField}
-      />
-
-      <AddCategoryDialog
-        visible={dialog === 'category'}
-        onCancel={() => setDialog(null)}
-        onSubmit={(name, color, targetHours) => {
-          addCategory(name, color, targetHours);
-          setDialog(null);
-        }}
-      />
-      <AddFieldDialog
-        visible={dialog === 'field'}
-        onCancel={() => setDialog(null)}
-        onSubmit={(name, unit, color, dailyTarget) => {
-          addField(name, unit, color, dailyTarget);
-          setDialog(null);
-        }}
-      />
     </Screen>
+
+    {/*
+      The modals live outside Screen, not inside it.
+
+      Screen's ScrollView sets `removeClippedSubviews`, which detaches
+      offscreen children — and these sat at the very bottom of a long page, so
+      the moment the list scrolled they were clipped away and the native Modal
+      went with them. The sheet was still "open"; it simply had no view left,
+      until scrolling back to the top reattached it. A modal is not scrollable
+      content and has no business being a child of a scroll view.
+    */}
+    <MealsSheet
+      visible={mealsOpen}
+      date={date}
+      fields={fields}
+      meals={meals}
+      foods={foods}
+      savedMeals={savedMeals}
+      onClose={() => setMealsOpen(false)}
+      onAdd={(description, values, items) => addMeal(date, description, values, items)}
+      onUpdate={(id, description, values, items) =>
+        updateMeal(date, id, description, values, items)
+      }
+      onRemove={(id) => removeMeal(date, id)}
+      onSaveRecipe={addSavedMeal}
+      onAddFood={(name, per100g, imageUri) => addFood(name, per100g, imageUri)}
+      onAddField={addField}
+    />
+
+    <AddCategoryDialog
+      visible={dialog === 'category'}
+      onCancel={() => setDialog(null)}
+      onSubmit={(name, color, targetHours) => {
+        addCategory(name, color, targetHours);
+        setDialog(null);
+      }}
+    />
+    <AddFieldDialog
+      visible={dialog === 'field'}
+      onCancel={() => setDialog(null)}
+      onSubmit={(name, unit, color, dailyTarget) => {
+        addField(name, unit, color, dailyTarget);
+        setDialog(null);
+      }}
+    />
+    </>
   );
 }
 
