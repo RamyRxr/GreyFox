@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ArchiveIcon, ArrowCounterClockwiseIcon, PencilSimpleIcon, PlusIcon,
 } from 'phosphor-react-native';
 
 import { Button } from './button';
+import { TextField } from './text-field';
 import { Card, CardLabel } from './card';
 import { ColorHoneycomb } from './color-honeycomb';
 import { NUTRITION_UNITS } from './add-field-dialog';
@@ -102,7 +103,7 @@ export function NutritionFieldsCard({
       <View style={styles.fieldRow}>
         <Text style={styles.fieldTitle}>Name :</Text>
         <View style={[styles.inputBox, styles.nameBox]}>
-          <TextInput
+          <TextField
             style={styles.nameInput}
             value={name}
             onChangeText={setName}
@@ -114,7 +115,7 @@ export function NutritionFieldsCard({
 
         <Text style={styles.fieldTitle}>Target :</Text>
         <View style={[styles.inputBox, styles.targetBox]}>
-          <TextInput
+          <TextField
             style={styles.targetInput}
             value={target}
             onChangeText={setTarget}

@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
+
+type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
+  value: string;
+  onChangeText: (text: string) => void;
+};
+
+/**
+ * A `TextInput` that owns the text it is showing.
+ *
+ * **Why this exists.** A fully controlled input — `value` from a parent,
+ * `onChangeText` writing straight back to that parent — hands every keystroke
+ * a round trip through the parent's render before the character appears. When
+ * that render is expensive (a sheet recomputing meal totals, a screen with
+ * several inputs and a chart), the native field and React disagree about what
+ * has been typed: React re-renders with the previous string, React Native sets
+ * the native text back to it, and characters drop or the cursor jumps to the
+ * front. On a slow enough frame the field stops accepting input altogether.
+ *
+ * `GridCell` — the hours cells on Today, which have always typed cleanly —
+ * already solves this by keeping the text in local state and letting the
+ * parent catch up. This is that, extracted, so every other field in the app
+ * behaves the same way.
+ *
+ * The effect re-syncs when the *parent* changes the value from elsewhere —
+ * loading a saved meal into the composer, discarding an edit — which is the
+ * one case local state cannot know about on its own.
+ */
+export function TextField({ value, onChangeText, style, ...rest }: Props) {
+  const [text, setText] = useState(value);
+
+  useEffect(() => {
+    // Guarded so the echo of our own keystroke is not a state update.
+    setText((current) => (current === value ? current : value));
+  }, [value]);
+
+  return (
+    <TextInput
+      {...rest}
+      style={[styles.base, style]}
+      value={text}
+      onChangeText={(next) => {
+        setText(next);
+        onChangeText(next);
+      }}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  /*
+    Android draws its own padding on a TextInput, which makes a field taller
+    than the box around it and pushes the text off centre. Every caller here
+    sets its own vertical padding, so the platform's is removed rather than
+    fought with.
+  */
+  base: { paddingTop: 0, paddingBottom: 0 },
+});

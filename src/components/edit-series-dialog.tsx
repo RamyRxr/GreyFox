@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './button';
+import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -59,7 +60,7 @@ export function EditSeriesDialog({
             <View style={styles.section}>
               <Text style={styles.label}>Name</Text>
               <View style={styles.inputBox}>
-                <TextInput
+                <TextField
                   style={styles.input}
                   value={name}
                   onChangeText={setName}

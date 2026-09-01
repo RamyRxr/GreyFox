@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text,
-  TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import {
   BookmarkSimpleIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon,
 } from 'phosphor-react-native';
 
 import { Button } from './button';
+import { TextField } from './text-field';
 import { FoodFormSheet } from './food-form-sheet';
 import { EmptyState } from './empty-state';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
@@ -354,7 +354,7 @@ export function MealsSheet({
                 </Pressable>
               )}
 
-              <TextInput
+              <TextField
                 style={styles.descriptionInput}
                 value={description}
                 onChangeText={setDescription}
@@ -371,7 +371,7 @@ export function MealsSheet({
                       {field.name.toUpperCase()}
                       {field.unit === 'kcal' ? '' : ` (${field.unit})`}
                     </Text>
-                    <TextInput
+                    <TextField
                       style={styles.fieldInput}
                       value={values[field.id] ?? ''}
                       onChangeText={(text) =>

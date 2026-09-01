@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './button';
+import { TextField } from './text-field';
 import { FoodFormSheet } from './food-form-sheet';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { SheetFrame } from './sheet-frame';
@@ -98,7 +99,7 @@ export function MealFormSheet({
       <View style={styles.panel}>
         <Text style={styles.section}>WHAT IS IT CALLED?</Text>
       <View style={styles.nameBox}>
-        <TextInput
+        <TextField
           style={styles.nameInput}
           value={name}
           onChangeText={setName}

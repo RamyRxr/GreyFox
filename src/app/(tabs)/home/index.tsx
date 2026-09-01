@@ -19,8 +19,16 @@ import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 import type { GraphView, HourCategory, NutritionField } from '@/types';
 
-/** The chart library takes at most five series; one is spent on the goal line. */
-const MAX_SERIES = 4;
+/**
+ * How many series one chart can carry and stay readable.
+ *
+ * Not a library limit any more — `dataSet` takes as many as you give it, and
+ * the old `data`/`data2`/`data3` props capped it at three lines plus two goals
+ * however many switches were turned on. It is a legibility limit: past about
+ * six lines a chart of one person's day stops answering questions and starts
+ * needing a legend to read the legend.
+ */
+const MAX_SERIES = 6;
 
 /**
  * `home` — every domain's trends, on one page.
@@ -181,6 +189,20 @@ function axisFor(data: PeriodData) {
   return { labels, barWidth: dense ? 6 : 18, barSpacing: dense ? 3 : 16 };
 }
 
+/**
+ * What a chart of this unit is called.
+ *
+ * "By day" said nothing about which of four charts you were looking at. The
+ * unit is the only thing that distinguishes them, so it leads.
+ */
+function unitName(unit: string): string {
+  if (unit === 'kcal') return 'Energy';
+  if (unit === 'g') return 'Grams';
+  if (unit === 'mg') return 'Milligrams';
+  if (unit === 'L') return 'Litres';
+  return unit;
+}
+
 function unitFor(view: GraphView): string {
   return view === 'year' ? 'month' : view === 'day' ? 'category' : 'day';
 }
@@ -213,12 +235,29 @@ function HoursSection({
       && category.targetHoursPerDay
       && category.targetHoursPerDay > 0,
   );
-  const goalLine = goalCategories.length > 0
-    ? data.buckets.map(() => ({ value: goalCategories[0].targetHoursPerDay as number }))
-    : undefined;
-  const goalLine2 = goalCategories.length > 1
-    ? data.buckets.map(() => ({ value: goalCategories[1].targetHoursPerDay as number }))
-    : undefined;
+  /*
+    One entry per line, values first and goals after.
+
+    This was five fixed props — `data` through `data5` — which drew three
+    categories and two goals and silently ignored the rest, so switching a
+    fourth category on did nothing. `dataSet` takes the whole list.
+  */
+  const lines = [
+    ...visible.map((category, index) => ({
+      data: series[index],
+      color: category.color,
+      thickness: 2,
+      curved: true,
+      hideDataPoints: true,
+    })),
+    ...goalCategories.map((category) => ({
+      data: data.buckets.map(() => ({ value: category.targetHoursPerDay as number })),
+      color: category.color,
+      thickness: 1.5,
+      strokeDashArray: [4, 4],
+      hideDataPoints: true,
+    })),
+  ];
 
   const peak = Math.max(...Object.values(data.hoursByCategory).flat(), 1);
   const maxValue = Math.max(2, Math.ceil(peak / 2) * 2);
@@ -235,7 +274,6 @@ function HoursSection({
         label="Hours"
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
         value={`${total.toFixed(0)} h`}
-        action={<GraphSettingsButton label="hours" />}
       />
 
       <PeriodNav
@@ -250,9 +288,14 @@ function HoursSection({
 
       <Card>
         <CardLabel
-          action={<DeltaChip current={total} previous={data.previous.hours} unit="h" />}
+          action={
+            <View style={styles.cardActions}>
+              <DeltaChip current={total} previous={data.previous.hours} unit="h" />
+              <GraphSettingsButton label="hours" />
+            </View>
+          }
         >
-          By {unitFor(view)}
+          Hours per {unitFor(view)}
         </CardLabel>
         {series.length === 0 ? (
           <EmptyState title="Nothing to chart yet" hint="Log a few days first." />
@@ -260,19 +303,8 @@ function HoursSection({
           <>
             <View style={styles.chart}>
               <LineChart
-                data={series[0]}
-                data2={series[1]}
-                data3={series[2]}
-                data4={goalLine}
-                data5={goalLine2}
+                dataSet={lines}
                 disableScroll
-                color1={visible[0]?.color}
-                color2={visible[1]?.color}
-                color3={visible[2]?.color}
-                color4={goalLine ? goalCategories[0]?.color : colors.neutral700}
-                color5={goalLine2 ? goalCategories[1]?.color : colors.neutral700}
-                strokeDashArray4={goalLine ? [4, 4] : undefined}
-                strokeDashArray5={goalLine2 ? [4, 4] : undefined}
                 thickness={2}
                 curved
                 hideDataPoints
@@ -295,12 +327,6 @@ function HoursSection({
                 <View key={category.id} style={styles.legendItem}>
                   <View style={[styles.dot, { backgroundColor: category.color }]} />
                   <Text style={styles.legendLabel}>{category.name}</Text>
-                </View>
-              ))}
-              {goalCategories.map((category) => (
-                <View key={`${category.id}-goal`} style={styles.legendItem}>
-                  <View style={[styles.dot, styles.dotDashed, { backgroundColor: category.color }]} />
-                  <Text style={styles.legendLabel}>{category.name} goal</Text>
                 </View>
               ))}
             </View>
@@ -372,7 +398,6 @@ function NutritionSection({
         label="Nutrition"
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
         value={kcalTotal > 0 ? `${Math.round(kcalTotal).toLocaleString()} kcal` : undefined}
-        action={<GraphSettingsButton label="nutrition" />}
       />
 
       <PeriodNav
@@ -443,7 +468,7 @@ function UnitChart({
   labels: string[];
   view: GraphView;
 }) {
-  const plotted = group.fields.slice(0, MAX_SERIES - 1);
+  const plotted = group.fields.slice(0, MAX_SERIES);
   const series = plotted.map((field) =>
     (data.nutritionByField[field.id] ?? []).map((value, index) => ({
       value,
@@ -456,12 +481,23 @@ function UnitChart({
   const goalFields = plotted.filter(
     (field) => field.showTargetOnGraph && field.dailyTarget !== null && field.dailyTarget > 0,
   );
-  const goalLine = goalFields.length > 0
-    ? data.buckets.map(() => ({ value: goalFields[0].dailyTarget as number }))
-    : undefined;
-  const goalLine2 = goalFields.length > 1
-    ? data.buckets.map(() => ({ value: goalFields[1].dailyTarget as number }))
-    : undefined;
+  // One entry per line, values first and goals after. See the hours chart.
+  const lines = [
+    ...plotted.map((field, index) => ({
+      data: series[index],
+      color: field.color,
+      thickness: 2,
+      curved: true,
+      hideDataPoints: true,
+    })),
+    ...goalFields.map((field) => ({
+      data: data.buckets.map(() => ({ value: field.dailyTarget as number })),
+      color: field.color,
+      thickness: 1.5,
+      strokeDashArray: [4, 4],
+      hideDataPoints: true,
+    })),
+  ];
 
   const values = plotted.flatMap((field) => data.nutritionByField[field.id] ?? []);
   const goals = goalFields.map((field) => field.dailyTarget as number);
@@ -473,24 +509,13 @@ function UnitChart({
 
   return (
     <Card>
-      <CardLabel>
-        {group.unit === 'kcal' ? 'Energy' : `Measured in ${group.unit}`} by {unitFor(view)}
+      <CardLabel action={<GraphSettingsButton label="nutrition" />}>
+        {unitName(group.unit)} per {unitFor(view)}
       </CardLabel>
       <View style={styles.chart}>
         <LineChart
-          data={series[0]}
-          data2={series[1]}
-          data3={series[2]}
-          data4={goalLine}
-          data5={goalLine2}
+          dataSet={lines}
           disableScroll
-          color1={plotted[0]?.color}
-          color2={plotted[1]?.color}
-          color3={plotted[2]?.color}
-          color4={goalLine ? goalFields[0]?.color : colors.neutral700}
-          color5={goalLine2 ? goalFields[1]?.color : colors.neutral700}
-          strokeDashArray4={goalLine ? [4, 4] : undefined}
-          strokeDashArray5={goalLine2 ? [4, 4] : undefined}
           thickness={2}
           curved
           hideDataPoints
@@ -513,12 +538,6 @@ function UnitChart({
           <View key={field.id} style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: field.color }]} />
             <Text style={styles.legendLabel}>{field.name}</Text>
-          </View>
-        ))}
-        {goalFields.map((field) => (
-          <View key={`${field.id}-goal`} style={styles.legendItem}>
-            <View style={[styles.dot, styles.dotDashed, { borderColor: field.color }]} />
-            <Text style={styles.legendLabel}>{field.name} goal</Text>
           </View>
         ))}
       </View>
@@ -778,6 +797,8 @@ function LegendSwatch({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  cardActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  /* Beside the chart's own name, where the question about it is asked. */
   sectionSettings: {
     width: 28, height: 28, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',

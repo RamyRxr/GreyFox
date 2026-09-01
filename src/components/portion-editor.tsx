@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MinusIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
 
+import { TextField } from './text-field';
 import { parseNumber } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Food, MealItem, NutritionField } from '@/types';
@@ -166,7 +167,7 @@ export function PortionEditor({
               </Pressable>
 
               <View style={styles.gramsBox}>
-                <TextInput
+                <TextField
                   style={styles.gramsInput}
                   value={portion.grams}
                   onChangeText={(text) => setGrams(portion.foodId, text)}

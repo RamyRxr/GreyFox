@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from './button';
+import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
 import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 
@@ -74,7 +75,7 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
             <View style={styles.section}>
               <Text style={styles.sectionLabel}>Field name</Text>
               <View style={styles.inputBox}>
-                <TextInput
+                <TextField
                   style={styles.input}
                   value={name}
                   onChangeText={setName}
@@ -127,7 +128,7 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
                 <Text style={styles.optional}>(optional)</Text>
               </View>
               <View style={styles.inputBox}>
-                <TextInput
+                <TextField
                   style={styles.input}
                   value={target}
                   onChangeText={setTarget}

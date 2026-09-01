@@ -53,6 +53,14 @@ interface Props {
    */
   targetText?: string;
   onChangeTarget?: (text: string) => void;
+  /**
+   * The typed target was refused — it does not fit the day's 24 hours.
+   *
+   * The box turns warm rather than snapping the number back. Snapping back
+   * loses what you were halfway through typing; a number shown in warning
+   * colours says "this is what you typed, and it was not saved".
+   */
+  targetRejected?: boolean;
   /** Edits the category name in edit mode. */
   onChangeLabel?: (text: string) => void;
   /**
@@ -85,7 +93,7 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget, onChangeLabel, onCycleUnit, wide,
+  target, targetText, onChangeTarget, targetRejected, onChangeLabel, onCycleUnit, wide,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
 
@@ -168,10 +176,20 @@ export function GridCell({
         <Animated.View
           entering={FadeIn.duration(180)}
           exiting={FadeOut.duration(110)}
-          style={[styles.valueBox, styles.valueBoxEditing, styles.targetBox]}
+          style={[
+            styles.valueBox,
+            styles.valueBoxEditing,
+            styles.targetBox,
+            targetRejected && styles.targetBoxRejected,
+          ]}
         >
           <TextInput
-            style={[styles.value, styles.valueReading, styles.valueEditingSmall]}
+            style={[
+              styles.value,
+              styles.valueReading,
+              styles.valueEditingSmall,
+              targetRejected && styles.targetRejected,
+            ]}
             value={targetText}
             onChangeText={onChangeTarget}
             placeholder="—"
@@ -546,6 +564,9 @@ const styles = StyleSheet.create({
   unit: { ...typography.caption, color: colors.textMuted },
   /* The same box as the value, marked out as the thing being aimed at. */
   targetBox: { borderColor: colors.accent + '55' },
+  /* Refused: over the day's 24 hours, and therefore not saved. */
+  targetBoxRejected: { borderColor: colors.warm },
+  targetRejected: { color: colors.warm },
   /** Nutrition's edit row: target takes two thirds, unit the last third. */
   editRow: { flexDirection: 'row', alignItems: 'stretch', gap: 4, marginTop: 4 },
   targetBoxWide: { flex: 2, marginTop: 0, paddingHorizontal: 4 },

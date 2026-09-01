@@ -143,11 +143,37 @@ export default function TodayScreen() {
     }));
   const freeHours = freeTargetHours(categories);
 
+  /**
+   * True while the last thing typed into this category's target did not fit.
+   *
+   * The write is refused when the day's targets would exceed 24 hours, which
+   * used to happen in silence: the draft kept the number, so edit mode showed
+   * it, while the store kept the old one, so reading mode showed *that*. The
+   * same figure disagreed with itself depending on which mode you were in,
+   * with nothing to say why.
+   */
+  const [rejectedTargets, setRejectedTargets] = useState<Record<string, boolean>>({});
+
   const editTarget = (categoryId: string, text: string) => {
     setTargetDrafts((current) => ({ ...current, [categoryId]: text }));
     const hours = parseNumber(text);
-    if (!fitsInDay(categories, { id: categoryId, hours })) return;
+    const fits = fitsInDay(categories, { id: categoryId, hours });
+    setRejectedTargets((current) => ({ ...current, [categoryId]: !fits }));
+    if (!fits) return;
     updateCategory(categoryId, { targetHoursPerDay: hours });
+  };
+
+  /*
+    Drafts and their warnings are dropped whenever edit mode closes.
+
+    A draft outranks the stored value when the cell renders, so one that
+    outlived its session went on displaying a number the store never accepted
+    — and Discard could not clear it, because it only knows about the store.
+  */
+  const closeHoursEdit = (finish: () => void) => {
+    setTargetDrafts({});
+    setRejectedTargets({});
+    finish();
   };
 
 
@@ -282,8 +308,8 @@ export default function TodayScreen() {
         subtitle={`${totalHours.toFixed(1)} h of 24 accounted for`}
         editing={hoursEdit.editing}
         dimmed={nutritionEdit.editing}
-        onToggleEdit={hoursEdit.toggle}
-        onDiscard={hoursEdit.discard}
+        onToggleEdit={() => closeHoursEdit(hoursEdit.toggle)}
+        onDiscard={() => closeHoursEdit(hoursEdit.discard)}
         onSettings={() => router.push('/(tabs)/settings/home')}
       >
         {/*
@@ -339,6 +365,7 @@ export default function TodayScreen() {
                   : String(category.targetHoursPerDay))
               }
               onChangeTarget={(text) => editTarget(category.id, text)}
+              targetRejected={rejectedTargets[category.id]}
               onChangeLabel={(text) => updateCategory(category.id, { name: text })}
             />
           ))}

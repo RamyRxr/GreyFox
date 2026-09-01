@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageIcon, PlusIcon, XIcon } from 'phosphor-react-native';
 
 import { Button } from './button';
+import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
 import { NUTRITION_UNITS } from './add-field-dialog';
 import { SheetFrame } from './sheet-frame';
@@ -188,7 +189,7 @@ export function FoodFormSheet({
           </Pressable>
 
           <View style={styles.nameBox}>
-            <TextInput
+            <TextField
               style={styles.nameInput}
               value={name}
               onChangeText={setName}
@@ -261,7 +262,7 @@ export function FoodFormSheet({
             */}
             <View style={styles.newFieldRow}>
               <View style={[styles.inputBox, styles.grow]}>
-                <TextInput
+                <TextField
                   style={styles.input}
                   value={fieldName}
                   onChangeText={setFieldName}
@@ -271,7 +272,7 @@ export function FoodFormSheet({
                 />
               </View>
               <View style={[styles.inputBox, styles.newTargetBox]}>
-                <TextInput
+                <TextField
                   style={styles.newTargetInput}
                   value={fieldTarget}
                   onChangeText={setFieldTarget}
@@ -333,7 +334,7 @@ export function FoodFormSheet({
                 <View style={[styles.dot, { backgroundColor: field.color }]} />
                 <Text style={styles.valueName} numberOfLines={1}>{field.name}</Text>
                 <View style={styles.valueBox}>
-                  <TextInput
+                  <TextField
                     style={styles.valueInput}
                     value={values[field.id] ?? ''}
                     onChangeText={(text) =>

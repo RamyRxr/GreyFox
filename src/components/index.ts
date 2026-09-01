@@ -29,6 +29,7 @@ export { FoodFormSheet } from './food-form-sheet';
 export { MealFormSheet } from './meal-form-sheet';
 export { UndoBar } from './undo-bar';
 export { EditSeriesDialog } from './edit-series-dialog';
+export { TextField } from './text-field';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';
