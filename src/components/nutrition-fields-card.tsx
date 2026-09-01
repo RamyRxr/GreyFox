@@ -12,7 +12,7 @@ import { NUTRITION_UNITS } from './add-field-dialog';
 import { Row } from './row';
 import { Toggle } from './toggle';
 import { parseNumber } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, layout, radius, spacing, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
 interface Props {
@@ -338,13 +338,13 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   nameBox: { flex: 1 },
-  nameInput: { flex: 1, ...typography.row, color: colors.text, paddingVertical: 7 },
+  nameInput: { flex: 1, ...typography.row, color: colors.text, height: layout.fieldHeight },
   targetBox: { width: 84 },
   targetInput: {
     flex: 1,
     ...typography.value,
     color: colors.text,
-    paddingVertical: 7,
+    height: layout.fieldHeight,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },

@@ -9,7 +9,7 @@ import { ColorHoneycomb } from './color-honeycomb';
 import { NUTRITION_UNITS } from './add-field-dialog';
 import { SheetFrame } from './sheet-frame';
 import { parseNumber } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, layout, radius, spacing, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
 interface Props {
@@ -423,8 +423,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  /* 54pt tall: the primary field on the form, and a comfortable target. */
-  nameInput: { ...typography.row, fontSize: 16, color: colors.text, paddingVertical: 16 },
+  /* One height for every field on the form. See `layout.fieldHeight`. */
+  nameInput: {
+    ...typography.row,
+    fontSize: 16,
+    color: colors.text,
+    height: layout.fieldHeight,
+  },
   noteBox: {
     flex: 1,
     paddingHorizontal: spacing.md,
@@ -433,7 +438,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  noteInput: { ...typography.row, color: colors.text, paddingVertical: 15 },
+  noteInput: {
+    ...typography.row,
+    fontSize: 15.5,
+    color: colors.text,
+    height: layout.fieldHeight,
+  },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   optional: { ...typography.caption, fontSize: 10, color: colors.textFaint, fontStyle: 'italic' },
   section: {
@@ -477,8 +487,9 @@ const styles = StyleSheet.create({
   newTargetInput: {
     flex: 1,
     ...typography.value,
+    fontSize: 15.5,
     color: colors.text,
-    paddingVertical: 12,
+    height: layout.fieldHeight,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -497,7 +508,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  input: { ...typography.row, color: colors.text, paddingVertical: 12 },
+  input: {
+    ...typography.row,
+    fontSize: 15.5,
+    color: colors.text,
+    height: layout.fieldHeight,
+  },
   units: { flexDirection: 'row', gap: 6 },
   unitChip: {
     flex: 1,
@@ -539,8 +555,9 @@ const styles = StyleSheet.create({
   },
   valueInput: {
     ...typography.value,
+    fontSize: 15.5,
     color: colors.text,
-    paddingVertical: 10,
+    height: 46,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },

@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, layout, radius, spacing, typography } from '@/theme';
 
 /**
  * The units a nutrition field can be measured in.
@@ -185,6 +185,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sheet: {
+    maxWidth: 460,
+    width: '100%',
+    alignSelf: 'center',
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     padding: spacing.xl,
@@ -254,12 +257,13 @@ const styles = StyleSheet.create({
   pairRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' },
   grow: { flex: 1, gap: spacing.sm },
   targetColumn: { width: 104, gap: spacing.sm },
-  /* 50pt tall: the same as the unit chips it sits above. */
+  /* One height for every field on the form. See `layout.fieldHeight`. */
   input: {
     flex: 1,
     ...typography.row,
+    fontSize: 15.5,
     color: colors.text,
-    paddingVertical: 15,
+    height: layout.fieldHeight,
   },
   targetInput: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   inputUnit: {

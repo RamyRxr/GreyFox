@@ -246,6 +246,17 @@ export const layout = {
    * safe-area inset is added by the bar itself.
    */
   tabBarClearance: 88,
+
+  /**
+   * How tall a single-line text field is.
+   *
+   * One number rather than a `paddingVertical` guessed per form, which is how
+   * the app ended up with fields between 33 and 50 points that all looked
+   * wrong next to each other. 54 is comfortably past the 44pt minimum target
+   * and tall enough that a full-width field reads as a field rather than a
+   * line someone drew.
+   */
+  fieldHeight: 54,
 } as const;
 
 export const theme = {

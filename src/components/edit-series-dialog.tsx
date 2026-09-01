@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, layout, radius, spacing, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -111,6 +111,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: { flexGrow: 1, justifyContent: 'center' },
   sheet: {
+    maxWidth: 460,
+    width: '100%',
+    alignSelf: 'center',
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     padding: spacing.xl,
@@ -137,7 +140,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  input: { ...typography.row, color: colors.text, paddingVertical: 14 },
+  input: {
+    ...typography.row,
+    fontSize: 15.5,
+    color: colors.text,
+    height: layout.fieldHeight,
+  },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },

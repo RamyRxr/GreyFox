@@ -8,7 +8,7 @@ import { PortionEditor, toItems, toPortions, type Portion } from './portion-edit
 import { TextField } from './text-field';
 import { parseNumber } from '@/lib';
 import { totalsForItems } from '@/features/nutrition';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, layout, radius, spacing, typography } from '@/theme';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 interface Props {
@@ -379,11 +379,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    // Wider margins than a dialog: full-bleed fields inside a window with 10pt
+    // of air read as a form pressed against the glass.
+    paddingHorizontal: spacing.xl,
     paddingVertical: spacing.xxl,
   },
   sheet: {
     maxHeight: '100%',
+    // Capped so the fields do not stretch across a tablet.
+    maxWidth: 460,
+    width: '100%',
+    alignSelf: 'center',
     borderRadius: radius.xl,
     backgroundColor: colors.bg,
     borderWidth: 1,
@@ -452,9 +458,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  /* 50pt tall: a field you can hit without aiming. */
-  input: { flex: 1, ...typography.row, color: colors.text, paddingVertical: 15 },
-  multiline: { minHeight: 66, textAlignVertical: 'top', paddingTop: 13 },
+  /* One height for every field on the form. See `layout.fieldHeight`. */
+  input: {
+    flex: 1,
+    ...typography.row,
+    fontSize: 15.5,
+    color: colors.text,
+    height: layout.fieldHeight,
+  },
+  multiline: { height: 96, textAlignVertical: 'top', paddingTop: 14 },
   numeric: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   pairRow: { flexDirection: 'row', gap: spacing.sm },
   grow: { flex: 1 },
@@ -509,7 +521,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  valueInput: { paddingVertical: 10 },
+  valueInput: { height: 46 },
   unit: { ...typography.caption, fontSize: 10, color: colors.textMuted, width: 28 },
   saveRecipe: {
     flexDirection: 'row',

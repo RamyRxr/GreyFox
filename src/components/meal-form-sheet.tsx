@@ -7,7 +7,7 @@ import { FoodFormSheet } from './food-form-sheet';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { SheetFrame } from './sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, layout, radius, spacing, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
 interface Props {
@@ -186,8 +186,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  /* 52pt tall: the primary field on the form, and a comfortable target. */
-  nameInput: { ...typography.row, color: colors.text, paddingVertical: 15 },
+  /* One height for every field on the form. See `layout.fieldHeight`. */
+  nameInput: {
+    ...typography.row,
+    fontSize: 15.5,
+    color: colors.text,
+    height: layout.fieldHeight,
+  },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: {
     flexDirection: 'row',

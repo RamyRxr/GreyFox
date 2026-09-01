@@ -55,5 +55,11 @@ const styles = StyleSheet.create({
     sets its own vertical padding, so the platform's is removed rather than
     fought with.
   */
-  base: { paddingTop: 0, paddingBottom: 0 },
+  base: {
+    paddingTop: 0,
+    paddingBottom: 0,
+    // With an explicit height, Android still aligns the text to the top of the
+    // box unless told otherwise. Multiline callers set 'top' after this and win.
+    textAlignVertical: 'center',
+  },
 });
