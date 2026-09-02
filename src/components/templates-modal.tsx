@@ -7,7 +7,8 @@ import {
 } from 'phosphor-react-native';
 
 import { SearchField } from './search-field';
-import { Card, Button } from '@/components';
+import { Card } from './card';
+import { Button } from './button';
 import { useWorkoutTemplates, useTemplateActions, useExercises, useUpdateTemplate } from '@/features/gym';
 import { useSettings } from '@/features/settings';
 import { parseNumber } from '@/lib';

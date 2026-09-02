@@ -7,7 +7,8 @@ import {
 } from 'phosphor-react-native';
 
 import { SearchField } from './search-field';
-import { Card, PinButton } from '@/components';
+import { Card } from './card';
+import { PinButton } from './pin-button';
 import { useMuscleGroups, useExercisesByGroup } from '@/features/gym';
 import { useTogglePin } from '@/features/pins';
 import { colors, layout, radius, spacing, typography } from '@/theme';
