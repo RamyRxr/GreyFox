@@ -259,9 +259,37 @@ export const layout = {
   fieldHeight: 54,
 } as const;
 
+/**
+ * What every chart on Home shares.
+ *
+ * The web reference this was drawn from reads these from CSS custom
+ * properties — `var(--chart-line-primary)` and friends. React Native has no
+ * cascade, so they live here instead and are passed down as props. Same idea,
+ * one source of truth; the only difference is the delivery.
+ */
+export const chart = {
+  /** The horizontal rules behind a plot. Readable, not decorative. */
+  grid: colors.neutral800,
+  /**
+   * The area fill under a line, top and bottom of its gradient.
+   *
+   * 0.35 down to nearly nothing: enough tint to read the shape at a glance,
+   * little enough that the axis labels behind it stay legible.
+   */
+  fillTopOpacity: 0.35,
+  fillBottomOpacity: 0.02,
+  /** A point on the line: a filled dot inside a ring of the page colour. */
+  markerRadius: 5,
+  markerRingGap: 2,
+  markerStrokeWidth: 2,
+  /** How long a chart takes to draw itself in. */
+  animationMs: 700,
+} as const;
+
 export const theme = {
   colors,
   categoryColors,
+  chart,
   spacing,
   radius,
   typography,

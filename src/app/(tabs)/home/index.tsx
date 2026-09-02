@@ -8,7 +8,7 @@ import {
 
 import {
   Card, CardLabel, CategoryBar, DeltaChip, EmptyState, PeriodNav, PressableScale, Row,
-  Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
+  Screen, ScreenHeader, SectionDivider, StatRow, StatTile, chartPointer,
 } from '@/components';
 import { useHourCategories } from '@/features/hours';
 import { useNutritionFields } from '@/features/nutrition';
@@ -16,7 +16,7 @@ import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
 import { useStreak } from '@/features/settings';
 import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
-import { colors, spacing, typography } from '@/theme';
+import { chart, colors, spacing, typography } from '@/theme';
 import type { GraphView, HourCategory, NutritionField } from '@/types';
 
 /**
@@ -242,13 +242,32 @@ function HoursSection({
     categories and two goals and silently ignored the rest, so switching a
     fourth category on did nothing. `dataSet` takes the whole list.
   */
+  /*
+    One series is drawn as an area, several as lines.
+
+    A filled area says "how much" at a glance, which is the right reading when
+    there is one thing to read. Four translucent fills stacked over each other
+    is mud — you cannot tell which colour you are looking at, and the axis
+    labels behind them stop being legible. So the fill appears exactly when it
+    helps and steps aside when it would not.
+  */
+  const asArea = visible.length === 1;
   const lines = [
     ...visible.map((category, index) => ({
       data: series[index],
       color: category.color,
       thickness: 2,
       curved: true,
-      hideDataPoints: true,
+      // Markers on the line: a filled dot ringed in the page colour, so it
+      // reads as a point on the line rather than a hole in it.
+      hideDataPoints: false,
+      dataPointsRadius: chart.markerRadius - chart.markerRingGap,
+      dataPointsColor: category.color,
+      areaChart: asArea,
+      startFillColor: category.color,
+      endFillColor: category.color,
+      startOpacity: chart.fillTopOpacity,
+      endOpacity: chart.fillBottomOpacity,
     })),
     ...goalCategories.map((category) => ({
       data: data.buckets.map(() => ({ value: category.targetHoursPerDay as number })),
@@ -307,8 +326,20 @@ function HoursSection({
                 disableScroll
                 thickness={2}
                 curved
-                hideDataPoints
-                hideRules
+                isAnimated
+                animationDuration={chart.animationMs}
+                // Horizontal rules only. Vertical ones fence every bucket into
+                // a cell and turn a trend into a table.
+                rulesType="solid"
+                rulesColor={chart.grid}
+                pointerConfig={chartPointer(
+                  visible.map((category) => ({
+                    name: category.name,
+                    color: category.color,
+                    unit: 'h',
+                  })),
+                  { decimals: 1 },
+                )}
                 xAxisColor={colors.divider}
                 xAxisLabelTextStyle={styles.axisLabel}
                 yAxisColor="transparent"
@@ -482,13 +513,21 @@ function UnitChart({
     (field) => field.showTargetOnGraph && field.dailyTarget !== null && field.dailyTarget > 0,
   );
   // One entry per line, values first and goals after. See the hours chart.
+  const asArea = plotted.length === 1;
   const lines = [
     ...plotted.map((field, index) => ({
       data: series[index],
       color: field.color,
       thickness: 2,
       curved: true,
-      hideDataPoints: true,
+      hideDataPoints: false,
+      dataPointsRadius: chart.markerRadius - chart.markerRingGap,
+      dataPointsColor: field.color,
+      areaChart: asArea,
+      startFillColor: field.color,
+      endFillColor: field.color,
+      startOpacity: chart.fillTopOpacity,
+      endOpacity: chart.fillBottomOpacity,
     })),
     ...goalFields.map((field) => ({
       data: data.buckets.map(() => ({ value: field.dailyTarget as number })),
@@ -518,8 +557,17 @@ function UnitChart({
           disableScroll
           thickness={2}
           curved
-          hideDataPoints
-          hideRules
+          isAnimated
+          animationDuration={chart.animationMs}
+          rulesType="solid"
+          rulesColor={chart.grid}
+          pointerConfig={chartPointer(
+            plotted.map((field) => ({
+              name: field.name,
+              color: field.color,
+              unit: field.unit === 'kcal' ? '' : field.unit,
+            })),
+          )}
           xAxisColor={colors.divider}
           xAxisLabelTextStyle={styles.axisLabel}
           yAxisColor="transparent"
@@ -625,11 +673,23 @@ function GymSection({
                 data={hourBars}
                 disableScroll
                 barWidth={barWidth}
-                barBorderRadius={3}
+                // Rounded caps, the way the reference draws them. Only the top
+                // is rounded: a bar rises from the axis, it does not float.
+                barBorderTopLeftRadius={barWidth / 2}
+                barBorderTopRightRadius={barWidth / 2}
                 spacing={barSpacing}
                 initialSpacing={8}
                 height={140}
-                hideRules
+                isAnimated
+                rulesType="solid"
+                rulesColor={chart.grid}
+                renderTooltip={(item: { value: number }) => (
+                  <View style={styles.barTooltip}>
+                    <Text style={styles.barTooltipText}>
+                      {formatMinutes(item.value)}
+                    </Text>
+                  </View>
+                )}
                 yAxisColor="transparent"
                 yAxisTextStyle={styles.axisLabel}
                 yAxisLabelSuffix=" min"
@@ -664,11 +724,19 @@ function GymSection({
               data={exerciseBars}
               disableScroll
               barWidth={barWidth}
-              barBorderRadius={3}
+              barBorderTopLeftRadius={barWidth / 2}
+              barBorderTopRightRadius={barWidth / 2}
               spacing={barSpacing}
               initialSpacing={8}
               height={150}
-              hideRules
+              isAnimated
+              rulesType="solid"
+              rulesColor={chart.grid}
+              renderTooltip={(item: { value: number }) => (
+                <View style={styles.barTooltip}>
+                  <Text style={styles.barTooltipText}>{item.value} done</Text>
+                </View>
+              )}
               yAxisColor="transparent"
               yAxisTextStyle={styles.axisLabel}
               // A fixed 0–20 scale in steps of two. Exercise counts live in a
@@ -752,11 +820,21 @@ function CardioSection({
               data={bars}
               disableScroll
               barWidth={barWidth}
-              barBorderRadius={3}
+              barBorderTopLeftRadius={barWidth / 2}
+              barBorderTopRightRadius={barWidth / 2}
               spacing={barSpacing}
               initialSpacing={8}
               height={140}
-              hideRules
+              isAnimated
+              rulesType="solid"
+              rulesColor={chart.grid}
+              renderTooltip={(item: { value: number }) => (
+                <View style={styles.barTooltip}>
+                  <Text style={styles.barTooltipText}>
+                    {item.value.toFixed(1)} km
+                  </Text>
+                </View>
+              )}
               yAxisColor="transparent"
               yAxisTextStyle={styles.axisLabel}
               yAxisLabelSuffix=" km"
@@ -799,6 +877,22 @@ function LegendSwatch({ color, label }: { color: string; label: string }) {
 const styles = StyleSheet.create({
   cardActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   /* Beside the chart's own name, where the question about it is asked. */
+  barTooltip: {
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    marginBottom: 6,
+  },
+  barTooltipText: {
+    ...typography.caption,
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
   sectionSettings: {
     width: 28, height: 28, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',

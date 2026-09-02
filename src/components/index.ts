@@ -30,6 +30,7 @@ export { MealFormSheet } from './meal-form-sheet';
 export { UndoBar } from './undo-bar';
 export { EditSeriesDialog } from './edit-series-dialog';
 export { TextField } from './text-field';
+export { chartPointer, type PointerSeries } from './chart-pointer';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';
