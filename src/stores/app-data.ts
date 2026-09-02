@@ -208,6 +208,16 @@ interface AppData {
 
   addTemplate: (name: string) => void;
   renameTemplate: (templateId: string, name: string) => void;
+  /**
+   * Everything a template carries besides its exercises, in one write.
+   *
+   * Partial so a rename does not have to restate the plan, and so a screen
+   * that only edits the rest override does not need to know the rest exists.
+   */
+  updateTemplate: (
+    templateId: string,
+    patch: Partial<Pick<WorkoutTemplate, 'name' | 'description' | 'restSeconds' | 'plannedMinutes'>>,
+  ) => void;
   deleteTemplate: (templateId: string) => void;
   addExerciseToTemplate: (templateId: string, exerciseId: string) => void;
   removeExerciseFromTemplate: (templateId: string, exerciseId: string) => void;
@@ -641,8 +651,16 @@ export const useAppData = create<AppData>((set, get) => ({
       workoutTemplates: [
         ...state.workoutTemplates,
         {
-          ...entity('wt'), name, sortOrder: state.workoutTemplates.length,
-          archivedAt: null, exerciseIds: [],
+          ...entity('wt'),
+          name,
+          description: '',
+          // Null, not the current default: a template with no opinion should
+          // follow the setting as it changes, not a copy of what it was today.
+          restSeconds: null,
+          plannedMinutes: null,
+          sortOrder: state.workoutTemplates.length,
+          archivedAt: null,
+          exerciseIds: [],
         },
       ],
     })),
@@ -651,6 +669,15 @@ export const useAppData = create<AppData>((set, get) => ({
     set((state) => ({
       workoutTemplates: state.workoutTemplates.map((template) =>
         template.id === templateId ? { ...template, name } : template,
+      ),
+    })),
+
+  updateTemplate: (templateId, patch) =>
+    set((state) => ({
+      workoutTemplates: state.workoutTemplates.map((template) =>
+        template.id === templateId
+          ? { ...template, ...patch, updatedAt: stamp() }
+          : template,
       ),
     })),
 

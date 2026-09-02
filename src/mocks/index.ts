@@ -249,8 +249,8 @@ export const exercises: Exercise[] = [
 ];
 
 export const workoutTemplates: WorkoutTemplate[] = [
-  { ...entity('wt-push'), name: 'Push Day', sortOrder: 0, archivedAt: null, exerciseIds: ['ex-bench', 'ex-incline', 'ex-fly', 'ex-dips', 'ex-ohp', 'ex-lateral'] },
-  { ...entity('wt-pull'), name: 'Pull Day', sortOrder: 1, archivedAt: null, exerciseIds: [] },
+  { ...entity('wt-push'), name: 'Push Day', description: 'Heavy chest, then shoulders and triceps', restSeconds: null, plannedMinutes: 70, sortOrder: 0, archivedAt: null, exerciseIds: ['ex-bench', 'ex-incline', 'ex-fly', 'ex-dips', 'ex-ohp', 'ex-lateral'] },
+  { ...entity('wt-pull'), name: 'Pull Day', description: '', restSeconds: 180, plannedMinutes: null, sortOrder: 1, archivedAt: null, exerciseIds: [] },
 ];
 
 /**

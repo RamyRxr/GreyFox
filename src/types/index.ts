@@ -209,6 +209,26 @@ export interface ExerciseMedia extends Entity {
 
 export interface WorkoutTemplate extends Entity {
   name: string;
+  /** What the day is for — "heavy chest, light triceps". May be empty. */
+  description: string;
+  /**
+   * A rest this template overrides the global default with, in seconds.
+   *
+   * `null` means "use whatever Settings says", and that is the important
+   * half: copying the default in at creation would freeze it, so raising the
+   * global rest later would leave every existing template on the old value
+   * with nothing to explain why.
+   */
+  restSeconds: number | null;
+  /**
+   * How long the session is *meant* to take, in minutes. `null` for no plan.
+   *
+   * A plan, never a measurement. What a session actually took is already
+   * recorded per day in `gymMinutes`, and writing the measured figure back
+   * here would be storing a derived value — it would go stale the first time
+   * a session ran long and nothing would say so.
+   */
+  plannedMinutes: number | null;
   sortOrder: number;
   archivedAt: Timestamp | null;
   exerciseIds: string[];
