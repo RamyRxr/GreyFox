@@ -1,10 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaretDownIcon, CaretUpIcon, MinusIcon, PlusIcon } from 'phosphor-react-native';
+import { useState } from 'react';
 
 import { useRouter } from 'expo-router';
 
 import {
-  Card, CardLabel, Row, Screen, ScreenHeader, TextField,
+  Card, CardLabel, Row, Screen, ScreenHeader, TextField, TemplatesModal, MuscleGroupsBrowser,
 } from '@/components';
 import { useMoveMuscleGroup, useMuscleGroups, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
@@ -27,6 +28,8 @@ const REST_MAX_SECONDS = 60 * 60;
 export default function GymSettingsScreen() {
   const router = useRouter();
   const templates = useWorkoutTemplates();
+  const [templatesModalVisible, setTemplatesModalVisible] = useState(false);
+  const [muscleGroupsBrowserVisible, setMuscleGroupsBrowserVisible] = useState(false);
 
   const groups = useMuscleGroups();
   const move = useMoveMuscleGroup();
@@ -71,7 +74,16 @@ export default function GymSettingsScreen() {
         <Row
           label="Manage templates"
           sub={`${templates.length} saved`}
-          onPress={() => router.push('/gym/templates')}
+          onPress={() => setTemplatesModalVisible(true)}
+        />
+      </Card>
+
+      <Card>
+        <CardLabel>Exercise categories</CardLabel>
+        <Row
+          label="Browse by muscle group"
+          sub={`${groups.length} groups`}
+          onPress={() => setMuscleGroupsBrowserVisible(true)}
         />
       </Card>
 
@@ -157,6 +169,9 @@ export default function GymSettingsScreen() {
         The seven groups are fixed — they can be reordered, but not added to or
         removed. Everything else in the app is yours to define.
       </Text>
+
+      <TemplatesModal visible={templatesModalVisible} onClose={() => setTemplatesModalVisible(false)} />
+      <MuscleGroupsBrowser visible={muscleGroupsBrowserVisible} onClose={() => setMuscleGroupsBrowserVisible(false)} />
     </Screen>
   );
 }
