@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { MagnifyingGlassIcon, XCircleIcon } from 'phosphor-react-native';
+
+import { TextField } from './text-field';
+import { colors, layout, radius, spacing, typography } from '@/theme';
+
+interface Props {
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder?: string;
+}
+
+/**
+ * The one search field, used by every list in the app that has one.
+ *
+ * Modelled on a web reference whose look comes from a hairline ring, a nested
+ * inset panel and a gradient edge picked out along the top. Two of those port
+ * directly; the gradient does not — there is no `bg-gradient-to-r` here and a
+ * one-pixel gradient is not worth an SVG — so the app's existing
+ * `edgeHighlight`, which is the same idea at a lower cost, does that job.
+ *
+ * **The ring brightens on focus.** The reference leans on `:focus-within`,
+ * which has no equivalent here, so the field tracks focus itself. It is the
+ * only state this control has, and without it there is nothing to say which
+ * of two fields on a screen is taking your typing.
+ *
+ * The clear button appears only once there is something to clear. A permanent
+ * one is a permanent invitation to wonder what it does.
+ */
+export function SearchField({ value, onChangeText, placeholder = 'Search' }: Props) {
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View style={[styles.ring, focused && styles.ringFocused]}>
+      <View style={styles.field}>
+        <MagnifyingGlassIcon
+          size={16}
+          color={focused ? colors.accent : colors.textMuted}
+        />
+
+        <TextField
+          style={styles.input}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textFaint}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel={placeholder}
+        />
+
+        {value.length > 0 ? (
+          <Pressable
+            onPress={() => onChangeText('')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <XCircleIcon size={16} color={colors.textMuted} weight="fill" />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  /* The outer hairline, and the only thing that changes on focus. */
+  ring: {
+    padding: 2,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  ringFocused: { borderColor: colors.accent + '77' },
+  /* The inset panel the reference nests inside its ring. */
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+  },
+  input: {
+    flex: 1,
+    ...typography.row,
+    fontSize: 15.5,
+    color: colors.text,
+    height: layout.fieldHeight,
+  },
+});

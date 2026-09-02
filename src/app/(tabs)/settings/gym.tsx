@@ -1,23 +1,61 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
+import { CaretDownIcon, CaretUpIcon, MinusIcon, PlusIcon } from 'phosphor-react-native';
 
 import { useRouter } from 'expo-router';
 
-import { Card, CardLabel, Row, Screen, ScreenHeader, Segmented } from '@/components';
+import {
+  Card, CardLabel, Row, Screen, ScreenHeader, TextField,
+} from '@/components';
 import { useMoveMuscleGroup, useMuscleGroups, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { colors, spacing, typography } from '@/theme';
+import { parseNumber } from '@/lib';
+import { colors, layout, radius, spacing, typography } from '@/theme';
 
-const REST = ['60', '90', '120', '180'] as const;
+/**
+ * How much one tap of the stepper moves the rest timer.
+ *
+ * Five minutes, as asked for — a rest between sets is adjusted in coarse
+ * jumps, not seconds. The box between the buttons still takes a typed number
+ * for the times a preset is not what you want.
+ */
+const REST_STEP_MINUTES = 5;
+/** A rest of zero is no rest; anything longer than an hour is not a rest. */
+const REST_MIN_SECONDS = 0;
+const REST_MAX_SECONDS = 60 * 60;
 
 /** `settings-gym` — templates, the rest timer, and muscle group order. */
 export default function GymSettingsScreen() {
   const router = useRouter();
   const templates = useWorkoutTemplates();
+
   const groups = useMuscleGroups();
   const move = useMoveMuscleGroup();
   const settings = useSettings();
   const update = useUpdateSettings();
+
+  /*
+    Minutes on screen, seconds in the store.
+
+    The setting is seconds because that is what the timer counts, but nobody
+    thinks about a rest in seconds past the first minute. The conversion lives
+    here rather than in the store, so the stored unit stays canonical.
+  */
+  const restMinutes = Math.round(settings.restTimerSeconds / 60);
+
+  const setRest = (text: string) => {
+    const minutes = parseNumber(text);
+    if (minutes === null) return;
+    const seconds = Math.min(
+      Math.max(Math.round(minutes * 60), REST_MIN_SECONDS),
+      REST_MAX_SECONDS,
+    );
+    update({ restTimerSeconds: seconds });
+  };
+
+  const nudgeRest = (byMinutes: number) =>
+    setRest(String(Math.max(0, restMinutes + byMinutes)));
+
+  const restText = String(restMinutes);
 
   return (
     <Screen>
@@ -39,17 +77,54 @@ export default function GymSettingsScreen() {
 
       <Card>
         <CardLabel>Rest timer</CardLabel>
-        <Row
-          label="Default rest"
-          sub="Counts down between sets and keeps running across tabs"
-          right={
-            <Segmented
-              options={REST}
-              value={String(settings.restTimerSeconds) as (typeof REST)[number]}
-              onChange={(seconds) => update({ restTimerSeconds: Number(seconds) })}
-            />
-          }
-        />
+        {/*
+          A stepper, not a row of presets.
+
+          Four fixed choices cover four rests and refuse every other one. Two
+          buttons and a box cover all of them: nudge in five-minute jumps for
+          the common case, or type the number for the times a jump lands beside
+          what you wanted.
+        */}
+        <View style={styles.rest}>
+          <View style={styles.restText}>
+            <Text style={styles.restLabel}>Default rest</Text>
+            <Text style={styles.restSub}>
+              Counts down between sets and keeps running across tabs
+            </Text>
+          </View>
+
+          <View style={styles.stepper}>
+            <Pressable
+              style={styles.stepperButton}
+              onPress={() => nudgeRest(-REST_STEP_MINUTES)}
+              accessibilityRole="button"
+              accessibilityLabel={`Five minutes less rest`}
+            >
+              <MinusIcon size={15} color={colors.accent} weight="bold" />
+            </Pressable>
+
+            <View style={styles.restBox}>
+              <TextField
+                style={styles.restInput}
+                value={restText}
+                onChangeText={setRest}
+                keyboardType="number-pad"
+                selectTextOnFocus
+                accessibilityLabel="Default rest in minutes"
+              />
+              <Text style={styles.restUnit}>min</Text>
+            </View>
+
+            <Pressable
+              style={styles.stepperButton}
+              onPress={() => nudgeRest(REST_STEP_MINUTES)}
+              accessibilityRole="button"
+              accessibilityLabel={`Five minutes more rest`}
+            >
+              <PlusIcon size={15} color={colors.accent} weight="bold" />
+            </Pressable>
+          </View>
+        </View>
       </Card>
 
       <Card>
@@ -116,6 +191,46 @@ function Arrow({ direction, disabled, onPress, label }: ArrowProps) {
 }
 
 const styles = StyleSheet.create({
+  rest: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  restText: { gap: 2 },
+  restLabel: { ...typography.row, color: colors.text },
+  restSub: { ...typography.caption, color: colors.textMuted },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  /* 46pt square: a real target, the same as the portion stepper. */
+  stepperButton: {
+    width: 46, height: 46, borderRadius: radius.md,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  restBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    height: layout.fieldHeight,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  restInput: {
+    minWidth: 44,
+    textAlign: 'right',
+    fontSize: 18,
+    fontWeight: '600',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  restUnit: { ...typography.caption, color: colors.textMuted },
   arrows: { flexDirection: 'row', gap: 4 },
   arrow: {
     width: 30,

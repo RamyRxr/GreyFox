@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { MagnifyingGlassIcon } from 'phosphor-react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { SearchField } from './search-field';
 import { SheetFrame } from './sheet-frame';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 
 interface Props<T> {
   visible: boolean;
@@ -57,19 +57,7 @@ export function BrowseSheet<T>({
       onClose={() => { setQuery(''); onClose(); }}
       header={
         <View style={styles.searchWrap}>
-          <View style={styles.search}>
-            <MagnifyingGlassIcon size={15} color={colors.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={placeholder}
-              placeholderTextColor={colors.textFaint}
-              autoCorrect={false}
-              returnKeyType="search"
-              accessibilityLabel={placeholder}
-            />
-          </View>
+          <SearchField value={query} onChangeText={setQuery} placeholder={placeholder} />
         </View>
       }
     >
@@ -84,22 +72,6 @@ export function BrowseSheet<T>({
 
 const styles = StyleSheet.create({
   searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  searchInput: {
-    flex: 1,
-    ...typography.row,
-    color: colors.text,
-    paddingVertical: 10,
-  },
   empty: {
     ...typography.caption,
     color: colors.textFaint,

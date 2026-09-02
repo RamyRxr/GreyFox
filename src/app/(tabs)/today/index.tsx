@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import {
-  AddCell, AddCategoryDialog, AddFieldDialog, Card, CardLabel, DayStrip, Grid, GridCell,
+  ActivityRings, AddCell, AddCategoryDialog, AddFieldDialog, Card, CardLabel, DayStrip,
+  Grid, GridCell,
   HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, Screen, ScreenHeader, StackedBar,
-  TodoCard, type Segment,
+  TodoCard, type ActivityRing, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
@@ -235,6 +236,23 @@ export default function TodayScreen() {
     always the whole bar, which is a full-width block saying nothing the cell
     above it did not already say.
   */
+  /*
+    One ring per value that has a target, in the order the fields are in.
+
+    A value with no goal has no fraction to draw, so it has no ring — it still
+    reads on its cell, where the number is the whole answer.
+  */
+  const nutritionRings: ActivityRing[] = fields
+    .filter((field) => (field.dailyTarget ?? 0) > 0)
+    .map((field) => ({
+      id: field.id,
+      label: field.name,
+      color: field.color,
+      current: nutritionTotals[field.id] ?? 0,
+      target: field.dailyTarget as number,
+      unit: field.unit,
+    }));
+
   const unitBars = useMemo(() => {
     const groups = new Map<string, NutritionField[]>();
     for (const field of fields) {
@@ -390,25 +408,15 @@ export default function TodayScreen() {
         onSettings={() => router.push('/(tabs)/settings/nutrition')}
       >
         {/*
-          Kcal is the one unit with a number worth chasing rather than a share
-          worth comparing, so it gets a progress bar against its target instead
-          of a slice of a proportional one.
+          A ring per goal, not a bar.
+
+          The bar could only ever describe one thing — kcal against its target
+          — and nutrition is several goals at once. They are not parts of a
+          whole either: 40 g of protein is not a slice of 2,400 kcal, so a bar
+          divided between them was the wrong shape for the data. Rings are
+          several independent races, each to its own finish.
         */}
-        {kcalField && kcalTarget && kcal > 0 ? (
-          <View style={styles.barWrap}>
-            <StackedBar
-              segments={[
-                { id: kcalField.id, label: 'Eaten', value: kcal, color: kcalField.color },
-              ]}
-              total={kcalTarget}
-              caption={
-                kcal >= kcalTarget
-                  ? 'target reached'
-                  : `${Math.round(kcalTarget - kcal)} kcal left`
-              }
-            />
-          </View>
-        ) : null}
+        <ActivityRings rings={nutritionRings} />
 
         {unitBars.map((bar) => (
           <View key={bar.unit} style={styles.barWrap}>
