@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View , Pressable } from 'react-native';
 import { XIcon } from 'phosphor-react-native';
-import { Pressable } from 'react-native';
+
 
 import { colors, radius, spacing, typography } from '@/theme';
 

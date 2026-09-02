@@ -3,8 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { Button } from './button';
 import { ColorHoneycomb } from './color-honeycomb';
-import { colors, radius, spacing, typography } from '@/theme';
-import { categoryColors } from '@/theme';
+import { colors, radius, spacing, typography , categoryColors } from '@/theme';
 
 interface Props {
   visible: boolean;
