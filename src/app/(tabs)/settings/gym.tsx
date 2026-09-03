@@ -69,7 +69,7 @@ export default function GymSettingsScreen() {
         <Row
           label="Manage templates"
           sub={`${templates.length} saved`}
-          onPress={() => router.push('/gym/templates')}
+          onPress={() => router.push('/(tabs)/gym/templates')}
         />
       </Card>
 
@@ -78,7 +78,7 @@ export default function GymSettingsScreen() {
         <Row
           label="Browse by muscle group"
           sub={`${groups.length} groups`}
-          onPress={() => router.push('/gym/categories')}
+          onPress={() => router.push('/(tabs)/gym/categories')}
         />
       </Card>
 
