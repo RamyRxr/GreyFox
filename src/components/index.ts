@@ -59,3 +59,4 @@ export { Celebration } from './celebration';
 export { RestTimerChip } from './rest-timer-chip';
 export { RestTimerRing } from './rest-timer-ring';
 export { WeeklyRecap, type RecapStat } from './weekly-recap';
+export { TemplatesBrowser } from './templates-browser';

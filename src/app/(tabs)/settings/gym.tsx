@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaretDownIcon, CaretUpIcon, MinusIcon, PlusIcon } from 'phosphor-react-native';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
 
 import {
-  Card, CardLabel, Row, Screen, ScreenHeader, TextField,
+  Card, CardLabel, Row, Screen, ScreenHeader, TextField, TemplatesBrowser,
 } from '@/components';
 import { useMoveMuscleGroup, useMuscleGroups, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
@@ -24,6 +25,7 @@ const REST_MAX_SECONDS = 60 * 60;
 
 /** `settings-gym` — templates, the rest timer, and muscle group order. */
 export default function GymSettingsScreen() {
+  const [templatesVisible, setTemplatesVisible] = useState(false);
   const router = useRouter();
   const templates = useWorkoutTemplates();
   const groups = useMuscleGroups();
@@ -69,7 +71,7 @@ export default function GymSettingsScreen() {
         <Row
           label="Manage templates"
           sub={`${templates.length} saved`}
-          onPress={() => router.push('/(tabs)/gym/templates')}
+          onPress={() => setTemplatesVisible(true)}
         />
       </Card>
 
@@ -164,6 +166,8 @@ export default function GymSettingsScreen() {
         The seven groups are fixed — they can be reordered, but not added to or
         removed. Everything else in the app is yours to define.
       </Text>
+
+      <TemplatesBrowser visible={templatesVisible} onClose={() => setTemplatesVisible(false)} />
     </Screen>
   );
 }
