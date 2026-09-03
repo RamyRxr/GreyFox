@@ -4,7 +4,8 @@ import {
 } from 'react-native';
 import { CaretLeftIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
-import { SearchField, Card } from './card';
+import { SearchField } from './search-field';
+import { Card } from './card';
 import { useWorkoutTemplates, useExercises } from '@/features/gym';
 import { colors, layout, radius, spacing, typography } from '@/theme';
 import type { WorkoutTemplate, Exercise } from '@/types';

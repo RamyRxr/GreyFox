@@ -75,14 +75,6 @@ export default function GymSettingsScreen() {
         />
       </Card>
 
-      <Card>
-        <CardLabel>Exercise categories</CardLabel>
-        <Row
-          label="Browse by muscle group"
-          sub={`${groups.length} groups`}
-          onPress={() => router.push('/(tabs)/gym/categories')}
-        />
-      </Card>
 
       <Card>
         <CardLabel>Rest timer</CardLabel>
