@@ -59,5 +59,3 @@ export { Celebration } from './celebration';
 export { RestTimerChip } from './rest-timer-chip';
 export { RestTimerRing } from './rest-timer-ring';
 export { WeeklyRecap, type RecapStat } from './weekly-recap';
-export { TemplatesModal } from './templates-modal';
-export { MuscleGroupsBrowser } from './muscle-groups-browser';
