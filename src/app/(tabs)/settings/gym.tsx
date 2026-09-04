@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 
 import {
-  Card, CardLabel, Row, Screen, ScreenHeader, TextField, TemplatesBrowser,
+  Card, CardLabel, Row, Screen, ScreenHeader, TextField, TemplatesBrowser, CategoriesBrowser,
 } from '@/components';
 import { useMoveMuscleGroup, useMuscleGroups, useWorkoutTemplates } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
@@ -23,9 +23,10 @@ const REST_STEP_MINUTES = 5;
 const REST_MIN_SECONDS = 0;
 const REST_MAX_SECONDS = 60 * 60;
 
-/** `settings-gym` — templates, the rest timer, and muscle group order. */
+/** `settings-gym` — templates, the rest timer, and muscle groups. */
 export default function GymSettingsScreen() {
   const [templatesVisible, setTemplatesVisible] = useState(false);
+  const [categoriesVisible, setCategoriesVisible] = useState(false);
   const router = useRouter();
   const templates = useWorkoutTemplates();
   const groups = useMuscleGroups();
@@ -33,13 +34,6 @@ export default function GymSettingsScreen() {
   const settings = useSettings();
   const update = useUpdateSettings();
 
-  /*
-    Minutes on screen, seconds in the store.
-
-    The setting is seconds because that is what the timer counts, but nobody
-    thinks about a rest in seconds past the first minute. The conversion lives
-    here rather than in the store, so the stored unit stays canonical.
-  */
   const restMinutes = Math.round(settings.restTimerSeconds / 60);
 
   const setRest = (text: string) => {
@@ -56,36 +50,52 @@ export default function GymSettingsScreen() {
     setRest(String(Math.max(0, restMinutes + byMinutes)));
 
   const restText = String(restMinutes);
+  const previewGroups = groups.slice(0, 3);
 
   return (
     <Screen>
       <ScreenHeader variant="page" subtitle="Settings" title="Gym" />
 
-      {/*
-        Templates live in the Gym tab, next to the exercises they are built
-        from. Settings links to them rather than keeping a second copy of the
-        list that would drift out of step.
-      */}
+      {/* WORKOUT TEMPLATES */}
       <Card>
         <CardLabel>Workout templates</CardLabel>
-        <Row
-          label="Manage templates"
-          sub={`${templates.length} saved`}
+        {templates.length > 0 ? (
+          <>
+            <View style={styles.previewGrid}>
+              {templates.slice(0, 3).map((template) => (
+                <View key={template.id} style={styles.previewCard}>
+                  <Text style={styles.previewCardName}>{template.name}</Text>
+                  <Text style={styles.previewCardSub}>
+                    {template.exerciseIds.length} exercises
+                  </Text>
+                </View>
+              ))}
+            </View>
+            {templates.length > 3 && (
+              <Pressable
+                onPress={() => setTemplatesVisible(true)}
+                hitSlop={8}
+                style={styles.seeAllButton}
+              >
+                <Text style={styles.seeAllText}>See all {templates.length} →</Text>
+              </Pressable>
+            )}
+          </>
+        ) : (
+          <Text style={styles.emptyText}>No templates created yet</Text>
+        )}
+        <Pressable
           onPress={() => setTemplatesVisible(true)}
-        />
+          hitSlop={8}
+          style={styles.manageButton}
+        >
+          <Text style={styles.manageText}>Manage templates</Text>
+        </Pressable>
       </Card>
 
-
+      {/* REST TIMER */}
       <Card>
         <CardLabel>Rest timer</CardLabel>
-        {/*
-          A stepper, not a row of presets.
-
-          Four fixed choices cover four rests and refuse every other one. Two
-          buttons and a box cover all of them: nudge in five-minute jumps for
-          the common case, or type the number for the times a jump lands beside
-          what you wanted.
-        */}
         <View style={styles.rest}>
           <View style={styles.restText}>
             <Text style={styles.restLabel}>Default rest</Text>
@@ -99,7 +109,7 @@ export default function GymSettingsScreen() {
               style={styles.stepperButton}
               onPress={() => nudgeRest(-REST_STEP_MINUTES)}
               accessibilityRole="button"
-              accessibilityLabel={`Five minutes less rest`}
+              accessibilityLabel="Five minutes less rest"
             >
               <MinusIcon size={15} color={colors.accent} weight="bold" />
             </Pressable>
@@ -120,7 +130,7 @@ export default function GymSettingsScreen() {
               style={styles.stepperButton}
               onPress={() => nudgeRest(REST_STEP_MINUTES)}
               accessibilityRole="button"
-              accessibilityLabel={`Five minutes more rest`}
+              accessibilityLabel="Five minutes more rest"
             >
               <PlusIcon size={15} color={colors.accent} weight="bold" />
             </Pressable>
@@ -128,30 +138,36 @@ export default function GymSettingsScreen() {
         </View>
       </Card>
 
+      {/* CATEGORIES & EXERCISES */}
       <Card>
-        <CardLabel>Muscle group order</CardLabel>
-        {groups.map((group, index) => (
-          <Row
-            key={group.id}
-            label={group.name}
-            right={
-              <View style={styles.arrows}>
-                <Arrow
-                  direction={-1}
-                  disabled={index === 0}
-                  onPress={() => move(group.id, -1)}
-                  label={`Move ${group.name} up`}
-                />
-                <Arrow
-                  direction={1}
-                  disabled={index === groups.length - 1}
-                  onPress={() => move(group.id, 1)}
-                  label={`Move ${group.name} down`}
-                />
-              </View>
-            }
-          />
-        ))}
+        <CardLabel>Muscle groups</CardLabel>
+        {groups.length > 0 ? (
+          <>
+            <View style={styles.previewGrid}>
+              {previewGroups.map((group) => (
+                <View key={group.id} style={styles.previewCard}>
+                  <Text style={styles.previewCardName}>{group.name}</Text>
+                </View>
+              ))}
+            </View>
+            {groups.length > 3 && (
+              <Pressable
+                onPress={() => setCategoriesVisible(true)}
+                hitSlop={8}
+                style={styles.seeAllButton}
+              >
+                <Text style={styles.seeAllText}>See all {groups.length} →</Text>
+              </Pressable>
+            )}
+          </>
+        ) : null}
+        <Pressable
+          onPress={() => setCategoriesVisible(true)}
+          hitSlop={8}
+          style={styles.manageButton}
+        >
+          <Text style={styles.manageText}>Browse exercises</Text>
+        </Pressable>
       </Card>
 
       <Text style={styles.note}>
@@ -160,6 +176,7 @@ export default function GymSettingsScreen() {
       </Text>
 
       <TemplatesBrowser visible={templatesVisible} onClose={() => setTemplatesVisible(false)} />
+      <CategoriesBrowser visible={categoriesVisible} onClose={() => setCategoriesVisible(false)} />
     </Screen>
   );
 }
@@ -194,6 +211,54 @@ function Arrow({ direction, disabled, onPress, label }: ArrowProps) {
 }
 
 const styles = StyleSheet.create({
+  previewGrid: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  previewCard: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.inset,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  previewCardName: {
+    ...typography.row,
+    color: colors.text,
+    marginBottom: 2,
+  },
+  previewCardSub: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  seeAllButton: {
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  seeAllText: {
+    ...typography.row,
+    color: colors.accent,
+    fontWeight: '600',
+  },
+  manageButton: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  manageText: {
+    ...typography.row,
+    color: colors.accent,
+    fontWeight: '600',
+  },
+  emptyText: {
+    ...typography.caption,
+    color: colors.textMuted,
+    marginBottom: spacing.md,
+  },
   rest: {
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
@@ -205,7 +270,6 @@ const styles = StyleSheet.create({
   restLabel: { ...typography.row, color: colors.text },
   restSub: { ...typography.caption, color: colors.textMuted },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  /* 46pt square: a real target, the same as the portion stepper. */
   stepperButton: {
     width: 46, height: 46, borderRadius: radius.md,
     alignItems: 'center', justifyContent: 'center',
