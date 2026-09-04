@@ -65,3 +65,6 @@ export { ExerciseCardActions } from './exercise-card-actions';
 export { ExerciseHistoryChart } from './exercise-history-chart';
 export { MediaGallery } from './media-gallery';
 export { TemplateEditor } from './template-editor';
+export { AnimatedPinButton } from './animated-pin-button';
+export { AnimatedExerciseCard } from './animated-exercise-card';
+export { FadeInView } from './fade-in-view';
