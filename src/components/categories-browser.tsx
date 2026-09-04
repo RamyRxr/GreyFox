@@ -3,6 +3,7 @@ import {
   Pressable, StyleSheet, Text, View, ScrollView, Modal, FlatList,
 } from 'react-native';
 import { CaretLeftIcon, CaretUpIcon, CaretDownIcon } from 'phosphor-react-native';
+import { useRouter } from 'expo-router';
 
 import { SearchField } from './search-field';
 import { useExercisesByGroup, useMuscleGroups, useMoveMuscleGroup, useExerciseCounts } from '@/features/gym';
@@ -110,6 +111,7 @@ interface ExercisesInCategoryProps {
 }
 
 function ExercisesInCategory({ group, onBack }: ExercisesInCategoryProps) {
+  const router = useRouter();
   const exercises = useExercisesByGroup(group.id);
   const [searchText, setSearchText] = useState('');
 
@@ -117,6 +119,11 @@ function ExercisesInCategory({ group, onBack }: ExercisesInCategoryProps) {
     () => exercises.filter((e) => e.name.toLowerCase().includes(searchText.toLowerCase())),
     [exercises, searchText],
   );
+
+  const handleExerciseTap = (exerciseId: string) => {
+    onBack();
+    router.push(`/gym/exercise/${exerciseId}`);
+  };
 
   return (
     <View style={styles.section}>
@@ -138,13 +145,16 @@ function ExercisesInCategory({ group, onBack }: ExercisesInCategoryProps) {
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <View style={styles.exerciseItem}>
+          <Pressable
+            style={styles.exerciseItem}
+            onPress={() => handleExerciseTap(item.id)}
+          >
             <View style={styles.exerciseImage} />
             <View style={styles.exerciseInfo}>
               <Text style={styles.exerciseName}>{item.name}</Text>
               <Text style={styles.exerciseEquipment}>{item.equipment || 'No equipment'}</Text>
             </View>
-          </View>
+          </Pressable>
         )}
         contentContainerStyle={styles.listContent}
         scrollEnabled={false}
