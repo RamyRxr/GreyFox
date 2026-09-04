@@ -61,3 +61,7 @@ export { RestTimerRing } from './rest-timer-ring';
 export { WeeklyRecap, type RecapStat } from './weekly-recap';
 export { TemplatesBrowser } from './templates-browser';
 export { CategoriesBrowser } from './categories-browser';
+export { ExerciseCardActions } from './exercise-card-actions';
+export { ExerciseHistoryChart } from './exercise-history-chart';
+export { MediaGallery } from './media-gallery';
+export { TemplateEditor } from './template-editor';

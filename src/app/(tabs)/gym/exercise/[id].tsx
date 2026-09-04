@@ -2,10 +2,9 @@ import { ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaretLeftIcon, PencilSimpleIcon } from 'phosphor-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Screen } from '@/components';
+import { Screen, ExerciseHistoryChart } from '@/components';
 import { useExercise, useExerciseHistory, useBestWeight } from '@/features/gym';
 import { colors, spacing, typography, radius } from '@/theme';
-import type { ExerciseHistoryEntry } from '@/types';
 
 export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -92,6 +91,11 @@ export default function ExerciseDetailScreen() {
             <Text style={styles.descriptionText}>{exercise.description}</Text>
           </View>
         )}
+
+        {/* Rep Progress Chart */}
+        <View style={styles.chartSection}>
+          <ExerciseHistoryChart history={history} title="Rep Progress" />
+        </View>
 
         {/* History */}
         <View style={styles.section}>
@@ -240,6 +244,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     lineHeight: 20,
+  },
+  chartSection: {
+    marginBottom: spacing.xl,
   },
   historyList: {
     gap: spacing.md,
