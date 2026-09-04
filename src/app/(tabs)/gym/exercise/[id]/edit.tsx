@@ -3,7 +3,9 @@ import { CaretLeftIcon } from 'phosphor-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { Screen, TextField, Card, CardLabel } from '@/components';
+import { Screen } from '@/components';
+import { TextField } from '@/components/text-field';
+import { Card, CardLabel } from '@/components/card';
 import { useExercise, useGymActions, useMuscleGroups } from '@/features/gym';
 import { colors, spacing, typography, radius } from '@/theme';
 

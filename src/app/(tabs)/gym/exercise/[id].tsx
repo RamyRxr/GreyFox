@@ -2,7 +2,8 @@ import { ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaretLeftIcon, PencilSimpleIcon } from 'phosphor-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Screen, ExerciseHistoryChart } from '@/components';
+import { Screen } from '@/components';
+import { ExerciseHistoryChart } from '@/components/exercise-history-chart';
 import { useExercise, useExerciseHistory, useBestWeight } from '@/features/gym';
 import { colors, spacing, typography, radius } from '@/theme';
 

@@ -4,7 +4,8 @@ import {
 } from 'react-native';
 import { CaretLeftIcon } from 'phosphor-react-native';
 
-import { TextField, Card, CardLabel } from '@/components';
+import { TextField } from './text-field';
+import { Card, CardLabel } from './card';
 import { useTemplateActions } from '@/features/gym';
 import { colors, spacing, radius, typography } from '@/theme';
 import type { WorkoutTemplate } from '@/types';
