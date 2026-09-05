@@ -42,6 +42,22 @@ export function formatClock(totalSeconds: number): string {
   return [hours, minutes, seconds].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
+/**
+ * Seconds -> `"45s"`, `"1m 30s"`, for a rest between sets.
+ *
+ * Separate from `formatDuration`, which rounds to whole minutes and so reports
+ * a 90-second rest as "2 min" and a 45-second one as "1 min". Rest is the one
+ * duration in the app where the seconds are the whole point — the difference
+ * between 60 and 90 is the difference between two training styles.
+ */
+export function formatRest(totalSeconds: number): string {
+  const safe = Math.max(0, Math.round(totalSeconds));
+  if (safe < 60) return `${safe}s`;
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return seconds === 0 ? `${minutes}m` : `${minutes}m ${seconds}s`;
+}
+
 /** Seconds -> `"32 min"`, for a duration being read rather than watched. */
 export function formatDuration(totalSeconds: number): string {
   const minutes = Math.round(totalSeconds / 60);

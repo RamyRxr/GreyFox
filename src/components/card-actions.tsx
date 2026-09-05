@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
+
+import { PinButton } from './pin-button';
+import { colors, spacing } from '@/theme';
+
+interface Props {
+  /** What the card is called. Used to build the accessibility labels. */
+  name: string;
+  pinned: boolean;
+  onTogglePin: () => void;
+  onEdit: () => void;
+  /**
+   * Omit to render no destructive control at all.
+   *
+   * A template's exercise list uses this: reading one is not the moment to
+   * offer removing it, so the control appears only once edit mode is on.
+   */
+  onDelete?: () => void;
+  /** Overrides the trash icon — a template removes rather than deletes. */
+  deleteIcon?: ReactNode;
+  /** Verb for the accessibility label. Defaults to "Delete". */
+  deleteVerb?: string;
+}
+
+/**
+ * Pin, edit and delete, in the space beside a card's content.
+ *
+ * One row rather than a column. Stacked, three icons are only worth their
+ * width when the content beside them is tall, and they gave every card a
+ * strip of dead space the height of three buttons.
+ *
+ * Delete is the only control here that is coloured, and it is `warm` rather
+ * than red — this is a list of your own exercises, not a destructive system
+ * action, and it is undoable for five seconds afterwards.
+ */
+export function CardActions({
+  name, pinned, onTogglePin, onEdit, onDelete, deleteIcon, deleteVerb = 'Delete',
+}: Props) {
+  return (
+    <View style={styles.actions}>
+      <PinButton pinned={pinned} label={name} onPress={onTogglePin} />
+      <Pressable
+        onPress={onEdit}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${name}`}
+      >
+        <PencilSimpleIcon size={16} color={colors.accent} />
+      </Pressable>
+      {onDelete ? (
+        <Pressable
+          onPress={onDelete}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`${deleteVerb} ${name}`}
+        >
+          {deleteIcon ?? <TrashIcon size={16} color={colors.warm} />}
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+});

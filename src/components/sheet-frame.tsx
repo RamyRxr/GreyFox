@@ -11,6 +11,13 @@ interface Props {
   title: string;
   subtitle?: string;
   onClose: () => void;
+  /**
+   * A control at the top right, opposite the back button.
+   *
+   * It replaces the invisible spacer that balances the back button, so the
+   * title stays centred whether or not one is given.
+   */
+  action?: ReactNode;
   /** Pinned above the scrolling body — a search bar, a totals strip. */
   header?: ReactNode;
   /** Pinned below it — Save and Cancel, which must not scroll away. */
@@ -31,7 +38,7 @@ interface Props {
  * not dismiss it.
  */
 export function SheetFrame({
-  visible, title, subtitle, onClose, header, footer, children,
+  visible, title, subtitle, onClose, action, header, footer, children,
 }: Props) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -72,8 +79,13 @@ export function SheetFrame({
             ) : null}
           </View>
 
-          {/* Balances the back button so the title sits truly centred. */}
-          <View style={styles.back} />
+          {/*
+            The action, or an empty box the same size. Either way the title
+            sits truly centred rather than shifting when a sheet happens to
+            have a control here. The action is rendered directly rather than
+            wrapped, so its own 40pt target is the thing being tapped.
+          */}
+          {action ?? <View style={styles.back} />}
         </View>
 
         {header}

@@ -1,320 +1,637 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaretDownIcon, CaretUpIcon, MinusIcon, PlusIcon } from 'phosphor-react-native';
 import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import {
+  CaretRightIcon, ClipboardTextIcon, MinusIcon, PlusIcon,
+  SquaresFourIcon, TimerIcon,
+} from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, Row, Screen, ScreenHeader, TextField, TemplatesBrowser, CategoriesBrowser,
+  AddButton, BrowseSheet, Card, CardLabel, EmptyState, ExerciseCard,
+  ExercisePicker, MuscleGroupsSheet, Screen, ScreenHeader, SectionDivider,
+  TemplateCard, TemplateDetailSheet, TemplateFormSheet, TextField, UndoBar,
 } from '@/components';
-import { useMoveMuscleGroup, useMuscleGroups, useWorkoutTemplates } from '@/features/gym';
+import {
+  useBestWeights, useExercises, useExercisesByGroup, useExerciseCounts,
+  useGymActions, useLastPerformedAll, useMoveMuscleGroup, useMuscleGroups,
+  useTemplateActions, useTemplateHistory, useWorkoutTemplates,
+} from '@/features/gym';
+import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import { parseNumber } from '@/lib';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import type { Exercise, WorkoutTemplate } from '@/types';
 
 /**
- * How much one tap of the stepper moves the rest timer.
+ * How many of each section is shown before "See all".
  *
- * Five minutes, as asked for — a rest between sets is adjusted in coarse
- * jumps, not seconds. The box between the buttons still takes a typed number
- * for the times a preset is not what you want.
+ * Three, not five as on Foods & Meals: the seven muscle groups are a fixed
+ * list you already know, so the preview is there to say what the section *is*,
+ * not to be browsed. Templates follow it so the two sections keep the same
+ * rhythm down the page.
  */
-const REST_STEP_MINUTES = 5;
-/** A rest of zero is no rest; anything longer than an hour is not a rest. */
+const PREVIEW = 3;
+
+/** One tap of the stepper. Rest is adjusted in fives, never in ones. */
+const REST_STEP_SECONDS = 5;
+/** Zero is no rest; longer than an hour is not a rest. */
 const REST_MIN_SECONDS = 0;
 const REST_MAX_SECONDS = 60 * 60;
 
-/** `settings-gym` — templates, the rest timer, and muscle groups. */
-export default function GymSettingsScreen() {
-  const [templatesVisible, setTemplatesVisible] = useState(false);
-  const [categoriesVisible, setCategoriesVisible] = useState(false);
-  const router = useRouter();
-  const templates = useWorkoutTemplates();
-  const groups = useMuscleGroups();
-  const move = useMoveMuscleGroup();
-  const settings = useSettings();
-  const update = useUpdateSettings();
+/**
+ * One window's state: what it is showing, whether it is up, and how many
+ * times it has been opened. `subject` outlives `open` so the sheet still has
+ * something to render while it slides away; `opens` is what its `key` is built
+ * from, so every open is a fresh mount.
+ */
+interface Sheet<T> {
+  subject: T | null;
+  open: boolean;
+  opens: number;
+}
 
-  const restMinutes = Math.round(settings.restTimerSeconds / 60);
+const CLOSED = { subject: null, open: false, opens: 0 };
+
+/**
+ * `settings-gym` — templates, the rest timer, and the exercise library.
+ *
+ * Three sections separated by rules rather than stacked in cards, the same way
+ * Foods & Meals separates ingredients from recipes: a `SectionDivider` reads as
+ * a chapter break, where a card would imply the section is a peer of the cards
+ * inside it.
+ *
+ * Everything here is a **preview**. Three templates, three groups, and a way
+ * into the full list. The full lists, and every form, open as a window over the
+ * top rather than expanding in place — a card that unfolds into an editor
+ * pushes everything below it down the screen and loses your place.
+ */
+export default function GymSettingsScreen() {
+  const router = useRouter();
+
+  const templates = useWorkoutTemplates();
+  const exercises = useExercises();
+  const groups = useMuscleGroups();
+  const counts = useExerciseCounts();
+  const bestWeights = useBestWeights();
+  const lastPerformed = useLastPerformedAll();
+  const moveGroup = useMoveMuscleGroup();
+  const settings = useSettings();
+  const updateSettings = useUpdateSettings();
+
+  const { archiveExercise, restoreExercise } = useGymActions();
+  const {
+    addTemplate, updateTemplate, deleteTemplate, restoreTemplate,
+    addExerciseToTemplate, removeExerciseFromTemplate,
+  } = useTemplateActions();
+  const togglePin = useTogglePin();
+
+  // Favourites first, here and in the browse windows. This is the point of
+  // pinning: the day you run twice a week should not be fifth.
+  const orderedTemplates = usePinFirst('template', templates);
+  const pinnedTemplateIds = usePinnedIds('template');
+  const pinnedExerciseIds = usePinnedIds('exercise');
+
+  const [browsingTemplates, setBrowsingTemplates] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  /*
+    These three hold an *id* rather than the object, and keep holding it while
+    the sheet closes.
+
+    The id, because the sheet then reflects an edit the moment it is saved —
+    holding the object would show the name it had when the sheet was opened.
+    And it outlives `open` because a sheet whose subject is cleared on dismiss
+    blanks itself and then animates an empty screen away.
+  */
+  const [groupSheet, setGroupSheet] = useState<Sheet<string>>(CLOSED);
+  const [detail, setDetail] = useState<Sheet<string>>(CLOSED);
+  const [templateForm, setTemplateForm] = useState<Sheet<WorkoutTemplate | 'new'>>(CLOSED);
+
+  const openGroup = groups.find((group) => group.id === groupSheet.subject) ?? null;
+  const groupExercises = useExercisesByGroup(groupSheet.subject ?? '');
+  const orderedGroupExercises = usePinFirst('exercise', groupExercises);
+
+  const openTemplate = templates.find((template) => template.id === detail.subject) ?? null;
+  const templateHistory = useTemplateHistory(openTemplate?.name);
+
+  /*
+    React Native does not reliably support two mounted `Modal`s at once, so a
+    sheet hides itself whenever another opens on top of it. Hidden, not
+    unmounted: the search query and scroll position survive the trip.
+  */
+  const exercisesOpen = groupSheet.open;
+  const formOpen = templateForm.open;
+  const detailOpen = detail.open;
+
+  const openDetail = (templateId: string) =>
+    setDetail((current) => ({ subject: templateId, open: true, opens: current.opens + 1 }));
+  const openGroupSheet = (groupId: string) =>
+    setGroupSheet((current) => ({ subject: groupId, open: true, opens: current.opens + 1 }));
+
+  /*
+    Delete happens on the tap. No "are you sure?".
+
+    A confirm dialog charges a tap on every deliberate delete to catch the rare
+    accidental one, and asks before you can see what happens. Deleting and
+    offering the way back for five seconds costs nothing until it is needed.
+  */
+  const [undo, setUndo] = useState<{ message: string; restore: () => void } | null>(null);
+
+  const restSeconds = settings.restTimerSeconds;
 
   const setRest = (text: string) => {
-    const minutes = parseNumber(text);
-    if (minutes === null) return;
-    const seconds = Math.min(
-      Math.max(Math.round(minutes * 60), REST_MIN_SECONDS),
-      REST_MAX_SECONDS,
-    );
-    update({ restTimerSeconds: seconds });
+    const seconds = parseNumber(text);
+    if (seconds === null) return;
+    updateSettings({
+      restTimerSeconds: Math.min(Math.max(Math.round(seconds), REST_MIN_SECONDS), REST_MAX_SECONDS),
+    });
   };
 
-  const nudgeRest = (byMinutes: number) =>
-    setRest(String(Math.max(0, restMinutes + byMinutes)));
+  const nudgeRest = (by: number) => setRest(String(restSeconds + by));
 
-  const restText = String(restMinutes);
-  const previewGroups = groups.slice(0, 3);
+  const deleteExercise = (exercise: Exercise) => {
+    // Snapshot the templates holding it *before* archiving, which strips it
+    // out of all of them. Without this the undo brings back an exercise that
+    // has quietly fallen out of every day it belonged to.
+    const templateIds = templates
+      .filter((template) => template.exerciseIds.includes(exercise.id))
+      .map((template) => template.id);
+
+    archiveExercise(exercise.id);
+    setUndo({
+      message: `${exercise.name} removed`,
+      restore: () => restoreExercise(exercise.id, templateIds),
+    });
+  };
+
+  const removeTemplate = (template: WorkoutTemplate) => {
+    const index = templates.indexOf(template);
+    deleteTemplate(template.id);
+    setUndo({
+      message: `${template.name} deleted`,
+      restore: () => restoreTemplate(template, index),
+    });
+  };
+
+  /*
+    Leaving for a full screen means closing the windows first.
+
+    The exercise detail and edit screens are routes, not sheets — they are too
+    big to be one, and they are reachable from the Gym tab too. Pushing a route
+    from under an open Modal leaves the Modal mounted over the new screen, so
+    the sheets are dismissed on the way out.
+  */
+  const leaveTo = (path: string) => {
+    setGroupSheet((current) => ({ ...current, open: false }));
+    setDetail((current) => ({ ...current, open: false }));
+    setGroupsOpen(false);
+    setPickerOpen(false);
+    setBrowsingTemplates(false);
+    router.push(path as never);
+  };
+
+  const saveTemplate = (values: {
+    name: string;
+    description: string;
+    restSeconds: number | null;
+    plannedMinutes: number | null;
+  }) => {
+    const target = templateForm.subject;
+    if (target && target !== 'new') updateTemplate(target.id, values);
+    else addTemplate(values);
+    setTemplateForm((current) => ({ ...current, open: false }));
+  };
+
+  const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+
+  const renderTemplate = (template: WorkoutTemplate) => (
+    <TemplateCard
+      key={template.id}
+      template={template}
+      exercisesById={exercisesById}
+      defaultRestSeconds={restSeconds}
+      pinned={pinnedTemplateIds.includes(template.id)}
+      // Reading and editing are different intentions: the body opens the
+      // template to be read, the pencil opens the form that changes it.
+      onOpen={() => openDetail(template.id)}
+      onTogglePin={() => togglePin('template', template.id)}
+      onEdit={() => setTemplateForm((c) => ({ subject: template, open: true, opens: c.opens + 1 }))}
+      onDelete={() => removeTemplate(template)}
+    />
+  );
+
+  const renderExercise = (exercise: Exercise) => (
+    <ExerciseCard
+      key={exercise.id}
+      exercise={exercise}
+      pinned={pinnedExerciseIds.includes(exercise.id)}
+      last={lastPerformed[exercise.id]}
+      bestKg={bestWeights[exercise.id] ?? 0}
+      onOpen={() => leaveTo(`/gym/exercise/${exercise.id}`)}
+      onTogglePin={() => togglePin('exercise', exercise.id)}
+      onEdit={() => leaveTo(`/gym/exercise/${exercise.id}/edit`)}
+      onDelete={() => deleteExercise(exercise)}
+    />
+  );
 
   return (
-    <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Gym" />
+    <>
+      <Screen>
+        <ScreenHeader
+          variant="page"
+          title="Gym"
+          subtitle={`Settings · ${templates.length} template${templates.length === 1 ? '' : 's'} · ${exercises.length} exercises`}
+        />
 
-      {/* WORKOUT TEMPLATES */}
-      <Card>
-        <CardLabel>Workout templates</CardLabel>
-        {templates.length > 0 ? (
-          <>
-            <View style={styles.previewGrid}>
-              {templates.slice(0, 3).map((template) => (
-                <View key={template.id} style={styles.previewCard}>
-                  <Text style={styles.previewCardName}>{template.name}</Text>
-                  <Text style={styles.previewCardSub}>
-                    {template.exerciseIds.length} exercises
-                  </Text>
-                </View>
-              ))}
-            </View>
-            {templates.length > 3 && (
-              <Pressable
-                onPress={() => setTemplatesVisible(true)}
-                hitSlop={8}
-                style={styles.seeAllButton}
-              >
-                <Text style={styles.seeAllText}>See all {templates.length} →</Text>
-              </Pressable>
-            )}
-          </>
-        ) : (
-          <Text style={styles.emptyText}>No templates created yet</Text>
-        )}
-        <Pressable
-          onPress={() => setTemplatesVisible(true)}
-          hitSlop={8}
-          style={styles.manageButton}
-        >
-          <Text style={styles.manageText}>Manage templates</Text>
-        </Pressable>
-      </Card>
+        {/* -------------------------------------------------------- templates */}
 
-      {/* REST TIMER */}
-      <Card>
-        <CardLabel>Rest timer</CardLabel>
-        <View style={styles.rest}>
-          <View style={styles.restText}>
-            <Text style={styles.restLabel}>Default rest</Text>
-            <Text style={styles.restSub}>
-              Counts down between sets and keeps running across tabs
-            </Text>
-          </View>
+        <SectionDivider
+          label="Workout templates"
+          icon={<ClipboardTextIcon size={13} color={colors.textSecondary} />}
+          value={templates.length > 0 ? String(templates.length) : undefined}
+        />
 
-          <View style={styles.stepper}>
-            <Pressable
-              style={styles.stepperButton}
-              onPress={() => nudgeRest(-REST_STEP_MINUTES)}
-              accessibilityRole="button"
-              accessibilityLabel="Five minutes less rest"
-            >
-              <MinusIcon size={15} color={colors.accent} weight="bold" />
-            </Pressable>
+        {templates.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={<ClipboardTextIcon size={28} color={colors.textFaint} />}
+              title="No templates yet"
+              hint="A template is a session you repeat — the exercises, the order, and how long you rest."
+            />
+          </Card>
+        ) : null}
+
+        {orderedTemplates.slice(0, PREVIEW).map((template) => renderTemplate(template))}
+
+        {templates.length > PREVIEW ? (
+          <SeeAll
+            label={`See all ${templates.length} templates`}
+            onPress={() => setBrowsingTemplates(true)}
+          />
+        ) : null}
+
+        <AddButton
+          label="Add template"
+          onPress={() => setTemplateForm((c) => ({ subject: 'new', open: true, opens: c.opens + 1 }))}
+        />
+
+        {/* ------------------------------------------------------- rest timer */}
+
+        <SectionDivider
+          label="Rest timer"
+          icon={<TimerIcon size={13} color={colors.textSecondary} />}
+        />
+
+        <Card>
+          <CardLabel>Between sets</CardLabel>
+          <View style={styles.rest}>
+            <Stepper
+              icon={<MinusIcon size={16} color={colors.accent} weight="bold" />}
+              onPress={() => nudgeRest(-REST_STEP_SECONDS)}
+              disabled={restSeconds <= REST_MIN_SECONDS}
+              label={`${REST_STEP_SECONDS} seconds less rest`}
+            />
 
             <View style={styles.restBox}>
               <TextField
                 style={styles.restInput}
-                value={restText}
+                value={String(restSeconds)}
                 onChangeText={setRest}
                 keyboardType="number-pad"
                 selectTextOnFocus
-                accessibilityLabel="Default rest in minutes"
+                accessibilityLabel="Default rest in seconds"
               />
-              <Text style={styles.restUnit}>min</Text>
+              <Text style={styles.restUnit}>seconds</Text>
             </View>
 
-            <Pressable
-              style={styles.stepperButton}
-              onPress={() => nudgeRest(REST_STEP_MINUTES)}
-              accessibilityRole="button"
-              accessibilityLabel="Five minutes more rest"
-            >
-              <PlusIcon size={15} color={colors.accent} weight="bold" />
-            </Pressable>
+            <Stepper
+              icon={<PlusIcon size={16} color={colors.accent} weight="bold" />}
+              onPress={() => nudgeRest(REST_STEP_SECONDS)}
+              disabled={restSeconds >= REST_MAX_SECONDS}
+              label={`${REST_STEP_SECONDS} seconds more rest`}
+            />
           </View>
-        </View>
-      </Card>
+          <Text style={styles.restHint}>
+            Counts down after every set and keeps running while you move between
+            tabs. A template can override it for one day.
+          </Text>
+        </Card>
 
-      {/* CATEGORIES & EXERCISES */}
-      <Card>
-        <CardLabel>Muscle groups</CardLabel>
-        {groups.length > 0 ? (
-          <>
-            <View style={styles.previewGrid}>
-              {previewGroups.map((group) => (
-                <View key={group.id} style={styles.previewCard}>
-                  <Text style={styles.previewCardName}>{group.name}</Text>
-                </View>
-              ))}
-            </View>
-            {groups.length > 3 && (
-              <Pressable
-                onPress={() => setCategoriesVisible(true)}
-                hitSlop={8}
-                style={styles.seeAllButton}
-              >
-                <Text style={styles.seeAllText}>See all {groups.length} →</Text>
-              </Pressable>
-            )}
-          </>
-        ) : null}
-        <Pressable
-          onPress={() => setCategoriesVisible(true)}
-          hitSlop={8}
-          style={styles.manageButton}
-        >
-          <Text style={styles.manageText}>Browse exercises</Text>
-        </Pressable>
-      </Card>
+        {/* ----------------------------------------------- groups & exercises */}
 
-      <Text style={styles.note}>
-        The seven groups are fixed — they can be reordered, but not added to or
-        removed. Everything else in the app is yours to define.
-      </Text>
+        <SectionDivider
+          label="Muscle groups"
+          icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
+          value={String(groups.length)}
+        />
 
-      <TemplatesBrowser visible={templatesVisible} onClose={() => setTemplatesVisible(false)} />
-      <CategoriesBrowser visible={categoriesVisible} onClose={() => setCategoriesVisible(false)} />
-    </Screen>
+        {groups.slice(0, PREVIEW).map((group, index) => (
+          <GroupRow
+            key={group.id}
+            name={group.name}
+            count={counts[group.id] ?? 0}
+            colour={categoryColors[index % categoryColors.length]}
+            onPress={() => openGroupSheet(group.id)}
+          />
+        ))}
+
+        <SeeAll
+          label={`See all ${groups.length} groups`}
+          onPress={() => setGroupsOpen(true)}
+        />
+
+        <Text style={styles.note}>
+          The seven groups are fixed — they can be reordered, but not added to or
+          removed. Deleting an exercise archives it, so the sets you logged
+          against it survive.
+        </Text>
+      </Screen>
+
+      {/*
+        Outside Screen: its ScrollView clips offscreen children away, and a
+        Modal that has been clipped is open with nothing to show.
+      */}
+
+      <BrowseSheet
+        visible={browsingTemplates && !formOpen && !detailOpen}
+        title="All templates"
+        onClose={() => setBrowsingTemplates(false)}
+        items={orderedTemplates}
+        keyOf={(template) => template.id}
+        // Searchable by what is in it, not only what it is called — you
+        // remember the one with the deadlifts before you remember its name.
+        searchText={(template) =>
+          [
+            template.name,
+            template.description,
+            ...template.exerciseIds.map((id) => exercisesById.get(id)?.name ?? ''),
+          ].join(' ')
+        }
+        renderItem={(template) => renderTemplate(template)}
+        placeholder="Search templates or exercises"
+      />
+
+      <MuscleGroupsSheet
+        visible={groupsOpen && !exercisesOpen}
+        onClose={() => setGroupsOpen(false)}
+        groups={groups}
+        counts={counts}
+        onSelect={openGroupSheet}
+        onMove={moveGroup}
+      />
+
+      <BrowseSheet
+        visible={exercisesOpen}
+        title={openGroup?.name ?? 'Exercises'}
+        onClose={() => setGroupSheet((current) => ({ ...current, open: false }))}
+        items={orderedGroupExercises}
+        keyOf={(exercise) => exercise.id}
+        searchText={(exercise) => `${exercise.name} ${exercise.equipment ?? ''}`}
+        renderItem={(exercise) => renderExercise(exercise)}
+        placeholder="Search exercises"
+        emptyHint="No exercise in this group matches that."
+      />
+
+      {/*
+        Keyed per open, so edit mode does not leak from one template to the
+        next. The key is stable while the sheet is merely *hidden* under the
+        picker or the form, so a trip to add exercises comes back still
+        editing — which is the whole reason you went.
+      */}
+      <TemplateDetailSheet
+        key={`template-detail-${detail.opens}`}
+        visible={detailOpen && !formOpen && !pickerOpen}
+        template={openTemplate}
+        exercisesById={exercisesById}
+        defaultRestSeconds={restSeconds}
+        history={templateHistory}
+        pinnedExerciseIds={pinnedExerciseIds}
+        lastPerformed={lastPerformed}
+        bestWeights={bestWeights}
+        onClose={() => setDetail((current) => ({ ...current, open: false }))}
+        onEditDetails={() => {
+          if (openTemplate) {
+            setTemplateForm((c) => ({ subject: openTemplate, open: true, opens: c.opens + 1 }));
+          }
+        }}
+        onOpenExercise={(exerciseId) => leaveTo(`/gym/exercise/${exerciseId}`)}
+        onEditExercise={(exerciseId) => leaveTo(`/gym/exercise/${exerciseId}/edit`)}
+        onTogglePinExercise={(exerciseId) => togglePin('exercise', exerciseId)}
+        onRemoveExercise={(exerciseId) => {
+          if (!openTemplate) return;
+          const exercise = exercisesById.get(exerciseId);
+          removeExerciseFromTemplate(openTemplate.id, exerciseId);
+          setUndo({
+            message: `${exercise?.name ?? 'Exercise'} removed from ${openTemplate.name}`,
+            restore: () => addExerciseToTemplate(openTemplate.id, exerciseId),
+          });
+        }}
+        onAddExercises={() => setPickerOpen(true)}
+      />
+
+      <ExercisePicker
+        visible={pickerOpen}
+        exercises={exercises}
+        groups={groups}
+        excludeIds={openTemplate?.exerciseIds ?? []}
+        onCancel={() => setPickerOpen(false)}
+        onConfirm={(ids) => {
+          if (openTemplate) {
+            for (const exerciseId of ids) addExerciseToTemplate(openTemplate.id, exerciseId);
+          }
+          setPickerOpen(false);
+        }}
+        onOpenExercise={(exerciseId) => leaveTo(`/gym/exercise/${exerciseId}`)}
+      />
+
+      <TemplateFormSheet
+        key={`template-form-${templateForm.opens}`}
+        visible={formOpen}
+        template={templateForm.subject === 'new' ? null : templateForm.subject}
+        defaultRestSeconds={restSeconds}
+        onClose={() => setTemplateForm((current) => ({ ...current, open: false }))}
+        onSave={saveTemplate}
+      />
+
+      <UndoBar
+        message={undo?.message ?? null}
+        onUndo={() => { undo?.restore(); setUndo(null); }}
+        onDismiss={() => setUndo(null)}
+      />
+    </>
   );
 }
 
-interface ArrowProps {
-  direction: -1 | 1;
-  disabled: boolean;
-  onPress: () => void;
-  label: string;
+/* -------------------------------------------------------------------- rows */
+
+/** A link, not a button. It goes somewhere; it does not do anything. */
+function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      style={styles.seeAll}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Text style={styles.seeAllLabel}>{label}</Text>
+      <CaretRightIcon size={13} color={colors.accent} />
+    </Pressable>
+  );
 }
 
 /**
- * Up/down buttons instead of drag-and-drop.
+ * A muscle group in the preview, as a row rather than a grid cell.
  *
- * Dragging needs a gesture library and a reorderable list; two buttons move the
- * same data with no new dependency, and they are easier to hit accurately.
+ * The grid belongs in the sheet, where reordering happens and there is room
+ * for it. Here the section sits under a list of template cards, and three grid
+ * tiles in the middle of that column would break the rhythm of the page for no
+ * gain — the preview exists to name the section, not to be browsed.
  */
-function Arrow({ direction, disabled, onPress, label }: ArrowProps) {
-  const Icon = direction === -1 ? CaretUpIcon : CaretDownIcon;
+function GroupRow({
+  name, count, colour, onPress,
+}: {
+  name: string;
+  count: number;
+  colour: string;
+  onPress: () => void;
+}) {
+  return (
+    <Card>
+      <Pressable
+        style={styles.groupRow}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${count} exercises`}
+      >
+        <View style={[styles.groupTile, { backgroundColor: colour + '22' }]}>
+          <Text style={[styles.groupInitial, { color: colour }]}>
+            {name.charAt(0).toUpperCase()}
+          </Text>
+        </View>
+        <View style={styles.groupText}>
+          <Text style={styles.groupName} numberOfLines={1}>{name}</Text>
+          <Text style={styles.groupCount}>
+            {count} exercise{count === 1 ? '' : 's'}
+          </Text>
+        </View>
+        <CaretRightIcon size={14} color={colors.textFaint} />
+      </Pressable>
+    </Card>
+  );
+}
+
+/** One side of the rest stepper. Square, accent-tinted, 46pt. */
+function Stepper({
+  icon, onPress, disabled, label,
+}: {
+  icon: React.ReactNode;
+  onPress: () => void;
+  disabled: boolean;
+  label: string;
+}) {
   return (
     <Pressable
+      style={[styles.stepper, disabled && styles.stepperDisabled]}
       onPress={disabled ? undefined : onPress}
-      hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      style={[styles.arrow, disabled && styles.arrowDisabled]}
     >
-      <Icon size={14} color={colors.textSecondary} />
+      {icon}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  previewGrid: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  previewCard: {
-    flex: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.inset,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  previewCardName: {
-    ...typography.row,
-    color: colors.text,
-    marginBottom: 2,
-  },
-  previewCardSub: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
-  seeAllButton: {
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  seeAllText: {
-    ...typography.row,
-    color: colors.accent,
-    fontWeight: '600',
-  },
-  manageButton: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-  },
-  manageText: {
-    ...typography.row,
-    color: colors.accent,
-    fontWeight: '600',
-  },
-  emptyText: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginBottom: spacing.md,
-  },
+  /* --- rest timer --- */
   rest: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    paddingTop: spacing.sm,
   },
-  restText: { gap: 2 },
-  restLabel: { ...typography.row, color: colors.text },
-  restSub: { ...typography.caption, color: colors.textMuted },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  stepperButton: {
-    width: 46, height: 46, borderRadius: radius.md,
-    alignItems: 'center', justifyContent: 'center',
+  stepper: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.accentMuted,
     borderWidth: 1,
     borderColor: colors.accent + '44',
   },
+  stepperDisabled: { opacity: 0.35 },
   restBox: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    height: 44,
+    gap: 1,
+    height: 46,
     borderRadius: radius.md,
     backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
   },
   restInput: {
-    flex: 1,
     textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: -0.3,
     color: colors.text,
+    // Without this the value visibly jitters as the stepper changes its width.
     fontVariant: ['tabular-nums'],
+    paddingVertical: 0,
   },
-  restUnit: { ...typography.caption, color: colors.textMuted },
-  arrows: { flexDirection: 'row', gap: 4 },
-  arrow: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+  restUnit: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  restHint: {
+    ...typography.caption,
+    fontSize: 11,
+    color: colors.textFaint,
+    lineHeight: 15,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+  },
+
+  /* --- group preview row --- */
+  groupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  groupTile: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderColor: colors.divider,
   },
-  arrowDisabled: { opacity: 0.3 },
+  groupInitial: { fontSize: 17, fontWeight: '700', letterSpacing: -0.5 },
+  groupText: { flex: 1, gap: 1 },
+  groupName: { ...typography.row, fontWeight: '500', color: colors.text },
+  groupCount: {
+    ...typography.caption,
+    fontSize: 10.5,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+
+  /* --- shared --- */
+  seeAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: spacing.sm,
+  },
+  seeAllLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
   note: {
     ...typography.caption,
     color: colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
-    paddingHorizontal: spacing.md,
   },
 });

@@ -114,7 +114,7 @@ export default function MuscleGroupsScreen() {
 
       <Pressable
         style={styles.feature}
-        onPress={() => router.push('/gym/templates')}
+        onPress={() => router.push('/settings/gym')}
         accessibilityRole="button"
       >
         <View style={styles.featureIcon}>

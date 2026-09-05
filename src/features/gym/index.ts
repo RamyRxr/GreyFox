@@ -87,6 +87,34 @@ export function useWorkoutSession(date: string | undefined): WorkoutSession | un
   );
 }
 
+/**
+ * What history says about one template: how often it has been run, and how
+ * long it actually takes rather than how long it was planned to.
+ *
+ * **Matched by name, not by id.** A logged session records `templateName`, so
+ * renaming a template orphans its past sessions and the count restarts. That
+ * is a real limitation of the current session shape rather than a choice here;
+ * fixing it means storing the template id on a session, which is a schema
+ * change and belongs with persistence.
+ *
+ * `avgMinutes` is null until the template has actually been done — averaging
+ * an empty list gives NaN, and a stat tile reading "NaN min" is worse than one
+ * reading "—".
+ */
+export function useTemplateHistory(templateName: string | undefined): {
+  times: number;
+  avgMinutes: number | null;
+} {
+  const history = useAppData((state) => state.workoutHistory);
+  return useMemo(() => {
+    if (!templateName) return { times: 0, avgMinutes: null };
+    const done = history.filter((session) => session.templateName === templateName);
+    if (done.length === 0) return { times: 0, avgMinutes: null };
+    const total = done.reduce((sum, session) => sum + session.minutes, 0);
+    return { times: done.length, avgMinutes: Math.round(total / done.length) };
+  }, [history, templateName]);
+}
+
 export function useAddMuscleGroup() {
   return useAppData((state) => state.addMuscleGroup);
 }
@@ -108,12 +136,14 @@ export function useTemplateActions() {
   const addTemplate = useAppData((state) => state.addTemplate);
   const renameTemplate = useAppData((state) => state.renameTemplate);
   const deleteTemplate = useAppData((state) => state.deleteTemplate);
+  const restoreTemplate = useAppData((state) => state.restoreTemplate);
+  const updateTemplate = useAppData((state) => state.updateTemplate);
   const addExerciseToTemplate = useAppData((state) => state.addExerciseToTemplate);
   const removeExerciseFromTemplate = useAppData(
     (state) => state.removeExerciseFromTemplate,
   );
   return {
-    addTemplate, renameTemplate, deleteTemplate,
+    addTemplate, renameTemplate, updateTemplate, deleteTemplate, restoreTemplate,
     addExerciseToTemplate, removeExerciseFromTemplate,
   };
 }
@@ -122,6 +152,7 @@ export function useGymActions() {
   const addExercise = useAppData((state) => state.addExercise);
   const updateExercise = useAppData((state) => state.updateExercise);
   const archiveExercise = useAppData((state) => state.archiveExercise);
+  const restoreExercise = useAppData((state) => state.restoreExercise);
   const startWorkoutFromTemplate = useAppData((state) => state.startWorkoutFromTemplate);
   const addExerciseToWorkout = useAppData((state) => state.addExerciseToWorkout);
   const setWorkoutSets = useAppData((state) => state.setWorkoutSets);
@@ -133,7 +164,7 @@ export function useGymActions() {
   const finishWorkout = useAppData((state) => state.finishWorkout);
   const clearWorkout = useAppData((state) => state.clearWorkout);
   return {
-    addExercise, updateExercise, archiveExercise,
+    addExercise, updateExercise, archiveExercise, restoreExercise,
     startWorkoutFromTemplate, addExerciseToWorkout,
     setWorkoutSets, setWorkoutNote, toggleWorkoutDone,
     startWorkoutTimer, pauseWorkout, resumeWorkout, finishWorkout, clearWorkout,
@@ -202,6 +233,16 @@ export function useLastPerformed(
   exerciseId: string | undefined,
 ): { date: string; topKg: number } | undefined {
   return exerciseId ? lastPerformed[exerciseId] : undefined;
+}
+
+/**
+ * The same, for every exercise at once.
+ *
+ * A list of exercise cards each needs this, and `useLastPerformed` is a hook —
+ * it cannot be called once per row. Same reasoning as `useBestWeights`.
+ */
+export function useLastPerformedAll(): Record<string, { date: string; topKg: number }> {
+  return lastPerformed;
 }
 
 /**

@@ -205,8 +205,28 @@ interface AppData {
     description: string; videoUrl: string; measurementKind: MeasurementKind;
   }) => void;
   archiveExercise: (id: string) => void;
+  /**
+   * Undo for `archiveExercise`.
+   *
+   * Archiving also strips the exercise out of every template that held it, so
+   * clearing `archivedAt` alone would bring it back missing from the days it
+   * belonged to — a silent half-restore that nothing reports. The caller
+   * snapshots those template ids before archiving and hands them back here.
+   */
+  restoreExercise: (id: string, templateIds: string[]) => void;
 
-  addTemplate: (name: string) => void;
+  /**
+   * Creates a template and returns its id.
+   *
+   * Takes the whole form rather than just a name, so a template created with a
+   * description and a rest override keeps them. It used to take a name alone,
+   * which meant every other field the form collected was silently dropped on
+   * create and only survived a second, separate edit.
+   */
+  addTemplate: (input: {
+    name: string; description: string;
+    restSeconds: number | null; plannedMinutes: number | null;
+  }) => string;
   renameTemplate: (templateId: string, name: string) => void;
   /**
    * Everything a template carries besides its exercises, in one write.
@@ -219,6 +239,8 @@ interface AppData {
     patch: Partial<Pick<WorkoutTemplate, 'name' | 'description' | 'restSeconds' | 'plannedMinutes'>>,
   ) => void;
   deleteTemplate: (templateId: string) => void;
+  /** Undo for `deleteTemplate`. By index, so the list order survives. */
+  restoreTemplate: (template: WorkoutTemplate, index: number) => void;
   addExerciseToTemplate: (templateId: string, exerciseId: string) => void;
   removeExerciseFromTemplate: (templateId: string, exerciseId: string) => void;
 
@@ -646,24 +668,41 @@ export const useAppData = create<AppData>((set, get) => ({
       })),
     })),
 
-  addTemplate: (name) =>
+  restoreExercise: (id, templateIds) =>
+    set((state) => ({
+      exercises: state.exercises.map((exercise) =>
+        exercise.id === id ? { ...exercise, archivedAt: null } : exercise,
+      ),
+      // Put it back only in the templates it was actually in. Adding it to
+      // every template would be a worse outcome than the delete was.
+      workoutTemplates: state.workoutTemplates.map((template) =>
+        templateIds.includes(template.id) && !template.exerciseIds.includes(id)
+          ? { ...template, exerciseIds: [...template.exerciseIds, id] }
+          : template,
+      ),
+    })),
+
+  addTemplate: (input) => {
+    const template: WorkoutTemplate = {
+      ...entity('wt'),
+      name: input.name,
+      description: input.description,
+      // Null, not the current default: a template with no opinion should
+      // follow the setting as it changes, not a copy of what it was today.
+      restSeconds: input.restSeconds,
+      plannedMinutes: input.plannedMinutes,
+      sortOrder: 0,
+      archivedAt: null,
+      exerciseIds: [],
+    };
     set((state) => ({
       workoutTemplates: [
         ...state.workoutTemplates,
-        {
-          ...entity('wt'),
-          name,
-          description: '',
-          // Null, not the current default: a template with no opinion should
-          // follow the setting as it changes, not a copy of what it was today.
-          restSeconds: null,
-          plannedMinutes: null,
-          sortOrder: state.workoutTemplates.length,
-          archivedAt: null,
-          exerciseIds: [],
-        },
+        { ...template, sortOrder: state.workoutTemplates.length },
       ],
-    })),
+    }));
+    return template.id;
+  },
 
   renameTemplate: (templateId, name) =>
     set((state) => ({
@@ -687,6 +726,13 @@ export const useAppData = create<AppData>((set, get) => ({
         (template) => template.id !== templateId,
       ),
     })),
+
+  restoreTemplate: (template, index) =>
+    set((state) => {
+      const next = [...state.workoutTemplates];
+      next.splice(Math.min(index, next.length), 0, template);
+      return { workoutTemplates: next };
+    }),
 
   addExerciseToTemplate: (templateId, exerciseId) =>
     set((state) => ({
