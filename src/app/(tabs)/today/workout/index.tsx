@@ -10,12 +10,13 @@ import {
   ProgressBar, RestTimerChip, Row, Screen, ScreenHeader,
 } from '@/components';
 import {
-  isEntryComplete, summariseEntry, toWorkoutSets, useExercises, useGymActions,
+  isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets, useExercises,
+  useGymActions, useMeasurementOptions,
   useLastSessionSummary, useMuscleGroups, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { formatClock, formatKg, todayKey } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { Exercise, WorkoutEntry } from '@/types';
+import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
 
 /** Rough minutes per remaining exercise, for the "time left" estimate. */
 const MINUTES_PER_EXERCISE = 5;
@@ -42,6 +43,7 @@ export default function WorkoutScreen() {
   } = useGymActions();
   const [picking, setPicking] = useState(false);
 
+  const measurements = useMeasurementOptions();
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 
   if (workout.entries.length === 0) {
@@ -92,7 +94,10 @@ export default function WorkoutScreen() {
   const remaining = workout.entries.length - done;
   const totalKg = workout.entries.reduce((sum, entry) => {
     const exercise = byId.get(entry.exerciseId);
-    return sum + volumeKg(toWorkoutSets(entry), exercise?.measurementKind ?? 'weight_reps');
+    return sum + volumeKg(
+      toWorkoutSets(entry),
+      measurementBasis(measurements, exercise?.measurementKind ?? ""),
+    );
   }, 0);
 
   return (
@@ -187,6 +192,7 @@ export default function WorkoutScreen() {
             key={entry.exerciseId}
             entry={entry}
             exercise={byId.get(entry.exerciseId)}
+            basis={measurementBasis(measurements, byId.get(entry.exerciseId)?.measurementKind ?? "")}
             last={lastSessionSummary[entry.exerciseId]}
             onToggle={() => toggleWorkoutDone(entry.exerciseId)}
             onOpen={() => router.push(`/today/workout/${entry.exerciseId}`)}
@@ -219,6 +225,8 @@ export default function WorkoutScreen() {
 interface CardProps {
   entry: WorkoutEntry;
   exercise: Exercise | undefined;
+  /** The resolved measurement basis — see `measurementBasis`. */
+  basis: MeasurementKind;
   last: string | undefined;
   onToggle: () => void;
   onOpen: () => void;
@@ -234,10 +242,10 @@ interface CardProps {
  * The subtitle deliberately does NOT list the sets. It carries one fact — how
  * many sets, or what you did last time — and the detail lives one tap away.
  */
-function ExerciseCard({ entry, exercise, last, onToggle, onOpen }: CardProps) {
+function ExerciseCard({ entry, exercise, basis, last, onToggle, onOpen }: CardProps) {
   const sets = toWorkoutSets(entry);
   const complete = isEntryComplete(entry);
-  const summary = summariseEntry(entry, exercise);
+  const summary = summariseEntry(entry, basis);
 
   const subtitle = sets.length > 0
     ? `${sets.length} set${sets.length === 1 ? '' : 's'} logged`

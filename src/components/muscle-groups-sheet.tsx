@@ -26,9 +26,9 @@ interface Props {
  * neighbour would have taken. Index arithmetic would have to be redone every
  * time a group was added, and the app ships with an odd seven.
  *
- * **The order set here is the order the Gym tab shows.** That is the whole
- * reason this screen can reorder at all: the seven groups are fixed, so the
- * only thing left to configure about them is which one you reach first.
+ * **The order set here is the order the Gym tab shows.** Which one you reach
+ * first is the thing worth configuring about a list you already know by heart;
+ * new groups are added while creating the exercise that needs one, not here.
  */
 export function MuscleGroupsSheet({
   visible, onClose, groups, counts, onSelect, onMove,
@@ -59,8 +59,8 @@ export function MuscleGroupsSheet({
       </View>
 
       <Text style={styles.note}>
-        The seven groups are fixed — they can be reordered, but not added to or
-        removed. The order here is the order the Gym tab shows them in.
+        The order here is the order the Gym tab shows them in. To add a group,
+        create an exercise and add it from the group picker there.
       </Text>
     </SheetFrame>
   );

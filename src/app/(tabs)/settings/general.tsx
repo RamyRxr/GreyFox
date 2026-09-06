@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
+import { BellIcon, CalendarBlankIcon, PaintBrushIcon } from 'phosphor-react-native';
+
 import {
-  Card, CardLabel, Row, Screen, ScreenHeader, Segmented, Toggle,
+  Card, Row, Screen, ScreenHeader, SectionDivider, Segmented, Toggle,
 } from '@/components';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import { colors, typography } from '@/theme';
@@ -28,8 +30,12 @@ export default function GeneralSettingsScreen() {
     <Screen>
       <ScreenHeader variant="page" subtitle="Settings" title="General" />
 
+      <SectionDivider
+        label="Appearance"
+        icon={<PaintBrushIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Appearance</CardLabel>
         <Row
           label="Language"
           right={
@@ -43,8 +49,12 @@ export default function GeneralSettingsScreen() {
         <Row label="Theme" value="Dark" />
       </Card>
 
+      <SectionDivider
+        label="Weeks & graphs"
+        icon={<CalendarBlankIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Weeks and graphs</CardLabel>
         <Row
           label="Week starts on"
           right={
@@ -67,8 +77,12 @@ export default function GeneralSettingsScreen() {
         />
       </Card>
 
+      <SectionDivider
+        label="Reminders"
+        icon={<BellIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Reminders</CardLabel>
         <Row
           label="Daily log reminder"
           sub="A local notification. Nothing leaves the phone."

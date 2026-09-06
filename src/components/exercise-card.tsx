@@ -6,6 +6,7 @@ import { BarbellIcon, FireIcon } from 'phosphor-react-native';
 import { Card } from './card';
 import { CardActions } from './card-actions';
 import { CARD_MOTION } from './card-motion';
+import type { LastPerformed } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise } from '@/types';
@@ -13,8 +14,8 @@ import type { Exercise } from '@/types';
 interface Props {
   exercise: Exercise;
   pinned: boolean;
-  /** When it was last done and the heaviest set that day. Undefined if never. */
-  last?: { date: string; topKg: number };
+  /** When it was last done and what that session looked like. Undefined if never. */
+  last?: LastPerformed;
   /** The heaviest set ever logged for it. */
   bestKg: number;
   onOpen: () => void;
@@ -76,8 +77,20 @@ export function ExerciseCard({
             <View style={styles.pillGrid}>
               {last ? (
                 <>
+                  {/*
+                    Bodyweight movements log a weight of zero, and "0 kg" reads
+                    as a missing value rather than as the whole point of the
+                    exercise. The rep shape carries the session instead.
+                  */}
+                  {last.topKg > 0 ? (
+                    <View style={styles.pill}>
+                      <Text style={styles.pillText}>{formatKg(last.topKg)}</Text>
+                    </View>
+                  ) : null}
                   <View style={styles.pill}>
-                    <Text style={styles.pillText}>{formatKg(last.topKg)}</Text>
+                    <Text style={styles.pillText}>
+                      {last.reps} × {last.sets}
+                    </Text>
                   </View>
                   <View style={styles.pill}>
                     <Text style={styles.pillText}>{relativeDay(last.date)}</Text>

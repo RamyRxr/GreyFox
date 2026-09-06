@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import {
   CaretRightIcon, ClipboardTextIcon, MinusIcon, PlusIcon,
   SquaresFourIcon, TimerIcon,
@@ -8,12 +7,15 @@ import {
 
 import {
   AddButton, BrowseSheet, Card, CardLabel, EmptyState, ExerciseCard,
-  ExercisePicker, MuscleGroupsSheet, Screen, ScreenHeader, SectionDivider,
-  TemplateCard, TemplateDetailSheet, TemplateFormSheet, TextField, UndoBar,
+  ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupsSheet,
+  Screen, ScreenHeader, SectionDivider, SessionDetailSheet, TemplateCard,
+  TemplateDetailSheet, TemplateFormSheet, TextField, UndoBar,
 } from '@/components';
 import {
-  useBestWeights, useExercises, useExercisesByGroup, useExerciseCounts,
-  useGymActions, useLastPerformedAll, useMoveMuscleGroup, useMuscleGroups,
+  measurementBasis, useAddMeasurementOption, useAddMuscleGroup, useBestWeights,
+  useExercise, useExerciseHistory, useExerciseMedia, useExercises,
+  useExercisesByGroup, useExerciseCounts, useGymActions, useLastPerformedAll,
+  useMeasurementOptions, useMediaActions, useMoveMuscleGroup, useMuscleGroups,
   useTemplateActions, useTemplateHistory, useWorkoutTemplates,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
@@ -66,7 +68,6 @@ const CLOSED = { subject: null, open: false, opens: 0 };
  * pushes everything below it down the screen and loses your place.
  */
 export default function GymSettingsScreen() {
-  const router = useRouter();
 
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
@@ -75,10 +76,15 @@ export default function GymSettingsScreen() {
   const bestWeights = useBestWeights();
   const lastPerformed = useLastPerformedAll();
   const moveGroup = useMoveMuscleGroup();
+  const measurementOptions = useMeasurementOptions();
+  const addGroup = useAddMuscleGroup();
+  const addMeasurement = useAddMeasurementOption();
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
 
-  const { archiveExercise, restoreExercise } = useGymActions();
+  const {
+    addExercise, updateExercise, archiveExercise, restoreExercise,
+  } = useGymActions();
   const {
     addTemplate, updateTemplate, deleteTemplate, restoreTemplate,
     addExerciseToTemplate, removeExerciseFromTemplate,
@@ -106,6 +112,16 @@ export default function GymSettingsScreen() {
   const [groupSheet, setGroupSheet] = useState<Sheet<string>>(CLOSED);
   const [detail, setDetail] = useState<Sheet<string>>(CLOSED);
   const [templateForm, setTemplateForm] = useState<Sheet<WorkoutTemplate | 'new'>>(CLOSED);
+  /*
+    Exercises open here rather than pushing a route.
+
+    They used to navigate to the Gym tab's own screen, which threw away the
+    settings screen you were in the middle of and came back to the wrong tab.
+    Everything reachable from this page is a window over it.
+  */
+  const [exerciseSheet, setExerciseSheet] = useState<Sheet<string>>(CLOSED);
+  const [exerciseForm, setExerciseForm] = useState<Sheet<string | 'new'>>(CLOSED);
+  const [sessionDate, setSessionDate] = useState<string | null>(null);
 
   const openGroup = groups.find((group) => group.id === groupSheet.subject) ?? null;
   const groupExercises = useExercisesByGroup(groupSheet.subject ?? '');
@@ -115,6 +131,22 @@ export default function GymSettingsScreen() {
   const templateHistory = useTemplateHistory(openTemplate?.name);
 
   /*
+    Whichever exercise is being read or edited. Both sheets share one library
+    lookup, and the form's subject is `'new'` when adding — in which case there
+    is no exercise to find and `useExercise` is handed undefined.
+  */
+  const formSubjectId = exerciseForm.subject === 'new' ? undefined : exerciseForm.subject ?? undefined;
+  const readExerciseId = exerciseSheet.subject ?? undefined;
+  const readExercise = useExercise(readExerciseId);
+  const formExercise = useExercise(formSubjectId);
+  const readMedia = useExerciseMedia(readExerciseId);
+  const formMedia = useExerciseMedia(formSubjectId);
+  const readHistory = useExerciseHistory(readExerciseId);
+  const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
+
+  const openSession = readHistory.find((entry) => entry.date === sessionDate) ?? null;
+
+  /*
     React Native does not reliably support two mounted `Modal`s at once, so a
     sheet hides itself whenever another opens on top of it. Hidden, not
     unmounted: the search query and scroll position survive the trip.
@@ -122,11 +154,22 @@ export default function GymSettingsScreen() {
   const exercisesOpen = groupSheet.open;
   const formOpen = templateForm.open;
   const detailOpen = detail.open;
+  const exerciseOpen = exerciseSheet.open;
+  const exerciseFormOpen = exerciseForm.open;
+  const sessionOpen = sessionDate !== null;
+  /* Anything in the exercise stack covers every template and group surface. */
+  const overExercise = exerciseOpen || exerciseFormOpen || sessionOpen;
 
   const openDetail = (templateId: string) =>
     setDetail((current) => ({ subject: templateId, open: true, opens: current.opens + 1 }));
   const openGroupSheet = (groupId: string) =>
     setGroupSheet((current) => ({ subject: groupId, open: true, opens: current.opens + 1 }));
+  const openExercise = (exerciseId: string) =>
+    setExerciseSheet((current) => ({ subject: exerciseId, open: true, opens: current.opens + 1 }));
+  const openExerciseForm = (subject: string | 'new') =>
+    setExerciseForm((current) => ({ subject, open: true, opens: current.opens + 1 }));
+  const shut = <T,>(set: (next: (current: Sheet<T>) => Sheet<T>) => void) =>
+    set((current) => ({ ...current, open: false }));
 
   /*
     Delete happens on the tap. No "are you sure?".
@@ -173,23 +216,6 @@ export default function GymSettingsScreen() {
     });
   };
 
-  /*
-    Leaving for a full screen means closing the windows first.
-
-    The exercise detail and edit screens are routes, not sheets — they are too
-    big to be one, and they are reachable from the Gym tab too. Pushing a route
-    from under an open Modal leaves the Modal mounted over the new screen, so
-    the sheets are dismissed on the way out.
-  */
-  const leaveTo = (path: string) => {
-    setGroupSheet((current) => ({ ...current, open: false }));
-    setDetail((current) => ({ ...current, open: false }));
-    setGroupsOpen(false);
-    setPickerOpen(false);
-    setBrowsingTemplates(false);
-    router.push(path as never);
-  };
-
   const saveTemplate = (values: {
     name: string;
     description: string;
@@ -227,9 +253,9 @@ export default function GymSettingsScreen() {
       pinned={pinnedExerciseIds.includes(exercise.id)}
       last={lastPerformed[exercise.id]}
       bestKg={bestWeights[exercise.id] ?? 0}
-      onOpen={() => leaveTo(`/gym/exercise/${exercise.id}`)}
+      onOpen={() => openExercise(exercise.id)}
       onTogglePin={() => togglePin('exercise', exercise.id)}
-      onEdit={() => leaveTo(`/gym/exercise/${exercise.id}/edit`)}
+      onEdit={() => openExerciseForm(exercise.id)}
       onDelete={() => deleteExercise(exercise)}
     />
   );
@@ -341,9 +367,9 @@ export default function GymSettingsScreen() {
         />
 
         <Text style={styles.note}>
-          The seven groups are fixed — they can be reordered, but not added to or
-          removed. Deleting an exercise archives it, so the sets you logged
-          against it survive.
+          The seven groups are a starting point, not a fixed list — add your own
+          while creating an exercise. Deleting an exercise archives it, so the
+          sets you logged against it survive.
         </Text>
       </Screen>
 
@@ -353,7 +379,7 @@ export default function GymSettingsScreen() {
       */}
 
       <BrowseSheet
-        visible={browsingTemplates && !formOpen && !detailOpen}
+        visible={browsingTemplates && !formOpen && !detailOpen && !overExercise}
         title="All templates"
         onClose={() => setBrowsingTemplates(false)}
         items={orderedTemplates}
@@ -372,7 +398,7 @@ export default function GymSettingsScreen() {
       />
 
       <MuscleGroupsSheet
-        visible={groupsOpen && !exercisesOpen}
+        visible={groupsOpen && !exercisesOpen && !overExercise}
         onClose={() => setGroupsOpen(false)}
         groups={groups}
         counts={counts}
@@ -381,7 +407,7 @@ export default function GymSettingsScreen() {
       />
 
       <BrowseSheet
-        visible={exercisesOpen}
+        visible={exercisesOpen && !overExercise}
         title={openGroup?.name ?? 'Exercises'}
         onClose={() => setGroupSheet((current) => ({ ...current, open: false }))}
         items={orderedGroupExercises}
@@ -400,7 +426,7 @@ export default function GymSettingsScreen() {
       */}
       <TemplateDetailSheet
         key={`template-detail-${detail.opens}`}
-        visible={detailOpen && !formOpen && !pickerOpen}
+        visible={detailOpen && !formOpen && !pickerOpen && !overExercise}
         template={openTemplate}
         exercisesById={exercisesById}
         defaultRestSeconds={restSeconds}
@@ -414,8 +440,8 @@ export default function GymSettingsScreen() {
             setTemplateForm((c) => ({ subject: openTemplate, open: true, opens: c.opens + 1 }));
           }
         }}
-        onOpenExercise={(exerciseId) => leaveTo(`/gym/exercise/${exerciseId}`)}
-        onEditExercise={(exerciseId) => leaveTo(`/gym/exercise/${exerciseId}/edit`)}
+        onOpenExercise={openExercise}
+        onEditExercise={openExerciseForm}
         onTogglePinExercise={(exerciseId) => togglePin('exercise', exerciseId)}
         onRemoveExercise={(exerciseId) => {
           if (!openTemplate) return;
@@ -430,7 +456,7 @@ export default function GymSettingsScreen() {
       />
 
       <ExercisePicker
-        visible={pickerOpen}
+        visible={pickerOpen && !overExercise}
         exercises={exercises}
         groups={groups}
         excludeIds={openTemplate?.exerciseIds ?? []}
@@ -441,7 +467,7 @@ export default function GymSettingsScreen() {
           }
           setPickerOpen(false);
         }}
-        onOpenExercise={(exerciseId) => leaveTo(`/gym/exercise/${exerciseId}`)}
+        onOpenExercise={openExercise}
       />
 
       <TemplateFormSheet
@@ -449,8 +475,60 @@ export default function GymSettingsScreen() {
         visible={formOpen}
         template={templateForm.subject === 'new' ? null : templateForm.subject}
         defaultRestSeconds={restSeconds}
-        onClose={() => setTemplateForm((current) => ({ ...current, open: false }))}
+        onClose={() => shut(setTemplateForm)}
         onSave={saveTemplate}
+      />
+
+      {/* --------------------------------------------------------- exercises */}
+
+      <ExerciseDetailSheet
+        visible={exerciseOpen && !exerciseFormOpen && !sessionOpen}
+        exercise={readExercise ?? null}
+        groupName={
+          groups.find((group) => group.id === readExercise?.muscleGroupId)?.name ?? 'Gym'
+        }
+        measurementName={
+          measurementOptions.find(
+            (option) => option.id === readExercise?.measurementKind,
+          )?.name ?? 'kg'
+        }
+        basis={measurementBasis(measurementOptions, readExercise?.measurementKind ?? '')}
+        media={readMedia}
+        history={readHistory}
+        restSeconds={restSeconds}
+        onClose={() => shut(setExerciseSheet)}
+        onEdit={() => readExerciseId && openExerciseForm(readExerciseId)}
+        onAddMedia={(kind, uri) => readExerciseId && addExerciseMedia(readExerciseId, kind, uri)}
+        onRemoveMedia={(mediaId) => readExerciseId && removeExerciseMedia(readExerciseId, mediaId)}
+        onOpenSession={setSessionDate}
+      />
+
+      <ExerciseFormSheet
+        key={`exercise-form-${exerciseForm.opens}`}
+        visible={exerciseFormOpen}
+        exercise={formExercise ?? null}
+        groups={groups}
+        onAddGroup={addGroup}
+        measurementOptions={measurementOptions}
+        onAddMeasurement={addMeasurement}
+        initialGroupId={groupSheet.subject ?? undefined}
+        media={formMedia}
+        onAddMedia={(kind, uri) => formSubjectId && addExerciseMedia(formSubjectId, kind, uri)}
+        onRemoveMedia={(mediaId) => formSubjectId && removeExerciseMedia(formSubjectId, mediaId)}
+        onClose={() => shut(setExerciseForm)}
+        onSave={(values) => {
+          if (formSubjectId) updateExercise(formSubjectId, values);
+          else addExercise(values);
+          shut(setExerciseForm);
+        }}
+      />
+
+      <SessionDetailSheet
+        visible={sessionOpen}
+        exerciseName={readExercise?.name ?? 'Exercise'}
+        entry={openSession}
+        restSeconds={restSeconds}
+        onClose={() => setSessionDate(null)}
       />
 
       <UndoBar

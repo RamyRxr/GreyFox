@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
   BarbellIcon, CheckIcon, MinusCircleIcon, PencilSimpleIcon, SlidersHorizontalIcon,
 } from 'phosphor-react-native';
@@ -12,6 +12,7 @@ import { ExerciseCard } from './exercise-card';
 import { SectionDivider } from './section-divider';
 import { SheetFrame } from './sheet-frame';
 import { StatRow, StatTile } from './stat-tile';
+import type { LastPerformed } from '@/features/gym';
 import { formatRest } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
@@ -26,7 +27,7 @@ interface Props {
   /** How often it has been run and how long it actually takes. */
   history: { times: number; avgMinutes: number | null };
   pinnedExerciseIds: string[];
-  lastPerformed: Record<string, { date: string; topKg: number }>;
+  lastPerformed: Record<string, LastPerformed>;
   bestWeights: Record<string, number>;
   onClose: () => void;
   /** Opens the form for name, rest, planned length and description. */
@@ -168,7 +169,16 @@ export function TemplateDetailSheet({
         </Card>
       ) : null}
 
-      <Animated.View style={styles.list} layout={LinearTransition.springify()}>
+      {/*
+        A plain View, not an animated one.
+
+        `ExerciseCard` already carries `CARD_MOTION.layout`, and nesting that
+        inside a second layout animation left the cards' touch regions behind
+        their drawn positions on Android — the pin and edit buttons in here
+        simply did not respond, while the identical controls on a template card
+        (which has no such wrapper) did. One layout animation per subtree.
+      */}
+      <View style={styles.list}>
         {present.map((exercise) => (
           <ExerciseCard
             key={exercise.id}
@@ -189,7 +199,7 @@ export function TemplateDetailSheet({
             deleteVerb="Remove from this template,"
           />
         ))}
-      </Animated.View>
+      </View>
 
       {missing > 0 ? (
         <Text style={styles.missing}>

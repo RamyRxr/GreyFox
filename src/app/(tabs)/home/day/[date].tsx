@@ -11,7 +11,9 @@ import {
 import { useHourCategories, useHourEntries } from '@/features/hours';
 import { useMeals, useNutritionFields, useNutritionTotals } from '@/features/nutrition';
 import { useCardioSessions } from '@/features/cardio';
-import { summariseEntry, useExercises, useWorkout } from '@/features/gym';
+import {
+  measurementBasis, summariseEntry, useExercises, useMeasurementOptions, useWorkout,
+} from '@/features/gym';
 import { formatDuration, formatKm, todayKey } from '@/lib';
 import { colors, spacing, typography } from '@/theme';
 import type { DateKey } from '@/types';
@@ -41,9 +43,16 @@ export default function DayDetailsScreen() {
   const exercises = useExercises();
   const sessions = useCardioSessions().filter((session) => session.sessionDate === date);
 
+  const measurements = useMeasurementOptions();
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const loggedExercises = workout.entries
-    .map((entry) => ({ entry, summary: summariseEntry(entry, byId.get(entry.exerciseId)) }))
+    .map((entry) => ({
+      entry,
+      summary: summariseEntry(
+        entry,
+        measurementBasis(measurements, byId.get(entry.exerciseId)?.measurementKind ?? ""),
+      ),
+    }))
     .filter((row) => row.summary !== null);
 
   const totalHours = Object.values(hourEntries).reduce((sum, hours) => sum + hours, 0);

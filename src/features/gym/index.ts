@@ -4,11 +4,26 @@ import { useAppData } from '@/stores/app-data';
 import { bestWeight, exerciseHistory, lastPerformed, lastSessionSummary } from '@/mocks';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
 import type {
-  DraftMedia, Exercise, ExerciseHistoryEntry, MuscleGroup, WorkoutEntry, WorkoutSession,
+  DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind, MeasurementOption,
+  MuscleGroup, WorkoutEntry, WorkoutSession,
   WorkoutSet, WorkoutTemplate,
 } from '@/types';
 
 /** See the note in `features/hours` on why selectors never build anything. */
+
+/**
+ * When an exercise was last done, and what that session looked like.
+ *
+ * `topKg` is the heaviest set; `reps` × `sets` is the shape of the work. The
+ * weight alone does not say whether it was one heavy single or a full session,
+ * which is the difference a card has to show.
+ */
+export interface LastPerformed {
+  date: string;
+  topKg: number;
+  reps: number;
+  sets: number;
+}
 
 export function useMuscleGroups(): MuscleGroup[] {
   const groups = useAppData((state) => state.muscleGroups);
@@ -115,6 +130,40 @@ export function useTemplateHistory(templateName: string | undefined): {
   }, [history, templateName]);
 }
 
+export function useMeasurementOptions(): MeasurementOption[] {
+  return useAppData((state) => state.measurementOptions);
+}
+
+export function useAddMeasurementOption() {
+  return useAppData((state) => state.addMeasurementOption);
+}
+
+/**
+ * Which of the three arithmetics an exercise's measurement follows.
+ *
+ * Everything that *computes* — volume, whether the weight field means added
+ * load — must go through this rather than comparing `measurementKind` to a
+ * basis string directly. That comparison was correct only while the three
+ * built-in ids happened to equal the three bases; a custom option named
+ * "Weighted vest" filed under `bodyweight_plus` would fail it silently and
+ * have its added load counted as total load.
+ */
+export function measurementBasis(
+  options: MeasurementOption[],
+  measurementKind: string,
+): MeasurementKind {
+  return options.find((option) => option.id === measurementKind)?.basis ?? 'weight_reps';
+}
+
+/** The basis for one exercise, resolved against the current option list. */
+export function useMeasurementBasis(measurementKind: string | undefined): MeasurementKind {
+  const options = useMeasurementOptions();
+  return useMemo(
+    () => (measurementKind ? measurementBasis(options, measurementKind) : 'weight_reps'),
+    [options, measurementKind],
+  );
+}
+
 export function useAddMuscleGroup() {
   return useAppData((state) => state.addMuscleGroup);
 }
@@ -194,19 +243,24 @@ export function isEntryComplete(entry: WorkoutEntry): boolean {
   return entry.done || toWorkoutSets(entry).length > 0;
 }
 
-/** A one-line summary of what has been logged for an exercise today. */
+/**
+ * A one-line summary of what has been logged for an exercise today.
+ *
+ * Takes the resolved `basis` rather than the exercise, so a custom
+ * measurement option is read the same way a built-in one is. See
+ * `measurementBasis`.
+ */
 export function summariseEntry(
   entry: WorkoutEntry,
-  exercise: Exercise | undefined,
+  basis: MeasurementKind,
 ): string | null {
   const sets = toWorkoutSets(entry);
   if (sets.length === 0) return null;
   const reps = sets.map((set) => set.reps).join('/');
   const heaviest = topSetKg(sets);
-  const kind = exercise?.measurementKind ?? 'weight_reps';
-  const weight = kind === 'bodyweight'
+  const weight = basis === 'bodyweight'
     ? 'bodyweight'
-    : `${kind === 'bodyweight_plus' ? '+' : ''}${heaviest} kg`;
+    : `${basis === 'bodyweight_plus' ? '+' : ''}${heaviest} kg`;
   return `${sets.length} set${sets.length === 1 ? '' : 's'} · ${reps} · ${weight}`;
 }
 
@@ -231,7 +285,7 @@ export { volumeKg, topSetKg };
 /** When an exercise was last done, and the heaviest set that day. */
 export function useLastPerformed(
   exerciseId: string | undefined,
-): { date: string; topKg: number } | undefined {
+): LastPerformed | undefined {
   return exerciseId ? lastPerformed[exerciseId] : undefined;
 }
 
@@ -241,7 +295,7 @@ export function useLastPerformed(
  * A list of exercise cards each needs this, and `useLastPerformed` is a hook —
  * it cannot be called once per row. Same reasoning as `useBestWeights`.
  */
-export function useLastPerformedAll(): Record<string, { date: string; topKg: number }> {
+export function useLastPerformedAll(): Record<string, LastPerformed> {
   return lastPerformed;
 }
 
@@ -256,6 +310,7 @@ export function useLastPerformedAll(): Record<string, { date: string; topKg: num
 export function useVolumeByGroup(): Record<string, number> {
   const workout = useAppData((state) => state.workout);
   const exercises = useAppData((state) => state.exercises);
+  const options = useAppData((state) => state.measurementOptions);
 
   return useMemo(() => {
     const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
@@ -263,12 +318,15 @@ export function useVolumeByGroup(): Record<string, number> {
     for (const entry of workout.entries) {
       const exercise = byId.get(entry.exerciseId);
       if (!exercise) continue;
-      const kg = volumeKg(toWorkoutSets(entry), exercise.measurementKind);
+      const kg = volumeKg(
+        toWorkoutSets(entry),
+        measurementBasis(options, exercise.measurementKind),
+      );
       if (kg <= 0) continue;
       totals[exercise.muscleGroupId] = (totals[exercise.muscleGroupId] ?? 0) + kg;
     }
     return totals;
-  }, [workout, exercises]);
+  }, [workout, exercises, options]);
 }
 
 /** The heaviest set ever logged for an exercise, or 0 if never done. */

@@ -12,6 +12,7 @@ import type {
   Exercise,
   ExerciseHistoryEntry,
   HourCategory,
+  MeasurementOption,
   MuscleGroup,
   NutritionField,
   Food,
@@ -218,6 +219,38 @@ export const todayMeals: Meal[] = [
 
 /* -------------------------------------------------------------------- gym */
 
+/**
+ * The measurement options offered when creating an exercise.
+ *
+ * Seeded, not hardcoded — a user can add their own. Their ids are the three
+ * `MeasurementKind` strings so exercises written before the list existed
+ * still resolve, and `builtIn` keeps them from being deleted out from under
+ * the exercises that reference them.
+ */
+export const measurementOptions: MeasurementOption[] = [
+  {
+    ...entity('weight_reps'),
+    name: 'kg',
+    hint: 'Barbell, dumbbell, machine',
+    basis: 'weight_reps',
+    builtIn: true,
+  },
+  {
+    ...entity('bodyweight'),
+    name: 'Bodyweight',
+    hint: 'Push-ups, pull-ups',
+    basis: 'bodyweight',
+    builtIn: true,
+  },
+  {
+    ...entity('bodyweight_plus'),
+    name: 'Bodyweight + kg',
+    hint: 'Weighted dips or pull-ups',
+    basis: 'bodyweight_plus',
+    builtIn: true,
+  },
+];
+
 export const muscleGroups: MuscleGroup[] = [
   { ...entity('mg-chest'), name: 'Chest', sortOrder: 0 },
   { ...entity('mg-back'), name: 'Back', sortOrder: 1 },
@@ -229,28 +262,32 @@ export const muscleGroups: MuscleGroup[] = [
 ];
 
 export const exercises: Exercise[] = [
-  { ...entity('ex-bench'), name: 'Bench Press', muscleGroupId: 'mg-chest', description: 'Flat barbell press. Shoulder blades retracted, controlled descent.', equipment: 'Barbell · flat bench', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-incline'), name: 'Incline DB Press', muscleGroupId: 'mg-chest', description: null, equipment: 'Dumbbell · 30° incline', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-fly'), name: 'Cable Fly', muscleGroupId: 'mg-chest', description: null, equipment: 'Cable · mid pulley', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-dips'), name: 'Weighted Dips', muscleGroupId: 'mg-chest', description: 'Lean forward, elbows ~45°, full depth. Add plates on the belt.', equipment: 'Bodyweight + belt', videoUrl: null, measurementKind: 'bodyweight_plus', archivedAt: null },
-  { ...entity('ex-ohp'), name: 'Overhead Press', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Barbell', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-lateral'), name: 'Lateral Raise', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Dumbbell', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-pullup'), name: 'Pull-ups', muscleGroupId: 'mg-back', description: 'Full hang at the bottom, chin over the bar.', equipment: 'Bodyweight', videoUrl: null, measurementKind: 'bodyweight', archivedAt: null },
-  { ...entity('ex-row'), name: 'Barbell Row', muscleGroupId: 'mg-back', description: null, equipment: 'Barbell', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-latpull'), name: 'Lat Pulldown', muscleGroupId: 'mg-back', description: null, equipment: 'Cable', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-curl'), name: 'Barbell Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'Barbell', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-hammer'), name: 'Hammer Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'Dumbbell', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-pushdown'), name: 'Triceps Pushdown', muscleGroupId: 'mg-triceps', description: null, equipment: 'Cable', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-skull'), name: 'Skull Crushers', muscleGroupId: 'mg-triceps', description: null, equipment: 'EZ bar', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-squat'), name: 'Back Squat', muscleGroupId: 'mg-legs', description: 'Brace hard, knees tracking over the toes.', equipment: 'Barbell · rack', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-deadlift'), name: 'Deadlift', muscleGroupId: 'mg-legs', description: null, equipment: 'Barbell', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-legpress'), name: 'Leg Press', muscleGroupId: 'mg-legs', description: null, equipment: 'Machine', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
-  { ...entity('ex-wrist'), name: 'Wrist Curl', muscleGroupId: 'mg-forearms', description: null, equipment: 'Dumbbell', videoUrl: null, measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-bench'), name: 'Bench Press', muscleGroupId: 'mg-chest', description: 'Flat barbell press. Shoulder blades retracted, controlled descent.', equipment: 'Barbell · flat bench', links: ['youtube.com/watch?v=rT7DgCr-3pg', 'instagram.com/reel/bench-setup'], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-incline'), name: 'Incline DB Press', muscleGroupId: 'mg-chest', description: null, equipment: 'Dumbbell · 30° incline', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-fly'), name: 'Cable Fly', muscleGroupId: 'mg-chest', description: null, equipment: 'Cable · mid pulley', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-dips'), name: 'Weighted Dips', muscleGroupId: 'mg-chest', description: 'Lean forward, elbows ~45°, full depth. Add plates on the belt.', equipment: 'Bodyweight + belt', links: [], measurementKind: 'bodyweight_plus', archivedAt: null },
+  { ...entity('ex-ohp'), name: 'Overhead Press', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Barbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-lateral'), name: 'Lateral Raise', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-pullup'), name: 'Pull-ups', muscleGroupId: 'mg-back', description: 'Full hang at the bottom, chin over the bar.', equipment: 'Bodyweight', links: [], measurementKind: 'bodyweight', archivedAt: null },
+  { ...entity('ex-row'), name: 'Barbell Row', muscleGroupId: 'mg-back', description: null, equipment: 'Barbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-latpull'), name: 'Lat Pulldown', muscleGroupId: 'mg-back', description: null, equipment: 'Cable', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-curl'), name: 'Barbell Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'Barbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-hammer'), name: 'Hammer Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-pushdown'), name: 'Triceps Pushdown', muscleGroupId: 'mg-triceps', description: null, equipment: 'Cable', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-skull'), name: 'Skull Crushers', muscleGroupId: 'mg-triceps', description: null, equipment: 'EZ bar', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-squat'), name: 'Back Squat', muscleGroupId: 'mg-legs', description: 'Brace hard, knees tracking over the toes.', equipment: 'Barbell · rack', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-deadlift'), name: 'Deadlift', muscleGroupId: 'mg-legs', description: null, equipment: 'Barbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-legpress'), name: 'Leg Press', muscleGroupId: 'mg-legs', description: null, equipment: 'Machine', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-wrist'), name: 'Wrist Curl', muscleGroupId: 'mg-forearms', description: null, equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
 ];
 
 export const workoutTemplates: WorkoutTemplate[] = [
   { ...entity('wt-push'), name: 'Push Day', description: 'Heavy chest, then shoulders and triceps', restSeconds: null, plannedMinutes: 70, sortOrder: 0, archivedAt: null, exerciseIds: ['ex-bench', 'ex-incline', 'ex-fly', 'ex-dips', 'ex-ohp', 'ex-lateral'] },
-  { ...entity('wt-pull'), name: 'Pull Day', description: '', restSeconds: 180, plannedMinutes: null, sortOrder: 1, archivedAt: null, exerciseIds: [] },
+  { ...entity('wt-pull'), name: 'Pull Day', description: 'Back thickness first, arms after', restSeconds: 180, plannedMinutes: 65, sortOrder: 1, archivedAt: null, exerciseIds: ['ex-pullup', 'ex-row', 'ex-latpull', 'ex-curl', 'ex-hammer'] },
+  { ...entity('wt-legs'), name: 'Leg Day', description: 'Squat heavy, then volume', restSeconds: 210, plannedMinutes: 75, sortOrder: 2, archivedAt: null, exerciseIds: ['ex-squat', 'ex-legpress', 'ex-deadlift'] },
+  { ...entity('wt-upper'), name: 'Upper Body', description: 'One session covering push and pull', restSeconds: null, plannedMinutes: 60, sortOrder: 3, archivedAt: null, exerciseIds: ['ex-bench', 'ex-row', 'ex-ohp', 'ex-latpull', 'ex-curl', 'ex-pushdown'] },
+  { ...entity('wt-arms'), name: 'Arms & Forearms', description: 'Short accessory day', restSeconds: 90, plannedMinutes: 35, sortOrder: 4, archivedAt: null, exerciseIds: ['ex-curl', 'ex-hammer', 'ex-pushdown', 'ex-skull', 'ex-wrist'] },
+  { ...entity('wt-quick'), name: 'Quick Session', description: 'Twenty minutes when time is short', restSeconds: 60, plannedMinutes: 20, sortOrder: 5, archivedAt: null, exerciseIds: ['ex-pullup', 'ex-dips'] },
 ];
 
 /**
@@ -304,18 +341,28 @@ export const bestWeight: Record<string, number> = {
 };
 
 /**
- * When each exercise was last performed, and at what weight.
+ * When each exercise was last performed, at what weight, and for how much.
  *
  * The single most useful thing to know before tapping into an exercise, and
- * the exercise list previously showed only the equipment type.
+ * the exercise list previously showed only the equipment type. `reps` is the
+ * rep count of the working sets and `sets` how many there were, so a card can
+ * read "77.5 kg · 12 × 3" — the weight alone does not say whether it was a
+ * heavy single or a full session.
  */
-export const lastPerformed: Record<string, { date: string; topKg: number }> = {
-  'ex-bench': { date: '2026-08-19', topKg: 77.5 },
-  'ex-incline': { date: '2026-08-19', topKg: 26 },
-  'ex-fly': { date: '2026-08-19', topKg: 15 },
-  'ex-dips': { date: '2026-08-15', topKg: 10 },
-  'ex-ohp': { date: '2026-08-15', topKg: 40 },
-  'ex-lateral': { date: '2026-08-12', topKg: 10 },
+export const lastPerformed: Record<
+  string,
+  { date: string; topKg: number; reps: number; sets: number }
+> = {
+  'ex-bench': { date: '2026-08-19', topKg: 77.5, reps: 8, sets: 4 },
+  'ex-incline': { date: '2026-08-19', topKg: 26, reps: 10, sets: 3 },
+  'ex-fly': { date: '2026-08-19', topKg: 15, reps: 12, sets: 3 },
+  'ex-dips': { date: '2026-08-15', topKg: 10, reps: 8, sets: 3 },
+  'ex-ohp': { date: '2026-08-15', topKg: 40, reps: 8, sets: 3 },
+  'ex-lateral': { date: '2026-08-12', topKg: 10, reps: 12, sets: 4 },
+  'ex-squat': { date: '2026-08-17', topKg: 110, reps: 5, sets: 5 },
+  'ex-row': { date: '2026-08-20', topKg: 70, reps: 10, sets: 4 },
+  'ex-pullup': { date: '2026-08-20', topKg: 0, reps: 9, sets: 4 },
+  'ex-curl': { date: '2026-08-20', topKg: 32.5, reps: 10, sets: 3 },
 };
 
 export const exerciseHistory: ExerciseHistoryEntry[] = [

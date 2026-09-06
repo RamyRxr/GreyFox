@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
-  ArchiveIcon, ArrowCounterClockwiseIcon, ChartLineUpIcon, PencilSimpleIcon,
+  ArchiveIcon, ArrowCounterClockwiseIcon, ChartLineUpIcon, ClockIcon, PencilSimpleIcon,
+  QuestionIcon,
 } from 'phosphor-react-native';
 
 import {
-  AddButton, AddCategoryDialog, Button, Card, CardLabel, ColorHoneycomb, Row, Screen,
-  ScreenHeader, StackedBar, type Segment,
+  AddButton, AddCategoryDialog, Button, Card, ColorHoneycomb, Row, Screen,
+  ScreenHeader, SectionDivider, StackedBar, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useAllHourCategories, useArchiveHourCategory,
@@ -123,9 +124,13 @@ export default function HomeSettingsScreen() {
     <Screen>
       <ScreenHeader variant="page" subtitle="Settings" title="Hours" />
 
-      <Card>
-        <CardLabel>Categories</CardLabel>
+      <SectionDivider
+        label="Categories"
+        icon={<ClockIcon size={13} color={colors.textSecondary} />}
+        value={live.length > 0 ? String(live.length) : undefined}
+      />
 
+      <Card>
         {/*
           The day as one bar: every target laid end to end, with whatever is
           left over as free. A list of targets is a list of numbers nobody adds
@@ -251,9 +256,13 @@ export default function HomeSettingsScreen() {
 
       <AddButton label="Add category" onPress={() => setAdding(true)} />
 
-      <Card>
-        <CardLabel>Archive</CardLabel>
+      <SectionDivider
+        label="Archive"
+        icon={<ArchiveIcon size={13} color={colors.textSecondary} />}
+        value={archived.length > 0 ? String(archived.length) : undefined}
+      />
 
+      <Card>
         {archived.length === 0 ? (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}>
@@ -312,9 +321,12 @@ export default function HomeSettingsScreen() {
         most important thing to understand on this screen — get it wrong and you
         would expect months of history to disappear.
       */}
-      <Card>
-        <CardLabel>What the controls do</CardLabel>
+      <SectionDivider
+        label="What the controls do"
+        icon={<QuestionIcon size={13} color={colors.textSecondary} />}
+      />
 
+      <Card>
         <Legend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
           title="Edit"

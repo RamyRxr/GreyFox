@@ -1,7 +1,11 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
 
-import { AddButton, Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
+import { SneakerMoveIcon, RecordIcon } from 'phosphor-react-native';
+
+import {
+  AddButton, Card, Row, Screen, ScreenHeader, SectionDivider,
+} from '@/components';
 import { useCardioTypes } from '@/features/cardio';
 import { formatKm } from '@/lib';
 import { colors, typography } from '@/theme';
@@ -21,8 +25,13 @@ export default function CardioSettingsScreen() {
     <Screen>
       <ScreenHeader variant="page" subtitle="Settings" title="Cardio" />
 
+      <SectionDivider
+        label="Activities"
+        icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
+        value={types.length > 0 ? String(types.length) : undefined}
+      />
+
       <Card>
-        <CardLabel>Activities</CardLabel>
         {types.map((type) => (
           <Row
             key={type.id}
@@ -35,8 +44,12 @@ export default function CardioSettingsScreen() {
 
       <AddButton label="Add activity" onPress={() => router.push('/cardio/type/new')} />
 
+      <SectionDivider
+        label="Recording"
+        icon={<RecordIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Recording</CardLabel>
         <Row
           label="GPS accuracy filter"
           sub="Discards fixes worse than 25 m so distance is not inflated"

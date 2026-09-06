@@ -22,6 +22,17 @@ interface Props {
   header?: ReactNode;
   /** Pinned below it — Save and Cancel, which must not scroll away. */
   footer?: ReactNode;
+  /**
+   * Renders the same chrome *without* the Modal, filling whatever it is put
+   * in. `visible` is ignored in this mode.
+   *
+   * It exists so a surface can be a window inside Settings and a whole screen
+   * from the Gym tab without being written twice. Nesting the Modal inside a
+   * route would also play two slide animations against each other — the route
+   * pushing and the modal presenting — which is the stutter and white flash
+   * that comes of animating the same arrival twice.
+   */
+  inline?: boolean;
   children: ReactNode;
 }
 
@@ -38,15 +49,14 @@ interface Props {
  * not dismiss it.
  */
 export function SheetFrame({
-  visible, title, subtitle, onClose, action, header, footer, children,
+  visible, title, subtitle, onClose, action, header, footer, inline, children,
 }: Props) {
-  return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      {/*
-        A Modal is its own native window, so it does not inherit the activity's
-        keyboard resizing. Without this the keyboard covers whatever is being
-        typed into and the scroll view lurches trying to reveal it.
-      */}
+  /*
+    A Modal is its own native window, so it does not inherit the activity's
+    keyboard resizing. Without this the keyboard covers whatever is being typed
+    into and the scroll view lurches trying to reveal it.
+  */
+  const body = (
       <KeyboardAvoidingView
         style={styles.sheet}
         /*
@@ -110,6 +120,29 @@ export function SheetFrame({
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoidingView>
+  );
+
+  if (inline) return body;
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      /*
+        `transparent`, and the sheet paints its own background.
+
+        An opaque Modal gets a *white* window background on Android, and the
+        window is on screen from the first frame of the slide while the child
+        is still laying out — which is the white flash you see for a moment
+        every time one of these opens. A transparent window has nothing to
+        flash: the screen underneath shows through until the sheet covers it,
+        which is what a sheet sliding up should look like anyway.
+      */
+      transparent
+      hardwareAccelerated
+      onRequestClose={onClose}
+    >
+      {body}
     </Modal>
   );
 }

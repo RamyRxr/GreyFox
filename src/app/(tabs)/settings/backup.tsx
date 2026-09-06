@@ -1,7 +1,9 @@
 import { Alert, StyleSheet, Text } from 'react-native';
 import { DownloadSimpleIcon, UploadSimpleIcon, WarningIcon } from 'phosphor-react-native';
 
-import { Button, Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
+import {
+  Button, Card, CardLabel, Row, Screen, ScreenHeader, SectionDivider,
+} from '@/components';
 import { colors, spacing, typography } from '@/theme';
 
 /**
@@ -34,8 +36,12 @@ export default function BackupSettingsScreen() {
         </Text>
       </Card>
 
+      <SectionDivider
+        label="Export"
+        icon={<DownloadSimpleIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Export</CardLabel>
         <Row
           label="Export backup"
           sub="Database and media as a single zip, sent to the share sheet"
@@ -45,8 +51,12 @@ export default function BackupSettingsScreen() {
         <Row label="Last export" value="Never" />
       </Card>
 
+      <SectionDivider
+        label="Restore"
+        icon={<UploadSimpleIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Restore</CardLabel>
         <Row
           label="Import backup"
           sub="Replaces everything currently on this device"

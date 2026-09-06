@@ -5,6 +5,7 @@ import {
   cardioTypes as seedCardioTypes,
   exercises as seedExercises,
   hourCategories as seedHourCategories,
+  measurementOptions as seedMeasurementOptions,
   muscleGroups as seedMuscleGroups,
   nutritionFields as seedNutritionFields,
   settings as seedSettings,
@@ -21,7 +22,8 @@ import { todayKey } from '@/lib';
 import { categoryColors } from '@/theme';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
-  DraftMedia, Food, Meal, MealItem, MeasurementKind, MuscleGroup, NutritionField,
+  DraftMedia, Food, Meal, MealItem, MeasurementKind, MeasurementOption, MuscleGroup,
+  NutritionField,
   PinKind, SavedMeal, Settings, TodoItem,
   WorkoutEntry, WorkoutSession,
   WorkoutTemplate,
@@ -60,6 +62,8 @@ interface AppData {
   savedMeals: SavedMeal[];
 
   muscleGroups: MuscleGroup[];
+  /** How a set can be measured. Seeded with three; the user may add more. */
+  measurementOptions: MeasurementOption[];
   exercises: Exercise[];
   workoutTemplates: WorkoutTemplate[];
   /** `startedAt` is set by the Start button and cleared on finish. */
@@ -197,12 +201,12 @@ interface AppData {
 
   addExercise: (input: {
     name: string; muscleGroupId: string; equipment: string;
-    description: string; videoUrl: string; measurementKind: MeasurementKind;
+    description: string; links: string[]; measurementKind: string;
   }) => string;
 
   updateExercise: (id: string, patch: {
     name: string; muscleGroupId: string; equipment: string;
-    description: string; videoUrl: string; measurementKind: MeasurementKind;
+    description: string; links: string[]; measurementKind: string;
   }) => void;
   archiveExercise: (id: string) => void;
   /**
@@ -253,7 +257,18 @@ interface AppData {
   pauseWorkout: () => void;
   resumeWorkout: () => void;
   finishWorkout: (date: DateKey) => void;
-  addMuscleGroup: (name: string) => void;
+  addMuscleGroup: (name: string) => string;
+  /**
+   * Adds a way of measuring a set, and returns its id.
+   *
+   * `basis` is asked for rather than defaulted because it decides the
+   * arithmetic: an option filed under `weight_reps` contributes its weight to
+   * volume, and one filed under `bodyweight` contributes none. Guessing it
+   * would make a chart quietly wrong months later with nothing to point at.
+   */
+  addMeasurementOption: (
+    input: { name: string; hint: string; basis: MeasurementKind },
+  ) => string;
   addExerciseMedia: (exerciseId: string, kind: 'image' | 'video', uri: string) => void;
   removeExerciseMedia: (exerciseId: string, mediaId: string) => void;
   clearWorkout: () => void;
@@ -313,6 +328,7 @@ export const useAppData = create<AppData>((set, get) => ({
   savedMeals: seedSavedMeals,
 
   muscleGroups: seedMuscleGroups,
+  measurementOptions: seedMeasurementOptions,
   exercises: seedExercises,
   workoutTemplates: seedTemplates,
   workout: {
@@ -629,7 +645,9 @@ export const useAppData = create<AppData>((set, get) => ({
       muscleGroupId: input.muscleGroupId,
       description: input.description || null,
       equipment: input.equipment || null,
-      videoUrl: input.videoUrl || null,
+      // Blank entries are dropped here rather than in the form, so no caller
+      // can write an empty link into the list.
+      links: input.links.map((link) => link.trim()).filter((link) => link.length > 0),
       measurementKind: input.measurementKind,
       archivedAt: null,
     };
@@ -646,7 +664,7 @@ export const useAppData = create<AppData>((set, get) => ({
               name: patch.name,
               muscleGroupId: patch.muscleGroupId,
               equipment: patch.equipment || null,
-              videoUrl: patch.videoUrl || null,
+              links: patch.links.map((link) => link.trim()).filter((link) => link.length > 0),
               description: patch.description || null,
               measurementKind: patch.measurementKind,
               updatedAt: stamp(),
@@ -850,13 +868,28 @@ export const useAppData = create<AppData>((set, get) => ({
       };
     }),
 
-  addMuscleGroup: (name) =>
+  addMuscleGroup: (name) => {
+    const group: MuscleGroup = { ...entity('mg'), name, sortOrder: 0 };
     set((state) => ({
       muscleGroups: [
         ...state.muscleGroups,
-        { ...entity('mg'), name, sortOrder: state.muscleGroups.length },
+        { ...group, sortOrder: state.muscleGroups.length },
       ],
-    })),
+    }));
+    return group.id;
+  },
+
+  addMeasurementOption: (input) => {
+    const option: MeasurementOption = {
+      ...entity(nextId('mo')),
+      name: input.name,
+      hint: input.hint,
+      basis: input.basis,
+      builtIn: false,
+    };
+    set((state) => ({ measurementOptions: [...state.measurementOptions, option] }));
+    return option.id;
+  },
 
   /**
    * Ends the session and banks the time.

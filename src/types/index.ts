@@ -167,20 +167,54 @@ export interface MuscleGroup extends Entity {
  */
 export type MeasurementKind = 'weight_reps' | 'bodyweight' | 'bodyweight_plus';
 
+/**
+ * A named way of measuring a set, as offered by the exercise form.
+ *
+ * The *arithmetic* still has only the three shapes above — that is what
+ * `volumeKg` branches on, and inventing a fourth would mean inventing what it
+ * means. What a user can add is a **name and an explanation** for one of those
+ * three: "Weighted vest", "Banded", "Each side". So an option carries a
+ * `basis` saying which arithmetic it follows, and the picker asks for it
+ * rather than guessing — a custom bodyweight movement filed under the default
+ * would quietly contribute load it never had.
+ *
+ * The three seeded options use the legacy `MeasurementKind` strings as their
+ * ids, so every exercise written before this existed still resolves.
+ */
+export interface MeasurementOption extends Entity {
+  name: string;
+  /** One line of examples: "Weighted dips or pull-ups". */
+  hint: string;
+  basis: MeasurementKind;
+  /** The seeded three, which cannot be removed. */
+  builtIn: boolean;
+}
+
 export interface Exercise extends Entity {
   name: string;
   muscleGroupId: string;
   description: string | null;
   equipment: string | null;
   /**
-   * A YouTube or Instagram link showing the movement.
+   * Links showing or explaining the movement — YouTube, Instagram, an article.
    *
-   * A still photo cannot show tempo or the path of the bar, and hosting
-   * video is not something a local-first app should take on — so the app
-   * stores a link and lets the phone open it.
+   * A still photo cannot show tempo or the path of the bar, and hosting video
+   * is not something a local-first app should take on, so the app stores links
+   * and lets the phone open them.
+   *
+   * A list rather than the single `videoUrl` this used to be: one movement
+   * usually has a demo, a cue you keep rewatching and a form check, and there
+   * was nowhere to put the second one.
    */
-  videoUrl: string | null;
-  measurementKind: MeasurementKind;
+  links: string[];
+  /**
+   * The id of a `MeasurementOption`, not one of the three bases directly.
+   *
+   * A plain string because the list is user-extensible now. The three built-in
+   * options use the basis strings as their ids, so this stays readable and
+   * every exercise written before custom options existed still resolves.
+   */
+  measurementKind: string;
   archivedAt: Timestamp | null;
 }
 

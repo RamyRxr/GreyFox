@@ -7,7 +7,8 @@ import {
   Card, CardLabel, Celebration, Field, MediaStrip, RestTimerRing, Screen, ScreenHeader,
 } from '@/components';
 import {
-  useExercise, useExerciseHistory, useExerciseMedia, useGymActions, useWorkoutEntry,
+  useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
+  useMeasurementBasis, useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import { formatKg, isWeightRecord, parseNumber, topSetKg } from '@/lib';
@@ -32,6 +33,7 @@ export default function SetLoggerScreen() {
   const entry = useWorkoutEntry(exerciseId);
   const history = useExerciseHistory(exerciseId);
   const media = useExerciseMedia(exerciseId);
+  const basis = useMeasurementBasis(exercise?.measurementKind);
   const { setWorkoutSets, setWorkoutNote } = useGymActions();
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
@@ -49,8 +51,16 @@ export default function SetLoggerScreen() {
     );
   }
 
-  const bodyweight = exercise.measurementKind === 'bodyweight';
-  const added = exercise.measurementKind === 'bodyweight_plus';
+  /*
+    Resolved through the option list rather than compared to a basis string.
+
+    That comparison held only while the three built-in ids happened to equal
+    the three bases; a custom option named "Weighted vest" filed under
+    `bodyweight_plus` would have failed it and asked for total load instead of
+    added load.
+  */
+  const bodyweight = basis === 'bodyweight';
+  const added = basis === 'bodyweight_plus';
   const sets = entry.sets;
 
   const historySets = history.flatMap((session) => session.sets);
@@ -175,9 +185,10 @@ export default function SetLoggerScreen() {
           </Text>
         )}
         <MediaStrip media={media} />
-        {exercise.videoUrl ? (
+        {exercise.links.length > 0 ? (
           <Text style={styles.videoHint} numberOfLines={1}>
-            Video: {exercise.videoUrl}
+            {exercise.links.length} link{exercise.links.length === 1 ? '' : 's'} on
+            {' '}its exercise page
           </Text>
         ) : null}
       </Card>

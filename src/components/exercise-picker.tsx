@@ -73,7 +73,14 @@ export function ExercisePicker({
     );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      // `transparent` for the same reason as SheetFrame — see the note there.
+      transparent
+      hardwareAccelerated
+      onRequestClose={onCancel}
+    >
       <View style={styles.sheet}>
         {/*
           A grabber instead of a close button. A sheet that can be swiped away
