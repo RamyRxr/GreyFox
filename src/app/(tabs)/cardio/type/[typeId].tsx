@@ -2,9 +2,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
+import { ChartLineUpIcon, ClockCounterClockwiseIcon } from 'phosphor-react-native';
 
 import {
-  Badge, Button, Card, CardLabel, EmptyState, Row, Screen, ScreenHeader, Segmented,
+  Badge, Button, Card, CardLabel, DetailHero, EmptyState, Row, Screen, ScreenHeader,
+  SectionDivider, Segmented,
 } from '@/components';
 import { useCardioSessions, useCardioType } from '@/features/cardio';
 import { useWeekCardioKm } from '@/features/home';
@@ -50,11 +52,24 @@ export default function CardioTypeScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Cardio" title={type.name} />
+      {/* The header names the kind of screen; the activity names itself in
+          the body, where it has room to wrap. See `DetailHero`. */}
+      <ScreenHeader variant="page" subtitle="Cardio" title="Activity" />
+
+      <DetailHero
+        name={type.name}
+        meta={type.description || `${sessions.length} session${sessions.length === 1 ? '' : 's'} logged`}
+      />
+
+      <SectionDivider
+        label="Distance"
+        icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
+      />
 
       <Card>
+        {/* The rule above says "Distance"; this says over what. */}
         <CardLabel action={<Segmented options={VIEWS} value={view} onChange={setView} />}>
-          Distance
+          Per day
         </CardLabel>
         {hasData ? (
           <View style={styles.chart}>
@@ -80,8 +95,13 @@ export default function CardioTypeScreen() {
         )}
       </Card>
 
+      <SectionDivider
+        label="Records"
+        icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
+        value={sessions.length > 0 ? String(sessions.length) : undefined}
+      />
+
       <Card>
-        <CardLabel>Records</CardLabel>
         {sessions.length === 0 ? (
           <EmptyState
             title="No sessions yet"

@@ -119,7 +119,7 @@ export default function RecordingScreen() {
 
       {targetM !== null ? (
         <Card>
-          <CardLabel>Target · {targetKm?.toFixed(1)} km</CardLabel>
+          <CardLabel>{targetKm?.toFixed(1)} km target</CardLabel>
           <View style={styles.progressWrap}>
             <ProgressBar progress={distanceM / targetM} />
             <Text style={styles.progressLabel}>

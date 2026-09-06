@@ -1,5 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BowlFoodIcon, ForkKnifeIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
+import { DetailHero } from './detail-hero';
+import { SectionDivider } from './section-divider';
 import { SheetFrame } from './sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -19,6 +22,8 @@ interface Props {
   foods: Food[];
   fields: NutritionField[];
   onClose: () => void;
+  /** Opens the meal form. Reading and changing are different intentions. */
+  onEdit: () => void;
 }
 
 /**
@@ -34,20 +39,41 @@ interface Props {
  * up: it contributes to the total for its own field, and that field earns a
  * row because the sum is not empty.
  */
-export function MealDetailSheet({ visible, meal, foods, fields, onClose }: Props) {
+export function MealDetailSheet({
+  visible, meal, foods, fields, onClose, onEdit,
+}: Props) {
   const totals = meal ? totalsForItems(meal.items, foods) : {};
   const present = fields.filter((field) => totals[field.id] !== undefined);
 
   return (
     <SheetFrame
       visible={visible}
-      title={meal?.name ?? ''}
-      subtitle={meal ? `${meal.items.length} ingredient${meal.items.length === 1 ? '' : 's'}` : undefined}
+      // The name is a hero in the body, not chrome. See `DetailHero`.
+      title="Meal"
+      subtitle="Saved recipe"
       onClose={onClose}
+      action={
+        <Pressable
+          onPress={onEdit}
+          style={styles.headAction}
+          accessibilityRole="button"
+          accessibilityLabel={meal ? `Edit ${meal.name}` : 'Edit meal'}
+        >
+          <PencilSimpleIcon size={17} color={colors.accent} />
+        </Pressable>
+      }
     >
       {meal ? (
         <>
-          <Text style={styles.section}>WHAT IT ADDS UP TO</Text>
+          <DetailHero
+            name={meal.name}
+            meta={`${meal.items.length} ingredient${meal.items.length === 1 ? '' : 's'}`}
+          />
+
+          <SectionDivider
+            label="What it adds up to"
+            icon={<BowlFoodIcon size={13} color={colors.textSecondary} />}
+          />
           {present.length === 0 ? (
             <Text style={styles.empty}>
               None of these foods carry values yet.
@@ -67,7 +93,11 @@ export function MealDetailSheet({ visible, meal, foods, fields, onClose }: Props
             </View>
           )}
 
-          <Text style={styles.section}>WHAT IS IN IT</Text>
+          <SectionDivider
+            label="What is in it"
+            icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+            value={String(meal.items.length)}
+          />
           {meal.items.map((item) => {
             const food = foods.find((candidate) => candidate.id === item.foodId);
             // A food deleted from the library leaves a visible gap rather than
@@ -120,13 +150,13 @@ export function MealDetailSheet({ visible, meal, foods, fields, onClose }: Props
 }
 
 const styles = StyleSheet.create({
-  section: {
-    ...typography.caption,
-    fontSize: 9.5,
-    letterSpacing: 0.6,
-    color: colors.textMuted,
-    paddingTop: spacing.md,
-    paddingLeft: 2,
+  headAction: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
   },
   card: {
     borderRadius: radius.lg,

@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { PlayIcon, PlusIcon, SneakerMoveIcon } from 'phosphor-react-native';
+import {
+  ClockCounterClockwiseIcon, FlagIcon, PlayIcon, PlusIcon, SneakerMoveIcon,
+} from 'phosphor-react-native';
 
-import { Card, CardLabel, Field, Screen, ScreenHeader } from '@/components';
+import { Card, Field, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { useCardioSessions, useCardioTypes, useMonthlyTotals } from '@/features/cardio';
 import { formatDuration, formatKm } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -50,8 +52,13 @@ export default function NewRecordScreen() {
     <Screen>
       <ScreenHeader variant="modal" subtitle="Cardio" title="Start a session" />
 
+      {/* Was a hand-rolled uppercase label; the app has a rule for this. */}
+      <SectionDivider
+        label="Activity"
+        icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
+      />
+
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>ACTIVITY</Text>
         <View style={styles.grid}>
           {types.map((type) => {
             const selected = type.id === typeId;
@@ -93,11 +100,18 @@ export default function NewRecordScreen() {
         </View>
       </View>
 
+      {/*
+        "optional" goes in the rule's action slot rather than beside the
+        label — the label says what the section is, and a qualifier inside
+        that group reads as part of the name.
+      */}
+      <SectionDivider
+        label="Target"
+        icon={<FlagIcon size={13} color={colors.textSecondary} />}
+        action={<Text style={styles.optional}>optional</Text>}
+      />
+
       <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={styles.sectionLabel}>TARGET</Text>
-          <Text style={styles.optional}>optional</Text>
-        </View>
         <View style={styles.presets}>
           {PRESETS.map((option) => {
             const selected = option.id === preset;
@@ -131,8 +145,12 @@ export default function NewRecordScreen() {
       </View>
 
       {last ? (
+        <>
+        <SectionDivider
+          label="Last time"
+          icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
+        />
         <Card>
-          <CardLabel>Last time</CardLabel>
           <View style={styles.last}>
             <Text style={styles.lastValue}>
               {formatKm(last.distanceM)} · {formatDuration(last.durationSeconds)}
@@ -140,6 +158,7 @@ export default function NewRecordScreen() {
             <Text style={styles.lastDate}>{last.sessionDate}</Text>
           </View>
         </Card>
+        </>
       ) : null}
 
       <Pressable style={styles.start} onPress={start} accessibilityRole="button">
@@ -156,8 +175,6 @@ export default function NewRecordScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
-  sectionHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  sectionLabel: { ...typography.cardLabel, color: colors.textMuted },
   optional: { ...typography.caption, fontSize: 10, color: colors.neutral700 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {

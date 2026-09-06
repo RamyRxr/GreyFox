@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import {
   BarbellIcon, BowlFoodIcon, CarrotIcon, ChartLineUpIcon, ClockIcon, DownloadSimpleIcon,
-  GearSixIcon, SneakerMoveIcon,
+  GearSixIcon, InfoIcon, SneakerMoveIcon, SquaresFourIcon,
 } from 'phosphor-react-native';
 
-import { Card, CardLabel, Row, Screen, ScreenHeader } from '@/components';
+import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { useStreak } from '@/features/settings';
 import { colors } from '@/theme';
 
@@ -21,15 +21,23 @@ export default function SettingsScreen() {
         A status line at the top. The screen went straight into functional
         groups with no sense of what state the app was actually in.
       */}
+      <SectionDivider
+        label="GreyFox"
+        icon={<InfoIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>GreyFox</CardLabel>
         <Row label="Version" value="1.0.0" />
         <Row label="Current streak" value={`${streak} day${streak === 1 ? '' : 's'}`} />
         <Row label="Last backup" value="Never" sub="Nothing is stored on disk yet" />
       </Card>
 
+      <SectionDivider
+        label="App"
+        icon={<GearSixIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>App</CardLabel>
         <Row
           label="General"
           sub="Language, theme, week start, reminders"
@@ -44,8 +52,12 @@ export default function SettingsScreen() {
         />
       </Card>
 
+      <SectionDivider
+        label="Domains"
+        icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Domains</CardLabel>
         <Row
           label="Hours"
           sub="Categories, their colours and daily targets"

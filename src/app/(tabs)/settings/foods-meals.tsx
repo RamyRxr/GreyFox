@@ -338,6 +338,9 @@ export default function FoodsMealsSettingsScreen() {
       food={foodView.subject}
       fields={fields}
       onClose={() => close(setFoodView)}
+      // Straight from reading it into changing it, without going back to
+      // find the same row again and press its pencil.
+      onEdit={() => { if (foodView.subject) open(setFoodForm, foodView.subject); }}
     />
 
     <MealDetailSheet
@@ -346,6 +349,7 @@ export default function FoodsMealsSettingsScreen() {
       foods={foods}
       fields={fields}
       onClose={() => close(setMealView)}
+      onEdit={() => { if (mealView.subject) open(setMealForm, mealView.subject); }}
     />
 
     <FoodFormSheet

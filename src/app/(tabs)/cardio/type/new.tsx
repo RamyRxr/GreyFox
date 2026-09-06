@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { PencilSimpleIcon, SparkleIcon, TargetIcon } from 'phosphor-react-native';
 
 import {
-  Button, Card, CardLabel, Chip, ChipRow, Field, Screen, ScreenHeader,
+  Button, Card, CardLabel, Chip, ChipRow, Field, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import { useAddCardioType, useCardioPresets } from '@/features/cardio';
 import { parseNumber } from '@/lib';
-import { spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 /**
  * `cardio-type-new` — add an activity, from a preset or from scratch.
@@ -46,8 +47,13 @@ export default function NewCardioTypeScreen() {
     <Screen>
       <ScreenHeader variant="modal" subtitle="Cardio" title="Add activity" />
 
+      <SectionDivider
+        label="Presets"
+        icon={<SparkleIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Start from a preset</CardLabel>
+        <CardLabel>Start from one of these</CardLabel>
         <View style={styles.pad}>
           <ChipRow>
             {cardioPresets.map((preset) => (
@@ -62,8 +68,12 @@ export default function NewCardioTypeScreen() {
         </View>
       </Card>
 
+      <SectionDivider
+        label="Details"
+        icon={<PencilSimpleIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Details</CardLabel>
         <View style={[styles.pad, styles.fields]}>
           <Field label="Name" value={name} onChangeText={setName} placeholder="Running" />
           <Field
@@ -73,8 +83,13 @@ export default function NewCardioTypeScreen() {
         </View>
       </Card>
 
+      <SectionDivider
+        label="Weekly goals"
+        icon={<TargetIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Weekly goals — optional</CardLabel>
+        <CardLabel>Optional</CardLabel>
         <View style={[styles.pad, styles.fields]}>
           <Field
             label="Distance" suffix="km" keyboardType="decimal-pad"

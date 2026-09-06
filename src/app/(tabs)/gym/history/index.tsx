@@ -1,8 +1,12 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, CaretRightIcon } from 'phosphor-react-native';
+import {
+  BarbellIcon, CaretRightIcon, ChartLineUpIcon, ClockCounterClockwiseIcon,
+} from 'phosphor-react-native';
 
-import { Card, EmptyState, Screen, ScreenHeader, StatRow, StatTile } from '@/components';
+import {
+  Card, EmptyState, Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
+} from '@/components';
 import { useWorkoutHistory } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -44,11 +48,22 @@ export default function WorkoutHistoryScreen() {
         </Card>
       ) : (
         <>
+          <SectionDivider
+            label="All time"
+            icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
+          />
+
           <StatRow>
             <StatTile value={String(history.length)} label="sessions" accent />
             <StatTile value={formatHours(totalMinutes)} label="time trained" />
             <StatTile value={String(totalSets)} label="sets logged" />
           </StatRow>
+
+          <SectionDivider
+            label="Sessions"
+            icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
+            value={String(history.length)}
+          />
 
           {history.map((session) => {
             const sets = session.entries.reduce(

@@ -1,6 +1,10 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { ForkKnifeIcon } from 'phosphor-react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ForkKnifeIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
+import { Card } from './card';
+import { DetailHero } from './detail-hero';
+import { EmptyState } from './empty-state';
+import { SectionDivider } from './section-divider';
 import { SheetFrame } from './sheet-frame';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
@@ -18,6 +22,8 @@ interface Props {
   food: Food | null;
   fields: NutritionField[];
   onClose: () => void;
+  /** Opens the food form. Reading and changing are different intentions. */
+  onEdit: () => void;
 }
 
 /**
@@ -32,7 +38,7 @@ interface Props {
  * "No data" and "none of it" are different facts, and printing 0 g of fat
  * against a food nobody measured is the app inventing a number.
  */
-export function FoodDetailSheet({ visible, food, fields, onClose }: Props) {
+export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Props) {
   const carried = food
     ? fields.filter((field) => food.per100g[field.id] !== undefined)
     : [];
@@ -40,28 +46,50 @@ export function FoodDetailSheet({ visible, food, fields, onClose }: Props) {
   return (
     <SheetFrame
       visible={visible}
-      title={food?.name ?? ''}
+      // The name is a hero in the body, not chrome. See `DetailHero`.
+      title="Food"
       subtitle="per 100 g"
       onClose={onClose}
+      action={
+        <Pressable
+          onPress={onEdit}
+          style={styles.headAction}
+          accessibilityRole="button"
+          accessibilityLabel={food ? `Edit ${food.name}` : 'Edit food'}
+        >
+          <PencilSimpleIcon size={17} color={colors.accent} />
+        </Pressable>
+      }
     >
       {food ? (
         <>
-          <View style={styles.hero}>
+          <View style={styles.heroRow}>
             {food.imageUri ? (
               <Image source={{ uri: food.imageUri }} style={styles.image} />
             ) : (
               <View style={[styles.image, styles.imageEmpty]}>
-                <ForkKnifeIcon size={30} color={colors.textFaint} />
+                <ForkKnifeIcon size={26} color={colors.textFaint} />
               </View>
             )}
+            <View style={styles.heroText}>
+              <DetailHero name={food.name} meta={food.note ?? 'Values per 100 g'} />
+            </View>
           </View>
 
-          {food.note ? <Text style={styles.note}>{food.note}</Text> : null}
+          <SectionDivider
+            label="Per 100 g"
+            icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+            value={carried.length > 0 ? String(carried.length) : undefined}
+          />
 
           {carried.length === 0 ? (
-            <Text style={styles.empty}>
-              This food carries no values yet. Edit it to add some.
-            </Text>
+            <Card>
+              <EmptyState
+                icon={<ForkKnifeIcon size={26} color={colors.textFaint} />}
+                title="No values yet"
+                hint="Tap the pencil above to add what is on the label."
+              />
+            </Card>
           ) : (
             <View style={styles.card}>
               {carried.map((field, index) => (
@@ -91,8 +119,18 @@ export function FoodDetailSheet({ visible, food, fields, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: spacing.md },
-  image: { width: 96, height: 96, borderRadius: radius.lg },
+  headAction: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  /* Thumbnail beside the name, not a portrait above it — the name leads. */
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  heroText: { flex: 1 },
+  image: { width: 72, height: 72, borderRadius: radius.lg },
   imageEmpty: {
     alignItems: 'center',
     justifyContent: 'center',

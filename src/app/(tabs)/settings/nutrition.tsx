@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ArchiveIcon, ChartLineUpIcon, PencilSimpleIcon } from 'phosphor-react-native';
+import {
+  ArchiveIcon, CarrotIcon, ChartLineUpIcon, PencilSimpleIcon, QuestionIcon,
+} from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, NutritionFieldsCard, Screen, ScreenHeader,
+  Card, NutritionFieldsCard, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
   useAddNutritionField, useArchiveNutritionField, useArchivedNutritionFields,
@@ -43,6 +45,12 @@ export default function NutritionSettingsScreen() {
         subtitle={`Settings · ${fields.length} value${fields.length === 1 ? '' : 's'} tracked`}
       />
 
+      <SectionDivider
+        label="Values tracked"
+        icon={<CarrotIcon size={13} color={colors.textSecondary} />}
+        value={fields.length > 0 ? String(fields.length) : undefined}
+      />
+
       <NutritionFieldsCard
         fields={fields}
         archived={archivedFields}
@@ -60,9 +68,12 @@ export default function NutritionSettingsScreen() {
         most important thing to understand here — get it wrong and you would
         expect months of meals to disappear.
       */}
-      <Card>
-        <CardLabel>What the controls do</CardLabel>
+      <SectionDivider
+        label="What the controls do"
+        icon={<QuestionIcon size={13} color={colors.textSecondary} />}
+      />
 
+      <Card>
         <Legend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
           title="Edit"

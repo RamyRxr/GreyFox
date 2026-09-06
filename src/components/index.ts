@@ -60,6 +60,7 @@ export { RestTimerChip } from './rest-timer-chip';
 export { RestTimerRing } from './rest-timer-ring';
 export { WeeklyRecap, type RecapStat } from './weekly-recap';
 export { CardActions } from './card-actions';
+export { DetailHero } from './detail-hero';
 export { CARD_MOTION } from './card-motion';
 export { ExerciseCard } from './exercise-card';
 export { TemplateCard } from './template-card';

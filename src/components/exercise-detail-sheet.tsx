@@ -1,11 +1,12 @@
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
-  ArrowSquareOutIcon, BarbellIcon, CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
+  ArrowSquareOutIcon, CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
   FireIcon, ImagesIcon, LinkSimpleIcon, PencilSimpleIcon, ReadCvLogoIcon,
 } from 'phosphor-react-native';
 
 import { Card } from './card';
+import { DetailHero } from './detail-hero';
 import { EmptyState } from './empty-state';
 import { MediaManager } from './media-manager';
 import { SectionDivider } from './section-divider';
@@ -76,7 +77,8 @@ export function ExerciseDetailSheet({
     <SheetFrame
       visible={visible}
       inline={inline}
-      title={exercise.name}
+      // The name is a hero in the body, not chrome. See `DetailHero`.
+      title="Exercise"
       subtitle={groupName}
       onClose={onClose}
       action={
@@ -91,20 +93,19 @@ export function ExerciseDetailSheet({
       }
     >
       {/*
-        Equipment leads, because it is the thing that decides whether you can
-        do this exercise right now — the machine is taken, or the belt is in
-        the car. It is a line of its own rather than a stat tile: it is a
-        label, not a measurement.
+        Name, then group and equipment. Equipment earns the meta line because
+        it is what decides whether you can do this exercise right now — the
+        machine is taken, or the belt is in the car.
       */}
-      <View style={styles.equipment}>
-        <BarbellIcon size={14} color={colors.textMuted} />
-        <Text style={styles.equipmentText}>
-          {exercise.equipment ?? 'No equipment set'}
-        </Text>
-        <View style={styles.kindPill}>
-          <Text style={styles.kindText}>{measurementName}</Text>
-        </View>
-      </View>
+      <DetailHero
+        name={exercise.name}
+        meta={`${groupName} · ${exercise.equipment ?? 'No equipment set'}`}
+        badge={
+          <View style={styles.kindPill}>
+            <Text style={styles.kindText}>{measurementName}</Text>
+          </View>
+        }
+      />
 
       {/*
         Units live in the labels, not the values. Four tiles across a phone is
@@ -344,13 +345,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  equipment: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xs,
-  },
-  equipmentText: { flex: 1, ...typography.row, color: colors.textSecondary },
   kindPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,

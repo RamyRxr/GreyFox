@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, EmptyState, PanelCard, PinButton, PinnedGroups, Screen, ScreenHeader,
+  AddButton, DetailHero, EmptyState, PanelCard, PinButton, PinnedGroups, Screen,
+  ScreenHeader, SectionDivider,
 } from '@/components';
 import {
   useBestWeights, useExercisesByGroup, useGymActions, useMuscleGroups,
@@ -36,15 +37,28 @@ export default function ExerciseListScreen() {
 
   return (
     <Screen>
-      <ScreenHeader
-        variant="page"
-        title={group?.name ?? 'Exercises'}
-        subtitle={`Gym · ${list.length} exercise${list.length === 1 ? '' : 's'}`}
+      {/* The header names the kind of screen; the group names itself in the
+          body, where it has room to wrap. See `DetailHero`. */}
+      <ScreenHeader variant="page" title="Muscle group" subtitle="Gym" />
+
+      <DetailHero
+        name={group?.name ?? 'Exercises'}
+        meta={`${list.length} exercise${list.length === 1 ? '' : 's'} in this group`}
       />
 
+      <SectionDivider
+        label="Exercises"
+        icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        value={list.length > 0 ? String(list.length) : undefined}
+      />
+
+      {/*
+        The rule above already counts them, so the panel says what the control
+        under it does instead of repeating the word "Exercises" twice running.
+      */}
       <PanelCard
-        title="Exercises"
-        subtitle={`${list.length} in ${group?.name ?? 'this group'}`}
+        title="Library"
+        subtitle="Edit to pin, rename or archive"
         editing={editing}
         onToggleEdit={list.length > 0 ? () => setEditing((value) => !value) : undefined}
         doneLabel="Save"

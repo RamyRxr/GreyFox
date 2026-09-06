@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { LinkSimpleIcon, PlusIcon, XIcon } from 'phosphor-react-native';
+import {
+  BarbellIcon, ImagesIcon, LinkSimpleIcon, PlusIcon, ReadCvLogoIcon, RulerIcon,
+  SquaresFourIcon, XIcon,
+} from 'phosphor-react-native';
 
 import { AddButton, Button } from './button';
 import { Chip, ChipRow } from './chip';
 import { Field } from './field';
 import { MediaManager } from './media-manager';
+import { SectionDivider } from './section-divider';
 import { SheetFrame } from './sheet-frame';
 import { TextField } from './text-field';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -175,7 +179,7 @@ export function ExerciseFormSheet({
         </>
       }
     >
-      <Panel title="What is it called?">
+      <Panel label="Identity" title="What is it called?" icon={<BarbellIcon size={13} color={colors.textSecondary} />}>
         <Field label="Name" value={name} onChangeText={setName} placeholder="Weighted Dips" />
         <Field
           label="Equipment"
@@ -190,7 +194,7 @@ export function ExerciseFormSheet({
         </Text>
       </Panel>
 
-      <Panel title="Which muscle group?">
+      <Panel label="Group" title="Which muscle group?" icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}>
         <ChipRow>
           {groups.map((group) => (
             <Chip
@@ -233,7 +237,7 @@ export function ExerciseFormSheet({
         ) : null}
       </Panel>
 
-      <Panel title="How is a set measured?">
+      <Panel label="Measurement" title="How is a set measured?" icon={<RulerIcon size={13} color={colors.textSecondary} />}>
         <Animated.View style={styles.measurements} layout={LinearTransition.springify()}>
           {measurementOptions.map((option) => {
             const selected = option.id === measurementKind;
@@ -324,7 +328,7 @@ export function ExerciseFormSheet({
         )}
       </Panel>
 
-      <Panel title="How do you do it?">
+      <Panel label="Technique" title="How do you do it?" icon={<ReadCvLogoIcon size={13} color={colors.textSecondary} />}>
         <Field
           label="Description"
           multiline
@@ -338,7 +342,7 @@ export function ExerciseFormSheet({
         </Text>
       </Panel>
 
-      <Panel title="Links">
+      <Panel label="Links" title="Where to watch it" icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}>
         {links.length > 0 ? (
           <Animated.View style={styles.links} layout={LinearTransition.springify()}>
             {links.map((link) => (
@@ -409,7 +413,7 @@ export function ExerciseFormSheet({
         </Text>
       </Panel>
 
-      <Panel title="Photos & videos">
+      <Panel label="Media" title="Photos & videos" icon={<ImagesIcon size={13} color={colors.textSecondary} />}>
         {exercise ? (
           <View style={styles.mediaWrap}>
             <MediaManager media={media} onAdd={onAddMedia} onRemove={onRemoveMedia} />
@@ -425,13 +429,29 @@ export function ExerciseFormSheet({
   );
 }
 
-/** One question, on its own raised surface. See the note in the form. */
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * One question: a labelled rule, then the surface it is asked on.
+ *
+ * The rule is the same chapter break the rest of the app uses, so a form
+ * reached from a settings screen keeps that screen's rhythm instead of
+ * becoming a column of anonymous boxes.
+ */
+function Panel({
+  label, title, icon, children,
+}: {
+  label: string;
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <View style={styles.panel}>
-      <Text style={styles.panelTitle}>{title.toUpperCase()}</Text>
-      {children}
-    </View>
+    <>
+      <SectionDivider label={label} icon={icon} />
+      <View style={styles.panel}>
+        <Text style={styles.panelTitle}>{title}</Text>
+        {children}
+      </View>
+    </>
   );
 }
 
@@ -445,7 +465,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
   },
-  panelTitle: { ...typography.cardLabel, color: colors.textMuted, letterSpacing: 1 },
+  panelTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    letterSpacing: -0.3,
+    color: colors.text,
+  },
   hint: {
     ...typography.caption,
     fontSize: 11,

@@ -6,7 +6,7 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, DayStrip, EmptyState, Row, Screen, ScreenHeader,
+  Card, CardLabel, DayStrip, EmptyState, Row, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import { useHourCategories, useHourEntries } from '@/features/hours';
 import { useMeals, useNutritionFields, useNutritionTotals } from '@/features/nutrition';
@@ -78,10 +78,14 @@ export default function DayDetailsScreen() {
       ) : null}
 
       {hasHours ? (
+        <>
+        <SectionDivider
+          label="Hours"
+          icon={<ClockIcon size={13} color={colors.textSecondary} />}
+        />
         <Card>
-          <CardLabel icon={<ClockIcon size={14} color={colors.textMuted} />}>
-            Hours · {totalHours.toFixed(1)} h
-          </CardLabel>
+          {/* The rule above already says "Hours"; this says how many. */}
+          <CardLabel>{totalHours.toFixed(1)} h logged</CardLabel>
           {categories.map((category) => {
             const hours = hourEntries[category.id];
             if (hours === undefined) return null;
@@ -95,13 +99,16 @@ export default function DayDetailsScreen() {
             );
           })}
         </Card>
+        </>
       ) : null}
 
       {hasNutrition ? (
+        <>
+        <SectionDivider
+          label="Nutrition"
+          icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+        />
         <Card>
-          <CardLabel icon={<ForkKnifeIcon size={14} color={colors.textMuted} />}>
-            Nutrition
-          </CardLabel>
           {fields.map((field) => {
             const value = nutritionTotals[field.id];
             if (value === undefined) return null;
@@ -117,13 +124,17 @@ export default function DayDetailsScreen() {
             <Row key={meal.id} label={meal.description} sub="meal" />
           ))}
         </Card>
+        </>
       ) : null}
 
       {isToday && loggedExercises.length > 0 ? (
+        <>
+        <SectionDivider
+          label="Gym"
+          icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        />
         <Card>
-          <CardLabel icon={<BarbellIcon size={14} color={colors.textMuted} />}>
-            Gym · {workout.templateName ?? 'Workout'}
-          </CardLabel>
+          <CardLabel>{workout.templateName ?? 'Workout'}</CardLabel>
           {loggedExercises.map(({ entry, summary }) => (
             <Row
               key={entry.exerciseId}
@@ -132,13 +143,16 @@ export default function DayDetailsScreen() {
             />
           ))}
         </Card>
+        </>
       ) : null}
 
       {sessions.length > 0 ? (
+        <>
+        <SectionDivider
+          label="Cardio"
+          icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
+        />
         <Card>
-          <CardLabel icon={<SneakerMoveIcon size={14} color={colors.textMuted} />}>
-            Cardio
-          </CardLabel>
           {sessions.map((session) => (
             <Row
               key={session.id}
@@ -148,10 +162,15 @@ export default function DayDetailsScreen() {
             />
           ))}
         </Card>
+        </>
       ) : null}
 
+      <SectionDivider
+        label="Corrections"
+        icon={<PencilSimpleIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Corrections</CardLabel>
         <Row
           label="Edit this day"
           sub="Add or fix hours and nutrition"

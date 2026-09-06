@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaretRightIcon, PlusIcon } from 'phosphor-react-native';
+import {
+  CaretRightIcon, ChartLineUpIcon, GearSixIcon, PlusIcon, SneakerMoveIcon,
+} from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, DeltaChip, Ring, Row, Screen, ScreenHeader, Sparkline,
+  Card, DeltaChip, Ring, Row, Screen, ScreenHeader, SectionDivider, Sparkline,
 } from '@/components';
 import { useCardioSessions, useCardioTypes, useMonthlyTotals } from '@/features/cardio';
 import { useWeekCardioKm } from '@/features/home';
@@ -43,11 +45,17 @@ export default function CardioTypesScreen() {
         streak={streak}
       />
 
+      <SectionDivider
+        label="This month"
+        icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
         <View style={styles.hero}>
           <View style={styles.heroHead}>
+            {/* The rule above already says "this month" — saying it twice
+                makes the card look like it is introducing itself. */}
             <View style={styles.heroText}>
-              <Text style={styles.heroLabel}>THIS MONTH</Text>
               <View style={styles.heroNumberRow}>
                 <Text style={styles.heroNumber}>{(monthM / 1000).toFixed(1)}</Text>
                 <Text style={styles.heroUnit}>km</Text>
@@ -59,8 +67,15 @@ export default function CardioTypesScreen() {
         </View>
       </Card>
 
+      {/* Was a hand-rolled uppercase label; this is the same idea as the
+          rule the rest of the app uses, so it now uses the rule. */}
+      <SectionDivider
+        label="Activities"
+        icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
+        value={types.length > 0 ? String(types.length) : undefined}
+      />
+
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>ACTIVITIES</Text>
         {types.map((type) => {
           const total = totals[type.id];
           const goalM = type.weeklyDistanceGoalM;
@@ -101,8 +116,12 @@ export default function CardioTypesScreen() {
         })}
       </View>
 
+      <SectionDivider
+        label="Manage"
+        icon={<GearSixIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
-        <CardLabel>Manage</CardLabel>
         <Row
           label="Add activity"
           accent
@@ -123,7 +142,6 @@ const styles = StyleSheet.create({
   hero: { padding: spacing.lg, gap: spacing.md },
   heroHead: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   heroText: { flex: 1, gap: 1 },
-  heroLabel: { ...typography.cardLabel, color: colors.textMuted },
   heroNumberRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   heroNumber: {
     fontSize: 34,
@@ -134,7 +152,6 @@ const styles = StyleSheet.create({
   },
   heroUnit: { ...typography.row, color: colors.textMuted },
   section: { gap: spacing.sm },
-  sectionLabel: { ...typography.cardLabel, color: colors.textMuted },
   activity: {
     flexDirection: 'row',
     alignItems: 'center',

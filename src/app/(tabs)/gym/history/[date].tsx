@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
+import { BarbellIcon, CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
 
 import {
-  Badge, Card, CardLabel, EmptyState, Screen, ScreenHeader, StatRow, StatTile,
+  Badge, Card, CardLabel, DetailHero, EmptyState, Screen, ScreenHeader,
+  SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useWorkoutHistory } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
@@ -60,10 +61,13 @@ export default function WorkoutSessionScreen() {
 
   return (
     <Screen>
-      <ScreenHeader
-        variant="page"
-        title={session.templateName ?? 'Workout'}
-        subtitle={`${session.date} · ${relativeDay(session.date)}`}
+      {/* The header says what kind of screen this is; the session names
+          itself in the body. See `DetailHero`. */}
+      <ScreenHeader variant="page" title="Session" subtitle="Workout log" />
+
+      <DetailHero
+        name={session.templateName ?? 'Workout'}
+        meta={`${session.date} · ${relativeDay(session.date)}`}
       />
 
       <View style={styles.stepper}>
@@ -89,6 +93,12 @@ export default function WorkoutSessionScreen() {
         <StatTile value={String(sets)} label="sets" />
         <StatTile value={formatKg(volume)} label="volume" />
       </StatRow>
+
+      <SectionDivider
+        label="Exercises"
+        icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        value={String(session.entries.length)}
+      />
 
       {session.entries.map((entry) => {
         const topSet = Math.max(...entry.sets.map((set) => set.weightKg), 0);

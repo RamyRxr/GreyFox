@@ -2,12 +2,13 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretRightIcon, CheckIcon, PauseIcon, PlayIcon, StopIcon, TimerIcon,
+  BarbellIcon, CaretRightIcon, ChartLineUpIcon, CheckIcon, PauseIcon, PlayIcon,
+  StopIcon, TimerIcon,
 } from 'phosphor-react-native';
 
 import {
   AddButton, Button, Card, CardLabel, EmptyState, ExercisePicker, MatrixClock,
-  ProgressBar, RestTimerChip, Row, Screen, ScreenHeader,
+  ProgressBar, RestTimerChip, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
   isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets, useExercises,
@@ -172,6 +173,11 @@ export default function WorkoutScreen() {
         </Pressable>
       )}
 
+      <SectionDivider
+        label="Progress"
+        icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
+      />
+
       <Card>
         <CardLabel action={<Text style={styles.volume}>{formatKg(totalKg)}</Text>}>
           {done} of {workout.entries.length} done
@@ -185,6 +191,12 @@ export default function WorkoutScreen() {
           </Text>
         </View>
       </Card>
+
+      <SectionDivider
+        label="Exercises"
+        icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        value={String(workout.entries.length)}
+      />
 
       <View style={styles.list}>
         {workout.entries.map((entry) => (

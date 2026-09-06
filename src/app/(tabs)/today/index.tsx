@@ -1,12 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, ForkKnifeIcon, SneakerMoveIcon } from 'phosphor-react-native';
+import {
+  BarbellIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon, SneakerMoveIcon,
+} from 'phosphor-react-native';
 
 import {
   ActivityRings, AddCell, AddCategoryDialog, AddFieldDialog, Card, CardLabel, DayStrip,
   Grid, GridCell,
-  HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, Screen, ScreenHeader, StackedBar,
+  HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, Screen, ScreenHeader,
+  SectionDivider, StackedBar,
   TodoCard, type ActivityRing, type Segment,
 } from '@/components';
 import {
@@ -315,11 +318,21 @@ export default function TodayScreen() {
         what is meant to. Reading it first and logging against it afterwards is
         the order the day actually runs in.
       */}
+      <SectionDivider
+        label="Plan"
+        icon={<ListChecksIcon size={13} color={colors.textSecondary} />}
+      />
+
       <TodoCard
         todos={todos}
         onAdd={(text) => addTodo(date, text)}
         onToggle={(id) => toggleTodo(date, id)}
         onRemove={(id) => removeTodo(date, id)}
+      />
+
+      <SectionDivider
+        label="Hours"
+        icon={<ClockIcon size={13} color={colors.textSecondary} />}
       />
 
       <PanelCard
@@ -393,6 +406,11 @@ export default function TodayScreen() {
           ) : null}
         </Grid>
       </PanelCard>
+
+      <SectionDivider
+        label="Nutrition"
+        icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+      />
 
       <PanelCard
         title="Nutrition"
@@ -486,6 +504,11 @@ export default function TodayScreen() {
       */}
       {isToday ? (
         <>
+          <SectionDivider
+            label="Training"
+            icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+          />
+
           <View style={styles.pair}>
             <SummaryCard
               icon={<BarbellIcon size={19} color={colors.accent} />}

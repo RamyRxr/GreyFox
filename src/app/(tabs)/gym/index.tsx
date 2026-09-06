@@ -7,7 +7,7 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  CategoryPicker, NameDialog, Screen, ScreenHeader, Sparkline,
+  CategoryPicker, NameDialog, Screen, ScreenHeader, SectionDivider, Sparkline,
 } from '@/components';
 import {
   useAddMuscleGroup, useBestWeights, useExerciseCounts, useExercises, useMuscleGroups,
@@ -61,8 +61,14 @@ export default function MuscleGroupsScreen() {
         <Text style={styles.searchLabel}>Search exercises</Text>
       </Pressable>
 
+      {/* Was a hand-rolled uppercase label; the app has a rule for this. */}
+      <SectionDivider
+        label="Categories"
+        icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
+        value={String(groups.length)}
+      />
+
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>CATEGORIES</Text>
         <View style={styles.grid}>
           {groups.map((group) => {
             const count = counts[group.id] ?? 0;
@@ -92,6 +98,11 @@ export default function MuscleGroupsScreen() {
         </View>
       </View>
 
+      <SectionDivider
+        label="Add"
+        icon={<PlusIcon size={13} color={colors.textSecondary} />}
+      />
+
       {/* The two ways to grow the library, side by side and equally weighted. */}
       <View style={styles.actions}>
         <Pressable
@@ -111,6 +122,11 @@ export default function MuscleGroupsScreen() {
           <Text style={styles.actionLabel}>New category</Text>
         </Pressable>
       </View>
+
+      <SectionDivider
+        label="Browse"
+        icon={<ClipboardTextIcon size={13} color={colors.textSecondary} />}
+      />
 
       <Pressable
         style={styles.feature}
@@ -151,8 +167,12 @@ export default function MuscleGroupsScreen() {
       </Pressable>
 
       {recent.length > 0 ? (
+        <>
+        <SectionDivider
+          label="Recent"
+          icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        />
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>RECENT</Text>
           <View style={styles.recentRow}>
             {recent.map((exercise) => (
               <Pressable
@@ -170,6 +190,7 @@ export default function MuscleGroupsScreen() {
             ))}
           </View>
         </View>
+        </>
       ) : null}
 
       <CategoryPicker
@@ -213,7 +234,6 @@ const styles = StyleSheet.create({
   },
   searchLabel: { ...typography.value, color: colors.textFaint },
   section: { gap: spacing.sm },
-  sectionLabel: { ...typography.cardLabel, color: colors.textMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {
     width: '48%',
