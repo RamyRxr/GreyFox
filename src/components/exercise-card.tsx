@@ -20,7 +20,8 @@ interface Props {
   bestKg: number;
   onOpen: () => void;
   onTogglePin: () => void;
-  onEdit: () => void;
+  /** Omit to render no edit control — see `CardActions`. */
+  onEdit?: () => void;
   /** Omit to show no destructive control — see `CardActions`. */
   onDelete?: () => void;
   deleteIcon?: ReactNode;

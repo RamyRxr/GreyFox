@@ -15,7 +15,6 @@ import {
   todayMeals as seedMeals,
   workoutHistory as seedWorkoutHistory,
   todayTodos as seedTodos,
-  todayWorkoutEntries,
   workoutTemplates as seedTemplates,
 } from '@/mocks';
 import { todayKey } from '@/lib';
@@ -331,8 +330,17 @@ export const useAppData = create<AppData>((set, get) => ({
   measurementOptions: seedMeasurementOptions,
   exercises: seedExercises,
   workoutTemplates: seedTemplates,
+  /*
+    Today starts empty, always.
+
+    It used to open pre-filled with Push Day, which made the seed look tidy and
+    made the app wrong: a workout is something you decide on, and the screen
+    that decides it could never be reached because there was already a session
+    in progress. An unplanned day is the honest starting state, and the builder
+    is what the Today workout screen is *for*.
+  */
   workout: {
-    templateName: 'Push Day', entries: todayWorkoutEntries,
+    templateName: null, entries: [],
     startedAt: null, pausedAt: null, pausedMs: 0,
   },
   workoutHistory: seedWorkoutHistory,

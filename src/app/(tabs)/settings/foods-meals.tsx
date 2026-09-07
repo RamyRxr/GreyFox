@@ -321,6 +321,7 @@ export default function FoodsMealsSettingsScreen() {
       keyOf={(meal) => meal.id}
       // Searchable by what is in it, not only by what it is called — you
       // remember the chicken one long before you remember its name.
+      nameText={(meal) => meal.name}
       searchText={(meal) =>
         [
           meal.name,

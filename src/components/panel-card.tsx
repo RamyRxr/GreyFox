@@ -17,7 +17,15 @@ import { PressableScale } from './pressable-scale';
 import { colors, radius, spacing, springs, typography } from '@/theme';
 
 interface Props {
-  title: string;
+  /**
+   * Omit where a `SectionDivider` above already names the panel.
+   *
+   * A rule that says HOURS followed by a card that says "Hours" is the same
+   * word twice running, and the second one pushes the content it introduces
+   * further down a screen that is mostly content. Without a title the panel is
+   * just the surface its contents sit on, which is all it needs to be there.
+   */
+  title?: string;
   /** Small line under the title — a total, a count. */
   subtitle?: string;
   children: ReactNode;
@@ -65,13 +73,23 @@ export function PanelCard({
   editLabel = 'Edit', doneLabel = 'Done', onSettings,
 }: Props) {
   const showDiscard = !!editing && !!onDiscard;
+  /*
+    What the screen reader calls this panel.
+
+    The title is optional now — a `SectionDivider` above often names it — but
+    "Discard changes to undefined" is never an acceptable announcement, so the
+    controls fall back to a generic noun rather than interpolating nothing.
+  */
+  const name = title ?? 'this panel';
 
   return (
     <Card dimmed={dimmed}>
-      <View style={styles.head}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-      </View>
+      {title ? (
+        <View style={styles.head}>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        </View>
+      ) : null}
 
       {children}
 
@@ -89,7 +107,7 @@ export function PanelCard({
                 style={[styles.pill, styles.discardPill]}
                 onPress={onDiscard}
                 accessibilityRole="button"
-                accessibilityLabel={`Discard changes to ${title}`}
+                accessibilityLabel={`Discard changes to ${name}`}
               >
                 <ArrowUUpLeftIcon size={13} color={colors.warm} />
                 <Text style={[styles.pillLabel, { color: colors.warm }]}>Discard</Text>
@@ -103,7 +121,7 @@ export function PanelCard({
               onPress={onToggleEdit}
               editLabel={editLabel}
               doneLabel={doneLabel}
-              title={title}
+              title={name}
             />
           </Animated.View>
 
@@ -113,7 +131,7 @@ export function PanelCard({
                 style={[styles.pill, styles.settingsPill]}
                 onPress={onSettings}
                 accessibilityRole="button"
-                accessibilityLabel={`Settings for ${title}`}
+                accessibilityLabel={`Settings for ${name}`}
               >
                 <GearIcon size={16} color={colors.textSecondary} />
               </PressableScale>

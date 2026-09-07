@@ -10,7 +10,14 @@ interface Props {
   name: string;
   pinned: boolean;
   onTogglePin: () => void;
-  onEdit: () => void;
+  /**
+   * Omit to render no edit control.
+   *
+   * A picker uses this: while choosing what to put in today's session, pinning
+   * is the only thing worth doing to a card — editing it there would be a trip
+   * away from the job in hand.
+   */
+  onEdit?: () => void;
   /**
    * Omit to render no destructive control at all.
    *
@@ -41,14 +48,16 @@ export function CardActions({
   return (
     <View style={styles.actions}>
       <PinButton pinned={pinned} label={name} onPress={onTogglePin} />
-      <Pressable
-        onPress={onEdit}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit ${name}`}
-      >
-        <PencilSimpleIcon size={16} color={colors.accent} />
-      </Pressable>
+      {onEdit ? (
+        <Pressable
+          onPress={onEdit}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${name}`}
+        >
+          <PencilSimpleIcon size={16} color={colors.accent} />
+        </Pressable>
+      ) : null}
       {onDelete ? (
         <Pressable
           onPress={onDelete}

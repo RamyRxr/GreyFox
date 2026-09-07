@@ -222,10 +222,6 @@ export default function TodayScreen() {
     updateField(fieldId, { unit: next });
   };
 
-  const kcalField = fields.find((field) => field.unit === 'kcal');
-  const kcal = kcalField ? nutritionTotals[kcalField.id] ?? 0 : 0;
-  const kcalTarget = kcalField?.dailyTarget ?? null;
-
   /*
     Nutrition is measured in several units at once, and grams added to litres
     is not a number. So the panel draws one bar per unit rather than one bar
@@ -245,6 +241,28 @@ export default function TodayScreen() {
     A value with no goal has no fraction to draw, so it has no ring — it still
     reads on its cell, where the number is the whole answer.
   */
+  /*
+    One ring per category that has a daily target.
+
+    Same reasoning as nutrition: these are several independent races, not
+    slices of one whole. Five hours of Dev is not a portion of eight hours of
+    Sleep — each has its own finish line, and the stacked bar below answers
+    the different question of where the 24 went.
+
+    A category with no target is left out rather than drawn as a ring with
+    nothing to reach; an unfinishable race is not progress.
+  */
+  const hourRings: ActivityRing[] = categories
+    .filter((category) => (category.targetHoursPerDay ?? 0) > 0)
+    .map((category) => ({
+      id: category.id,
+      label: category.name,
+      color: category.color,
+      current: hourEntries[category.id] ?? 0,
+      target: category.targetHoursPerDay as number,
+      unit: 'h',
+    }));
+
   const nutritionRings: ActivityRing[] = fields
     .filter((field) => (field.dailyTarget ?? 0) > 0)
     .map((field) => ({
@@ -333,17 +351,38 @@ export default function TodayScreen() {
       <SectionDivider
         label="Hours"
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
+        value={`${totalHours.toFixed(1)} h`}
+        caption="Give the day a shape by setting a target for what matters."
       />
 
+      {/*
+        No title on the panel — the rule above is the title, and the running
+        total that used to be its subtitle now sits in the rule's own value
+        slot, which is what that slot is for.
+      */}
       <PanelCard
-        title="Hours"
-        subtitle={`${totalHours.toFixed(1)} h of 24 accounted for`}
         editing={hoursEdit.editing}
         dimmed={nutritionEdit.editing}
         onToggleEdit={() => closeHoursEdit(hoursEdit.toggle)}
         onDiscard={() => closeHoursEdit(hoursEdit.discard)}
         onSettings={() => router.push('/(tabs)/settings/home')}
       >
+        {/*
+          Rings first, then the bar, then the grid — the same order Nutrition
+          reads in, so the two panels are scanned the same way.
+
+          The rings answer "am I hitting my targets", one race per category
+          that has one. The bar answers "where did the day go", which is a
+          different question about the same numbers: it divides one whole
+          rather than racing several independent goals.
+        */}
+        {hourRings.length > 0 ? (
+          <>
+            <Text style={styles.ringsTitle}>Your progress in each category</Text>
+            <ActivityRings rings={hourRings} />
+          </>
+        ) : null}
+
         {/*
           The bar is for reading, the grid below is for writing. Several numbers
           in several boxes have to be read one at a time; the same numbers as
@@ -410,15 +449,16 @@ export default function TodayScreen() {
       <SectionDivider
         label="Nutrition"
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+        caption="Set a target for each value and the day tells you where it stands."
+        value={
+          meals.length === 0
+            ? undefined
+            : `${meals.length} meal${meals.length === 1 ? '' : 's'}`
+        }
       />
 
+      {/* No title, for the same reason as Hours above. */}
       <PanelCard
-        title="Nutrition"
-        subtitle={
-          meals.length === 0
-            ? 'No meals logged yet'
-            : `${meals.length} meal${meals.length === 1 ? '' : 's'}${kcalTarget ? ` · ${Math.round(kcal)} / ${kcalTarget} kcal` : ''}`
-        }
         editing={nutritionEdit.editing}
         dimmed={hoursEdit.editing}
         onToggleEdit={() => closeNutritionEdit(nutritionEdit.toggle)}
@@ -434,6 +474,9 @@ export default function TodayScreen() {
           divided between them was the wrong shape for the data. Rings are
           several independent races, each to its own finish.
         */}
+        {nutritionRings.length > 0 ? (
+          <Text style={styles.ringsTitle}>Your progress in each value</Text>
+        ) : null}
         <ActivityRings rings={nutritionRings} />
 
         {unitBars.map((bar) => (
@@ -643,6 +686,16 @@ function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
 }
 
 const styles = StyleSheet.create({
+  /* Names what the rings are, since they no longer carry a legend. */
+  ringsTitle: {
+    ...typography.caption,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: colors.textMuted,
+    textAlign: "center",
+    paddingTop: spacing.md,
+  },
   mealsButton: {
     flexDirection: 'row',
     alignItems: 'center',

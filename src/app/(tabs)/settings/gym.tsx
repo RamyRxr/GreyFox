@@ -386,6 +386,7 @@ export default function GymSettingsScreen() {
         keyOf={(template) => template.id}
         // Searchable by what is in it, not only what it is called — you
         // remember the one with the deadlifts before you remember its name.
+        nameText={(template) => template.name}
         searchText={(template) =>
           [
             template.name,
@@ -412,6 +413,7 @@ export default function GymSettingsScreen() {
         onClose={() => setGroupSheet((current) => ({ ...current, open: false }))}
         items={orderedGroupExercises}
         keyOf={(exercise) => exercise.id}
+        nameText={(exercise) => exercise.name}
         searchText={(exercise) => `${exercise.name} ${exercise.equipment ?? ''}`}
         renderItem={(exercise) => renderExercise(exercise)}
         placeholder="Search exercises"

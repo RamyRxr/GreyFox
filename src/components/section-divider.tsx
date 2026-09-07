@@ -16,6 +16,14 @@ interface Props {
    * At the end of the rule it reads as belonging to the section instead.
    */
   action?: ReactNode;
+  /**
+   * A line under the rule saying what the section is *for*.
+   *
+   * A label names a section; it does not explain why it is worth filling in.
+   * Kept short and centred so it reads as a caption on the rule rather than as
+   * the first line of the content below it.
+   */
+  caption?: string;
 }
 
 /**
@@ -26,8 +34,8 @@ interface Props {
  * sections are peers of the cards inside them. A rule with the name set into
  * it does that: it reads as a chapter break rather than as another container.
  */
-export function SectionDivider({ label, icon, value, action }: Props) {
-  return (
+export function SectionDivider({ label, icon, value, action, caption }: Props) {
+  const rule = (
     <View style={styles.row}>
       <View style={styles.line} />
       <View style={styles.labelGroup}>
@@ -39,6 +47,15 @@ export function SectionDivider({ label, icon, value, action }: Props) {
       {action}
     </View>
   );
+
+  if (!caption) return rule;
+
+  return (
+    <View style={styles.withCaption}>
+      {rule}
+      <Text style={styles.caption}>{caption}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -47,6 +64,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  withCaption: { gap: 2 },
+  caption: {
+    ...typography.caption,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 16,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xs,
   },
   line: { flex: 1, height: 1, backgroundColor: colors.divider },

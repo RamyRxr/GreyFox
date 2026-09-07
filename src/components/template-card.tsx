@@ -21,8 +21,9 @@ interface Props {
   pinned: boolean;
   onOpen: () => void;
   onTogglePin: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  /** Omit to render no edit control — see `CardActions`. */
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 /**
