@@ -6,7 +6,7 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  ActivityRings, AddCell, AddCategoryDialog, AddFieldDialog, Card, CardLabel, DayStrip,
+  ActivityRings, AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
   Grid, GridCell,
   HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, Screen, ScreenHeader,
   SectionDivider, StackedBar,
@@ -22,10 +22,9 @@ import {
   useSavedMeals, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useEditSession } from '@/features/editing';
-import { usePinFirst } from '@/features/pins';
 import { useWeek } from '@/features/days';
 import { useAddTodo, useRemoveTodo, useTodos, useToggleTodo } from '@/features/todos';
-import { isEntryComplete, useGymActions, useWorkout, useWorkoutTemplates } from '@/features/gym';
+import { isEntryComplete, useWorkout } from '@/features/gym';
 import { useSettings, useStreak } from '@/features/settings';
 import { useAppData } from '@/stores/app-data';
 import {
@@ -86,10 +85,6 @@ export default function TodayScreen() {
   const removeTodo = useRemoveTodo();
 
   const workout = useWorkout();
-  // Pinned templates lead the quick-start row, so the day you actually train
-  // is the first button rather than the third.
-  const templates = usePinFirst('template', useWorkoutTemplates());
-  const { startWorkoutFromTemplate } = useGymActions();
   const streak = useStreak();
   const week = useWeek(date, settings.startOfWeek);
 
@@ -570,28 +565,6 @@ export default function TodayScreen() {
               onPress={() => router.push('/today/record/new')}
             />
           </View>
-
-          {workout.entries.length === 0 && templates.length > 0 ? (
-            <Card>
-              <CardLabel>Quick start</CardLabel>
-              <View style={styles.quick}>
-                {templates.map((template) => (
-                  <Pressable
-                    key={template.id}
-                    style={styles.quickButton}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      startWorkoutFromTemplate(template.id);
-                      router.push('/today/workout');
-                    }}
-                  >
-                    <BarbellIcon size={14} color={colors.accent} />
-                    <Text style={styles.quickLabel}>Start {template.name}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </Card>
-          ) : null}
         </>
       ) : null}
 
@@ -733,17 +706,4 @@ const styles = StyleSheet.create({
   },
   summaryTitle: { fontSize: 13.5, fontWeight: '500', color: colors.text, marginTop: 4 },
   summarySub: { ...typography.caption, color: colors.textMuted },
-  quick: { paddingHorizontal: 12, paddingBottom: 12, gap: 6 },
-  quickButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentMuted,
-    borderWidth: 1,
-    borderColor: colors.accent + '44',
-  },
-  quickLabel: { ...typography.row, color: colors.accent, fontWeight: '500' },
 });

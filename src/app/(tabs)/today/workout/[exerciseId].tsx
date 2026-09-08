@@ -1,30 +1,42 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BookOpenIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Animated, Easing, Image, Pressable, StyleSheet, Text, TextInput, View,
+} from 'react-native';
+import {
+  ArrowUUpLeftIcon, BarbellIcon, CaretRightIcon, CheckIcon, ClockCounterClockwiseIcon,
+  FireIcon, NoteIcon, PlusIcon, TimerIcon, TrashIcon,
+} from 'phosphor-react-native';
 
 import {
-  Card, CardLabel, Celebration, Field, MediaStrip, RestTimerRing, Screen, ScreenHeader,
+  AddButton, Card, Celebration, RestTimerRing, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
-  useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
-  useMeasurementBasis, useWorkoutEntry,
+  toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
+  useMeasurementBasis, useMuscleGroups, useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { formatKg, isWeightRecord, parseNumber, topSetKg } from '@/lib';
+import { formatKg, formatRest, isWeightRecord, parseNumber, relativeDay } from '@/lib';
 import { colors, motion, radius, spacing, typography } from '@/theme';
-import type { DraftSet } from '@/types';
+import type { DraftSet, MeasurementKind, WorkoutSet } from '@/types';
 
 /**
- * `set-logger` — reps and weight for one exercise.
+ * `set-logger` — the screen you are holding between sets.
  *
- * The best weight leads the screen: it is the number you are working against,
- * and it used to be a small badge competing with unit labels in the corners.
- * Those labels are gone — the column headers already say Reps and Weight, and
- * repeating "kg" in the corner said nothing the header did not.
+ * It answers three questions in the order they are actually asked: *what am I
+ * chasing*, *what did I just do*, and *when do I go again*. Everything else —
+ * technique, media, history, charts — is one tap away on the exercise page and
+ * does not belong in front of someone mid-set.
  *
- * The exercise's own description and media sit at the foot of the screen,
- * under the note, so form cues are reachable mid-set without navigating away.
+ * **The set list used to be a spreadsheet.** Three unlabelled cells in a row
+ * under a `# / Reps / Weight` header, all the same size, no indication which
+ * one to touch first or what a finished row looked like. It read as a table to
+ * be filled in rather than as an action to be taken, and a table is the wrong
+ * shape for a thing you operate one-handed with chalk on your fingers.
+ *
+ * Now each set is its own card with two large boxes, each carrying its own
+ * label *inside* it. The distance between the word "Reps" and the box you type
+ * reps into is zero, which is the whole fix.
  */
 export default function SetLoggerScreen() {
   const router = useRouter();
@@ -33,6 +45,7 @@ export default function SetLoggerScreen() {
   const entry = useWorkoutEntry(exerciseId);
   const history = useExerciseHistory(exerciseId);
   const media = useExerciseMedia(exerciseId);
+  const groups = useMuscleGroups();
   const basis = useMeasurementBasis(exercise?.measurementKind);
   const { setWorkoutSets, setWorkoutNote } = useGymActions();
   const settings = useSettings();
@@ -46,7 +59,7 @@ export default function SetLoggerScreen() {
     return (
       <Screen>
         <ScreenHeader variant="page" title="Exercise" subtitle="Gym" />
-        <Text style={styles.missing}>This exercise is not in today's workout.</Text>
+        <Text style={styles.missing}>This exercise is not in today&apos;s workout.</Text>
       </Screen>
     );
   }
@@ -64,7 +77,16 @@ export default function SetLoggerScreen() {
   const sets = entry.sets;
 
   const historySets = history.flatMap((session) => session.sets);
-  const previousBest = historySets.length > 0 ? topSetKg(historySets) : 0;
+  const allTime = bestSet(historySets, basis);
+  const lastSession = history.length > 0 ? history[0] : null;
+  const lastBest = lastSession ? bestSet(lastSession.sets, basis) : null;
+
+  const loggedToday = toWorkoutSets(entry);
+  const todayTop = bestSet(loggedToday, basis);
+  const doneCount = loggedToday.length;
+
+  const group = groups.find((item) => item.id === exercise.muscleGroupId);
+  const thumb = media.find((item) => item.kind === 'image');
 
   const update = (index: number, key: keyof DraftSet, text: string) => {
     setWorkoutSets(exerciseId, sets.map((set, i) => (i === index ? { ...set, [key]: text } : set)));
@@ -85,62 +107,133 @@ export default function SetLoggerScreen() {
    * numbers were already filled in, so a set you had not done yet counted as
    * logged, and correcting them meant clearing a field before typing.
    *
-   * Adding a set also does not start the rest timer — rest begins when the bar
-   * is racked, not when the number is typed, and those can be minutes apart.
+   * What replaced it is a *placeholder* of the same numbers plus a one-tap
+   * repeat chip — the suggestion is visible, but nothing is recorded until it
+   * is chosen. Adding a set also does not start the rest timer: rest begins
+   * when the bar is racked, not when the number is typed.
    */
   const addSet = () => setWorkoutSets(exerciseId, [...sets, { reps: '', weightKg: '' }]);
 
   const removeSet = (index: number) =>
     setWorkoutSets(exerciseId, sets.filter((_, i) => i !== index));
 
+  /*
+    What to offer for the next set: the top set of the last session, or — once
+    something is logged today — the last thing actually done, because by then
+    that is the better guess at what comes next.
+  */
+  const suggestion = loggedToday.length > 0
+    ? loggedToday[loggedToday.length - 1]
+    : lastBest;
+
+  /** Fills one row from the suggestion, so a repeated set is a single tap. */
+  const repeatInto = (index: number) => {
+    if (!suggestion) return;
+    setWorkoutSets(exerciseId, sets.map((set, i) => (
+      i === index
+        ? { reps: String(suggestion.reps), weightKg: bodyweight ? '' : String(suggestion.weightKg) }
+        : set
+    )));
+  };
+
   return (
     <Screen>
-      <ScreenHeader
-        variant="page"
-        title={exercise.name}
-        subtitle={exercise.equipment ?? 'No equipment set'}
+      <ScreenHeader variant="page" title="Logging sets" subtitle="Today's workout" />
+
+      <View style={styles.hero}>
+        <Text style={styles.heroName}>{exercise.name}</Text>
+        <Text style={styles.heroMeta}>
+          {[group?.name, exercise.equipment ?? 'No equipment'].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+
+      {/*
+        Section one: the two numbers the set is measured against.
+
+        All-time sits in gold and last session in the neutral tint, keeping the
+        app's rule that gold means an achievement and nothing else does.
+      */}
+      <SectionDivider
+        label="Marks to beat"
+        icon={<FireIcon size={13} color={colors.gold} weight="fill" />}
+        value={todayTop ? `today ${measure(todayTop, basis)}` : undefined}
+        caption="What this exercise has done before, so you know what beats it."
       />
 
-      <Card>
-        <View style={styles.bestWrap}>
-          <Text style={styles.bestValue}>
-            {previousBest > 0 ? formatKg(previousBest) : '—'}
-          </Text>
-          <Text style={styles.bestLabel}>
-            {previousBest > 0 ? 'best set so far' : 'no sets logged yet'}
-          </Text>
-        </View>
+      <View style={styles.marks}>
+        <MarkPanel
+          tone="gold"
+          icon={<FireIcon size={13} color={colors.gold} weight="fill" />}
+          label="Best ever"
+          set={allTime}
+          basis={basis}
+          detail={allTime ? `${allTime.reps} reps` : 'nothing logged yet'}
+        />
+        <MarkPanel
+          tone="plain"
+          icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
+          label="Last time"
+          set={lastBest}
+          basis={basis}
+          detail={
+            lastSession
+              ? `${lastSession.sets.length} sets · ${relativeDay(lastSession.date)}`
+              : 'no previous session'
+          }
+        />
+      </View>
 
-        <View style={styles.head}>
-          <Text style={[styles.headCell, styles.numberCol]}>#</Text>
-          <Text style={styles.headCell}>Reps</Text>
-          {bodyweight ? null : (
-            <Text style={styles.headCell}>{added ? 'Added kg' : 'Weight'}</Text>
-          )}
-          <View style={styles.trashCol} />
-        </View>
+      {/*
+        Section two: the work itself.
 
-        {sets.length === 0 ? (
-          <Text style={styles.noSets}>No sets yet — add the first one below.</Text>
-        ) : (
-          sets.map((set, index) => (
-            <SetRow
-              key={index}
-              index={index}
-              set={set}
-              bodyweight={bodyweight}
-              added={added}
-              onChange={(key, text) => update(index, key, text)}
-              onRemove={() => removeSet(index)}
-            />
-          ))
-        )}
+        The count in the rule is the point of the screen — it is the one number
+        that changes while you are standing there.
+      */}
+      <SectionDivider
+        label="Sets"
+        icon={<BarbellIcon size={13} color={colors.accent} />}
+        value={sets.length > 0 ? `${doneCount}/${sets.length} logged` : undefined}
+        caption="Add a set, then type the reps and the weight you lifted for it."
+      />
 
-        <Pressable style={styles.addSet} onPress={addSet} accessibilityRole="button">
-          <PlusIcon size={13} color={colors.accent} />
-          <Text style={styles.addSetLabel}>Add set</Text>
-        </Pressable>
-      </Card>
+      {sets.length === 0 ? (
+        <Card>
+          <View style={styles.empty}>
+            <View style={styles.emptyBadge}>
+              <PlusIcon size={17} color={colors.accent} />
+            </View>
+            <Text style={styles.emptyTitle}>No sets logged yet</Text>
+            <Text style={styles.emptyBody}>
+              Do the set first, then add it here and type what it actually was —
+              the reps you got and the weight on the bar.
+            </Text>
+          </View>
+        </Card>
+      ) : (
+        sets.map((set, index) => (
+          <SetCard
+            key={index}
+            index={index}
+            set={set}
+            bodyweight={bodyweight}
+            added={added}
+            suggestion={index === sets.length - 1 ? suggestion : null}
+            onChange={(key, text) => update(index, key, text)}
+            onRepeat={() => repeatInto(index)}
+            onRemove={() => removeSet(index)}
+          />
+        ))
+      )}
+
+      <AddButton label={`Add set ${sets.length + 1}`} onPress={addSet} />
+
+      {/* Section three: when to go again. */}
+      <SectionDivider
+        label="Rest timer"
+        icon={<TimerIcon size={13} color={colors.accent} />}
+        value={formatRest(settings.restTimerSeconds)}
+        caption="Starts when you press play — racking the bar, not typing the number."
+      />
 
       <Card>
         <RestTimerRing
@@ -149,47 +242,66 @@ export default function SetLoggerScreen() {
         />
       </Card>
 
-      <Field
-        label="Note"
-        multiline
-        value={entry.note}
-        onChangeText={(text) => setWorkoutNote(exerciseId, text)}
-        placeholder="Felt strong — try +2.5 kg next session"
+      {/* Section four: the sentence that will be worth reading next week. */}
+      <SectionDivider
+        label="Today's note"
+        icon={<NoteIcon size={13} color={colors.textSecondary} />}
+        caption="One line for the version of you that trains this again."
       />
 
+      <Card>
+        <TextInput
+          style={styles.note}
+          value={entry.note}
+          onChangeText={(text) => setWorkoutNote(exerciseId, text)}
+          placeholder="Felt strong — try +2.5 kg next session"
+          placeholderTextColor={colors.textFaint}
+          multiline
+        />
+      </Card>
+
       {/*
-        Form cues belong within reach of the set you are about to do, not on a
-        different screen in a different tab.
+        Section five: the way out.
+
+        A row rather than a link, because it is carrying an image and a
+        description of what is on the other side — "details" alone does not say
+        whether that is worth losing your place for.
       */}
-      {/*
-        A way out to the full exercise page, without losing the sets in
-        progress — technique, media and history are all one tap away.
-      */}
-      <Pressable
-        style={styles.detailsLink}
-        onPress={() => router.push(`/gym/exercise/${exerciseId}`)}
-        accessibilityRole="button"
-      >
-        <BookOpenIcon size={16} color={colors.accent} />
-        <Text style={styles.detailsLabel}>Open exercise details</Text>
-      </Pressable>
+      <SectionDivider
+        label="Exercise"
+        icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        caption="Technique, media, history and charts — the sets here are kept."
+      />
 
       <Card>
-        <CardLabel>How to do it</CardLabel>
+        <Pressable
+          style={styles.detailRow}
+          onPress={() => router.push(`/gym/exercise/${exerciseId}`)}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${exercise.name} details`}
+        >
+          {thumb ? (
+            <Image source={{ uri: thumb.uri }} style={styles.detailThumb} resizeMode="cover" />
+          ) : (
+            <View style={[styles.detailThumb, styles.detailThumbEmpty]}>
+              <BarbellIcon size={19} color={colors.textFaint} />
+            </View>
+          )}
+          <View style={styles.detailText}>
+            <Text style={styles.detailTitle}>Open exercise details</Text>
+            <Text style={styles.detailSub} numberOfLines={1}>
+              {[
+                `${history.length} past session${history.length === 1 ? '' : 's'}`,
+                media.length > 0 ? `${media.length} media` : null,
+                exercise.links.length > 0 ? `${exercise.links.length} links` : null,
+              ].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+          <CaretRightIcon size={16} color={colors.textFaint} />
+        </Pressable>
+
         {exercise.description ? (
           <Text style={styles.description}>{exercise.description}</Text>
-        ) : (
-          <Text style={styles.descriptionEmpty}>
-            No description yet. Add one from the exercise in the Gym tab —
-            technique cues are what you forget between sessions.
-          </Text>
-        )}
-        <MediaStrip media={media} />
-        {exercise.links.length > 0 ? (
-          <Text style={styles.videoHint} numberOfLines={1}>
-            {exercise.links.length} link{exercise.links.length === 1 ? '' : 's'} on
-            {' '}its exercise page
-          </Text>
         ) : null}
       </Card>
 
@@ -201,169 +313,372 @@ export default function SetLoggerScreen() {
         visible={record !== null}
         title={exercise.name}
         value={`${record} kg`}
-        detail={previousBest > 0 ? `Previous best ${previousBest} kg` : 'Your first logged set'}
+        detail={allTime ? `Previous best ${allTime.weightKg} kg` : 'Your first logged set'}
         onDismiss={() => setRecord(null)}
       />
     </Screen>
   );
 }
 
-interface SetRowProps {
+/* ------------------------------------------------------------ marks to beat */
+
+interface MarkProps {
+  tone: 'gold' | 'plain';
+  icon: React.ReactNode;
+  label: string;
+  set: WorkoutSet | null;
+  basis: MeasurementKind;
+  detail: string;
+}
+
+/**
+ * One of the two records at the top.
+ *
+ * The figure is the largest thing on the panel and the caption under it says
+ * what produced it, because "77.5 kg" is only a target if you also know it was
+ * a six-rep set rather than a single.
+ */
+function MarkPanel({ tone, icon, label, set, basis, detail }: MarkProps) {
+  const gold = tone === 'gold';
+  return (
+    <View style={[styles.mark, gold && styles.markGold]}>
+      <View style={styles.markHead}>
+        {icon}
+        <Text style={styles.markLabel}>{label.toUpperCase()}</Text>
+      </View>
+      <Text style={[styles.markValue, gold && { color: colors.gold }]}>
+        {set ? measure(set, basis) : '—'}
+      </Text>
+      <Text style={styles.markDetail} numberOfLines={1}>{detail}</Text>
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------- one set card */
+
+interface SetCardProps {
   index: number;
   set: DraftSet;
   bodyweight: boolean;
   added: boolean;
+  /** Offered on the last row only, so there is one suggestion, not a column. */
+  suggestion: WorkoutSet | null;
   onChange: (key: keyof DraftSet, text: string) => void;
+  onRepeat: () => void;
   onRemove: () => void;
 }
 
-function SetRow({ index, set, bodyweight, added, onChange, onRemove }: SetRowProps) {
+/**
+ * A set as a card rather than a table row.
+ *
+ * The number badge fills in when the row is complete, which gives the list a
+ * readable state at a glance: solid badges are done, hollow ones are not. That
+ * is the same information the old accent-coloured digit carried, at a size you
+ * can read without looking closely.
+ */
+function SetCard({
+  index, set, bodyweight, added, suggestion, onChange, onRepeat, onRemove,
+}: SetCardProps) {
+  const reps = parseNumber(set.reps);
   const weight = parseNumber(set.weightKg);
-  const complete = parseNumber(set.reps) !== null && (bodyweight || weight !== null);
+  const complete = reps !== null && (bodyweight || weight !== null);
 
-  // A completed set gets a small scale bounce so logging one reads as a win
-  // rather than as a field losing focus.
-  const bounce = useRef(new Animated.Value(1)).current;
-  const wasComplete = useRef(complete);
-  if (complete !== wasComplete.current) {
-    wasComplete.current = complete;
+  /*
+    A completed set gets a small scale bounce, so logging one reads as a win
+    rather than as a field losing focus.
+
+    Held in `useState` with a lazy initialiser rather than the usual
+    `useRef(new Animated.Value(1)).current`. Both give one stable value for the
+    life of the component, but reading `.current` during render is exactly what
+    a ref is not for, and the rule that says so is right — the value is only
+    ever driven from the effect below.
+  */
+  const [bounce] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!complete) return;
     Animated.sequence([
       Animated.timing(bounce, {
-        toValue: complete ? 1.12 : 1, duration: motion.fast,
+        toValue: 1.14, duration: motion.fast,
         easing: Easing.out(Easing.quad), useNativeDriver: true,
       }),
       Animated.spring(bounce, { toValue: 1, friction: 4, useNativeDriver: true }),
     ]).start();
-  }
+  }, [complete, bounce]);
+
+  const volume = reps !== null && weight !== null && weight > 0 ? reps * weight : null;
+  const showRepeat = suggestion !== null && set.reps === '' && set.weightKg === '';
 
   return (
-    <View style={styles.setRow}>
-      <Animated.Text
-        style={[
-          styles.index,
-          styles.numberCol,
-          complete && { color: colors.accent },
-          { transform: [{ scale: bounce }] },
-        ]}
-      >
-        {index + 1}
-      </Animated.Text>
+    <Card>
+      <View style={styles.setHead}>
+        <Animated.View
+          style={[
+            styles.setBadge,
+            complete && styles.setBadgeDone,
+            { transform: [{ scale: bounce }] },
+          ]}
+        >
+          {complete ? (
+            <CheckIcon size={13} color={colors.onAccent} weight="bold" />
+          ) : (
+            <Text style={styles.setBadgeText}>{index + 1}</Text>
+          )}
+        </Animated.View>
 
-      <NumberCell
-        value={set.reps}
-        onChangeText={(text) => onChange('reps', text)}
-        label={`Set ${index + 1} reps`}
-      />
+        <Text style={[styles.setTitle, complete && styles.setTitleDone]}>
+          Set {index + 1}
+        </Text>
 
-      {bodyweight ? null : (
-        <NumberCell
-          value={set.weightKg}
-          onChangeText={(text) => onChange('weightKg', text)}
-          prefix={added ? '+' : undefined}
-          label={`Set ${index + 1} weight in kilograms`}
+        {volume !== null ? (
+          <Text style={styles.setVolume}>{formatKg(volume)} moved</Text>
+        ) : null}
+
+        <Pressable
+          style={styles.setRemove}
+          onPress={onRemove}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove set ${index + 1}`}
+        >
+          <TrashIcon size={15} color={colors.textFaint} />
+        </Pressable>
+      </View>
+
+      <View style={styles.setInputs}>
+        <NumberBox
+          label="Reps"
+          value={set.reps}
+          placeholder={suggestion ? String(suggestion.reps) : '0'}
+          onChangeText={(text) => onChange('reps', text)}
+          accessibilityLabel={`Set ${index + 1} reps`}
         />
-      )}
 
-      <Pressable
-        style={styles.trashCol}
-        onPress={onRemove}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={`Remove set ${index + 1}`}
-      >
-        <TrashIcon size={15} color={colors.textFaint} />
-      </Pressable>
-    </View>
+        {bodyweight ? (
+          <View style={[styles.box, styles.boxStatic]}>
+            <Text style={styles.boxLabel}>LOAD</Text>
+            <Text style={styles.boxStaticValue}>Bodyweight</Text>
+          </View>
+        ) : (
+          <NumberBox
+            label={added ? 'Added kg' : 'Weight kg'}
+            value={set.weightKg}
+            placeholder={suggestion ? String(suggestion.weightKg) : '0'}
+            prefix={added ? '+' : undefined}
+            onChangeText={(text) => onChange('weightKg', text)}
+            accessibilityLabel={`Set ${index + 1} weight in kilograms`}
+          />
+        )}
+      </View>
+
+      {showRepeat ? (
+        <Pressable
+          style={styles.repeat}
+          onPress={onRepeat}
+          accessibilityRole="button"
+          accessibilityLabel="Fill this set with the previous numbers"
+        >
+          <ArrowUUpLeftIcon size={13} color={colors.accent} />
+          <Text style={styles.repeatLabel}>
+            Repeat {suggestion.reps}
+            {bodyweight ? ' reps' : ` × ${suggestion.weightKg} kg`}
+          </Text>
+        </Pressable>
+      ) : null}
+    </Card>
   );
 }
 
-interface CellProps {
-  value: string;
-  onChangeText: (text: string) => void;
-  prefix?: string;
+/* ------------------------------------------------------------------ one box */
+
+interface BoxProps {
   label: string;
+  value: string;
+  placeholder: string;
+  prefix?: string;
+  onChangeText: (text: string) => void;
+  accessibilityLabel: string;
 }
 
-function NumberCell({ value, onChangeText, prefix, label }: CellProps) {
+/**
+ * A labelled number input, the size of a thumb.
+ *
+ * The label lives inside the box because the alternative — a column header
+ * over a grid of identical cells — puts the word and the thing it names far
+ * enough apart that they have to be matched up by position. Here there is
+ * nothing to match: the box says Reps and you type reps into it.
+ */
+function NumberBox({
+  label, value, placeholder, prefix, onChangeText, accessibilityLabel,
+}: BoxProps) {
+  const filled = parseNumber(value) !== null;
   return (
-    <View style={styles.cell}>
-      {prefix ? <Text style={styles.prefix}>{prefix}</Text> : null}
-      <TextInput
-        style={styles.cellValue}
-        value={value}
-        onChangeText={onChangeText}
-        keyboardType="decimal-pad"
-        returnKeyType="done"
-        selectTextOnFocus
-        accessibilityLabel={label}
-      />
+    <View style={[styles.box, filled && styles.boxFilled]}>
+      <Text style={[styles.boxLabel, filled && { color: colors.accent }]}>
+        {label.toUpperCase()}
+      </Text>
+      <View style={styles.boxRow}>
+        {prefix ? <Text style={styles.boxPrefix}>{prefix}</Text> : null}
+        <TextInput
+          style={styles.boxInput}
+          value={value}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textFaint}
+          onChangeText={onChangeText}
+          keyboardType="decimal-pad"
+          returnKeyType="done"
+          selectTextOnFocus
+          accessibilityLabel={accessibilityLabel}
+        />
+      </View>
     </View>
   );
+}
+
+/* ------------------------------------------------------------------ helpers */
+
+/**
+ * The best set in a list, by whichever number this exercise is measured on.
+ *
+ * A bodyweight movement has no weight to rank by, so its best set is the one
+ * with the most reps — ranking those by `weightKg` would have made every set
+ * tie at zero and returned whichever came first.
+ */
+function bestSet(sets: readonly WorkoutSet[], basis: MeasurementKind): WorkoutSet | null {
+  if (sets.length === 0) return null;
+  const score = (set: WorkoutSet) => (basis === 'bodyweight' ? set.reps : set.weightKg);
+  return sets.reduce((best, set) => (score(set) > score(best) ? set : best));
+}
+
+/** How one set reads as a headline figure. */
+function measure(set: WorkoutSet, basis: MeasurementKind): string {
+  if (basis === 'bodyweight') return `${set.reps} reps`;
+  return `${basis === 'bodyweight_plus' ? '+' : ''}${formatKg(set.weightKg)}`;
 }
 
 const styles = StyleSheet.create({
   missing: { ...typography.row, color: colors.textMuted, textAlign: 'center', paddingTop: 40 },
-  bestWrap: {
-    alignItems: 'center',
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-    gap: 1,
-  },
-  bestValue: {
-    fontSize: 32,
+
+  hero: { gap: 4, paddingHorizontal: spacing.xs, paddingBottom: spacing.xs },
+  heroName: {
+    fontSize: 27,
     fontWeight: '700',
-    letterSpacing: -1,
-    color: colors.gold,
-    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.7,
+    lineHeight: 32,
+    color: colors.text,
   },
-  bestLabel: { ...typography.caption, fontSize: 10, color: colors.textMuted },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: 4,
-  },
-  headCell: { flex: 1, ...typography.caption, color: colors.textFaint, textAlign: 'center' },
-  numberCol: { flex: 0, width: 20 },
-  trashCol: { width: 24, alignItems: 'center' },
-  noSets: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textAlign: 'center',
+  heroMeta: { ...typography.row, color: colors.textSecondary },
+
+  /* marks to beat */
+  marks: { flexDirection: 'row', gap: spacing.sm },
+  mark: {
+    flex: 1,
+    gap: 2,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
     paddingVertical: spacing.lg,
-  },
-  setRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: 7,
     paddingHorizontal: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
   },
-  index: { ...typography.label, color: colors.textMuted, textAlign: 'center' },
-  cell: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.sm,
-    paddingHorizontal: 6,
-  },
-  prefix: { ...typography.value, color: colors.textMuted },
-  cellValue: {
-    flex: 1,
-    paddingVertical: 7,
-    textAlign: 'center',
-    ...typography.value,
+  markGold: { backgroundColor: colors.goldMuted },
+  markHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  markLabel: { ...typography.cardLabel, letterSpacing: 1.2, color: colors.textMuted },
+  markValue: {
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: -0.8,
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  addSet: {
+  markDetail: { ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+
+  /* the empty set list */
+  empty: { alignItems: 'center', gap: 7, paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl },
+  emptyBadge: {
+    width: 38, height: 38, borderRadius: 19,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.accentMuted,
+  },
+  emptyTitle: { ...typography.row, fontWeight: '600', color: colors.text },
+  emptyBody: {
+    ...typography.caption,
+    color: colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 17,
+  },
+
+  /* one set */
+  setHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  setBadge: {
+    width: 24, height: 24, borderRadius: 12,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.inset,
+  },
+  setBadgeDone: { backgroundColor: colors.accent, borderColor: colors.accent },
+  setBadgeText: {
+    ...typography.label,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  setTitle: { ...typography.row, fontWeight: '600', color: colors.textSecondary },
+  setTitleDone: { color: colors.text },
+  setVolume: {
+    marginLeft: 'auto',
+    ...typography.caption,
+    fontSize: 10.5,
+    color: colors.textFaint,
+    fontVariant: ['tabular-nums'],
+  },
+  setRemove: { width: 24, alignItems: 'flex-end' },
+
+  setInputs: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.lg,
+    paddingTop: spacing.md,
+  },
+  box: {
+    flex: 1,
+    gap: 1,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.md,
+    paddingTop: 7,
+    paddingBottom: 4,
+    paddingHorizontal: spacing.md,
+  },
+  boxFilled: { borderColor: colors.accent + '66', backgroundColor: colors.accentMuted },
+  boxLabel: { ...typography.cardLabel, fontSize: 9.5, letterSpacing: 1.1, color: colors.textFaint },
+  boxRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  boxPrefix: { fontSize: 22, fontWeight: '600', color: colors.textMuted },
+  boxInput: {
+    flex: 1,
+    padding: 0,
+    paddingBottom: 4,
+    fontSize: 24,
+    fontWeight: '600',
+    letterSpacing: -0.5,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  boxStatic: { justifyContent: 'center' },
+  boxStaticValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    paddingBottom: 6,
+  },
+
+  repeat: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -372,40 +687,38 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },
-  addSetLabel: { ...typography.label, color: colors.accent },
-  description: {
+  repeatLabel: { ...typography.label, color: colors.accent },
+
+  /* note */
+  note: {
+    minHeight: 84,
+    padding: spacing.lg,
     ...typography.row,
-    color: colors.textSecondary,
     lineHeight: 20,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    color: colors.text,
+    textAlignVertical: 'top',
   },
-  descriptionEmpty: {
-    ...typography.caption,
-    color: colors.textFaint,
-    lineHeight: 16,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-  },
-  detailsLink: {
+
+  /* the way out */
+  detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentMuted,
-    borderWidth: 1,
-    borderColor: colors.accent + '44',
+    gap: spacing.md,
+    padding: spacing.md,
   },
-  detailsLabel: { ...typography.row, color: colors.accent, fontWeight: '500' },
-  videoHint: {
+  detailThumb: { width: 46, height: 46, borderRadius: radius.xl, backgroundColor: colors.inset },
+  detailThumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+  detailText: { flex: 1, gap: 2 },
+  detailTitle: { ...typography.row, fontWeight: '500', color: colors.accent },
+  detailSub: { ...typography.caption, color: colors.textMuted },
+  description: {
     ...typography.caption,
-    fontSize: 10,
-    color: colors.accent,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    color: colors.textSecondary,
+    lineHeight: 17,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.lg,
   },
+
   hint: {
     ...typography.caption,
     color: colors.textFaint,
