@@ -7,7 +7,7 @@ import {
 
 import {
   AddButton, BrowseSheet, Card, CardLabel, EmptyState, ExerciseCard,
-  ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupsSheet,
+  ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupGrid,
   Screen, ScreenHeader, SectionDivider, SessionDetailSheet, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, TextField, UndoBar,
 } from '@/components';
@@ -21,16 +21,17 @@ import {
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import { parseNumber } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
 /**
- * How many of each section is shown before "See all".
+ * How many templates are shown before "See all".
  *
- * Three, not five as on Foods & Meals: the seven muscle groups are a fixed
- * list you already know, so the preview is there to say what the section *is*,
- * not to be browsed. Templates follow it so the two sections keep the same
- * rhythm down the page.
+ * Only templates preview now. Muscle groups used to as well, and it was the
+ * wrong shape for them: a preview plus a link suits a list that grows without
+ * limit, and there are seven groups whose whole point is the order they are
+ * in. Hiding four of them behind a tap put the one thing you came to do on a
+ * second screen. They all show, as a grid — see `MuscleGroupGrid`.
  */
 const PREVIEW = 3;
 
@@ -98,7 +99,6 @@ export default function GymSettingsScreen() {
   const pinnedExerciseIds = usePinnedIds('exercise');
 
   const [browsingTemplates, setBrowsingTemplates] = useState(false);
-  const [groupsOpen, setGroupsOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   /*
     These three hold an *id* rather than the object, and keep holding it while
@@ -349,25 +349,18 @@ export default function GymSettingsScreen() {
           label="Muscle groups"
           icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
           value={String(groups.length)}
+          caption="Tap one to see its exercises. The arrows set the order the Gym tab shows them in."
         />
 
-        {groups.slice(0, PREVIEW).map((group, index) => (
-          <GroupRow
-            key={group.id}
-            name={group.name}
-            count={counts[group.id] ?? 0}
-            colour={categoryColors[index % categoryColors.length]}
-            onPress={() => openGroupSheet(group.id)}
-          />
-        ))}
-
-        <SeeAll
-          label={`See all ${groups.length} groups`}
-          onPress={() => setGroupsOpen(true)}
+        <MuscleGroupGrid
+          groups={groups}
+          counts={counts}
+          onSelect={openGroupSheet}
+          onMove={moveGroup}
         />
 
         <Text style={styles.note}>
-          The seven groups are a starting point, not a fixed list — add your own
+          These groups are a starting point, not a fixed list — add your own
           while creating an exercise. Deleting an exercise archives it, so the
           sets you logged against it survive.
         </Text>
@@ -396,15 +389,6 @@ export default function GymSettingsScreen() {
         }
         renderItem={(template) => renderTemplate(template)}
         placeholder="Search templates or exercises"
-      />
-
-      <MuscleGroupsSheet
-        visible={groupsOpen && !exercisesOpen && !overExercise}
-        onClose={() => setGroupsOpen(false)}
-        groups={groups}
-        counts={counts}
-        onSelect={openGroupSheet}
-        onMove={moveGroup}
       />
 
       <BrowseSheet
@@ -559,47 +543,6 @@ function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/**
- * A muscle group in the preview, as a row rather than a grid cell.
- *
- * The grid belongs in the sheet, where reordering happens and there is room
- * for it. Here the section sits under a list of template cards, and three grid
- * tiles in the middle of that column would break the rhythm of the page for no
- * gain — the preview exists to name the section, not to be browsed.
- */
-function GroupRow({
-  name, count, colour, onPress,
-}: {
-  name: string;
-  count: number;
-  colour: string;
-  onPress: () => void;
-}) {
-  return (
-    <Card>
-      <Pressable
-        style={styles.groupRow}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${name}, ${count} exercises`}
-      >
-        <View style={[styles.groupTile, { backgroundColor: colour + '22' }]}>
-          <Text style={[styles.groupInitial, { color: colour }]}>
-            {name.charAt(0).toUpperCase()}
-          </Text>
-        </View>
-        <View style={styles.groupText}>
-          <Text style={styles.groupName} numberOfLines={1}>{name}</Text>
-          <Text style={styles.groupCount}>
-            {count} exercise{count === 1 ? '' : 's'}
-          </Text>
-        </View>
-        <CaretRightIcon size={14} color={colors.textFaint} />
-      </Pressable>
-    </Card>
-  );
-}
-
 /** One side of the rest stepper. Square, accent-tinted, 46pt. */
 function Stepper({
   icon, onPress, disabled, label,
@@ -675,29 +618,6 @@ const styles = StyleSheet.create({
   },
 
   /* --- group preview row --- */
-  groupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  groupTile: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  groupInitial: { fontSize: 17, fontWeight: '700', letterSpacing: -0.5 },
-  groupText: { flex: 1, gap: 1 },
-  groupName: { ...typography.row, fontWeight: '500', color: colors.text },
-  groupCount: {
-    ...typography.caption,
-    fontSize: 10.5,
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
 
   /* --- shared --- */
   seeAll: {

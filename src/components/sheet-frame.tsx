@@ -98,7 +98,16 @@ export function SheetFrame({
           {action ?? <View style={styles.back} />}
         </View>
 
-        {header}
+        {/*
+          Padded here rather than by whatever is passed in.
+
+          The head above ends in a hairline rule, and a search field handed
+          straight in sat against it — the box's own border and the header's
+          rule became one 2px line, which read as the field being part of the
+          title bar rather than the top of the list. Every header wants this
+          gap, so the frame owns it.
+        */}
+        {header ? <View style={styles.header}>{header}</View> : null}
 
         <ScrollView
           style={styles.body}
@@ -166,6 +175,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface,
   },
+  header: { paddingTop: spacing.lg },
   headText: { flex: 1, alignItems: 'center', gap: 1 },
   title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
   subtitle: { ...typography.caption, color: colors.textMuted },

@@ -43,8 +43,11 @@ export const hourCategories: HourCategory[] = [
   { ...entity('hc-sleep'), name: 'Sleep', color: '#9184d9', targetHoursPerDay: 8, showOnGraph: true, showTargetOnGraph: true, sortOrder: 0, archivedAt: null },
   { ...entity('hc-dev'), name: 'Dev', color: '#7ab8b0', targetHoursPerDay: 5, showOnGraph: true, showTargetOnGraph: true, sortOrder: 1, archivedAt: null },
   { ...entity('hc-french'), name: 'French', color: '#7a9fd9', targetHoursPerDay: 2, showOnGraph: true, showTargetOnGraph: true, sortOrder: 2, archivedAt: null },
-  { ...entity('hc-design'), name: 'Design', color: '#d98fa8', targetHoursPerDay: 2, showOnGraph: true, showTargetOnGraph: true, sortOrder: 3, archivedAt: null },
-  { ...entity('hc-drawing'), name: 'Drawing', color: '#d9b784', targetHoursPerDay: 1, showOnGraph: false, showTargetOnGraph: false, sortOrder: 4, archivedAt: null },
+  { ...entity('hc-design'), name: 'Design', color: '#d98fa8', targetHoursPerDay: 2, showOnGraph: true, showTargetOnGraph: false, sortOrder: 3, archivedAt: null },
+  { ...entity('hc-drawing'), name: 'Drawing', color: '#d9b784', targetHoursPerDay: 1, showOnGraph: true, showTargetOnGraph: false, sortOrder: 4, archivedAt: null },
+  { ...entity('hc-reading'), name: 'Reading', color: '#86c08e', targetHoursPerDay: 1, showOnGraph: true, showTargetOnGraph: false, sortOrder: 5, archivedAt: null },
+  { ...entity('hc-training'), name: 'Training', color: '#d99a7a', targetHoursPerDay: 1.5, showOnGraph: true, showTargetOnGraph: false, sortOrder: 6, archivedAt: null },
+  { ...entity('hc-admin'), name: 'Admin', color: '#b58fd9', targetHoursPerDay: 0.5, showOnGraph: false, showTargetOnGraph: false, sortOrder: 7, archivedAt: null },
 ];
 
 /** Today's logged hours, keyed by category id. Missing key = not logged yet. */
@@ -53,6 +56,9 @@ export const todayHours: Record<string, number> = {
   'hc-dev': 5,
   'hc-french': 1.5,
   'hc-design': 2,
+  'hc-drawing': 0.5,
+  'hc-reading': 1,
+  'hc-training': 1.5,
 };
 
 /**
@@ -68,21 +74,51 @@ export const todayHours: Record<string, number> = {
  */
 export const foods: Food[] = [
   { id: 'food-eggs', name: 'Eggs', imageUri: null,
-    per100g: { 'nf-kcal': 155, 'nf-protein': 13, 'nf-carbs': 1.1, 'nf-fat': 11 } },
+    per100g: { 'nf-kcal': 155, 'nf-protein': 13, 'nf-carbs': 1.1, 'nf-fat': 11, 'nf-sodium': 124 } },
   { id: 'food-yoghurt', name: 'Greek yoghurt', imageUri: null,
-    per100g: { 'nf-kcal': 59, 'nf-protein': 10, 'nf-carbs': 3.6, 'nf-fat': 0.4 } },
+    per100g: { 'nf-kcal': 59, 'nf-protein': 10, 'nf-carbs': 3.6, 'nf-fat': 0.4, 'nf-sugar': 3.6, 'nf-sodium': 36 } },
   { id: 'food-oats', name: 'Oats', imageUri: null,
-    per100g: { 'nf-kcal': 389, 'nf-protein': 17, 'nf-carbs': 66, 'nf-fat': 7 } },
+    per100g: { 'nf-kcal': 389, 'nf-protein': 17, 'nf-carbs': 66, 'nf-fat': 7, 'nf-fibre': 10.6 } },
   { id: 'food-chicken', name: 'Chicken breast', imageUri: null,
     per100g: { 'nf-kcal': 165, 'nf-protein': 31, 'nf-carbs': 0, 'nf-fat': 3.6 } },
   { id: 'food-rice', name: 'White rice, cooked', imageUri: null,
     per100g: { 'nf-kcal': 130, 'nf-protein': 2.7, 'nf-carbs': 28 } },
   { id: 'food-broccoli', name: 'Broccoli', imageUri: null,
-    per100g: { 'nf-kcal': 35, 'nf-protein': 2.4, 'nf-carbs': 7 } },
+    per100g: { 'nf-kcal': 35, 'nf-protein': 2.4, 'nf-carbs': 7, 'nf-fibre': 3.3, 'nf-sodium': 33 } },
   { id: 'food-banana', name: 'Banana', imageUri: null,
-    per100g: { 'nf-kcal': 89, 'nf-protein': 1.1, 'nf-carbs': 23, 'nf-fat': 0.3 } },
+    per100g: { 'nf-kcal': 89, 'nf-protein': 1.1, 'nf-carbs': 23, 'nf-fat': 0.3, 'nf-fibre': 2.6, 'nf-sugar': 12 } },
   { id: 'food-whey', name: 'Whey protein', imageUri: null,
-    per100g: { 'nf-kcal': 400, 'nf-protein': 80 } },
+    per100g: { 'nf-kcal': 400, 'nf-protein': 80, 'nf-sugar': 4 } },
+  { id: 'food-salmon', name: 'Salmon fillet', imageUri: null,
+    per100g: { 'nf-kcal': 208, 'nf-protein': 20, 'nf-fat': 13, 'nf-sodium': 59 } },
+  { id: 'food-beef', name: 'Beef mince, 5%', imageUri: null,
+    per100g: { 'nf-kcal': 137, 'nf-protein': 21, 'nf-fat': 5, 'nf-sodium': 66 } },
+  { id: 'food-tuna', name: 'Tuna, tinned', imageUri: null,
+    per100g: { 'nf-kcal': 116, 'nf-protein': 26, 'nf-fat': 1, 'nf-sodium': 337 } },
+  { id: 'food-pasta', name: 'Pasta, cooked', imageUri: null,
+    per100g: { 'nf-kcal': 158, 'nf-protein': 5.8, 'nf-carbs': 31, 'nf-fibre': 1.8 } },
+  { id: 'food-potato', name: 'Potato, boiled', imageUri: null,
+    per100g: { 'nf-kcal': 87, 'nf-protein': 2, 'nf-carbs': 20, 'nf-fibre': 1.8 } },
+  { id: 'food-bread', name: 'Wholemeal bread', imageUri: null,
+    per100g: { 'nf-kcal': 247, 'nf-protein': 13, 'nf-carbs': 41, 'nf-fat': 3.4, 'nf-fibre': 7, 'nf-sodium': 455 } },
+  { id: 'food-lentils', name: 'Lentils, cooked', imageUri: null,
+    per100g: { 'nf-kcal': 116, 'nf-protein': 9, 'nf-carbs': 20, 'nf-fibre': 8 } },
+  { id: 'food-almonds', name: 'Almonds', imageUri: null,
+    per100g: { 'nf-kcal': 579, 'nf-protein': 21, 'nf-carbs': 22, 'nf-fat': 50, 'nf-fibre': 12.5 } },
+  { id: 'food-avocado', name: 'Avocado', imageUri: null,
+    per100g: { 'nf-kcal': 160, 'nf-protein': 2, 'nf-carbs': 9, 'nf-fat': 15, 'nf-fibre': 7 } },
+  { id: 'food-olive-oil', name: 'Olive oil', imageUri: null,
+    per100g: { 'nf-kcal': 884, 'nf-fat': 100 } },
+  { id: 'food-milk', name: 'Semi-skimmed milk', imageUri: null,
+    per100g: { 'nf-kcal': 47, 'nf-protein': 3.4, 'nf-carbs': 4.8, 'nf-fat': 1.7, 'nf-sugar': 4.8 } },
+  { id: 'food-cottage', name: 'Cottage cheese', imageUri: null,
+    per100g: { 'nf-kcal': 98, 'nf-protein': 11, 'nf-carbs': 3.4, 'nf-fat': 4.3, 'nf-sodium': 364 } },
+  { id: 'food-apple', name: 'Apple', imageUri: null,
+    per100g: { 'nf-kcal': 52, 'nf-carbs': 14, 'nf-fibre': 2.4, 'nf-sugar': 10 } },
+  { id: 'food-spinach', name: 'Spinach', imageUri: null,
+    per100g: { 'nf-kcal': 23, 'nf-protein': 2.9, 'nf-carbs': 3.6, 'nf-fibre': 2.2, 'nf-sodium': 79 } },
+  { id: 'food-peanut-butter', name: 'Peanut butter', imageUri: null,
+    per100g: { 'nf-kcal': 588, 'nf-protein': 25, 'nf-carbs': 20, 'nf-fat': 50, 'nf-fibre': 6, 'nf-sodium': 429 } },
 ];
 
 /* ------------------------------------------------------------------ todos */
@@ -100,6 +136,10 @@ export const nutritionFields: NutritionField[] = [
   { ...entity('nf-protein'), name: 'Protein', unit: 'g', color: '#7ab8b0', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 160, sortOrder: 1, archivedAt: null },
   { ...entity('nf-carbs'), name: 'Carbs', unit: 'g', color: '#d9b784', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 240, sortOrder: 2, archivedAt: null },
   { ...entity('nf-fat'), name: 'Fat', unit: 'g', color: '#7a9fd9', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 70, sortOrder: 3, archivedAt: null },
+  { ...entity('nf-fibre'), name: 'Fibre', unit: 'g', color: '#86c08e', showOnGraph: true, showTargetOnGraph: false, dailyTarget: 35, sortOrder: 4, archivedAt: null },
+  { ...entity('nf-sugar'), name: 'Sugar', unit: 'g', color: '#b58fd9', showOnGraph: true, showTargetOnGraph: false, dailyTarget: 50, sortOrder: 5, archivedAt: null },
+  { ...entity('nf-water'), name: 'Water', unit: 'L', color: '#7ac4d9', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 3, sortOrder: 6, archivedAt: null },
+  { ...entity('nf-sodium'), name: 'Sodium', unit: 'mg', color: '#d99a7a', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 2300, sortOrder: 7, archivedAt: null },
 ];
 
 /**
@@ -171,6 +211,60 @@ export const savedMeals: SavedMeal[] = [
       { foodId: 'food-banana', grams: 130 },
     ],
   },
+  {
+    id: 'sm-salmon',
+    name: 'Salmon and potato',
+    items: [
+      { foodId: 'food-salmon', grams: 180 },
+      { foodId: 'food-potato', grams: 300 },
+      { foodId: 'food-spinach', grams: 120 },
+    ],
+  },
+  {
+    id: 'sm-bolognese',
+    name: 'Beef pasta',
+    items: [
+      { foodId: 'food-beef', grams: 200 },
+      { foodId: 'food-pasta', grams: 300 },
+      { foodId: 'food-olive-oil', grams: 10 },
+    ],
+  },
+  {
+    id: 'sm-tuna-toast',
+    name: 'Tuna on toast',
+    items: [
+      { foodId: 'food-tuna', grams: 120 },
+      { foodId: 'food-bread', grams: 80 },
+      { foodId: 'food-avocado', grams: 60 },
+    ],
+  },
+  {
+    id: 'sm-lentil-bowl',
+    name: 'Lentil bowl',
+    items: [
+      { foodId: 'food-lentils', grams: 250 },
+      { foodId: 'food-spinach', grams: 100 },
+      { foodId: 'food-olive-oil', grams: 12 },
+    ],
+  },
+  {
+    id: 'sm-snack',
+    name: 'Evening snack',
+    items: [
+      { foodId: 'food-cottage', grams: 200 },
+      { foodId: 'food-almonds', grams: 25 },
+      { foodId: 'food-apple', grams: 150 },
+    ],
+  },
+  {
+    id: 'sm-pb-toast',
+    name: 'Peanut butter toast',
+    items: [
+      { foodId: 'food-bread', grams: 70 },
+      { foodId: 'food-peanut-butter', grams: 30 },
+      { foodId: 'food-milk', grams: 250 },
+    ],
+  },
 ];
 
 /**
@@ -187,7 +281,7 @@ export const todayMeals: Meal[] = [
     id: 'meal-1',
     name: 'Usual breakfast',
     description: 'Eggs, Greek yoghurt and oats',
-    values: { 'nf-kcal': 583.9, 'nf-protein': 49.7, 'nf-carbs': 48.4, 'nf-fat': 21.5 },
+    values: { 'nf-kcal': 583.9, 'nf-protein': 49.7, 'nf-carbs': 48.4, 'nf-fat': 21.5, 'nf-fibre': 6.4, 'nf-sugar': 7.2, 'nf-sodium': 258 },
     items: [
       { foodId: 'food-eggs', grams: 150 },
       { foodId: 'food-yoghurt', grams: 200 },
@@ -198,7 +292,7 @@ export const todayMeals: Meal[] = [
     id: 'meal-2',
     name: 'Chicken, rice, broccoli',
     description: 'The usual lunch',
-    values: { 'nf-kcal': 707.5, 'nf-protein': 72.4, 'nf-carbs': 80.5, 'nf-fat': 7.2 },
+    values: { 'nf-kcal': 707.5, 'nf-protein': 72.4, 'nf-carbs': 80.5, 'nf-fat': 7.2, 'nf-fibre': 5, 'nf-sodium': 50 },
     items: [
       { foodId: 'food-chicken', grams: 200 },
       { foodId: 'food-rice', grams: 250 },
@@ -209,10 +303,32 @@ export const todayMeals: Meal[] = [
     id: 'meal-3',
     name: 'Shake and a banana',
     description: 'Straight after training',
-    values: { 'nf-kcal': 246.8, 'nf-protein': 29.3, 'nf-carbs': 27.6, 'nf-fat': 0.4 },
+    values: { 'nf-kcal': 246.8, 'nf-protein': 29.3, 'nf-carbs': 27.6, 'nf-fat': 0.4, 'nf-fibre': 3.1, 'nf-sugar': 15.8 },
     items: [
       { foodId: 'food-whey', grams: 35 },
       { foodId: 'food-banana', grams: 120 },
+    ],
+  },
+  {
+    id: 'meal-4',
+    name: 'Salmon and potato',
+    description: 'Dinner, with spinach',
+    values: { 'nf-kcal': 663.0, 'nf-protein': 42.5, 'nf-carbs': 64.3, 'nf-fat': 23.4, 'nf-fibre': 8.0, 'nf-sodium': 201 },
+    items: [
+      { foodId: 'food-salmon', grams: 180 },
+      { foodId: 'food-potato', grams: 300 },
+      { foodId: 'food-spinach', grams: 120 },
+    ],
+  },
+  {
+    id: 'meal-5',
+    name: 'Evening snack',
+    description: 'Cottage cheese, almonds and an apple',
+    values: { 'nf-kcal': 419.8, 'nf-protein': 27.3, 'nf-carbs': 33.4, 'nf-fat': 21.1, 'nf-fibre': 6.7, 'nf-sugar': 15, 'nf-sodium': 728 },
+    items: [
+      { foodId: 'food-cottage', grams: 200 },
+      { foodId: 'food-almonds', grams: 25 },
+      { foodId: 'food-apple', grams: 150 },
     ],
   },
 ];
@@ -279,6 +395,24 @@ export const exercises: Exercise[] = [
   { ...entity('ex-deadlift'), name: 'Deadlift', muscleGroupId: 'mg-legs', description: null, equipment: 'Barbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
   { ...entity('ex-legpress'), name: 'Leg Press', muscleGroupId: 'mg-legs', description: null, equipment: 'Machine', links: [], measurementKind: 'weight_reps', archivedAt: null },
   { ...entity('ex-wrist'), name: 'Wrist Curl', muscleGroupId: 'mg-forearms', description: null, equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-machine-press'), name: 'Machine Chest Press', muscleGroupId: 'mg-chest', description: null, equipment: 'Machine', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-pushup'), name: 'Push-ups', muscleGroupId: 'mg-chest', description: 'Body in one line from heel to head. Elbows tucked to about 45°.', equipment: 'Bodyweight', links: [], measurementKind: 'bodyweight', archivedAt: null },
+  { ...entity('ex-cable-row'), name: 'Seated Cable Row', muscleGroupId: 'mg-back', description: null, equipment: 'Cable', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-tbar'), name: 'T-Bar Row', muscleGroupId: 'mg-back', description: null, equipment: 'Barbell · landmine', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-facepull'), name: 'Face Pull', muscleGroupId: 'mg-shoulders', description: 'High elbows, pull to the forehead, pause at the end.', equipment: 'Cable · rope', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-reardelt'), name: 'Rear Delt Fly', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-arnold'), name: 'Arnold Press', muscleGroupId: 'mg-shoulders', description: null, equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-preacher'), name: 'Preacher Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'EZ bar · bench', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-cable-curl'), name: 'Cable Curl', muscleGroupId: 'mg-biceps', description: null, equipment: 'Cable', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-overhead-ext'), name: 'Overhead Extension', muscleGroupId: 'mg-triceps', description: null, equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-close-grip'), name: 'Close-Grip Bench', muscleGroupId: 'mg-triceps', description: null, equipment: 'Barbell · flat bench', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-rdl'), name: 'Romanian Deadlift', muscleGroupId: 'mg-legs', description: 'Hinge at the hip, bar close, stop where the hamstrings stop.', equipment: 'Barbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-legcurl'), name: 'Leg Curl', muscleGroupId: 'mg-legs', description: null, equipment: 'Machine', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-legext'), name: 'Leg Extension', muscleGroupId: 'mg-legs', description: null, equipment: 'Machine', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-calf'), name: 'Standing Calf Raise', muscleGroupId: 'mg-legs', description: null, equipment: 'Machine', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-split-squat'), name: 'Bulgarian Split Squat', muscleGroupId: 'mg-legs', description: null, equipment: 'Dumbbell · bench', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-farmers'), name: "Farmer's Carry", muscleGroupId: 'mg-forearms', description: 'Walk tall, shoulders down, grip until it goes.', equipment: 'Dumbbell', links: [], measurementKind: 'weight_reps', archivedAt: null },
+  { ...entity('ex-reverse-curl'), name: 'Reverse Curl', muscleGroupId: 'mg-forearms', description: null, equipment: 'EZ bar', links: [], measurementKind: 'weight_reps', archivedAt: null },
 ];
 
 export const workoutTemplates: WorkoutTemplate[] = [
@@ -288,6 +422,10 @@ export const workoutTemplates: WorkoutTemplate[] = [
   { ...entity('wt-upper'), name: 'Upper Body', description: 'One session covering push and pull', restSeconds: null, plannedMinutes: 60, sortOrder: 3, archivedAt: null, exerciseIds: ['ex-bench', 'ex-row', 'ex-ohp', 'ex-latpull', 'ex-curl', 'ex-pushdown'] },
   { ...entity('wt-arms'), name: 'Arms & Forearms', description: 'Short accessory day', restSeconds: 90, plannedMinutes: 35, sortOrder: 4, archivedAt: null, exerciseIds: ['ex-curl', 'ex-hammer', 'ex-pushdown', 'ex-skull', 'ex-wrist'] },
   { ...entity('wt-quick'), name: 'Quick Session', description: 'Twenty minutes when time is short', restSeconds: 60, plannedMinutes: 20, sortOrder: 5, archivedAt: null, exerciseIds: ['ex-pullup', 'ex-dips'] },
+  { ...entity('wt-full'), name: 'Full Body', description: 'One squat, one press, one pull, then accessories', restSeconds: 150, plannedMinutes: 80, sortOrder: 6, archivedAt: null, exerciseIds: ['ex-squat', 'ex-bench', 'ex-row', 'ex-facepull', 'ex-calf', 'ex-farmers'] },
+  { ...entity('wt-shoulders'), name: 'Shoulders & Arms', description: 'Delts first while they are fresh', restSeconds: 90, plannedMinutes: 55, sortOrder: 7, archivedAt: null, exerciseIds: ['ex-ohp', 'ex-arnold', 'ex-lateral', 'ex-reardelt', 'ex-preacher', 'ex-overhead-ext'] },
+  { ...entity('wt-posterior'), name: 'Posterior Chain', description: 'Hinge day — hamstrings, glutes and upper back', restSeconds: 180, plannedMinutes: 70, sortOrder: 8, archivedAt: null, exerciseIds: ['ex-rdl', 'ex-deadlift', 'ex-legcurl', 'ex-tbar', 'ex-facepull'] },
+  { ...entity('wt-machines'), name: 'Machines Only', description: 'For a crowded gym or a light week', restSeconds: 75, plannedMinutes: 45, sortOrder: 9, archivedAt: null, exerciseIds: ['ex-machine-press', 'ex-latpull', 'ex-cable-row', 'ex-legpress', 'ex-legext', 'ex-legcurl', 'ex-pushdown'] },
 ];
 
 /**
@@ -338,6 +476,24 @@ export const bestWeight: Record<string, number> = {
   'ex-dips': 12.5,
   'ex-ohp': 42.5,
   'ex-lateral': 12,
+  'ex-machine-press': 65,
+  'ex-pushup': 0,
+  'ex-cable-row': 68,
+  'ex-tbar': 60,
+  'ex-facepull': 27,
+  'ex-reardelt': 12,
+  'ex-arnold': 22,
+  'ex-preacher': 30,
+  'ex-cable-curl': 25,
+  'ex-overhead-ext': 27.5,
+  'ex-close-grip': 65,
+  'ex-rdl': 100,
+  'ex-legcurl': 50,
+  'ex-legext': 60,
+  'ex-calf': 90,
+  'ex-split-squat': 24,
+  'ex-farmers': 40,
+  'ex-reverse-curl': 22.5,
 };
 
 /**
@@ -363,6 +519,24 @@ export const lastPerformed: Record<
   'ex-row': { date: '2026-08-20', topKg: 70, reps: 10, sets: 4 },
   'ex-pullup': { date: '2026-08-20', topKg: 0, reps: 9, sets: 4 },
   'ex-curl': { date: '2026-08-20', topKg: 32.5, reps: 10, sets: 3 },
+  'ex-machine-press': { date: '2026-08-14', topKg: 65, reps: 10, sets: 3 },
+  'ex-pushup': { date: '2026-08-11', topKg: 0, reps: 22, sets: 3 },
+  'ex-cable-row': { date: '2026-08-20', topKg: 68, reps: 10, sets: 4 },
+  'ex-tbar': { date: '2026-08-13', topKg: 60, reps: 8, sets: 4 },
+  'ex-facepull': { date: '2026-08-18', topKg: 27, reps: 15, sets: 3 },
+  'ex-reardelt': { date: '2026-08-18', topKg: 10, reps: 15, sets: 3 },
+  'ex-arnold': { date: '2026-08-15', topKg: 20, reps: 10, sets: 3 },
+  'ex-preacher': { date: '2026-08-20', topKg: 30, reps: 10, sets: 3 },
+  'ex-cable-curl': { date: '2026-08-16', topKg: 25, reps: 12, sets: 3 },
+  'ex-overhead-ext': { date: '2026-08-19', topKg: 27.5, reps: 12, sets: 3 },
+  'ex-close-grip': { date: '2026-08-12', topKg: 65, reps: 8, sets: 3 },
+  'ex-rdl': { date: '2026-08-17', topKg: 100, reps: 8, sets: 4 },
+  'ex-legcurl': { date: '2026-08-17', topKg: 50, reps: 12, sets: 3 },
+  'ex-legext': { date: '2026-08-17', topKg: 60, reps: 12, sets: 3 },
+  'ex-calf': { date: '2026-08-17', topKg: 90, reps: 15, sets: 4 },
+  'ex-split-squat': { date: '2026-08-10', topKg: 24, reps: 10, sets: 3 },
+  'ex-farmers': { date: '2026-08-13', topKg: 40, reps: 1, sets: 3 },
+  'ex-reverse-curl': { date: '2026-08-16', topKg: 22.5, reps: 12, sets: 3 },
 };
 
 export const exerciseHistory: ExerciseHistoryEntry[] = [

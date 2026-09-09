@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BarChart, LineChart } from 'react-native-gifted-charts';
+import { BarChart } from 'react-native-gifted-charts';
 import {
   BarbellIcon, ClockIcon, ForkKnifeIcon, GearIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import {
   Card, CardLabel, CategoryBar, DeltaChip, EmptyState, PeriodNav, PressableScale, Row,
-  Screen, ScreenHeader, SectionDivider, StatRow, StatTile, chartPointer,
+  Screen, ScreenHeader, SectionDivider, StatRow, StatTile, TrendChart,
 } from '@/components';
 import { useHourCategories } from '@/features/hours';
 import { useNutritionFields } from '@/features/nutrition';
@@ -22,13 +22,18 @@ import type { GraphView, HourCategory, NutritionField } from '@/types';
 /**
  * How many series one chart can carry and stay readable.
  *
- * Not a library limit any more — `dataSet` takes as many as you give it, and
- * the old `data`/`data2`/`data3` props capped it at three lines plus two goals
- * however many switches were turned on. It is a legibility limit: past about
- * six lines a chart of one person's day stops answering questions and starts
- * needing a legend to read the legend.
+ * Not a library limit — `TrendChart` draws every series it is handed, and does
+ * so with the same code for the eighth as for the first. This is a legibility
+ * limit and nothing else: past about eight lines a chart of one person's day
+ * stops answering questions and starts needing a legend to read the legend.
+ *
+ * It used to be six, against a chart that in practice drew four. The old one
+ * appended each goal line to the same list as the values, so switching on a
+ * fifth category made a chart of ten series and the last few landed wherever
+ * the library had room. Goals now belong to the series they describe, so this
+ * number counts what it says it counts.
  */
-const MAX_SERIES = 6;
+const MAX_SERIES = 8;
 
 /**
  * `home` — every domain's trends, on one page.
@@ -207,79 +212,71 @@ function unitFor(view: GraphView): string {
   return view === 'year' ? 'month' : view === 'day' ? 'category' : 'day';
 }
 
+/** The span a chart covers, for a sentence rather than a switch label. */
+function periodWord(view: GraphView): string {
+  return view === 'day' ? 'day' : view;
+}
+
+/**
+ * A chart's title, and one line saying what it is a chart *of*.
+ *
+ * A `CardLabel` alone gave every chart on the page a four-word heading in
+ * 10pt uppercase — enough to tell them apart, not enough to say what any of
+ * them meant. A chart with several coloured lines and a dashed one needs a
+ * sentence: which lines those are, what the dashes mean, and over what span.
+ * That sentence is cheap and it is the difference between a chart you read and
+ * a chart you look at.
+ */
+function ChartHeading({
+  title, caption, action,
+}: {
+  title: string;
+  caption: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <View style={styles.heading}>
+      <View style={styles.headingRow}>
+        <Text style={styles.headingTitle} numberOfLines={1}>{title}</Text>
+        {action}
+      </View>
+      <Text style={styles.headingCaption}>{caption}</Text>
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------- hours */
 
 function HoursSection({
   data, view, offset, categories, onView, onStep, onNow,
 }: SectionProps & { categories: HourCategory[] }) {
-  const { labels, barWidth } = axisFor(data);
+  const { labels } = axisFor(data);
 
   const visible = categories
     .filter((category) => category.showOnGraph && data.hoursByCategory[category.id])
     .slice(0, MAX_SERIES);
-  const series = visible.map((category) =>
-    data.hoursByCategory[category.id].map((hours, index) => ({
-      value: hours,
-      label: labels[index],
-    })),
-  );
   const total = Object.values(data.hoursByCategory).flat().reduce((sum, h) => sum + h, 0);
 
   /*
-    Each category decides whether its own goal is drawn — see Settings → Graphs.
-    It replaced one global switch, which could only say "all goals or none" on
-    a chart where one of five is usually the one worth seeing.
-  */
-  const goalCategories = visible.filter(
-    (category) => category.showTargetOnGraph
-      && category.targetHoursPerDay
-      && category.targetHoursPerDay > 0,
-  );
-  /*
-    One entry per line, values first and goals after.
+    One entry per category, with its goal riding on it.
 
-    This was five fixed props — `data` through `data5` — which drew three
-    categories and two goals and silently ignored the rest, so switching a
-    fourth category on did nothing. `dataSet` takes the whole list.
-  */
-  /*
-    One series is drawn as an area, several as lines.
+    Goals used to be appended to the same list as the values — a chart of four
+    categories with four targets was eight series, and whichever line fell off
+    the end of the library's fixed props simply stopped being drawn where its
+    numbers said. A goal belongs *to* a series, not beside it, and saying so
+    here is what makes "turn on a fifth category" mean one more line.
 
-    A filled area says "how much" at a glance, which is the right reading when
-    there is one thing to read. Four translucent fills stacked over each other
-    is mud — you cannot tell which colour you are looking at, and the axis
-    labels behind them stop being legible. So the fill appears exactly when it
-    helps and steps aside when it would not.
+    Each category still decides whether its own goal is drawn — see
+    Settings → Graphs. That replaced one global switch which could only say
+    "all goals or none" on a chart where one of five is the one worth seeing.
   */
-  const asArea = visible.length === 1;
-  const lines = [
-    ...visible.map((category, index) => ({
-      data: series[index],
-      color: category.color,
-      thickness: 2,
-      curved: true,
-      // Markers on the line: a filled dot ringed in the page colour, so it
-      // reads as a point on the line rather than a hole in it.
-      hideDataPoints: false,
-      dataPointsRadius: chart.markerRadius - chart.markerRingGap,
-      dataPointsColor: category.color,
-      areaChart: asArea,
-      startFillColor: category.color,
-      endFillColor: category.color,
-      startOpacity: chart.fillTopOpacity,
-      endOpacity: chart.fillBottomOpacity,
-    })),
-    ...goalCategories.map((category) => ({
-      data: data.buckets.map(() => ({ value: category.targetHoursPerDay as number })),
-      color: category.color,
-      thickness: 1.5,
-      strokeDashArray: [4, 4],
-      hideDataPoints: true,
-    })),
-  ];
-
-  const peak = Math.max(...Object.values(data.hoursByCategory).flat(), 1);
-  const maxValue = Math.max(2, Math.ceil(peak / 2) * 2);
+  const trend = visible.map((category) => ({
+    id: category.id,
+    name: category.name,
+    color: category.color,
+    values: data.hoursByCategory[category.id],
+    goal: category.showTargetOnGraph ? category.targetHoursPerDay : null,
+  }));
 
   const totals = visible.map((category) => ({
     category,
@@ -306,62 +303,26 @@ function HoursSection({
       />
 
       <Card>
-        <CardLabel
+        <ChartHeading
+          title={`Hours per ${unitFor(view)}`}
+          caption={`Where your ${periodWord(view)} went, category by category. Dashed lines are your daily goals.`}
           action={
             <View style={styles.cardActions}>
               <DeltaChip current={total} previous={data.previous.hours} unit="h" />
               <GraphSettingsButton label="hours" />
             </View>
           }
-        >
-          Hours per {unitFor(view)}
-        </CardLabel>
-        {series.length === 0 ? (
+        />
+        {trend.length === 0 ? (
           <EmptyState title="Nothing to chart yet" hint="Log a few days first." />
         ) : (
-          <>
-            <View style={styles.chart}>
-              <LineChart
-                dataSet={lines}
-                disableScroll
-                thickness={2}
-                curved
-                isAnimated
-                animationDuration={chart.animationMs}
-                // Horizontal rules only. Vertical ones fence every bucket into
-                // a cell and turn a trend into a table.
-                rulesType="solid"
-                rulesColor={chart.grid}
-                pointerConfig={chartPointer(
-                  visible.map((category) => ({
-                    name: category.name,
-                    color: category.color,
-                    unit: 'h',
-                  })),
-                  { decimals: 1 },
-                )}
-                xAxisColor={colors.divider}
-                xAxisLabelTextStyle={styles.axisLabel}
-                yAxisColor="transparent"
-                yAxisTextStyle={styles.axisLabel}
-                yAxisLabelSuffix=" h"
-                maxValue={maxValue}
-                noOfSections={Math.min(5, maxValue / 2)}
-                initialSpacing={10}
-                height={140}
-                adjustToWidth
-              />
-            </View>
-
-            <View style={styles.legend}>
-              {visible.map((category) => (
-                <View key={category.id} style={styles.legendItem}>
-                  <View style={[styles.dot, { backgroundColor: category.color }]} />
-                  <Text style={styles.legendLabel}>{category.name}</Text>
-                </View>
-              ))}
-            </View>
-          </>
+          <TrendChart
+            labels={labels}
+            tooltipLabels={data.buckets.map((bucket) => bucket.label)}
+            series={trend}
+            unit="h"
+            decimals={1}
+          />
         )}
       </Card>
 
@@ -500,112 +461,33 @@ function UnitChart({
   view: GraphView;
 }) {
   const plotted = group.fields.slice(0, MAX_SERIES);
-  const series = plotted.map((field) =>
-    (data.nutritionByField[field.id] ?? []).map((value, index) => ({
-      value,
-      label: labels[index],
-    })),
-  );
 
-  // Two goal lines is the ceiling: the chart takes five series and three are
-  // already spent on the values.
-  const goalFields = plotted.filter(
-    (field) => field.showTargetOnGraph && field.dailyTarget !== null && field.dailyTarget > 0,
-  );
-  // One entry per line, values first and goals after. See the hours chart.
-  const asArea = plotted.length === 1;
-  const lines = [
-    ...plotted.map((field, index) => ({
-      data: series[index],
-      color: field.color,
-      thickness: 2,
-      curved: true,
-      hideDataPoints: false,
-      dataPointsRadius: chart.markerRadius - chart.markerRingGap,
-      dataPointsColor: field.color,
-      areaChart: asArea,
-      startFillColor: field.color,
-      endFillColor: field.color,
-      startOpacity: chart.fillTopOpacity,
-      endOpacity: chart.fillBottomOpacity,
-    })),
-    ...goalFields.map((field) => ({
-      data: data.buckets.map(() => ({ value: field.dailyTarget as number })),
-      color: field.color,
-      thickness: 1.5,
-      strokeDashArray: [4, 4],
-      hideDataPoints: true,
-    })),
-  ];
-
-  const values = plotted.flatMap((field) => data.nutritionByField[field.id] ?? []);
-  const goals = goalFields.map((field) => field.dailyTarget as number);
-  // The goals count toward the ceiling too, so a target above every logged
-  // value still lands on the chart rather than off the top of it.
-  const peak = Math.max(...values, ...goals, 1);
-  const step = niceStep(peak);
-  const maxValue = Math.ceil(peak / step) * step;
+  // One entry per field, with its target riding on it. See the hours chart for
+  // why a goal is part of its series rather than another series beside it.
+  const trend = plotted.map((field) => ({
+    id: field.id,
+    name: field.name,
+    color: field.color,
+    values: data.nutritionByField[field.id] ?? [],
+    goal: field.showTargetOnGraph ? field.dailyTarget : null,
+  }));
 
   return (
     <Card>
-      <CardLabel action={<GraphSettingsButton label="nutrition" />}>
-        {unitName(group.unit)} per {unitFor(view)}
-      </CardLabel>
-      <View style={styles.chart}>
-        <LineChart
-          dataSet={lines}
-          disableScroll
-          thickness={2}
-          curved
-          isAnimated
-          animationDuration={chart.animationMs}
-          rulesType="solid"
-          rulesColor={chart.grid}
-          pointerConfig={chartPointer(
-            plotted.map((field) => ({
-              name: field.name,
-              color: field.color,
-              unit: field.unit === 'kcal' ? '' : field.unit,
-            })),
-          )}
-          xAxisColor={colors.divider}
-          xAxisLabelTextStyle={styles.axisLabel}
-          yAxisColor="transparent"
-          yAxisTextStyle={styles.axisLabel}
-          yAxisLabelSuffix={group.unit === 'kcal' ? '' : ` ${group.unit}`}
-          maxValue={maxValue}
-          noOfSections={4}
-          initialSpacing={10}
-          height={140}
-          adjustToWidth
-        />
-      </View>
+      <ChartHeading
+        title={`${unitName(group.unit)} per ${unitFor(view)}`}
+        caption={`${plotted.map((field) => field.name).join(', ')} — measured in ${group.unit}, across this ${periodWord(view)}.`}
+        action={<GraphSettingsButton label="nutrition" />}
+      />
+      <TrendChart
+        labels={labels}
+        tooltipLabels={data.buckets.map((bucket) => bucket.label)}
+        series={trend}
+        unit={group.unit === 'kcal' ? '' : group.unit}
+      />
 
-      <View style={styles.legend}>
-        {plotted.map((field) => (
-          <View key={field.id} style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: field.color }]} />
-            <Text style={styles.legendLabel}>{field.name}</Text>
-          </View>
-        ))}
-      </View>
     </Card>
   );
-}
-
-/**
- * A round number to step the y-axis by.
- *
- * Nutrition spans three orders of magnitude — 70 g of fat, 2400 kcal, 1500 mg
- * of sodium — so one fixed step cannot suit them all. This picks 0.5, 1 or 2
- * times a power of ten, which is what gives every chart gridlines a person can
- * actually read a number off.
- */
-function niceStep(peak: number): number {
-  const magnitude = 10 ** Math.floor(Math.log10(Math.max(peak, 1)));
-  const normalized = peak / magnitude;
-  const step = normalized <= 2 ? 0.5 : normalized <= 5 ? 1 : 2;
-  return step * magnitude;
 }
 
 /* --------------------------------------------------------------------- gym */
@@ -876,6 +758,24 @@ function LegendSwatch({ color, label }: { color: string; label: string }) {
 
 const styles = StyleSheet.create({
   cardActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+
+  /* A chart's own heading: a real title, and a line saying what it plots. */
+  heading: {
+    gap: 3,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headingTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    color: colors.text,
+  },
+  headingCaption: { ...typography.caption, fontSize: 11, color: colors.textMuted, lineHeight: 15 },
+
   /* Beside the chart's own name, where the question about it is asked. */
   barTooltip: {
     paddingVertical: 5,
@@ -909,7 +809,6 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendLabel: { ...typography.caption, color: colors.textMuted },
-  dot: { width: 8, height: 8, borderRadius: 4 },
   dotDashed: { borderWidth: 1, backgroundColor: 'transparent' },
   swatch: { width: 8, height: 8, borderRadius: 2 },
   note: {
