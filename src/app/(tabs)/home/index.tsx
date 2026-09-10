@@ -76,20 +76,16 @@ export default function HomeScreen() {
   /**
    * Which date a bar stands for.
    *
-   * Only the week and month views have one day per bar; a year bar is a month
-   * and a day-view bar is a category, so neither has a single day to open.
+   * Asked of the bucket rather than worked out again from the view and the
+   * offset. The old version rebuilt the week from scratch and hardcoded Monday
+   * while doing it, so on a Sunday-start week every bar opened the wrong day.
+   * A bucket already knows its dates; one day means one day to open, and a
+   * year bar covering a whole month means there is nothing single to open.
    */
-  const openDay = (view: GraphView, offset: number, index: number) => {
-    if (view !== 'week' && view !== 'month') return;
-    const [year, month, day] = todayKey().split('-').map(Number);
-    const start = view === 'week'
-      ? new Date(Date.UTC(
-          year, month - 1,
-          day + offset * 7 - ((new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7),
-        ))
-      : new Date(Date.UTC(year, month - 1 + offset, 1));
-    start.setUTCDate(start.getUTCDate() + index);
-    router.push(`/home/day/${start.toISOString().slice(0, 10)}`);
+  const openDay = (data: PeriodData, index: number) => {
+    const dates = data.buckets[index]?.dates;
+    if (!dates || dates.length !== 1) return;
+    router.push(`/home/day/${dates[0]}`);
   };
 
   return (
@@ -123,7 +119,7 @@ export default function HomeScreen() {
         onView={(next) => { setGymView(next); setGymOffset(0); }}
         onStep={(direction) => setGymOffset((current) => current + direction)}
         onNow={() => setGymOffset(0)}
-        onOpenDay={(index) => openDay(gymView, gymOffset, index)}
+        onOpenDay={(index) => openDay(gymData, index)}
       />
 
       <CardioSection
@@ -134,7 +130,7 @@ export default function HomeScreen() {
         onView={(next) => { setCardioView(next); setCardioOffset(0); }}
         onStep={(direction) => setCardioOffset((current) => current + direction)}
         onNow={() => setCardioOffset(0)}
-        onOpenDay={(index) => openDay(cardioView, cardioOffset, index)}
+        onOpenDay={(index) => openDay(cardioData, index)}
       />
 
       <SectionDivider label="Browse" />
@@ -148,8 +144,9 @@ export default function HomeScreen() {
       </Card>
 
       <Text style={styles.note}>
-        Past periods are generated until history is stored — the shapes are
-        stable, the numbers are not yours yet.
+        Days you have logged are your own. Past days with nothing stored are
+        filled in with a stand-in figure until history is kept — the shapes are
+        stable, those numbers are not yours yet.
       </Text>
     </Screen>
   );
@@ -218,6 +215,17 @@ function periodWord(view: GraphView): string {
 }
 
 /**
+ * "Totals · 7 days" — what the goals underneath are the sum of.
+ *
+ * A week's goal is seven daily goals added together, so it is seven times the
+ * number set in Settings. Said on the card, that is obvious; unsaid, it looks
+ * like the goal has been multiplied by mistake.
+ */
+function totalsLabel(days: number): string {
+  return days > 1 ? `Totals · ${days} days` : 'Totals';
+}
+
+/**
  * A chart's title, and one line saying what it is a chart *of*.
  *
  * A `CardLabel` alone gave every chart on the page a four-word heading in
@@ -255,7 +263,16 @@ function HoursSection({
   const visible = categories
     .filter((category) => category.showOnGraph && data.hoursByCategory[category.id])
     .slice(0, MAX_SERIES);
-  const total = Object.values(data.hoursByCategory).flat().reduce((sum, h) => sum + h, 0);
+
+  /*
+    The heading figure comes off the period totals, not off the bars.
+
+    Summing the bars gives the same answer only while every bar is one day. In
+    the day view a bar is a category and in the year view it is a month, so the
+    totals are the thing that stays true across all four — they are summed per
+    calendar date before anything is grouped for drawing.
+  */
+  const total = Object.values(data.hourTotals).reduce((sum, entry) => sum + entry.total, 0);
 
   /*
     One entry per category, with its goal riding on it.
@@ -275,14 +292,20 @@ function HoursSection({
     name: category.name,
     color: category.color,
     values: data.hoursByCategory[category.id],
-    goal: category.showTargetOnGraph ? category.targetHoursPerDay : null,
+    /*
+      The goal per bucket, not the daily one. A year bar is a month, so a
+      dashed line drawn at the daily target sat along the bottom of a chart
+      whose bars each carried thirty days of it.
+    */
+    goals: category.showTargetOnGraph ? data.hourGoals[category.id] : null,
   }));
 
   const totals = visible.map((category) => ({
     category,
-    total: data.hoursByCategory[category.id].reduce((sum, h) => sum + h, 0),
+    entry: data.hourTotals[category.id] ?? { total: 0, goal: null, days: 0 },
   }));
-  const peakCategory = Math.max(...totals.map((item) => item.total), 1);
+  const peakCategory = Math.max(...totals.map((item) => item.entry.total), 1);
+  const spanDays = data.dates.length;
 
   return (
     <>
@@ -327,19 +350,18 @@ function HoursSection({
       </Card>
 
       <Card>
-        <CardLabel>Totals</CardLabel>
-        {totals.map(({ category, total: categoryTotal }) => (
+        <CardLabel>{totalsLabel(spanDays)}</CardLabel>
+        {totals.map(({ category, entry }) => (
           <CategoryBar
             key={category.id}
             name={category.name}
             color={category.color}
-            total={categoryTotal}
-            goal={
-              category.targetHoursPerDay === null
-                ? null
-                : category.targetHoursPerDay * data.buckets.length
-            }
+            total={entry.total}
+            goal={entry.goal}
+            days={entry.days}
             peak={peakCategory}
+            unit="h"
+            decimals={1}
           />
         ))}
       </Card>
@@ -380,9 +402,8 @@ function NutritionSection({
   }
 
   const kcalField = fields.find((field) => field.unit === 'kcal');
-  const kcalTotal = kcalField
-    ? (data.nutritionByField[kcalField.id] ?? []).reduce((sum, value) => sum + value, 0)
-    : 0;
+  const kcalTotal = kcalField ? data.nutritionTotals[kcalField.id]?.total ?? 0 : 0;
+  const spanDays = data.dates.length;
 
   return (
     <>
@@ -417,32 +438,30 @@ function NutritionSection({
       )}
 
       <Card>
-        <CardLabel>Totals</CardLabel>
+        <CardLabel>{totalsLabel(spanDays)}</CardLabel>
         {visible.map((field) => {
-          const values = data.nutritionByField[field.id] ?? [];
-          const total = values.reduce((sum, value) => sum + value, 0);
+          const entry = data.nutritionTotals[field.id] ?? { total: 0, goal: null, days: 0 };
           // Scaled against the biggest total *in the same unit*, so a bar
           // compares against something comparable.
           const peak = Math.max(
             ...visible
               .filter((other) => other.unit === field.unit)
-              .map((other) =>
-                (data.nutritionByField[other.id] ?? []).reduce((sum, v) => sum + v, 0),
-              ),
+              .map((other) => data.nutritionTotals[other.id]?.total ?? 0),
             1,
           );
           return (
             <CategoryBar
               key={field.id}
-              name={`${field.name} (${field.unit})`}
+              name={field.name}
               color={field.color}
-              total={total}
-              goal={
-                field.dailyTarget === null
-                  ? null
-                  : field.dailyTarget * data.buckets.length
-              }
+              total={entry.total}
+              goal={entry.goal}
+              days={entry.days}
               peak={peak}
+              // Its own unit, rather than the hours suffix every row used to
+              // borrow — a kcal total does not read in hours.
+              unit={field.unit}
+              decimals={0}
             />
           );
         })}
@@ -469,7 +488,7 @@ function UnitChart({
     name: field.name,
     color: field.color,
     values: data.nutritionByField[field.id] ?? [],
-    goal: field.showTargetOnGraph ? field.dailyTarget : null,
+    goals: field.showTargetOnGraph ? data.nutritionGoals[field.id] : null,
   }));
 
   return (

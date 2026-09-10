@@ -6,24 +6,47 @@ import { colors, spacing, typography } from '@/theme';
 interface Props {
   name: string;
   color: string;
-  /** Hours logged in the period. */
+  /** Logged over the period — the sum of every day in it. */
   total: number;
-  /** Hours the period's goal works out to, or null if none is set. */
+  /**
+   * What the period's goal works out to, or null if none is set.
+   *
+   * The *period's* goal, not the daily one: seven days' worth in the week
+   * view, a whole month's in the month view. The caller sums it per day so
+   * that a different goal on different days would still add up correctly.
+   */
   goal: number | null;
-  /** The largest total among the categories, so bars are comparable. */
+  /** How many days that goal covers, so the caption can say what it is of. */
+  days?: number;
+  /** The largest total among the peers, so bars stay comparable without a goal. */
   peak: number;
+  /** Printed after every figure — "h", "kcal", "g". */
+  unit?: string;
+  decimals?: number;
 }
 
 /**
- * One hours category in the Home totals.
+ * One category or field in the Home totals.
  *
- * The old version was a plain list row: a name, a subtitle, a number. Three
- * numbers in a column are hard to compare, so each row now carries a bar
- * scaled against the busiest category — the shape does the comparing — and the
- * goal, when there is one, sits behind it as a tick.
+ * Each row carries a bar and, under it, what the period was aiming at and how
+ * far off it is. Both numbers matter and neither replaces the other: "12 h to
+ * go" is unreadable without knowing whether the goal was 14 or 140.
+ *
+ * **The bar fills against the goal when there is one.** It used to be scaled
+ * against the busiest peer, which reads as a progress bar and is not one — a
+ * category could sit at the full width of the track while the line beneath it
+ * said it was half a day short. Without a goal there is nothing to progress
+ * towards, so it falls back to the peer comparison and the caption says so.
  */
-export function CategoryBar({ name, color, total, goal, peak }: Props) {
-  const reached = goal !== null && total >= goal;
+export function CategoryBar({
+  name, color, total, goal, days, peak, unit = 'h', decimals = 1,
+}: Props) {
+  const reached = goal !== null && goal > 0 && total >= goal;
+  const progress = goal !== null && goal > 0
+    ? total / goal
+    : peak > 0 ? total / peak : 0;
+
+  const show = (value: number) => format(value, decimals);
 
   return (
     <View style={styles.row}>
@@ -31,21 +54,41 @@ export function CategoryBar({ name, color, total, goal, peak }: Props) {
         <View style={[styles.dot, { backgroundColor: color }]} />
         <Text style={styles.name} numberOfLines={1}>{name}</Text>
         <Text style={[styles.total, reached && { color: colors.gold }]}>
-          {total.toFixed(1)} h
+          {show(total)} {unit}
         </Text>
       </View>
 
-      <ProgressBar progress={peak > 0 ? total / peak : 0} color={color} height={5} />
+      <ProgressBar progress={progress} color={color} height={5} />
 
       <Text style={styles.goal}>
-        {goal === null
+        {goal === null || goal <= 0
           ? 'No goal set'
           : reached
-            ? `Goal ${goal.toFixed(0)} h · reached`
-            : `${(goal - total).toFixed(1)} h to goal`}
+            ? `Goal ${show(goal)} ${unit}${daysNote(days)} · reached${
+              total > goal ? ` · ${show(total - goal)} ${unit} over` : ''}`
+            : `Goal ${show(goal)} ${unit}${daysNote(days)} · ${show(goal - total)} ${unit} to go`}
       </Text>
     </View>
   );
+}
+
+/**
+ * " (7 days)" — where the goal came from.
+ *
+ * A week's goal is seven daily goals added up, and a figure seven times bigger
+ * than the one set in Settings needs to say why on the spot. Left off for a
+ * single day, where there is nothing to explain.
+ */
+function daysNote(days: number | undefined): string {
+  return days && days > 1 ? ` (${days} days)` : '';
+}
+
+/** Thousands separated, because a 16,800 kcal week is not "16800". */
+function format(value: number, decimals: number): string {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 const styles = StyleSheet.create({

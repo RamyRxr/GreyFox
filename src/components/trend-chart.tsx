@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Svg, {
   Circle, Defs, G, LinearGradient, Path, Stop, Text as SvgText,
 } from 'react-native-svg';
 
+import { chartFocus, useChartFocus } from './chart-focus';
 import { chart, colors, radius, spacing, typography } from '@/theme';
 
 /** One line on the chart. */
@@ -14,12 +15,18 @@ export interface TrendSeries {
   /** One value per bucket. A short array simply draws a shorter line. */
   values: number[];
   /**
-   * A flat dashed line across the plot — this series' daily target.
+   * The dashed target line, as one value per bucket.
    *
-   * Null or absent draws nothing. A goal counts toward the scale, so a target
+   * Per bucket rather than one flat number, because a bucket is not always the
+   * same span: in the year view each bar is a month, and February's target is
+   * three days smaller than March's. Where the buckets are equal — every other
+   * view — the values are equal and the line comes out flat, which is what it
+   * should have been all along.
+   *
+   * Null or absent draws nothing. Goals count toward the scale, so a target
    * above everything logged still lands on the chart instead of off the top.
    */
-  goal?: number | null;
+  goals?: number[] | null;
 }
 
 interface Props {
@@ -80,13 +87,38 @@ const TOOLTIP_W = 158;
  * to draw a smooth line through measured data.
  *
  * Touching the plot snaps to the nearest bucket and stays there, so a value
- * can be read rather than glimpsed while a finger is down.
+ * can be read rather than glimpsed while a finger is down — and touching
+ * anywhere else puts it away again, which is what `chart-focus` is for.
  */
 export function TrendChart({
   labels, tooltipLabels, series, unit = '', decimals = 0, height = 150,
 }: Props) {
   const [width, setWidth] = useState(0);
-  const [active, setActive] = useState<number | null>(null);
+  const [touched, setTouched] = useState<number | null>(null);
+
+  /*
+    Which bucket is open is two facts, not one: which one this chart last
+    touched, and whether this chart is still the one holding a reading at all.
+    The second is owned app-wide — see `chart-focus` — because closing it is
+    something that happens *elsewhere*, when a finger lands on another chart or
+    on the page around it.
+
+    The two are combined here, during render, rather than by syncing one into
+    the other in an effect. An effect would need a second render pass to hide a
+    tooltip that should already be gone, and would flash the old reading for a
+    frame on the way.
+  */
+  const chartId = useId();
+  const focused = useChartFocus(chartId);
+  const active = focused ? touched : null;
+
+  // Nothing should outlive this chart leaving the screen.
+  useEffect(() => () => chartFocus.release(chartId), [chartId]);
+
+  const take = (index: number) => {
+    chartFocus.claim(chartId);
+    setTouched(index);
+  };
 
   /*
     A gradient id unique to this chart.
@@ -110,7 +142,7 @@ export function TrendChart({
   */
   const peak = Math.max(
     ...series.flatMap((line) => line.values),
-    ...series.map((line) => line.goal ?? 0),
+    ...series.flatMap((line) => line.goals ?? []),
     0,
   );
   const ceiling = niceCeiling(peak, GRID_LINES - 1);
@@ -169,8 +201,8 @@ export function TrendChart({
         */
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
-        onResponderGrant={(event) => setActive(indexFor(event.nativeEvent.locationX))}
-        onResponderMove={(event) => setActive(indexFor(event.nativeEvent.locationX))}
+        onResponderGrant={(event) => take(indexFor(event.nativeEvent.locationX))}
+        onResponderMove={(event) => take(indexFor(event.nativeEvent.locationX))}
         accessibilityRole="image"
         accessibilityLabel={`Chart of ${series.map((line) => line.name).join(', ')}`}
       >
@@ -224,19 +256,32 @@ export function TrendChart({
               strokeWidth={1}
             />
 
-            {/* Goals under the lines: a target is context, not a reading. */}
-            {series.map((line) =>
-              line.goal && line.goal > 0 ? (
+            {/*
+              Goals under the lines: a target is context, not a reading.
+
+              Straight segments, never the curve the data gets. A goal is a
+              step from one bucket's target to the next, and smoothing it would
+              draw a month whose target drifted through values it never had.
+            */}
+            {series.map((line) => {
+              const goals = line.goals;
+              if (!goals || goals.length === 0) return null;
+              if (goals.every((goal) => goal <= 0)) return null;
+              const d = goals
+                .map((goal, index) => `${index === 0 ? 'M' : 'L'} ${xAt(index)} ${yAt(goal)}`)
+                .join(' ');
+              return (
                 <Path
                   key={`goal-${line.id}`}
-                  d={`M ${AXIS_W} ${yAt(line.goal)} L ${width - PAD_RIGHT} ${yAt(line.goal)}`}
+                  d={d}
                   stroke={line.color}
                   strokeWidth={1.5}
                   strokeDasharray="4 4"
+                  fill="none"
                   opacity={0.55}
                 />
-              ) : null,
-            )}
+              );
+            })}
 
             {/* The strip under the finger, drawn behind the lines. */}
             {active !== null ? (

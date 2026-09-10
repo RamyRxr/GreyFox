@@ -1,37 +1,84 @@
 import { useMemo } from 'react';
 
-import { useHourCategories } from '@/features/hours';
-import { useNutritionFields } from '@/features/nutrition';
-import { monthName, todayKey } from '@/lib';
-import type { GraphView, HourCategory, NutritionField } from '@/types';
+import { useCardioSessions } from '@/features/cardio';
+import { useAllGymMinutes, useWorkoutHistory } from '@/features/gym';
+import { useAllHourEntries, useHourCategories } from '@/features/hours';
+import { useAllMeals, useNutritionFields } from '@/features/nutrition';
+import { useSettings } from '@/features/settings';
+import { monthDates, periodDates, periodLabel, todayKey, weekdayInitials } from '@/lib';
+import type {
+  CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
+} from '@/types';
 
 /**
  * The Home tab's data, bucketed by period.
  *
- * Week, month and year previously rendered the same seven bars with the same
- * label, which made the switch meaningless. Each period now has its own
- * buckets and its own axis:
- *
- *   week   7 days      M T W T F S S      "Aug 12 – 18"
- *   month  every day   1, 8, 15, 22, 29   "August 2026"
- *   year   12 months   J F M A M J …      "2026"
+ *   day    one day     the categories themselves   "Aug 14"
+ *   week   7 days      M T W T F S S               "Aug 12 – 18"
+ *   month  every day   1, 8, 15, 22, 29            "August 2026"
+ *   year   12 months   J F M A M J …               "2026"
  *
  * `offset` steps backwards through history — 0 is the current period, -1 the
- * one before it. Everything below is generated rather than read from real
- * entries, because history needs persistence; it is deterministic per period
- * and offset so stepping back and forth is stable rather than reshuffling on
- * every render.
+ * one before it.
+ *
+ * ## Everything here counts days, never buckets
+ *
+ * This used to work out a period's goal as `dailyTarget × buckets.length`, and
+ * that is wrong in two of the four views, because a bucket is only sometimes a
+ * day. In the **day** view a bucket is a *category*, so an 8 h sleep goal came
+ * out as 64 h against eight categories. In the **year** view a bucket is a
+ * *month*, so a year's goal came out as twelve days' worth. Week and month
+ * were right by coincidence — one bucket happened to be one day.
+ *
+ * So the period now starts from `dates`: every calendar date it actually
+ * covers. A total is the sum over those dates and a goal is the sum of each
+ * date's own goal, which makes all four views right by construction rather
+ * than by coincidence — and means per-day goals (a lighter target on Sundays,
+ * say) will start working the day `dailyGoal` stops returning a constant.
+ * Buckets are then only a drawing decision: how those days are grouped into
+ * bars, and nothing arithmetic depends on how many there are.
+ *
+ * ## Real data first, generated only where history is missing
+ *
+ * A date that was logged reports what was logged, including a genuine zero.
+ * Today and anything after it reads zero rather than inventing a number you
+ * have not lived yet. Only *past* dates with nothing stored fall back to a
+ * placeholder, and that placeholder is keyed on the date itself — so one
+ * Tuesday reads the same in the week view as it does in the month view, which
+ * the old per-period generator could not promise.
  */
 
+/** One bar on a chart, and the calendar dates it stands for. */
 export interface PeriodBucket {
   label: string;
   /** True for the labels that should actually be drawn on a crowded axis. */
   showLabel: boolean;
+  /**
+   * The dates this bar sums. One for a week or month bar, a whole month for a
+   * year bar, and — in the day view, where a bar is a category — the single
+   * day every bar shares.
+   */
+  dates: DateKey[];
+}
+
+/** What one category or field did over the whole period, against its goal. */
+export interface SeriesTotal {
+  /** Summed over every date in the period. */
+  total: number;
+  /**
+   * Summed over every date in the period too — seven days' goals in the week
+   * view, 365 in the year — or null when no target is set.
+   */
+  goal: number | null;
+  /** How many days that sum covers, so a caption can say so. */
+  days: number;
 }
 
 export interface PeriodData {
   /** The heading — "Aug 12 – 18", "August 2026", "2026". */
   label: string;
+  /** Every calendar date the period covers, in order. */
+  dates: DateKey[];
   buckets: PeriodBucket[];
   hoursByCategory: Record<string, number[]>;
   /**
@@ -42,6 +89,20 @@ export interface PeriodData {
    * and the Nutrition section has to group by unit before it can plot.
    */
   nutritionByField: Record<string, number[]>;
+  /** Period total and period goal per category id. */
+  hourTotals: Record<string, SeriesTotal>;
+  /** Period total and period goal per nutrition field id. */
+  nutritionTotals: Record<string, SeriesTotal>;
+  /**
+   * The dashed goal line, as one value per bucket rather than one flat number.
+   *
+   * A flat number cannot be right in the year view, where each bar is a month
+   * and February's goal is three days smaller than March's. Per bucket it is
+   * flat wherever the buckets are equal — which is every view but the year —
+   * and correct where they are not.
+   */
+  hourGoals: Record<string, number[] | null>;
+  nutritionGoals: Record<string, number[] | null>;
   /**
    * Per bucket: how long the session ran, how many exercises it covered,
    * and the volume moved. Time and exercise count are what a training log
@@ -56,238 +117,316 @@ export interface PeriodData {
   canGoForward: boolean;
 }
 
-/** A small deterministic generator, so a period always looks the same. */
-function seeded(seed: number): () => number {
-  let value = seed * 9301 + 49297;
-  return () => {
-    value = (value * 9301 + 49297) % 233280;
-    return value / 233280;
-  };
-}
+/* -------------------------------------------------------------- calendar */
 
-function hash(...parts: (string | number)[]): number {
-  return parts.join('|').split('').reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 100000, 7);
-}
-
-const DAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 
+/**
+ * How those dates are grouped into bars.
+ *
+ * A single day has no time axis worth drawing, so its bars are the categories
+ * themselves — the same chart answering "where did today go" instead of "how
+ * did this week trend". Every bar then carries that one shared date.
+ */
 function bucketsFor(
   period: GraphView,
-  offset: number,
+  dates: DateKey[],
+  weekStartsOn: 0 | 1,
   categories: HourCategory[],
 ): PeriodBucket[] {
-  // A single day has no time axis worth drawing, so its bars are the
-  // categories themselves — the same chart answering "where did today go"
-  // instead of "how did this week trend".
   if (period === 'day') {
     return categories.map((category) => ({
       label: category.name.slice(0, 3),
       showLabel: true,
+      dates,
     }));
   }
   if (period === 'week') {
-    return DAY_INITIALS.map((label) => ({ label, showLabel: true }));
+    const initials = weekdayInitials(weekStartsOn);
+    return dates.map((date, index) => ({
+      label: initials[index],
+      showLabel: true,
+      dates: [date],
+    }));
   }
   if (period === 'year') {
-    return MONTH_INITIALS.map((label) => ({ label, showLabel: true }));
+    const year = Number(dates[0].slice(0, 4));
+    return MONTH_INITIALS.map((label, index) => ({
+      label,
+      showLabel: true,
+      dates: monthDates(year, index + 1),
+    }));
   }
   // A month is drawn day by day. Labelling all 31 is unreadable, so only the
   // week starts carry a number.
-  const days = daysInMonth(offset);
-  return Array.from({ length: days }, (_, index) => ({
+  return dates.map((date, index) => ({
     label: String(index + 1),
     showLabel: index === 0 || (index + 1) % 7 === 0,
+    dates: [date],
   }));
 }
 
-function monthCursor(offset: number): { year: number; month: number } {
-  const [year, month] = todayKey().split('-').map(Number);
-  const total = year * 12 + (month - 1) + offset;
-  return { year: Math.floor(total / 12), month: (total % 12) + 1 };
-}
+/* ----------------------------------------------------------- placeholders */
 
-function daysInMonth(offset: number): number {
-  const { year, month } = monthCursor(offset);
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-function labelFor(period: GraphView, offset: number): string {
-  if (period === 'day') {
-    const [y, m, d] = todayKey().split('-').map(Number);
-    const date = new Date(Date.UTC(y, m - 1, d + offset));
-    const key = date.toISOString().slice(0, 10);
-    return `${monthName(key)} ${date.getUTCDate()}`;
+/**
+ * A stable 0–1 from a string key.
+ *
+ * FNV-1a, so the same key always gives the same number and neighbouring keys
+ * give unrelated ones. Keying on the *date* rather than on the period is the
+ * whole point: it is what makes one Tuesday read the same however you look at
+ * it, where the old per-period generator produced a different Tuesday in the
+ * week view than in the month view.
+ */
+function noise(key: string): number {
+  let value = 2166136261;
+  for (let index = 0; index < key.length; index += 1) {
+    value ^= key.charCodeAt(index);
+    value = Math.imul(value, 16777619);
   }
-  if (period === 'year') {
-    return String(Number(todayKey().split('-')[0]) + offset);
-  }
-  if (period === 'month') {
-    const { year, month } = monthCursor(offset);
-    const key = `${year}-${String(month).padStart(2, '0')}-01`;
-    return `${fullMonth(monthName(key))} ${year}`;
-  }
-  // Week: the range the strip would show.
-  const [y, m, d] = todayKey().split('-').map(Number);
-  const start = new Date(Date.UTC(y, m - 1, d + offset * 7));
-  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
-  const end = new Date(start);
-  end.setUTCDate(end.getUTCDate() + 6);
-  const startKey = start.toISOString().slice(0, 10);
-  const endKey = end.toISOString().slice(0, 10);
-  const startMonth = monthName(startKey);
-  const endMonth = monthName(endKey);
-  return startMonth === endMonth
-    ? `${startMonth} ${start.getUTCDate()} – ${end.getUTCDate()}`
-    : `${startMonth} ${start.getUTCDate()} – ${endMonth} ${end.getUTCDate()}`;
+  return ((value >>> 0) % 100000) / 100000;
 }
 
-function fullMonth(short: string): string {
-  const map: Record<string, string> = {
-    Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April',
-    May: 'May', Jun: 'June', Jul: 'July', Aug: 'August',
-    Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December',
-  };
-  return map[short] ?? short;
+/* ------------------------------------------------------------- the period */
+
+interface Inputs {
+  categories: HourCategory[];
+  fields: NutritionField[];
+  hourEntries: Record<DateKey, Record<string, number>>;
+  meals: Record<DateKey, Meal[]>;
+  gymMinutes: Record<string, number>;
+  workoutHistory: WorkoutSession[];
+  sessions: CardioSession[];
+  weekStartsOn: 0 | 1;
 }
 
-/** Scales a per-day figure up to whatever a bucket represents. */
-function bucketScale(period: GraphView): number {
-  if (period === 'year') return 26;
-  return 1;
+function sum(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0);
 }
 
-function series(
-  categories: HourCategory[],
-  period: GraphView,
-  offset: number,
-  count: number,
-): Record<string, number[]> {
-  const out: Record<string, number[]> = {};
-  const scale = bucketScale(period);
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * One period, computed end to end.
+ *
+ * Separated from the hook so the previous period — the thing the delta chips
+ * compare against — runs the identical code rather than a second, slightly
+ * different version of it. That divergence is exactly how a delta chip ends up
+ * confidently reporting a change that never happened.
+ */
+function computePeriod(period: GraphView, offset: number, input: Inputs) {
+  const {
+    categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
+    sessions, weekStartsOn,
+  } = input;
+
+  const today = todayKey();
+  const dates = periodDates(period, offset, weekStartsOn);
+  const buckets = bucketsFor(period, dates, weekStartsOn, categories);
+
+  /** Where each date sits in `dates`, so a bucket can sum without re-deriving. */
+  const indexOf = new Map<DateKey, number>();
+  dates.forEach((date, index) => indexOf.set(date, index));
+
+  /** Sum a bucket's dates out of a per-date array. */
+  const overBucket = (values: number[], bucket: PeriodBucket) =>
+    sum(bucket.dates.map((date) => values[indexOf.get(date) ?? -1] ?? 0));
+
+  /* ------------------------------------------------------------- hours */
+
+  const hoursByCategory: Record<string, number[]> = {};
+  const hourTotals: Record<string, SeriesTotal> = {};
+  const hourGoals: Record<string, number[] | null> = {};
+
   for (const category of categories) {
-    const random = seeded(hash(category.id, period, offset));
-    const base = category.targetHoursPerDay ?? 2;
-    out[category.id] = Array.from({ length: count }, () =>
-      Math.round(base * (0.55 + random() * 0.9) * scale * 10) / 10,
-    );
-  }
-  return out;
-}
+    const target = category.targetHoursPerDay;
 
-/**
- * The same shape for nutrition, scaled off each field's daily target.
- *
- * A field with no target has no natural magnitude to invent numbers around,
- * so it falls back to a hundred of whatever it is measured in. Everything
- * here is placeholder data on the same terms as the hours series — the shapes
- * are honest, the numbers are not his yet.
- */
-function nutritionSeries(
-  fields: NutritionField[],
-  period: GraphView,
-  offset: number,
-  count: number,
-): Record<string, number[]> {
-  const out: Record<string, number[]> = {};
-  const scale = bucketScale(period);
+    const daily = dates.map((date) => {
+      const logged = hourEntries[date];
+      // A logged day reports what it holds, and a category missing from it is
+      // a real zero rather than a gap to fill in.
+      if (logged) return logged[category.id] ?? 0;
+      if (date >= today) return 0;
+      return round1((target ?? 2) * (0.55 + noise(`${category.id}|${date}`) * 0.9));
+    });
+
+    const total = round1(sum(daily));
+    hourTotals[category.id] = {
+      total,
+      goal: target === null ? null : round1(target * dates.length),
+      days: dates.length,
+    };
+
+    hoursByCategory[category.id] = period === 'day'
+      // Each category carries its own value in its own slot, zero elsewhere,
+      // so one line per category still draws one visible point.
+      ? categories.map((other) => (other.id === category.id ? total : 0))
+      : buckets.map((bucket) => round1(overBucket(daily, bucket)));
+
+    hourGoals[category.id] = target === null
+      ? null
+      : buckets.map((bucket) => round1(target * bucket.dates.length));
+  }
+
+  /* --------------------------------------------------------- nutrition */
+
+  const nutritionByField: Record<string, number[]> = {};
+  const nutritionTotals: Record<string, SeriesTotal> = {};
+  const nutritionGoals: Record<string, number[] | null> = {};
+
   for (const field of fields) {
-    const random = seeded(hash(field.id, 'nutrition', period, offset));
-    const base = field.dailyTarget ?? 100;
-    out[field.id] = Array.from({ length: count }, () =>
-      Math.round(base * (0.6 + random() * 0.75) * scale),
+    const target = field.dailyTarget;
+
+    const daily = dates.map((date) => {
+      const logged = meals[date];
+      if (logged && logged.length > 0) {
+        return sum(logged.map((meal) => meal.values[field.id] ?? 0));
+      }
+      if (date >= today) return 0;
+      return Math.round((target ?? 100) * (0.6 + noise(`${field.id}|${date}`) * 0.75));
+    });
+
+    nutritionTotals[field.id] = {
+      total: Math.round(sum(daily)),
+      goal: target === null ? null : target * dates.length,
+      days: dates.length,
+    };
+
+    nutritionByField[field.id] = buckets.map((bucket) =>
+      Math.round(overBucket(daily, bucket)),
+    );
+
+    nutritionGoals[field.id] = target === null
+      ? null
+      : buckets.map((bucket) => target * bucket.dates.length);
+  }
+
+  /* --------------------------------------------------------------- gym */
+
+  const sessionByDate = new Map<DateKey, WorkoutSession>();
+  for (const session of workoutHistory) sessionByDate.set(session.date, session);
+
+  const gymDaily = dates.map((date) => {
+    const session = sessionByDate.get(date);
+    if (session) {
+      const kg = sum(
+        session.entries.flatMap((entry) =>
+          entry.sets.map((set) => set.reps * set.weightKg),
+        ),
+      );
+      return {
+        kg: Math.round(kg),
+        minutes: session.minutes || (gymMinutes[date] ?? 0),
+        exercises: session.entries.length,
+        planned: session.templateName !== null,
+      };
+    }
+    // Minutes were banked but the session rows are not kept — still a real
+    // training day, just one we can only report the length of.
+    const banked = gymMinutes[date];
+    if (banked) return { kg: 0, minutes: banked, exercises: 0, planned: false };
+    if (date >= today) return { kg: 0, minutes: 0, exercises: 0, planned: false };
+
+    const rest = noise(`gym-rest|${date}`);
+    if (rest < 0.3) return { kg: 0, minutes: 0, exercises: 0, planned: false };
+    const spread = noise(`gym|${date}`);
+    const exercises = Math.round(4 + spread * 4);
+    return {
+      kg: Math.round(1800 + spread * 2200),
+      // Roughly nine minutes an exercise, which is what a few sets plus their
+      // rest works out to at a 90-second timer.
+      minutes: Math.round(exercises * (7 + spread * 5)),
+      exercises,
+      planned: noise(`gym-plan|${date}`) > 0.35,
+    };
+  });
+
+  const gym = buckets.map((bucket) => {
+    const days = bucket.dates.map((date) => gymDaily[indexOf.get(date) ?? -1]).filter(Boolean);
+    return {
+      kg: sum(days.map((day) => day.kg)),
+      minutes: sum(days.map((day) => day.minutes)),
+      exercises: sum(days.map((day) => day.exercises)),
+      planned: days.some((day) => day.planned),
+    };
+  });
+
+  /* ------------------------------------------------------------ cardio */
+
+  const cardioByDate = new Map<DateKey, number>();
+  for (const session of sessions) {
+    cardioByDate.set(
+      session.sessionDate,
+      (cardioByDate.get(session.sessionDate) ?? 0) + session.distanceM / 1000,
     );
   }
-  return out;
-}
 
-/**
- * A single day's hours, one value per category.
- *
- * Shaped like every other series — an array per category — so the chart code
- * does not have to special-case the day view.
- */
-function dayHours(categories: HourCategory[], offset: number): Record<string, number[]> {
-  const out: Record<string, number[]> = {};
-  categories.forEach((category, index) => {
-    const random = seeded(hash(category.id, 'day', offset));
-    const base = category.targetHoursPerDay ?? 2;
-    // Each category carries its own value in its own slot, zero elsewhere, so
-    // one line per category still draws one visible point.
-    out[category.id] = categories.map((_, slot) =>
-      slot === index ? Math.round(base * (0.55 + random() * 0.9) * 10) / 10 : 0,
-    );
+  const cardioDaily = dates.map((date) => {
+    const real = cardioByDate.get(date);
+    if (real !== undefined) return round1(real);
+    if (date >= today) return 0;
+    return noise(`cardio-rest|${date}`) < 0.4
+      ? 0
+      : round1(3 + noise(`cardio|${date}`) * 4);
   });
-  return out;
+
+  const cardioKm = buckets.map((bucket) => round1(overBucket(cardioDaily, bucket)));
+
+  return {
+    label: periodLabel(period, dates),
+    dates,
+    buckets,
+    hoursByCategory,
+    nutritionByField,
+    hourTotals,
+    nutritionTotals,
+    hourGoals,
+    nutritionGoals,
+    gym,
+    cardioKm,
+    /* The scalars the previous period is asked for. Taken off the per-date
+       arrays rather than off the bars, so they do not change meaning when the
+       bars are regrouped. */
+    totals: {
+      hours: round1(sum(Object.values(hourTotals).map((entry) => entry.total))),
+      gymKg: sum(gymDaily.map((day) => day.kg)),
+      cardioKm: round1(sum(cardioDaily)),
+    },
+  };
 }
 
 export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const categories = useHourCategories();
   const fields = useNutritionFields();
+  const hourEntries = useAllHourEntries();
+  const meals = useAllMeals();
+  const gymMinutes = useAllGymMinutes();
+  const workoutHistory = useWorkoutHistory();
+  const sessions = useCardioSessions();
+  const settings = useSettings();
+  const weekStartsOn = settings.startOfWeek;
 
   return useMemo(() => {
-    const buckets = bucketsFor(period, offset, categories);
-    const count = buckets.length;
-    const scale = bucketScale(period);
-
-    const gymRandom = seeded(hash('gym', period, offset));
-    const gym = Array.from({ length: count }, () => {
-      const rest = gymRandom() < (period === 'week' ? 0.3 : 0.25);
-      if (rest) return { kg: 0, minutes: 0, exercises: 0, planned: false };
-      const exercises = Math.round((4 + gymRandom() * 4) * (period === 'year' ? 22 : 1));
-      return {
-        kg: Math.round((1800 + gymRandom() * 2200) * scale),
-        // Roughly nine minutes an exercise, which is what a few sets plus their
-        // rest works out to at a 90-second timer.
-        minutes: Math.round(exercises * (7 + gymRandom() * 5)),
-        exercises,
-        planned: gymRandom() > 0.35,
-      };
-    });
-
-    const cardioRandom = seeded(hash('cardio', period, offset));
-    const cardioKm = Array.from({ length: count }, () => {
-      const rest = cardioRandom() < (period === 'week' ? 0.4 : 0.3);
-      return rest ? 0 : Math.round((3 + cardioRandom() * 4) * scale * 10) / 10;
-    });
-
-    const hoursByCategory = period === 'day'
-      ? dayHours(categories, offset)
-      : series(categories, period, offset, count);
-
-    const nutritionByField = nutritionSeries(fields, period, offset, count);
-
-    // The previous period, generated the same way, so the deltas are honest
-    // about what they are comparing against.
-    const prevHours = series(categories, period, offset - 1, count);
-    const prevGymRandom = seeded(hash('gym', period, offset - 1));
-    const prevCardioRandom = seeded(hash('cardio', period, offset - 1));
-
-    const previous = {
-      hours: Object.values(prevHours).flat().reduce((sum, v) => sum + v, 0),
-      gymKg: Array.from({ length: count }, () => {
-        const rest = prevGymRandom() < (period === 'week' ? 0.3 : 0.25);
-        const kg = rest ? 0 : Math.round((1800 + prevGymRandom() * 2200) * scale);
-        prevGymRandom();
-        return kg;
-      }).reduce((sum, v) => sum + v, 0),
-      cardioKm: Array.from({ length: count }, () => {
-        const rest = prevCardioRandom() < (period === 'week' ? 0.4 : 0.3);
-        return rest ? 0 : Math.round((3 + prevCardioRandom() * 4) * scale * 10) / 10;
-      }).reduce((sum, v) => sum + v, 0),
+    const input: Inputs = {
+      categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
+      sessions, weekStartsOn,
     };
+    const current = computePeriod(period, offset, input);
+    // The period before, through the identical code path, so the deltas are
+    // honest about what they are comparing against.
+    const before = computePeriod(period, offset - 1, input);
 
+    const { totals, ...rest } = current;
     return {
-      label: labelFor(period, offset),
-      buckets,
-      hoursByCategory,
-      nutritionByField,
-      gym,
-      cardioKm,
-      previous,
+      ...rest,
+      previous: before.totals,
       canGoForward: offset < 0,
     };
-  }, [categories, fields, period, offset]);
+  }, [
+    categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
+    sessions, weekStartsOn, period, offset,
+  ]);
 }
 
 /**

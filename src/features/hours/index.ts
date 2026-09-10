@@ -54,6 +54,18 @@ export function useHourEntries(date: DateKey = todayKey()): Record<string, numbe
   return useMemo(() => entries[date] ?? {}, [entries, date]);
 }
 
+/**
+ * Every logged day: date -> categoryId -> hours.
+ *
+ * The raw map, for the Home tab's period rollups. A screen wanting one day
+ * uses `useHourEntries`; this exists because a week/month/year total has to
+ * walk dates the caller decides on, and filtering here would mean a fresh
+ * object every render (see the note above).
+ */
+export function useAllHourEntries(): Record<DateKey, Record<string, number>> {
+  return useAppData((state) => state.hourEntries);
+}
+
 export function useSetHourEntry() {
   return useAppData((state) => state.setHourEntry);
 }

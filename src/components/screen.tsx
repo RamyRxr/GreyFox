@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { chartFocus } from './chart-focus';
 import { colors, layout } from '@/theme';
 
 interface Props {
@@ -24,8 +25,19 @@ interface Props {
  * `edges` excludes 'bottom' because the dock sits there. The body reserves
  * `layout.tabBarClearance` instead, since the dock floats over the content
  * rather than displacing it.
+ *
+ * **`onTouchStart` is this page's click-outside.** A chart tooltip stays put
+ * once opened, which is what makes a value readable, and used to mean it never
+ * closed — the panel from a tap three scrolls ago sat over the page until
+ * another bucket was touched. This is the other half: any touch on the page
+ * asks for the open reading to close, and a touch that lands on a chart has
+ * that chart claim it back in the same gesture. `onTouchStart` rather than a
+ * responder, deliberately — it observes touches as they bubble without
+ * competing for them, so it cannot take a gesture away from the scroll.
  */
 export function Screen({ children, scroll = true }: Props) {
+  const dismissReadings = () => chartFocus.requestClear();
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView
@@ -39,6 +51,10 @@ export function Screen({ children, scroll = true }: Props) {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
+            onTouchStart={dismissReadings}
+            // A fling carries the page away from whatever was open, so the
+            // reading should not still be there when it lands.
+            onScrollBeginDrag={dismissReadings}
             // Long screens (Home carries three charts) render far more than
             // fits; detaching offscreen subviews keeps the scroll cheap.
             removeClippedSubviews
@@ -46,7 +62,9 @@ export function Screen({ children, scroll = true }: Props) {
             {children}
           </ScrollView>
         ) : (
-          <View style={[styles.flex, styles.body]}>{children}</View>
+          <View style={[styles.flex, styles.body]} onTouchStart={dismissReadings}>
+            {children}
+          </View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

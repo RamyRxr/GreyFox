@@ -358,3 +358,13 @@ export function useMediaActions() {
 export function useGymMinutes(date: string): number {
   return useAppData((state) => state.gymMinutes[date] ?? 0);
 }
+
+/**
+ * Every day's minutes, as one map.
+ *
+ * For the Home tab's period rollups, which walk a range of dates rather than
+ * asking about one. Returned raw — see the selector note in `features/hours`.
+ */
+export function useAllGymMinutes(): Record<string, number> {
+  return useAppData((state) => state.gymMinutes);
+}

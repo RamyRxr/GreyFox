@@ -51,6 +51,17 @@ export function useNutritionTotals(date: DateKey = todayKey()): Record<string, n
   }, [meals, date]);
 }
 
+/**
+ * Every logged day's meals: date -> meals.
+ *
+ * The raw map, for the Home tab's period rollups — the same reasoning as
+ * `useAllHourEntries`. Totals per field are derived by the caller, because a
+ * period decides for itself which dates it covers.
+ */
+export function useAllMeals(): Record<DateKey, Meal[]> {
+  return useAppData((state) => state.meals);
+}
+
 export function useMealActions() {
   const addMeal = useAppData((state) => state.addMeal);
   const updateMeal = useAppData((state) => state.updateMeal);
