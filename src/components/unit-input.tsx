@@ -24,16 +24,20 @@ interface Props {
 /**
  * A number and its unit, in one box.
  *
- * Every numeric field in this app used to be a bordered box with the unit
- * stranded outside it in a fixed-width column — `[ 24 ]  g`. That reads as two
- * controls where there is one, and the fixed column left a ragged gap after
- * every short unit. Worse, the boxes were sized by eye rather than by content,
- * so a field holding three digits was as wide as one holding a name and the
- * row was mostly empty space.
+ * The older shape across this app is a bordered box with its unit stranded
+ * outside in a fixed-width column — `[ 24 ]  g`. That reads as two controls
+ * where there is one, and the fixed column leaves a ragged gap after every
+ * short unit. Worse, those boxes are sized by eye rather than by content, so a
+ * field holding three digits ends up nearly as wide as one holding a name and
+ * the row is mostly empty space.
  *
  * Here the unit lives inside the border and the number is right-aligned
  * against it, so the two read as a single value — `[ 24 g ]` — and the box is
  * only as wide as what it holds.
+ *
+ * **Used by the Hours and Nutrition targets in Settings.** The food form still
+ * carries the older shape; it is the obvious next call site whenever that
+ * screen is revisited.
  *
  * The width is computed rather than fixed because the unit is user-defined:
  * `kcal` needs visibly more room than `g`, and hardcoding one number for both

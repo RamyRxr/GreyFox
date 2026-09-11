@@ -3,7 +3,6 @@ import { BowlFoodIcon, ForkKnifeIcon, PencilSimpleIcon } from 'phosphor-react-na
 
 import { DetailHero } from './detail-hero';
 import { SectionDivider } from './section-divider';
-import { NutritionGrid } from './nutrition-grid';
 import { SheetFrame } from './sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -80,7 +79,18 @@ export function MealDetailSheet({
               None of these foods carry values yet.
             </Text>
           ) : (
-            <NutritionGrid fields={present} values={totals} round />
+            <View style={styles.card}>
+              {present.map((field, index) => (
+                <View key={field.id} style={[styles.row, index > 0 && styles.rowDivided]}>
+                  <View style={[styles.dot, { backgroundColor: field.color }]} />
+                  <Text style={styles.name}>{field.name}</Text>
+                  <Text style={styles.value}>
+                    {Math.round(totals[field.id]).toLocaleString()}
+                  </Text>
+                  <Text style={styles.unit}>{field.unit}</Text>
+                </View>
+              ))}
+            </View>
           )}
 
           <SectionDivider
@@ -162,6 +172,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+  rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  name: { flex: 1, ...typography.row, color: colors.text },
+  value: { ...typography.value, color: colors.text, fontVariant: ['tabular-nums'] },
+  unit: { ...typography.caption, color: colors.textMuted, minWidth: 26 },
   foodHead: {
     flexDirection: 'row',
     alignItems: 'center',

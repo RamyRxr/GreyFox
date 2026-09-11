@@ -1,11 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ForkKnifeIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
 import { Card } from './card';
 import { DetailHero } from './detail-hero';
 import { EmptyState } from './empty-state';
-import { NutritionGrid } from './nutrition-grid';
 import { SectionDivider } from './section-divider';
 import { SheetFrame } from './sheet-frame';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -93,7 +91,21 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
               />
             </Card>
           ) : (
-            <NutritionGrid fields={carried} values={food.per100g} />
+            <View style={styles.card}>
+              {carried.map((field, index) => (
+                <View
+                  key={field.id}
+                  style={[styles.row, index > 0 && styles.rowDivided]}
+                >
+                  <View style={[styles.dot, { backgroundColor: field.color }]} />
+                  <Text style={styles.name}>{field.name}</Text>
+                  <Text style={styles.value}>
+                    {food.per100g[field.id].toLocaleString()}
+                  </Text>
+                  <Text style={styles.unit}>{field.unit}</Text>
+                </View>
+              ))}
+            </View>
           )}
 
           <Text style={styles.note}>
@@ -125,6 +137,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.divider,
+  },
+  card: {
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  name: { flex: 1, ...typography.row, color: colors.text },
+  value: {
+    ...typography.value,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  unit: { ...typography.caption, color: colors.textMuted, minWidth: 26 },
+  empty: {
+    ...typography.caption,
+    color: colors.textFaint,
+    textAlign: 'center',
+    paddingVertical: spacing.xl,
   },
   note: {
     ...typography.caption,

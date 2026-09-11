@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { BowlFoodIcon, CaretRightIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
@@ -441,26 +440,7 @@ function FoodCard({
         >
           <View style={styles.foodHead}>
             {food.imageUri ? (
-              /*
-                `expo-image`, not React Native's.
-
-                Typing in the food search felt heavier than the identical
-                search on meals, and the difference was this thumbnail: meals
-                are text-only, foods carry a photo. Every keystroke refilters
-                the list, cards fade in and out, and RN's Image re-decodes its
-                bitmap on each remount — so the lag was decode work, repeated
-                per character. expo-image keeps a decoded copy, and
-                `recyclingKey` tells it this view is being reused for a
-                different food rather than showing a stale one.
-              */
-              <Image
-                source={food.imageUri}
-                style={styles.thumb}
-                recyclingKey={food.id}
-                cachePolicy="memory-disk"
-                contentFit="cover"
-                transition={0}
-              />
+              <Image source={{ uri: food.imageUri }} style={styles.thumb} />
             ) : (
               <View style={[styles.thumb, styles.thumbEmpty]}>
                 <ForkKnifeIcon size={16} color={colors.textFaint} />
