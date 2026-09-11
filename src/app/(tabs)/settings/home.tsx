@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
-  ArchiveIcon, ArrowCounterClockwiseIcon, ChartLineUpIcon, ClockIcon, PencilSimpleIcon,
-  QuestionIcon,
+  ArchiveIcon, ArrowCounterClockwiseIcon, ClockIcon, PencilSimpleIcon, QuestionIcon,
 } from 'phosphor-react-native';
 
 import {
   AddButton, AddCategoryDialog, Button, Card, ColorHoneycomb, Row, Screen,
-  ScreenHeader, SectionDivider, StackedBar, type Segment,
+  ScreenHeader, SectionDivider, StackedBar, UnitInput, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useAllHourCategories, useArchiveHourCategory,
@@ -195,12 +194,12 @@ export default function HomeSettingsScreen() {
             {editingId === category.id ? (
               <View style={styles.editor}>
                 {/*
-                  One line: title, box, title, box. The name takes whatever is
-                  left after the target, which needs room for two digits and a
-                  unit and no more.
+                  One line: label, box, label, box. The name takes whatever is
+                  left after the target, which is sized to the two digits and
+                  the unit it holds and no more.
                 */}
                 <View style={styles.fieldRow}>
-                  <Text style={styles.fieldTitle}>Name :</Text>
+                  <Text style={styles.fieldTitle}>Name</Text>
                   <View style={[styles.inputBox, styles.nameBox]}>
                     <TextInput
                       style={styles.nameInput}
@@ -212,19 +211,15 @@ export default function HomeSettingsScreen() {
                     />
                   </View>
 
-                  <Text style={styles.fieldTitle}>Target :</Text>
-                  <View style={[styles.inputBox, styles.targetBox]}>
-                    <TextInput
-                      style={[styles.targetInput, overBudget && styles.targetOver]}
-                      value={draftTarget}
-                      onChangeText={setDraftTarget}
-                      placeholder="—"
-                      placeholderTextColor={colors.textFaint}
-                      keyboardType="decimal-pad"
-                      accessibilityLabel={`Daily target for ${draftName} in hours`}
-                    />
-                    <Text style={styles.fieldUnit}>h</Text>
-                  </View>
+                  <Text style={styles.fieldTitle}>Target</Text>
+                  <UnitInput
+                    value={draftTarget}
+                    onChangeText={setDraftTarget}
+                    unit="h"
+                    digits={2}
+                    invalid={overBudget}
+                    accessibilityLabel={`Daily target for ${draftName} in hours`}
+                  />
                 </View>
 
                 <Text style={[styles.budgetNote, overBudget && styles.budgetNoteOver]}>
@@ -316,9 +311,9 @@ export default function HomeSettingsScreen() {
 
 
       {/*
-        What the three controls on each row do. Two of them are icons with no
-        label, and the difference between archiving and deleting is the single
-        most important thing to understand on this screen — get it wrong and you
+        What the two controls on each row do. Both are icons with no label, and
+        the difference between archiving and deleting is the single most
+        important thing to understand on this screen — get it wrong and you
         would expect months of history to disappear.
       */}
       <SectionDivider
@@ -337,11 +332,7 @@ export default function HomeSettingsScreen() {
           title="Archive"
           body="Hides it from Today and from pickers without touching a single hour you have logged. Past charts keep it, and it can be restored below. This is not delete, and there is no delete."
         />
-        <Legend
-          icon={<ChartLineUpIcon size={16} color={colors.textSecondary} />}
-          title="On the chart"
-          body="Whether a category is drawn on Home, and whether its target line is, both live under Settings → Graphs now — beside the same switches for nutrition. This screen is about what a category is; that one is about what you are looking at."
-        />
+
       </Card>
 
       <AddCategoryDialog
@@ -387,19 +378,34 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
+  /* 42, matching UnitInput beside it, so the two boxes share a baseline. */
   nameInput: {
     flex: 1,
     ...typography.row,
     color: colors.text,
-    paddingVertical: 10,
+    height: 42,
+    paddingVertical: 0,
   },
-  budget: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 6 },
+  /*
+    The day-budget bar, with air above it.
+
+    It had `paddingBottom` and no `paddingTop`, so it sat hard against the
+    card's top border while every other card on the screen opens with a label
+    and a comfortable gap. A bar touching the edge it is drawn inside reads as
+    a rendering mistake rather than as a deliberate summary.
+  */
+  budget: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    gap: 7,
+  },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   fieldTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    letterSpacing: -0.2,
-    color: colors.text,
+    fontSize: 12,
+    fontWeight: '500',
+    letterSpacing: -0.1,
+    color: colors.textSecondary,
   },
   inputBox: {
     flexDirection: 'row',
@@ -413,18 +419,7 @@ const styles = StyleSheet.create({
   },
   /* Takes whatever the target leaves. */
   nameBox: { flex: 1 },
-  /* Two digits, a decimal point and a unit — nothing needs more. */
-  targetBox: { width: 68 },
-  targetInput: {
-    flex: 1,
-    ...typography.value,
-    color: colors.text,
-    paddingVertical: 10,
-    fontVariant: ['tabular-nums'],
-  },
-  targetOver: { color: colors.warm },
-  fieldUnit: { ...typography.caption, color: colors.textMuted },
-  budgetNote: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  budgetNote: { ...typography.caption, fontSize: 11.5, color: colors.textFaint, lineHeight: 16 },
   budgetNoteOver: { color: colors.warm },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
@@ -442,9 +437,22 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.inset,
   },
-  legendText: { flex: 1, gap: 2 },
-  legendTitle: { ...typography.label, fontWeight: '600', color: colors.text },
-  legendBody: { ...typography.caption, color: colors.textMuted, lineHeight: 16 },
+  legendText: { flex: 1, gap: 3 },
+  /* See the same note on Settings → Nutrition: `label` and `caption` are both
+     14pt regular, so a legend's title and its paragraph were identical. */
+  legendTitle: {
+    ...typography.label,
+    fontSize: 13.5,
+    fontWeight: '600',
+    letterSpacing: -0.1,
+    color: colors.text,
+  },
+  legendBody: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 17.5,
+  },
 
   empty: { alignItems: 'center', gap: 6, paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
   emptyIcon: {

@@ -53,6 +53,8 @@ export { CategoryPicker } from './category-picker';
 export { MealsSheet } from './meals-sheet';
 export { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 export { NutritionFieldsCard } from './nutrition-fields-card';
+export { NutritionGrid } from './nutrition-grid';
+export { UnitInput } from './unit-input';
 export { PinButton, PinSectionLabel } from './pin-button';
 export { PinnedGroups } from './pinned-groups';
 export { HeroStreak } from './hero-streak';

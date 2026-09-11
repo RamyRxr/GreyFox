@@ -6,13 +6,13 @@ import {
 
 import { Button } from './button';
 import { TextField } from './text-field';
+import { UnitInput } from './unit-input';
 import { Card, CardLabel } from './card';
 import { ColorHoneycomb } from './color-honeycomb';
 import { NUTRITION_UNITS } from './add-field-dialog';
 import { Row } from './row';
-import { Toggle } from './toggle';
 import { parseNumber } from '@/lib';
-import { categoryColors, colors, layout, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
 interface Props {
@@ -23,7 +23,6 @@ interface Props {
     id: string,
     patch: { name: string; unit: string; color: string; dailyTarget: number | null },
   ) => void;
-  onSetOnGraph: (id: string, showOnGraph: boolean) => void;
   onArchive: (id: string) => void;
   onRestore: (id: string) => void;
   onRestoreAll: () => void;
@@ -37,14 +36,19 @@ interface Props {
  * the food library, because a field only exists to be a column on a food, and
  * seeing the two together is what explains either of them.
  *
- * The row is deliberately the same row Hours & graphs uses for a category:
- * colour dot, name, then edit, archive and a graph toggle. The two screens
- * manage the same kind of thing — a user-defined series with a colour and a
- * target — and making them look different would imply a difference that is
- * not there.
+ * The row is deliberately the same row the Hours screen uses for a category:
+ * colour dot, name, then edit and archive. The two screens manage the same
+ * kind of thing — a user-defined series with a colour and a target — and
+ * making them look different would imply a difference that is not there.
+ *
+ * **Whether it is drawn on a chart is not decided here.** That switch lived on
+ * this row and on the Hours row and again under Settings → Graphs, which made
+ * three places to look for one answer and two of them easy to miss. Graphs
+ * owns it now, beside the same switch for every other series, because "what am
+ * I looking at" is a different question from "what is this value".
  */
 export function NutritionFieldsCard({
-  fields, archived, onAdd, onUpdate, onSetOnGraph, onArchive, onRestore, onRestoreAll,
+  fields, archived, onAdd, onUpdate, onArchive, onRestore, onRestoreAll,
 }: Props) {
   /** `'new'` while adding, a field id while editing, null when closed. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -96,12 +100,12 @@ export function NutritionFieldsCard({
   const editor = (
     <View style={styles.editor}>
       {/*
-        One line: title, box, title, box — the same shape the hours editor
-        uses. The name takes whatever is left after the target, which needs
-        room for three digits and no more.
+        One line: label, box, label, box — the same shape the hours editor
+        uses. The name takes whatever is left after the target, which is sized
+        to the digits it holds rather than to a round number picked by eye.
       */}
       <View style={styles.fieldRow}>
-        <Text style={styles.fieldTitle}>Name :</Text>
+        <Text style={styles.fieldTitle}>Name</Text>
         <View style={[styles.inputBox, styles.nameBox]}>
           <TextField
             style={styles.nameInput}
@@ -113,19 +117,14 @@ export function NutritionFieldsCard({
           />
         </View>
 
-        <Text style={styles.fieldTitle}>Target :</Text>
-        <View style={[styles.inputBox, styles.targetBox]}>
-          <TextField
-            style={styles.targetInput}
-            value={target}
-            onChangeText={setTarget}
-            placeholder="—"
-            placeholderTextColor={colors.textFaint}
-            keyboardType="decimal-pad"
-            accessibilityLabel={`Daily target for ${name}`}
-          />
-          <Text style={styles.fieldUnit}>{unit}</Text>
-        </View>
+        <Text style={styles.fieldTitle}>Target</Text>
+        <UnitInput
+          value={target}
+          onChangeText={setTarget}
+          unit={unit}
+          digits={unit === 'kcal' ? 4 : 3}
+          accessibilityLabel={`Daily target for ${name}`}
+        />
       </View>
 
       {/*
@@ -221,12 +220,6 @@ export function NutritionFieldsCard({
                   >
                     <ArchiveIcon size={17} color={colors.textSecondary} />
                   </Pressable>
-
-                  <Toggle
-                    value={field.showOnGraph}
-                    onValueChange={(value) => onSetOnGraph(field.id, value)}
-                    label={`Show ${field.name} on the graph`}
-                  />
                 </View>
               }
               chevron={false}
@@ -326,7 +319,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.divider,
   },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  fieldTitle: { ...typography.caption, color: colors.textSecondary },
+  fieldTitle: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -338,17 +331,9 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   nameBox: { flex: 1 },
-  nameInput: { flex: 1, ...typography.row, color: colors.text, height: layout.fieldHeight },
-  targetBox: { width: 84 },
-  targetInput: {
-    flex: 1,
-    ...typography.value,
-    color: colors.text,
-    height: layout.fieldHeight,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  fieldUnit: { ...typography.caption, fontSize: 10, color: colors.accent },
+  /* 42, matching UnitInput. `layout.fieldHeight` is 54 — right for a field
+     that owns its line, far too tall for one sitting inline beside a label. */
+  nameInput: { flex: 1, ...typography.row, color: colors.text, height: 42, paddingVertical: 0 },
   units: { flexDirection: 'row', gap: spacing.sm },
   unitChip: {
     flex: 1,
@@ -362,7 +347,7 @@ const styles = StyleSheet.create({
   unitChipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
   unitLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
   unitLabelOn: { color: colors.accent },
-  hint: { ...typography.caption, fontSize: 10.5, color: colors.textFaint, lineHeight: 15 },
+  hint: { ...typography.caption, fontSize: 11.5, color: colors.textFaint, lineHeight: 16 },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },

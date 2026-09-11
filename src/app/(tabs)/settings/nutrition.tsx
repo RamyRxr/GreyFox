@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
-  ArchiveIcon, CarrotIcon, ChartLineUpIcon, PencilSimpleIcon, QuestionIcon,
+  ArchiveIcon, CarrotIcon, PencilSimpleIcon, QuestionIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -10,7 +10,7 @@ import {
 import {
   useAddNutritionField, useArchiveNutritionField, useArchivedNutritionFields,
   useNutritionFields, useRestoreAllNutritionFields, useRestoreNutritionField,
-  useSetNutritionFieldOnGraph, useUpdateNutritionField,
+  useUpdateNutritionField,
 } from '@/features/nutrition';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -32,7 +32,6 @@ export default function NutritionSettingsScreen() {
   const archivedFields = useArchivedNutritionFields();
   const addField = useAddNutritionField();
   const updateField = useUpdateNutritionField();
-  const setFieldOnGraph = useSetNutritionFieldOnGraph();
   const archiveField = useArchiveNutritionField();
   const restoreField = useRestoreNutritionField();
   const restoreAllFields = useRestoreAllNutritionFields();
@@ -56,17 +55,16 @@ export default function NutritionSettingsScreen() {
         archived={archivedFields}
         onAdd={addField}
         onUpdate={updateField}
-        onSetOnGraph={setFieldOnGraph}
         onArchive={archiveField}
         onRestore={restoreField}
         onRestoreAll={restoreAllFields}
       />
 
       {/*
-        What the three controls on each row do. Two of them are icons with no
-        label, and the difference between archiving and deleting is the single
-        most important thing to understand here — get it wrong and you would
-        expect months of meals to disappear.
+        What the two controls on each row do. Both are icons with no label, and
+        the difference between archiving and deleting is the single most
+        important thing to understand here — get it wrong and you would expect
+        months of meals to disappear.
       */}
       <SectionDivider
         label="What the controls do"
@@ -84,11 +82,7 @@ export default function NutritionSettingsScreen() {
           title="Archive"
           body="Hides it from Today and from foods without touching a single meal you have logged. Past charts keep it, and it can be restored above. This is not delete, and there is no delete."
         />
-        <Legend
-          icon={<ChartLineUpIcon size={16} color={colors.textSecondary} />}
-          title="Show on graph"
-          body="Whether it is drawn on the Home chart. Turning it off leaves it fully active on Today — it just stops competing for space on a chart that is already carrying several lines."
-        />
+
       </Card>
 
       <Text style={styles.note}>
@@ -132,13 +126,34 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.inset,
   },
-  legendText: { flex: 1, gap: 2 },
-  legendTitle: { ...typography.label, fontWeight: '600', color: colors.text },
-  legendBody: { ...typography.caption, color: colors.textMuted, lineHeight: 16 },
+  legendText: { flex: 1, gap: 3 },
+  /*
+    A title and its explanation, at two different sizes.
+
+    Both were 14pt regular, which is what `typography.label` and
+    `typography.caption` both resolve to — so the heading and the paragraph
+    under it were typographically identical and the card read as a wall. The
+    title leads at 13.5 semibold, the body follows at 12 with the line height
+    a paragraph needs.
+  */
+  legendTitle: {
+    ...typography.label,
+    fontSize: 13.5,
+    fontWeight: '600',
+    letterSpacing: -0.1,
+    color: colors.text,
+  },
+  legendBody: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 17.5,
+  },
   note: {
     ...typography.caption,
+    fontSize: 11.5,
     color: colors.textFaint,
     textAlign: 'center',
-    lineHeight: 15,
+    lineHeight: 16,
   },
 });

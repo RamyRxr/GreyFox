@@ -5,6 +5,7 @@ import { ImageIcon, PlusIcon, XIcon } from 'phosphor-react-native';
 
 import { Button } from './button';
 import { TextField } from './text-field';
+import { UnitInput } from './unit-input';
 import { ColorHoneycomb } from './color-honeycomb';
 import { NUTRITION_UNITS } from './add-field-dialog';
 import { SheetFrame } from './sheet-frame';
@@ -361,21 +362,21 @@ export function FoodFormSheet({
               <View key={field.id} style={[styles.valueRow, index > 0 && styles.divided]}>
                 <View style={[styles.dot, { backgroundColor: field.color }]} />
                 <Text style={styles.valueName} numberOfLines={1}>{field.name}</Text>
-                <View style={styles.valueBox}>
-                  <TextField
-                    style={styles.valueInput}
-                    value={values[field.id] ?? ''}
-                    onChangeText={(text) =>
-                      setValues((current) => ({ ...current, [field.id]: text }))
-                    }
-                    keyboardType="decimal-pad"
-                    placeholder="—"
-                    placeholderTextColor={colors.textFaint}
-                    selectTextOnFocus
-                    accessibilityLabel={`${field.name} per 100 grams`}
-                  />
-                </View>
-                <Text style={styles.valueUnit}>{field.unit}</Text>
+                {/*
+                  The unit lives inside the box now — see `UnitInput`. It used
+                  to sit in a 30pt column after it, so the row read as
+                  "Protein … [ 24 ] g" with the number marooned between two
+                  gaps and the unit attached to neither.
+                */}
+                <UnitInput
+                  value={values[field.id] ?? ''}
+                  onChangeText={(text) =>
+                    setValues((current) => ({ ...current, [field.id]: text }))
+                  }
+                  unit={field.unit}
+                  digits={field.unit === 'kcal' ? 4 : 3}
+                  accessibilityLabel={`${field.name} per 100 grams`}
+                />
               </View>
             ))}
         </View>
@@ -539,29 +540,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
   divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
   dot: { width: 9, height: 9, borderRadius: 5 },
   valueName: { flex: 1, ...typography.row, color: colors.text },
-  /* Wide enough for four digits and no wider — it holds a number, not a name. */
-  valueBox: {
-    width: 74,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  valueInput: {
-    ...typography.value,
-    fontSize: 15.5,
-    color: colors.text,
-    height: 46,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  valueUnit: { ...typography.caption, color: colors.textMuted, width: 30 },
   warning: {
     ...typography.caption,
     color: colors.warm,
