@@ -32,6 +32,7 @@ export { EditSeriesDialog } from './edit-series-dialog';
 export { TextField } from './text-field';
 export { chartPointer, type PointerSeries } from './chart-pointer';
 export { ActivityRings, type Ring as ActivityRing } from './activity-rings';
+export { HoursPie } from './hours-pie';
 export { ProgressBars } from './progress-bars';
 export { ProgressDeck } from './progress-deck';
 export { SearchField } from './search-field';

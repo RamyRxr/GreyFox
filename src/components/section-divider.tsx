@@ -69,16 +69,23 @@ const styles = StyleSheet.create({
   withCaption: { gap: 2 },
   caption: {
     ...typography.caption,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.textMuted,
     textAlign: 'center',
-    lineHeight: 16,
+    lineHeight: 19,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xs,
   },
   line: { flex: 1, height: 1, backgroundColor: colors.divider },
   labelGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  label: { ...typography.cardLabel, letterSpacing: 1.6, color: colors.textSecondary },
+  /* Two points up and bold: a chapter break should read as one. */
+  label: {
+    ...typography.cardLabel,
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 1.6,
+    color: colors.textSecondary,
+  },
   value: {
     ...typography.caption,
     fontSize: 12,

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedProps,
@@ -26,8 +26,20 @@ export interface Ring {
   unit: string;
 }
 
-/** The outermost ring's diameter. */
-const OUTER = 208;
+/**
+ * The narrowest a band can be and still hold a label inside it.
+ *
+ * `LABEL_SIZE` plus the gap between bands. This is what drives the ring's
+ * overall size now: with the label at the app's 12pt floor, a fixed 208pt ring
+ * gave eight categories a 6pt band each and the words sat clean outside the
+ * strokes they were meant to be written along. The ring grows with the number
+ * of rings instead, up to whatever the card can give it.
+ */
+const MIN_BAND = 17;
+/** As wide as this chart is ever allowed to get, whatever the card offers. */
+const MAX_OUTER = 340;
+/** The fallback before the first layout, so nothing renders at zero. */
+const DEFAULT_OUTER = 208;
 /**
  * Diameter kept clear in the middle.
  *
@@ -36,7 +48,7 @@ const OUTER = 208;
  * computed from what is actually left, and there is somewhere for the flame to
  * sit that does not overlap an arc.
  */
-const HUB = 66;
+const HUB = 54;
 /** Air between neighbouring bands, so two arcs never read as one. */
 const GAP = 4;
 /** How long one ring takes to sweep round, and the stagger between them. */
@@ -71,23 +83,40 @@ const LABEL_CHAR_W = 0.62;
  * would sit under the moving end of the stroke.
  */
 export function ActivityRings({ rings }: { rings: Ring[] }) {
-  if (rings.length === 0) return null;
+  /** How much room the card is actually giving this chart. */
+  const [available, setAvailable] = useState(0);
 
   /*
-    Band width falls out of the ring count rather than being fixed, so five
-    categories thin the strokes instead of crushing the innermost one.
+    Size follows the ring count, capped by the room there is.
+
+    Band width used to fall out of a fixed diameter, so each extra category
+    made every stroke thinner — and once the label reached the app's 12pt
+    floor, the thinner bands could no longer contain the word written along
+    them. Working the other way round keeps the band wide enough to hold a
+    label and lets the chart grow instead.
   */
-  const band = (OUTER - HUB) / 2 / rings.length;
+  const wanted = HUB + rings.length * 2 * MIN_BAND;
+  const outer = Math.min(
+    wanted,
+    MAX_OUTER,
+    available > 0 ? available : DEFAULT_OUTER,
+  );
+  const band = (outer - HUB) / 2 / Math.max(rings.length, 1);
   const stroke = Math.max(5, band - GAP);
 
   return (
-    <View style={styles.wrap}>
-      <View style={[styles.plot, { width: OUTER, height: OUTER }]}>
+    <View
+      style={styles.wrap}
+      onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}
+    >
+      {rings.length === 0 ? null : (
+      <View style={[styles.plot, { width: outer, height: outer }]}>
         {rings.map((ring, index) => (
           <RingArc
             key={ring.id}
             ring={ring}
             index={index}
+            outer={outer}
             band={band}
             stroke={stroke}
           />
@@ -98,9 +127,10 @@ export function ActivityRings({ rings }: { rings: Ring[] }) {
           and the app keeps those two colours apart everywhere else.
         */}
         <View style={styles.hub} pointerEvents="none">
-          <FireIcon size={26} color={colors.gold} weight="fill" />
+          <FireIcon size={24} color={colors.gold} weight="fill" />
         </View>
       </View>
+      )}
     </View>
   );
 }
@@ -116,14 +146,15 @@ export function ActivityRings({ rings }: { rings: Ring[] }) {
  * but a ring that laps itself just looks like a ring that has not moved.
  */
 function RingArc({
-  ring, index, band, stroke,
+  ring, index, outer, band, stroke,
 }: {
   ring: Ring;
   index: number;
+  outer: number;
   band: number;
   stroke: number;
 }) {
-  const centre = OUTER / 2;
+  const centre = outer / 2;
   const radius = centre - index * band - band / 2;
   const circumference = radius * 2 * Math.PI;
   const fraction = Math.min(ring.current / ring.target, 1);
@@ -151,7 +182,16 @@ function RingArc({
     round past its own start is unreadable in a way that no styling fixes.
     Half the circumference is the budget: a label is a label, not a caption.
   */
-  const fits = label.length * LABEL_SIZE * LABEL_CHAR_W < circumference * 0.5;
+  const fitsAround = label.length * LABEL_SIZE * LABEL_CHAR_W < circumference * 0.5;
+  /*
+    And it has to fit *across* the band, not only around it.
+
+    A word written along a stroke thinner than the type spills out on both
+    sides, which is worse than no label: it reads as a rendering fault rather
+    than as a name. The bar view one swipe away carries every name at full
+    size, so dropping one here loses nothing.
+  */
+  const fits = fitsAround && stroke >= LABEL_SIZE + 1;
 
   /*
     A full circle starting at three o'clock, running clockwise. Two arcs
@@ -167,7 +207,7 @@ function RingArc({
 
   return (
     <View style={styles.ring}>
-      <Svg width={OUTER} height={OUTER}>
+      <Svg width={outer} height={outer}>
         <Defs>
           <Path id={pathId} d={labelPath} fill="none" />
         </Defs>

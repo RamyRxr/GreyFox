@@ -1,6 +1,10 @@
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle, useSharedValue, withDelay, withSpring,
+} from 'react-native-reanimated';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, springs, typography } from '@/theme';
 import type { Ring } from './activity-rings';
 
 /**
@@ -12,6 +16,8 @@ import type { Ring } from './activity-rings';
  * of progress cannot show at all.
  */
 const TICKS = 16;
+/** Delay between one tick lighting up and the next. See `Tick`. */
+const STAGGER_MS = 22;
 
 /**
  * The same targets as the rings, read across instead of around.
@@ -61,20 +67,52 @@ export function ProgressBars({ rings }: { rings: Ring[] }) {
               }
             >
               {Array.from({ length: TICKS }, (_, index) => (
-                <View
+                <Tick
                   key={index}
-                  style={[
-                    styles.tick,
-                    index < filled
-                      ? { backgroundColor: ring.color, borderColor: ring.color }
-                      : styles.tickEmpty,
-                  ]}
+                  index={index}
+                  on={index < filled}
+                  color={ring.color}
                 />
               ))}
             </View>
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/**
+ * One tick, springing in when it is reached.
+ *
+ * Staggered left to right so a bar fills rather than appearing filled. The
+ * stagger is capped: at sixteen ticks an even delay per tick would take most
+ * of a second to cross one bar, and there are several bars.
+ *
+ * It springs on the way in and eases on the way out. Earning a tick is worth a
+ * little overshoot; losing one — correcting a number down — is not, and a
+ * bar that bounced backwards would read as a mistake being celebrated.
+ */
+function Tick({ index, on, color }: { index: number; on: boolean; color: string }) {
+  const filled = useSharedValue(0);
+
+  useEffect(() => {
+    filled.value = on
+      ? withDelay(index * STAGGER_MS, withSpring(1, springs.lively))
+      : withSpring(0, springs.crisp);
+  }, [filled, on, index]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: filled.value,
+    // Grows out of the track rather than fading over it.
+    transform: [{ scaleY: 0.6 + filled.value * 0.4 }],
+  }));
+
+  return (
+    <View style={[styles.tick, styles.tickEmpty]}>
+      <Animated.View
+        style={[styles.tickFill, { backgroundColor: color }, style]}
+      />
     </View>
   );
 }
@@ -104,6 +142,13 @@ const styles = StyleSheet.create({
     height: 9,
     borderRadius: radius.pill,
     borderWidth: 1,
+    overflow: 'hidden',
+  },
+  /* Sits inside the outline, so an unfilled tick keeps its own shape. */
+  tickFill: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    borderRadius: radius.pill,
   },
   /*
     An outline, not a fill. An unfilled tick has to read as "something that has

@@ -383,7 +383,18 @@ export default function TodayScreen() {
           different question about the same numbers: it divides one whole
           rather than racing several independent goals.
         */}
-        <ProgressDeck rings={hourRings} title="Your progress in each category" />
+        {/*
+          Hours passes slices as well, so its deck carries the pie. A day is
+          exactly 24 hours, so the parts sum to a real whole and the hours
+          nobody claimed are worth drawing; nutrition has no such ceiling and
+          gets two views rather than three.
+        */}
+        <ProgressDeck
+          rings={hourRings}
+          title="Your progress in each category"
+          slices={hourSegments}
+          sliceTotal={HOURS_IN_DAY}
+        />
 
         {/*
           The bar is for reading, the grid below is for writing. Several numbers
@@ -681,6 +692,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     marginHorizontal: 11,
+    /* Clear of the grid above it: this is a way out of the panel, not its last row. */
+    marginTop: spacing.md,
     marginBottom: 11,
     paddingVertical: spacing.md,
     borderRadius: radius.md,
@@ -690,7 +703,13 @@ const styles = StyleSheet.create({
   },
   mealsLabel: { ...typography.label, color: colors.accent, fontWeight: '500' },
   /* 2pt of headroom put the bar almost against the chart above it. */
-  barWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, paddingTop: spacing.md },
+  /*
+    Air on both sides of the bar.
+
+    It sits between a chart above and the grid of cells below, and was close
+    enough to both to read as attached to whichever you looked at first.
+  */
+  barWrap: { paddingHorizontal: 12, paddingBottom: spacing.lg, paddingTop: spacing.md },
   pair: { flexDirection: 'row', gap: spacing.sm },
   contextNote: {
     paddingVertical: spacing.md,

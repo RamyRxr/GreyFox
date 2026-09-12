@@ -209,21 +209,29 @@ export function MealsSheet({
           />
 
           {/*
-            One chip per value, each carrying its own colour.
+            A table: the names across the top, each day's sum underneath its
+            own name, separated by a rule in that value's colour.
 
-            It was a flat row of bare numbers with a grey word under each, so
-            the panel read as a receipt — and nothing tied a figure here to the
-            same value's dot on Today or its line on the chart. The colour is
-            what makes those the same thing.
+            Boxed chips put a border around every figure, which made eight
+            values read as eight separate things rather than as one day's
+            reading. A shared header line is what says "these are columns of
+            the same table" — and putting the colour in the rule keeps the tie
+            back to the same value's cell on Today without spending a border
+            on it.
+
+            Four to a row rather than one long line: at eight values a single
+            row gives each column about a dozen points, which is narrower than
+            the word "Protein".
           */}
           <View style={styles.totals}>
             {fields.map((field) => (
-              <View key={field.id} style={[styles.total, { borderColor: field.color }]}>
-                <Text style={styles.totalValue}>
+              <View key={field.id} style={styles.totalColumn}>
+                <Text style={styles.totalName} numberOfLines={1}>{field.name}</Text>
+                <View style={[styles.totalRule, { backgroundColor: field.color }]} />
+                <Text style={styles.totalValue} numberOfLines={1}>
                   {Math.round(totals[field.id] ?? 0).toLocaleString()}
                   <Text style={styles.totalUnit}> {field.unit}</Text>
                 </Text>
-                <Text style={styles.totalLabel} numberOfLines={1}>{field.name}</Text>
               </View>
             ))}
           </View>
@@ -434,19 +442,21 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, gap: 2 },
   kicker: { ...typography.kicker, color: colors.accent },
   title: { fontSize: 21, fontWeight: '700', letterSpacing: -0.4, color: colors.text },
-  /* Wraps rather than dividing one row, so an eighth value is not a sliver. */
-  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  total: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    gap: 2,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
+  totals: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
   },
+  /* Four to a row. `flexBasis` decides the count; `flexGrow` fills a short row. */
+  totalColumn: { flexGrow: 1, flexBasis: '25%', alignItems: 'center', gap: 4 },
+  totalName: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  totalRule: { width: 22, height: 2, borderRadius: 1 },
   totalValue: {
     fontSize: 17,
     fontWeight: '600',
@@ -454,7 +464,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   totalUnit: { ...typography.caption, fontSize: 12, fontWeight: '400', color: colors.textMuted },
-  totalLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   list: { flex: 1 },
   listBody: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.sm },
   meal: {

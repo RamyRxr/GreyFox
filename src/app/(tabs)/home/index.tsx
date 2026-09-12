@@ -788,12 +788,12 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   headingTitle: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '600',
     letterSpacing: -0.2,
     color: colors.text,
   },
-  headingCaption: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
+  headingCaption: { ...typography.caption, fontSize: 14, color: colors.textMuted, lineHeight: 19 },
 
   /* Beside the chart's own name, where the question about it is asked. */
   barTooltip: {
