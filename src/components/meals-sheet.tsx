@@ -3,13 +3,17 @@ import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import {
-  PencilSimpleIcon, PlusIcon, TrashIcon, XIcon,
+  BowlFoodIcon, CheckIcon, ForkKnifeIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon,
 } from 'phosphor-react-native';
 
+import { Button } from './button';
 import { FoodFormSheet } from './food-form-sheet';
 import { EmptyState } from './empty-state';
 import { MealEntrySheet } from './meal-entry-sheet';
+import { SectionDivider } from './section-divider';
+import { UnitInput } from './unit-input';
 import { usePinFirst } from '@/features/pins';
+import { parseNumber } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -74,6 +78,17 @@ export function MealsSheet({
     subject: Meal | null; open: boolean; opens: number;
   }>({ subject: null, open: false, opens: 0 });
   const [addingFood, setAddingFood] = useState(false);
+  /*
+    Logging one value on its own, without a meal behind it.
+
+    An inline panel rather than a third window. Two of the three surfaces here
+    are already `Modal`s and the file's own note explains why a third would
+    fight them on Android — and this is two controls and a button, which does
+    not need a window of its own anyway.
+  */
+  const [valueEntry, setValueEntry] = useState<{
+    open: boolean; fieldId: string | null; amount: string;
+  }>({ open: false, fieldId: null, amount: '' });
   /** Bumped on each open, so the nested form remounts fresh. See its key. */
   const [foodFormOpens, setFoodFormOpens] = useState(0);
 
@@ -101,6 +116,25 @@ export function MealsSheet({
 
   const beginAdd = () =>
     setComposer((current) => ({ subject: null, open: true, opens: current.opens + 1 }));
+
+  const valueField = fields.find((field) => field.id === valueEntry.fieldId) ?? null;
+  const valueAmount = parseNumber(valueEntry.amount);
+  const canSaveValue = valueField !== null && valueAmount !== null;
+
+  /**
+   * Saves a bare value as a meal carrying only that one number.
+   *
+   * Not a second kind of record. The day's totals are the sum of its meals, so
+   * a value stored any other way would have to be added in somewhere else too
+   * — and the first time those two sums disagreed, nothing would say which was
+   * right. A meal with one value and no ingredients already totals correctly,
+   * already lists, already edits and already deletes.
+   */
+  const saveValue = () => {
+    if (!valueField || valueAmount === null) return;
+    onAdd(valueField.name, 'Logged on its own', { [valueField.id]: valueAmount }, []);
+    setValueEntry({ open: false, fieldId: null, amount: '' });
+  };
 
   /**
    * Reopens a logged meal for correction.
@@ -140,7 +174,17 @@ export function MealsSheet({
         */
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        {/*
+          The date leads and the title follows, the way every page header in
+          the app is built. It used to be a centred title with the date under
+          it in the middle of the bar, which gave a sheet about one day a
+          heading that said neither which day nor what you could do to it.
+        */}
         <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.kicker}>{date.toUpperCase()}</Text>
+            <Text style={styles.title}>What you ate</Text>
+          </View>
           <Pressable
             onPress={onClose}
             hitSlop={10}
@@ -150,22 +194,6 @@ export function MealsSheet({
           >
             <XIcon size={17} color={colors.neutral300} />
           </Pressable>
-          <View style={styles.headerText}>
-            <Text style={styles.title}>Meals</Text>
-            <Text style={styles.date}>{date}</Text>
-          </View>
-          <View style={styles.close} />
-        </View>
-
-        <View style={styles.totals}>
-          {fields.map((field) => (
-            <View key={field.id} style={styles.total}>
-              <Text style={styles.totalValue}>
-                {Math.round(totals[field.id] ?? 0).toLocaleString()}
-              </Text>
-              <Text style={styles.totalLabel}>{field.name}</Text>
-            </View>
-          ))}
         </View>
 
         <ScrollView
@@ -175,6 +203,37 @@ export function MealsSheet({
           // Not `on-drag` — see SheetFrame for why that flickers while typing.
           keyboardDismissMode="none"
         >
+          <SectionDivider
+            label="Day total"
+            icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+          />
+
+          {/*
+            One chip per value, each carrying its own colour.
+
+            It was a flat row of bare numbers with a grey word under each, so
+            the panel read as a receipt — and nothing tied a figure here to the
+            same value's dot on Today or its line on the chart. The colour is
+            what makes those the same thing.
+          */}
+          <View style={styles.totals}>
+            {fields.map((field) => (
+              <View key={field.id} style={[styles.total, { borderColor: field.color }]}>
+                <Text style={styles.totalValue}>
+                  {Math.round(totals[field.id] ?? 0).toLocaleString()}
+                  <Text style={styles.totalUnit}> {field.unit}</Text>
+                </Text>
+                <Text style={styles.totalLabel} numberOfLines={1}>{field.name}</Text>
+              </View>
+            ))}
+          </View>
+
+          <SectionDivider
+            label="Logged"
+            icon={<BowlFoodIcon size={13} color={colors.textSecondary} />}
+            value={meals.length > 0 ? String(meals.length) : undefined}
+          />
+
           {meals.length === 0 ? (
             <EmptyState
               title="Nothing logged yet"
@@ -217,14 +276,100 @@ export function MealsSheet({
             ))
           )}
 
-          <Pressable
-            style={styles.addMeal}
-            onPress={beginAdd}
-            accessibilityRole="button"
-          >
-            <PlusIcon size={14} color={colors.accent} />
-            <Text style={styles.addMealLabel}>Add a meal</Text>
-          </Pressable>
+          {/*
+            Two ways in, because they are genuinely different jobs. A meal is
+            built from foods and weights and carries several values at once; a
+            value is one number you know — the protein in a shake — with no
+            plate behind it. Forcing the second through the meal composer meant
+            inventing a meal that was never eaten.
+          */}
+          <View style={styles.addRow}>
+            <Pressable
+              style={styles.addButton}
+              onPress={beginAdd}
+              accessibilityRole="button"
+            >
+              <PlusIcon size={14} color={colors.accent} />
+              <Text style={styles.addLabel}>Add a meal</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.addButton}
+              onPress={() =>
+                setValueEntry((current) => ({ ...current, open: !current.open }))
+              }
+              accessibilityRole="button"
+              accessibilityState={{ expanded: valueEntry.open }}
+            >
+              <PlusIcon size={14} color={colors.accent} />
+              <Text style={styles.addLabel}>Add a value</Text>
+            </Pressable>
+          </View>
+
+          {valueEntry.open ? (
+            <View style={styles.valuePanel}>
+              <Text style={styles.valueTitle}>Which value?</Text>
+
+              <View style={styles.chips}>
+                {fields.map((field) => {
+                  const picked = field.id === valueEntry.fieldId;
+                  return (
+                    <Pressable
+                      key={field.id}
+                      style={[
+                        styles.chip,
+                        picked && { borderColor: field.color, backgroundColor: colors.inset },
+                      ]}
+                      onPress={() =>
+                        setValueEntry((current) => ({ ...current, fieldId: field.id }))
+                      }
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: picked }}
+                      accessibilityLabel={field.name}
+                    >
+                      {picked ? (
+                        <CheckIcon size={11} color={field.color} weight="bold" />
+                      ) : (
+                        <View style={[styles.chipDot, { backgroundColor: field.color }]} />
+                      )}
+                      <Text style={[styles.chipLabel, picked && { color: field.color }]}>
+                        {field.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={styles.valueRow}>
+                <Text style={styles.valueHint}>
+                  {valueField ? `How much ${valueField.name.toLowerCase()}?` : 'Pick one first'}
+                </Text>
+                <UnitInput
+                  value={valueEntry.amount}
+                  onChangeText={(text) =>
+                    setValueEntry((current) => ({ ...current, amount: text }))
+                  }
+                  unit={valueField?.unit ?? ''}
+                  digits={valueField?.unit === 'kcal' ? 4 : 3}
+                  accessibilityLabel={`Amount of ${valueField?.name ?? 'the value'}`}
+                />
+              </View>
+
+              <View style={styles.valueActions}>
+                <Button
+                  variant="secondary"
+                  label="Cancel"
+                  onPress={() => setValueEntry({ open: false, fieldId: null, amount: '' })}
+                  style={styles.valueAction}
+                />
+                <Button
+                  label="Add it"
+                  onPress={saveValue}
+                  style={[styles.valueAction, !canSaveValue && styles.disabled]}
+                />
+              </View>
+            </View>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -286,27 +431,30 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  headerText: { alignItems: 'center', gap: 1 },
-  title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
-  date: { ...typography.caption, color: colors.textMuted },
-  totals: {
-    flexDirection: 'row',
-    marginHorizontal: spacing.xl,
-    marginBottom: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
+  headerText: { flex: 1, gap: 2 },
+  kicker: { ...typography.kicker, color: colors.accent },
+  title: { fontSize: 21, fontWeight: '700', letterSpacing: -0.4, color: colors.text },
+  /* Wraps rather than dividing one row, so an eighth value is not a sliver. */
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  total: {
+    flexGrow: 1,
+    flexBasis: '30%',
+    gap: 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
+    borderWidth: 1,
     borderTopColor: colors.edgeHighlight,
   },
-  total: { flex: 1, alignItems: 'center', gap: 1 },
   totalValue: {
     fontSize: 17,
     fontWeight: '600',
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  totalLabel: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  totalUnit: { ...typography.caption, fontSize: 10.5, fontWeight: '400', color: colors.textMuted },
+  totalLabel: { ...typography.caption, fontSize: 10.5, color: colors.textMuted },
   list: { flex: 1 },
   listBody: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.sm },
   meal: {
@@ -325,7 +473,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  addMeal: {
+  addRow: { flexDirection: 'row', gap: spacing.sm },
+  addButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -336,81 +486,34 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colors.divider,
   },
-  addMealLabel: { ...typography.row, color: colors.accent },
-  addFood: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: spacing.md,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.accent + '55',
-  },
-  addFoodLabel: { ...typography.label, color: colors.accent },
-  form: {
+  addLabel: { ...typography.label, fontSize: 13, color: colors.accent },
+
+  valuePanel: {
+    gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.accent,
-    gap: spacing.md,
+    borderColor: colors.accent + '55',
   },
-  formTitle: { ...typography.cardLabel, color: colors.accent },
-  savedWrap: { gap: spacing.sm },
-  savedLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
-  savedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  savedChip: {
+  valueTitle: { ...typography.cardLabel, fontSize: 11, color: colors.accent },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingVertical: 7,
-    paddingHorizontal: 11,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: radius.pill,
-    backgroundColor: colors.accentMuted,
-    borderWidth: 1,
-    borderColor: colors.accent + '55',
-  },
-  savedChipLabel: { fontSize: 12.5, fontWeight: '500', color: colors.accent },
-  descriptionInput: {
-    ...typography.row,
-    color: colors.text,
-    minHeight: 60,
-    textAlignVertical: 'top',
-    padding: spacing.md,
-    borderRadius: radius.sm,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  fieldGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  field: { width: '47%', flexGrow: 1, gap: 4 },
-  fieldLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
-  fieldInput: {
-    ...typography.value,
-    color: colors.text,
-    textAlign: 'center',
-    paddingVertical: 9,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    fontVariant: ['tabular-nums'],
-  },
-  saveRecipe: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: spacing.md,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.accent + '55',
-  },
-  saveRecipeLabel: { ...typography.label, color: colors.accent },
-  formActions: { flexDirection: 'row', gap: spacing.sm },
-  formButton: { flex: 1 },
+  chipDot: { width: 7, height: 7, borderRadius: 4 },
+  chipLabel: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  valueRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  valueHint: { flex: 1, ...typography.caption, fontSize: 12, color: colors.textMuted },
+  valueActions: { flexDirection: 'row', gap: spacing.sm },
+  valueAction: { flex: 1 },
   disabled: { opacity: 0.4 },
 });
