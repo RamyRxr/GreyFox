@@ -48,6 +48,8 @@ interface Props {
  */
 export function HoursPie({ slices, total }: Props) {
   const [available, setAvailable] = useState(0);
+  /** Which slice is being inspected, or null for the whole day. */
+  const [selected, setSelected] = useState<string | null>(null);
 
   const drawn = slices.filter((slice) => slice.value > 0);
   const logged = drawn.reduce((sum, slice) => sum + slice.value, 0);
@@ -76,6 +78,40 @@ export function HoursPie({ slices, total }: Props) {
     return { ...part, start };
   });
 
+  const chosen = positioned.find((part) => part.id === selected) ?? null;
+
+  /**
+   * Which slice is under a touch, worked out from its angle.
+   *
+   * Not `onPress` on the slices themselves: they are drawn as dashed strokes
+   * on one full circle, and hit testing against a dash is not dependable
+   * across platforms — the whole ring answers, and whichever circle is on top
+   * wins regardless of where the visible segment is. The angle is exact and
+   * needs nothing from the renderer.
+   */
+  const pickAt = (x: number, y: number) => {
+    const centre = size / 2;
+    const dx = x - centre;
+    const dy = y - centre;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    // Outside the band is a tap on the background: clear rather than guess.
+    if (distance < radius - THICKNESS / 2 || distance > radius + THICKNESS / 2) {
+      setSelected(null);
+      return;
+    }
+
+    // +90 so zero is twelve o'clock, matching how the slices are laid out.
+    let degrees = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+    if (degrees < 0) degrees += 360;
+    const at = (degrees / 360) * total;
+
+    const hit = positioned.find(
+      (part) => at >= part.start && at < part.start + part.value,
+    );
+    setSelected((current) => (hit && hit.id !== current ? hit.id : null));
+  };
+
   return (
     <View
       style={styles.wrap}
@@ -85,7 +121,17 @@ export function HoursPie({ slices, total }: Props) {
         <Text style={styles.empty}>Log an hour and the day starts filling in.</Text>
       ) : (
         <>
-          <View style={[styles.plot, { width: size, height: size }]}>
+          <View
+            style={[styles.plot, { width: size, height: size }]}
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={(event) =>
+              pickAt(event.nativeEvent.locationX, event.nativeEvent.locationY)
+            }
+            accessibilityRole="image"
+            accessibilityLabel={`The day divided: ${positioned
+              .map((part) => `${part.label} ${round(part.value)} hours`)
+              .join(', ')}`}
+          >
             <Svg width={size} height={size}>
               {positioned.map((part, index) => (
                 <Slice
@@ -97,35 +143,39 @@ export function HoursPie({ slices, total }: Props) {
                   color={part.color}
                   fraction={part.value / total}
                   startFraction={part.start / total}
+                  // Everything recedes when one slice is being read.
+                  dimmed={chosen !== null && chosen.id !== part.id}
                 />
               ))}
             </Svg>
 
+            {/*
+              The middle answers whichever question was asked: the day as a
+              whole by default, and the slice you touched while you are
+              touching it. A percentage rather than hours, because that is the
+              thing a divided circle is actually showing and the hours are
+              already on every other view.
+            */}
             <View style={styles.hub} pointerEvents="none">
-              <Text style={styles.hubValue}>{round(logged)}</Text>
-              <Text style={styles.hubLabel}>of {total} h</Text>
+              {chosen ? (
+                <>
+                  <Text style={styles.hubValue}>
+                    {Math.round((chosen.value / total) * 100)}%
+                  </Text>
+                  <Text style={[styles.hubLabel, { color: chosen.color }]} numberOfLines={1}>
+                    {chosen.label}
+                  </Text>
+                  <Text style={styles.hubSub}>{round(chosen.value)} of {total} h</Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.hubValue}>{round(logged)}</Text>
+                  <Text style={styles.hubLabel}>of {total} h</Text>
+                </>
+              )}
             </View>
           </View>
 
-          {/*
-            A legend, which the other two views do not need.
-
-            There they each carry their own names — written along the ring, or
-            above the bar. A slice has nowhere to put a word that stays legible
-            at every size, so the names go underneath and the colour is what
-            joins them up.
-          */}
-          <View style={styles.legend}>
-            {positioned.map((part) => (
-              <View key={part.id} style={styles.legendItem}>
-                <View style={[styles.swatch, { backgroundColor: part.color }]} />
-                <Text style={styles.legendLabel} numberOfLines={1}>
-                  {part.label}
-                </Text>
-                <Text style={styles.legendValue}>{round(part.value)}h</Text>
-              </View>
-            ))}
-          </View>
         </>
       )}
     </View>
@@ -142,7 +192,7 @@ export function HoursPie({ slices, total }: Props) {
  * geometry rather than each having their own.
  */
 function Slice({
-  index, centre, radius, circumference, color, fraction, startFraction,
+  index, centre, radius, circumference, color, fraction, startFraction, dimmed,
 }: {
   index: number;
   centre: number;
@@ -151,6 +201,8 @@ function Slice({
   color: string;
   fraction: number;
   startFraction: number;
+  /** Recedes while a different slice is being read. */
+  dimmed: boolean;
 }) {
   const grown = useSharedValue(0);
 
@@ -161,8 +213,14 @@ function Slice({
     );
   }, [grown, index, fraction]);
 
+  const faded = useSharedValue(1);
+  useEffect(() => {
+    faded.value = withTiming(dimmed ? 0.22 : 1, { duration: 160 });
+  }, [faded, dimmed]);
+
   const animated = useAnimatedProps(() => ({
     strokeDasharray: [circumference * fraction * grown.value, circumference],
+    opacity: faded.value,
   }));
 
   return (
@@ -205,6 +263,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   hubLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  hubSub: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   swatch: { width: 8, height: 8, borderRadius: 2 },

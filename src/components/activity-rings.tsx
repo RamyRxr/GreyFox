@@ -7,7 +7,9 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Path, TextPath, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle, ClipPath, Defs, G, Path, TextPath, Text as SvgText,
+} from 'react-native-svg';
 import { FireIcon } from 'phosphor-react-native';
 
 import { colors, spacing } from '@/theme';
@@ -27,40 +29,41 @@ export interface Ring {
 }
 
 /**
- * The narrowest a band can be and still hold a label inside it.
+ * The diameter this chart wants, and gets unless the card is narrower.
  *
- * `LABEL_SIZE` plus the gap between bands. This is what drives the ring's
- * overall size now: with the label at the app's 12pt floor, a fixed 208pt ring
- * gave eight categories a 6pt band each and the words sat clean outside the
- * strokes they were meant to be written along. The ring grows with the number
- * of rings instead, up to whatever the card can give it.
+ * Fixed rather than grown from the ring count. Eight categories is the
+ * practical ceiling for a day, and this size holds eight bands wide enough for
+ * a full-size label — so the common case is one consistent chart rather than
+ * one that changes size as categories are added. Past eight the bands thin and
+ * the label thins with them, which is the honest trade: the alternative is a
+ * circle that keeps growing off the side of the card.
  */
-const MIN_BAND = 17;
-/** As wide as this chart is ever allowed to get, whatever the card offers. */
-const MAX_OUTER = 340;
-/** The fallback before the first layout, so nothing renders at zero. */
-const DEFAULT_OUTER = 208;
+const PREFERRED_OUTER = 300;
+
 /**
- * Diameter kept clear in the middle.
+ * Diameter kept clear in the middle, for the flame.
  *
- * The rings used to divide the whole disc between them, so a fifth category
- * shrank the innermost one to a dot. Reserving the hub means the bands are
- * computed from what is actually left, and there is somewhere for the flame to
- * sit that does not overlap an arc.
+ * Tighter than it was: every point taken out of the hub is two points of band
+ * shared between the rings, which is what lets eight of them still hold a
+ * full-size label inside a smaller circle.
  */
-const HUB = 54;
+const HUB = 44;
 /** Air between neighbouring bands, so two arcs never read as one. */
-const GAP = 4;
+const GAP = 3;
 /** How long one ring takes to sweep round, and the stagger between them. */
 const SWEEP_MS = 1100;
 const STAGGER_MS = 130;
 /**
- * The curved label's type size, and roughly how wide one character is at it.
+ * The label's type size at full width, and the least it may shrink to.
  *
- * 12 is the floor for readable text in this app; the ratio is a ratio, so the
- * width estimate follows the size up on its own.
+ * 12 is the app's floor for readable text and what eight or fewer categories
+ * get. Past that the bands are genuinely too thin to write 12pt along, and a
+ * word spilling out of its own stroke is less readable than a smaller word
+ * inside it — so this is the one place the floor gives way, and it gives way
+ * to a number rather than to nothing.
  */
 const LABEL_SIZE = 12;
+const MIN_LABEL_SIZE = 8;
 const LABEL_CHAR_W = 0.62;
 
 /**
@@ -87,22 +90,18 @@ export function ActivityRings({ rings }: { rings: Ring[] }) {
   const [available, setAvailable] = useState(0);
 
   /*
-    Size follows the ring count, capped by the room there is.
+    One size for the common case, and thinner type when there are too many.
 
-    Band width used to fall out of a fixed diameter, so each extra category
-    made every stroke thinner — and once the label reached the app's 12pt
-    floor, the thinner bands could no longer contain the word written along
-    them. Working the other way round keeps the band wide enough to hold a
-    label and lets the chart grow instead.
+    Growing the circle with the ring count meant the chart was a different size
+    on every screen and eventually ran off the card. A fixed diameter that
+    holds eight full-size labels covers a realistic day; past eight, the bands
+    thin and the label thins to stay inside them.
   */
-  const wanted = HUB + rings.length * 2 * MIN_BAND;
-  const outer = Math.min(
-    wanted,
-    MAX_OUTER,
-    available > 0 ? available : DEFAULT_OUTER,
-  );
+  const outer = Math.min(PREFERRED_OUTER, available > 0 ? available : PREFERRED_OUTER);
   const band = (outer - HUB) / 2 / Math.max(rings.length, 1);
   const stroke = Math.max(5, band - GAP);
+  /* The type follows the band: as wide as it may be, never wider than it fits. */
+  const labelSize = Math.min(LABEL_SIZE, Math.max(MIN_LABEL_SIZE, stroke - 1));
 
   return (
     <View
@@ -119,6 +118,7 @@ export function ActivityRings({ rings }: { rings: Ring[] }) {
             outer={outer}
             band={band}
             stroke={stroke}
+            labelSize={labelSize}
           />
         ))}
 
@@ -127,12 +127,29 @@ export function ActivityRings({ rings }: { rings: Ring[] }) {
           and the app keeps those two colours apart everywhere else.
         */}
         <View style={styles.hub} pointerEvents="none">
-          <FireIcon size={24} color={colors.gold} weight="fill" />
+          <FireIcon size={20} color={colors.gold} weight="fill" />
         </View>
       </View>
       )}
     </View>
   );
+}
+
+/**
+ * A wedge from the centre, measured clockwise from twelve o'clock.
+ *
+ * Used to cut the label into its over-colour and over-track halves. The radius
+ * is deliberately generous — it only has to reach past the band being clipped,
+ * and a wedge that stops short would trim the text as well as divide it.
+ */
+function wedge(centre: number, radius: number, fromDeg: number, toDeg: number): string {
+  const point = (deg: number) => {
+    // -90 so zero degrees is twelve o'clock rather than three.
+    const rad = ((deg - 90) * Math.PI) / 180;
+    return `${centre + radius * Math.cos(rad)} ${centre + radius * Math.sin(rad)}`;
+  };
+  const large = toDeg - fromDeg > 180 ? 1 : 0;
+  return `M ${centre} ${centre} L ${point(fromDeg)} A ${radius} ${radius} 0 ${large} 1 ${point(toDeg)} Z`;
 }
 
 /**
@@ -146,13 +163,14 @@ export function ActivityRings({ rings }: { rings: Ring[] }) {
  * but a ring that laps itself just looks like a ring that has not moved.
  */
 function RingArc({
-  ring, index, outer, band, stroke,
+  ring, index, outer, band, stroke, labelSize,
 }: {
   ring: Ring;
   index: number;
   outer: number;
   band: number;
   stroke: number;
+  labelSize: number;
 }) {
   const centre = outer / 2;
   const radius = centre - index * band - band / 2;
@@ -182,7 +200,7 @@ function RingArc({
     round past its own start is unreadable in a way that no styling fixes.
     Half the circumference is the budget: a label is a label, not a caption.
   */
-  const fitsAround = label.length * LABEL_SIZE * LABEL_CHAR_W < circumference * 0.5;
+  const fitsAround = label.length * labelSize * LABEL_CHAR_W < circumference * 0.5;
   /*
     And it has to fit *across* the band, not only around it.
 
@@ -191,25 +209,55 @@ function RingArc({
     than as a name. The bar view one swipe away carries every name at full
     size, so dropping one here loses nothing.
   */
-  const fits = fitsAround && stroke >= LABEL_SIZE + 1;
+  const fits = fitsAround && stroke >= MIN_LABEL_SIZE + 1;
 
   /*
-    A full circle starting at three o'clock, running clockwise. Two arcs
+    A full circle starting at **twelve o'clock**, running clockwise. Two arcs
     because SVG cannot describe a whole circle in one — an arc whose start and
     end are the same point is degenerate and renders nothing.
+
+    It used to start at three, on the reasoning that twelve is where the arc
+    begins and a word there would sit under the moving end of the stroke. That
+    was the wrong call: starting at three puts the name down the side of the
+    chart where it is read at ninety degrees, and the overlap it avoided is
+    exactly the thing worth showing — how far the fill has got along its own
+    label.
   */
   const pathId = `ring-label-${ring.id}`;
   const labelPath = [
-    `M ${centre + radius} ${centre}`,
-    `A ${radius} ${radius} 0 1 1 ${centre - radius} ${centre}`,
-    `A ${radius} ${radius} 0 1 1 ${centre + radius} ${centre}`,
+    `M ${centre} ${centre - radius}`,
+    `A ${radius} ${radius} 0 1 1 ${centre} ${centre + radius}`,
+    `A ${radius} ${radius} 0 1 1 ${centre} ${centre - radius}`,
   ].join(' ');
+
+  /*
+    Two copies of the word, clipped against the fill.
+
+    The part of the name lying over the coloured arc is dark; the part over the
+    empty track is light. One colour cannot work for both — light text vanishes
+    on a pale category colour and dark text vanishes on the dark track — and a
+    halo or a shadow to cover both is a smudge at 12pt.
+
+    Each copy is drawn in full and then cut to its half by a wedge, which is
+    cheaper and more exact than trying to split the string at the right
+    character: the boundary lands wherever the fill actually is, mid-letter
+    included.
+  */
+  const filledId = `ring-filled-${ring.id}`;
+  const emptyId = `ring-empty-${ring.id}`;
+  const sweep = fraction * 360;
 
   return (
     <View style={styles.ring}>
       <Svg width={outer} height={outer}>
         <Defs>
           <Path id={pathId} d={labelPath} fill="none" />
+          <ClipPath id={filledId}>
+            <Path d={wedge(centre, outer, 0, Math.min(sweep, 359.9))} />
+          </ClipPath>
+          <ClipPath id={emptyId}>
+            <Path d={wedge(centre, outer, Math.min(sweep, 359.9), 360)} />
+          </ClipPath>
         </Defs>
 
         {/* The track: the whole distance, so an arc reads as a fraction of it. */}
@@ -238,19 +286,39 @@ function RingArc({
         />
 
         {fits ? (
-          <SvgText
-            fill={colors.text}
-            fontSize={LABEL_SIZE}
-            fontWeight="700"
-            // Nudges the baseline so the word sits centred in the band rather
-            // than balanced on the line the band is drawn around.
-            dy={LABEL_SIZE / 3}
-            letterSpacing={0.8}
-          >
-            <TextPath href={`#${pathId}`} startOffset="1%">
-              {label}
-            </TextPath>
-          </SvgText>
+          <>
+            {/* Over the fill: dark, because every category colour is pale. */}
+            {sweep > 0.5 ? (
+              <G clipPath={`url(#${filledId})`}>
+                <SvgText
+                  fill={colors.onAccent}
+                  fontSize={labelSize}
+                  fontWeight="700"
+                  // Nudges the baseline so the word sits centred in the band
+                  // rather than balanced on the line it is drawn around.
+                  dy={labelSize / 3}
+                  letterSpacing={0.8}
+                >
+                  <TextPath href={`#${pathId}`} startOffset="1%">{label}</TextPath>
+                </SvgText>
+              </G>
+            ) : null}
+
+            {/* Over the empty track: light, against a dark inset. */}
+            {sweep < 359.5 ? (
+              <G clipPath={`url(#${emptyId})`}>
+                <SvgText
+                  fill={colors.text}
+                  fontSize={labelSize}
+                  fontWeight="700"
+                  dy={labelSize / 3}
+                  letterSpacing={0.8}
+                >
+                  <TextPath href={`#${pathId}`} startOffset="1%">{label}</TextPath>
+                </SvgText>
+              </G>
+            ) : null}
+          </>
         ) : null}
       </Svg>
     </View>
