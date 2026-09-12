@@ -74,10 +74,10 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  name: { flex: 1, ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+  name: { flex: 1, ...typography.caption, fontSize: 12, color: colors.textMuted },
   value: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.text,
     fontVariant: ['tabular-nums'],

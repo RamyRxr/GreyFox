@@ -238,7 +238,7 @@ export function TrendChart({
                 x={AXIS_W - 7}
                 y={yAt(tick) + 3.5}
                 fill={colors.textFaint}
-                fontSize={9.5}
+                fontSize={12}
                 textAnchor="end"
               >
                 {formatTick(tick)}
@@ -342,7 +342,7 @@ export function TrendChart({
                   x={xAt(index)}
                   y={height + 12}
                   fill={active === index ? colors.text : colors.textFaint}
-                  fontSize={9.5}
+                  fontSize={12}
                   fontWeight={active === index ? '700' : '400'}
                   textAnchor="middle"
                 >
@@ -516,17 +516,17 @@ const styles = StyleSheet.create({
   },
   tooltipHead: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.6,
     color: colors.textSecondary,
     textTransform: 'uppercase',
   },
   tooltipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tooltipName: { flex: 1, ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+  tooltipName: { flex: 1, ...typography.caption, fontSize: 12, color: colors.textMuted },
   tooltipValue: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.text,
     fontVariant: ['tabular-nums'],
@@ -545,10 +545,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  legendName: { ...typography.caption, fontSize: 10.5, color: colors.textSecondary },
+  legendName: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
   legendValue: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.text,
     fontVariant: ['tabular-nums'],

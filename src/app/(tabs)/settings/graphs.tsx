@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
   },
   masterText: { flex: 1, gap: 1 },
   masterLabel: { ...typography.row, color: colors.text },
-  masterSub: { ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+  masterSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
 
   series: {
     flexDirection: 'row',
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   seriesName: { ...typography.row, fontWeight: '500', color: colors.text },
   seriesSub: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },

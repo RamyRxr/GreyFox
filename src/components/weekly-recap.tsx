@@ -73,5 +73,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  statLabel: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  statLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
 });

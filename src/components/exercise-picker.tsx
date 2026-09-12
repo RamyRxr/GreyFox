@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   checkTarget: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, gap: 1, paddingVertical: 4 },
   rowName: { ...typography.row, color: colors.text },
-  rowSub: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  rowSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   footer: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,

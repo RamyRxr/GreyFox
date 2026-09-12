@@ -174,7 +174,7 @@ export function MealFormSheet({
 const styles = StyleSheet.create({
   section: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     letterSpacing: 0.7,
     color: colors.textMuted,
     paddingLeft: 1,
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   pillDot: { width: 6, height: 6, borderRadius: 3 },
   pillText: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   },
   note: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,

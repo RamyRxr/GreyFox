@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   fillTop: { backgroundColor: colors.goldMuted },
   setNumber: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     letterSpacing: 0.8,
     color: colors.textMuted,
     width: 42,
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   total: { flex: 1, gap: 1 },
   totalLabel: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     letterSpacing: 0.8,
     color: colors.textMuted,
   },
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  totalHint: { ...typography.caption, fontSize: 9.5, color: colors.textFaint },
+  totalHint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
 
   note: {
     ...typography.row,

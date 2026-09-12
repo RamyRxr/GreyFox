@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   tileCountEmpty: { color: colors.neutral700 },
-  tileUnit: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  tileUnit: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: {
     flex: 1,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   recentName: { fontSize: 12.5, fontWeight: '500', color: colors.text },
   recentBest: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },

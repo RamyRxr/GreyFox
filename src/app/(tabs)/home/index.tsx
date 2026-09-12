@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     color: colors.text,
   },
-  headingCaption: { ...typography.caption, fontSize: 11, color: colors.textMuted, lineHeight: 15 },
+  headingCaption: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
 
   /* Beside the chart's own name, where the question about it is asked. */
   barTooltip: {
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
   },
   barTooltipText: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.text,
     fontVariant: ['tabular-nums'],
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inset,
   },
   chart: { paddingHorizontal: 8, paddingBottom: spacing.sm },
-  axisLabel: { color: colors.textFaint, fontSize: 9 },
+  axisLabel: { color: colors.textFaint, fontSize: 12 },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
   swatch: { width: 8, height: 8, borderRadius: 2 },
   note: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textFaint,
     textAlign: 'center',
     lineHeight: 14,

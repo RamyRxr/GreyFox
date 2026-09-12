@@ -689,7 +689,8 @@ const styles = StyleSheet.create({
     borderColor: colors.accent + '44',
   },
   mealsLabel: { ...typography.label, color: colors.accent, fontWeight: '500' },
-  barWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, paddingTop: 2 },
+  /* 2pt of headroom put the bar almost against the chart above it. */
+  barWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, paddingTop: spacing.md },
   pair: { flexDirection: 'row', gap: spacing.sm },
   contextNote: {
     paddingVertical: spacing.md,

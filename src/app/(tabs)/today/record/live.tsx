@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   },
   clockCaption: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     letterSpacing: 1.4,
     color: colors.textMuted,
   },

@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     letterSpacing: 0.7,
     color: colors.textMuted,
     paddingLeft: 1,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colors.accent + '66',
   },
-  newValueLabel: { fontSize: 11.5, fontWeight: '600', color: colors.accent },
+  newValueLabel: { fontSize: 12, fontWeight: '600', color: colors.accent },
   newField: {
     gap: spacing.sm,
     padding: spacing.md,
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   valueInput: { height: 46 },
-  unit: { ...typography.caption, fontSize: 10, color: colors.textMuted, width: 28 },
+  unit: { ...typography.caption, fontSize: 12, color: colors.textMuted, width: 28 },
   saveRecipe: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   },
   image: { width: '100%', height: '100%' },
   videoTile: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  videoLabel: { ...typography.caption, fontSize: 9, color: colors.textMuted },
+  videoLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   remove: {
     position: 'absolute',
     top: 4,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   },
   slotMuted: { borderColor: colors.divider },
   slotPressed: { opacity: 0.6 },
-  slotLabel: { ...typography.caption, fontSize: 10, color: colors.accent },
+  slotLabel: { ...typography.caption, fontSize: 12, color: colors.accent },
   slotLabelMuted: { color: colors.textMuted },
-  note: { ...typography.caption, fontSize: 11, color: colors.textFaint, lineHeight: 16 },
+  note: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 16 },
 });

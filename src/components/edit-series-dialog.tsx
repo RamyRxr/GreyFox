@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
   swatchRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 14, height: 14, borderRadius: 7 },
-  hex: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  hex: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   inputBox: {
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,

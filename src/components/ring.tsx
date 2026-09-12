@@ -81,5 +81,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  sub: { ...typography.caption, fontSize: 8, color: colors.textMuted },
+  sub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
 });

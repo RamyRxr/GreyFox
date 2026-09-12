@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
   },
   earned: { backgroundColor: colors.goldMuted, borderColor: colors.gold + '66' },
   muted: { backgroundColor: 'transparent', borderColor: colors.divider },
-  label: { ...typography.caption, fontSize: 10, fontWeight: '600' },
+  label: { ...typography.caption, fontSize: 12, fontWeight: '600' },
 });

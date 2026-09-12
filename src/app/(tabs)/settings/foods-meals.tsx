@@ -602,7 +602,7 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   name: { ...typography.row, fontWeight: '500', color: colors.text },
-  per: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  per: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   /*
     Pills sized to their own contents, wrapping as they need to.
 
@@ -623,13 +623,13 @@ const styles = StyleSheet.create({
   pillDot: { width: 5, height: 5, borderRadius: 3 },
   pillText: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   portions: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },

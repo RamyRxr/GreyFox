@@ -606,10 +606,10 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     paddingVertical: 0,
   },
-  restUnit: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  restUnit: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   restHint: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     lineHeight: 15,
     paddingHorizontal: spacing.lg,

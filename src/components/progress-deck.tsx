@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 4 },
   title: {
     ...typography.caption,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.textMuted,
     textAlign: 'center',
     paddingTop: spacing.sm,
@@ -118,11 +118,19 @@ const styles = StyleSheet.create({
   },
   arrowLeft: { left: 6 },
   arrowRight: { right: 6 },
+  /*
+    Air above as well as below.
+
+    The dots had padding underneath and none above, so they sat hard against
+    the bottom of the chart and read as part of it rather than as a control
+    describing it.
+  */
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 5,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
   },
   dot: {
     width: 5,

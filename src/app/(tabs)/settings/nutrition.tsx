@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   },
   note: {
     ...typography.caption,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,

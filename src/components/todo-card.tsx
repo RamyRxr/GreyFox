@@ -10,7 +10,7 @@ import {
 } from 'phosphor-react-native';
 
 import { Card } from './card';
-import { colors, quadrantColors, radius, spacing, typography } from '@/theme';
+import { colors, quadrantColors, radius, spacing, springs, typography } from '@/theme';
 import type { TodoItem, TodoQuadrant } from '@/types';
 
 /**
@@ -55,20 +55,35 @@ const QUADRANTS: { id: TodoQuadrant; title: string; hint: string }[] = [
  * version of the other, so this is a switch rather than a setting buried in
  * Settings, and the choice is remembered.
  *
- * A task written in the simple list has no quadrant. Switching to the matrix
- * therefore has somewhere to put nothing, which is why unsorted tasks get their
- * own box at the end instead of being forced into a corner they were never
- * assigned to.
+ * **The two lists are separate, not two views of one list.** A task written in
+ * the simple list has no quadrant and stays there; a task filed into a box
+ * belongs to that box. Showing everything in both meant the same task appeared
+ * twice in two different orders, and switching mode silently reordered work
+ * you had arranged. Two lists that each keep their own order is the honest
+ * shape, and it is what the mode switch already implies.
  */
 export function TodoCard({
   todos, mode, onModeChange, onAdd, onToggle, onRemove, onMove,
 }: Props) {
-  const done = todos.filter((todo) => todo.done).length;
-  const unsorted = todos.filter((todo) => todo.quadrant === null);
+  /*
+    Each mode holds its own tasks, and they do not mix.
+
+    A task written in the simple list has no quadrant; one written in the
+    matrix has exactly one. Showing both lists everything meant the same task
+    appeared twice in two different orders, and it broke the up and down
+    arrows outright: `moveTodo` swaps a task with the neighbour it is *shown*
+    beside, which it works out from the quadrant — so in a simple list of
+    tasks that each carried a different quadrant, every task's only sibling
+    was itself and nothing ever moved.
+  */
+  const shown = todos.filter((todo) =>
+    mode === 'simple' ? todo.quadrant === null : todo.quadrant !== null,
+  );
+  const done = shown.filter((todo) => todo.done).length;
 
   return (
     <Card>
-      <Heading done={done} total={todos.length} />
+      <Heading done={done} total={shown.length} />
 
       <View style={styles.modes}>
         <ModeButton
@@ -86,14 +101,14 @@ export function TodoCard({
       {mode === 'simple' ? (
         <View style={styles.simple}>
           <TaskList
-            todos={todos}
+            todos={shown}
             onToggle={onToggle}
             onRemove={onRemove}
             onMove={onMove}
             emptyText="Nothing planned yet. Write the first thing down."
           />
           <AddRow
-            placeholder={todos.length === 0 ? 'What needs doing today?' : 'Add a task'}
+            placeholder={shown.length === 0 ? 'What needs doing today?' : 'Add a task'}
             onAdd={(text) => onAdd(text, null)}
           />
         </View>
@@ -113,23 +128,6 @@ export function TodoCard({
             />
           ))}
 
-          {/*
-            Where tasks written in the simple list end up.
-
-            Only drawn when there are some. An empty fifth box under four
-            deliberate ones would read as a quadrant nobody named.
-          */}
-          {unsorted.length > 0 ? (
-            <QuadrantBox
-              title="Not sorted yet"
-              hint="Written in the simple list"
-              color={colors.divider}
-              todos={unsorted}
-              onToggle={onToggle}
-              onRemove={onRemove}
-              onMove={onMove}
-            />
-          ) : null}
         </View>
       )}
     </Card>
@@ -298,13 +296,13 @@ function TaskRow({
     })
     .onFinalize(() => {
       dragging.value = false;
-      offsetY.value = withSpring(0, { damping: 20, stiffness: 260, mass: 0.7 });
+      offsetY.value = withSpring(0, springs.snap);
     });
 
   const lifted = useAnimatedStyle(() => ({
     transform: [
       { translateY: offsetY.value },
-      { scale: withSpring(dragging.value ? 1.03 : 1, { damping: 18, stiffness: 260 }) },
+      { scale: withSpring(dragging.value ? 1.03 : 1, springs.snap) },
     ],
     zIndex: dragging.value ? 20 : 0,
   }));
@@ -314,7 +312,16 @@ function TaskRow({
       <Animated.View
         entering={FadeIn.duration(180)}
         exiting={FadeOut.duration(110)}
-        layout={LinearTransition.springify().damping(20).stiffness(320)}
+        /*
+          `snap`, the same spring the tab-bar indicator uses — the quickest one
+          in the set. Moving a task is a correction, not an arrival: the old
+          spring took long enough that tapping the arrow twice felt like the
+          second tap had been dropped.
+        */
+        layout={LinearTransition.springify()
+          .damping(springs.snap.damping)
+          .stiffness(springs.snap.stiffness)
+          .mass(springs.snap.mass)}
         style={[styles.task, lifted]}
       >
         <Pressable
@@ -425,7 +432,7 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
   headingLabel: {
     ...typography.cardLabel,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     letterSpacing: 1.2,
     color: colors.textSecondary,
@@ -433,7 +440,7 @@ const styles = StyleSheet.create({
   /* The interpunct sits at mid-height on its own — no baseline nudging needed. */
   headingCount: {
     ...typography.cardLabel,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     letterSpacing: 0.6,
     color: colors.accent,
@@ -454,7 +461,14 @@ const styles = StyleSheet.create({
   modeLabel: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
   modeLabelOn: { color: colors.accent, fontWeight: '600' },
 
-  simple: { paddingTop: spacing.md },
+  /*
+    Side padding, so a task card sits inside the card rather than on its edge.
+
+    The matrix boxes had padding and the simple list did not, so its cards ran
+    the full width of the panel and their borders met the panel's own rounded
+    corners — which reads as a card escaping the section it belongs to.
+  */
+  simple: { paddingTop: spacing.md, paddingHorizontal: spacing.md },
   matrix: { gap: spacing.sm, padding: spacing.md, paddingTop: spacing.md },
 
   quadrant: {
@@ -465,7 +479,7 @@ const styles = StyleSheet.create({
   },
   quadrantTitle: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
     paddingHorizontal: 2,
@@ -507,7 +521,7 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm },
   emptyText: {
     ...typography.caption,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,
@@ -518,7 +532,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     marginTop: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },

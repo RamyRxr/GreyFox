@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     width: AXIS_WIDTH - 6,
     textAlign: 'right',
     ...typography.caption,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   barSelected: { backgroundColor: colors.accentBright },
   reps: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   },
   weightPillText: {
     ...typography.caption,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.onAccent,
     fontVariant: ['tabular-nums'],
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   axisCell: { alignItems: 'center', paddingTop: 2 },
   axisLabel: {
     ...typography.caption,
-    fontSize: 9,
+    fontSize: 12,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
@@ -333,5 +333,5 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   swatch: { width: 7, height: 7, borderRadius: 2, backgroundColor: colors.gold },
-  hint: { ...typography.caption, fontSize: 9.5, color: colors.textFaint },
+  hint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
 });

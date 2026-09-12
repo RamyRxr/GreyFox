@@ -207,7 +207,7 @@ export function PortionEditor({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  label: { ...typography.caption, fontSize: 9.5, letterSpacing: 0.6, color: colors.textMuted },
+  label: { ...typography.caption, fontSize: 12, letterSpacing: 0.6, color: colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     flexDirection: 'row',
@@ -279,5 +279,5 @@ const styles = StyleSheet.create({
     color: colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  totalLabel: { ...typography.caption, fontSize: 9.5, color: colors.textMuted },
+  totalLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
 });

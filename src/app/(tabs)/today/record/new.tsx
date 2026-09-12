@@ -175,7 +175,7 @@ export default function NewRecordScreen() {
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
-  optional: { ...typography.caption, fontSize: 10, color: colors.neutral700 },
+  optional: { ...typography.caption, fontSize: 12, color: colors.neutral700 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {
     width: '48%',
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   tileOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '80' },
   tileText: { gap: 1 },
   tileName: { fontSize: 14, fontWeight: '500', color: colors.textSecondary },
-  tileSub: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  tileSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   tileAdd: {
     width: '48%',
     flexGrow: 1,

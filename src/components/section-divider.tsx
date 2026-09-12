@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   withCaption: { gap: 2 },
   caption: {
     ...typography.caption,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 16,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   label: { ...typography.cardLabel, letterSpacing: 1.6, color: colors.textSecondary },
   value: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     color: colors.accent,
     fontVariant: ['tabular-nums'],
   },

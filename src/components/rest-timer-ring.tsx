@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 1,
   },
-  caption: { ...typography.caption, fontSize: 11, color: colors.textMuted },
+  caption: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   adjust: {
     paddingVertical: 9,
@@ -270,5 +270,5 @@ const styles = StyleSheet.create({
   },
   stopButton: { borderColor: colors.warm + '55' },
   secondaryLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
-  hint: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  hint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
 });

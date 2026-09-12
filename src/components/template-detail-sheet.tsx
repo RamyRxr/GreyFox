@@ -244,11 +244,11 @@ const styles = StyleSheet.create({
   },
   detailsText: { flex: 1, gap: 1 },
   detailsTitle: { ...typography.row, fontWeight: '500', color: colors.text },
-  detailsHint: { ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+  detailsHint: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   list: { gap: spacing.md },
   missing: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.warm,
     textAlign: 'center',
     lineHeight: 15,

@@ -123,10 +123,20 @@ export const foods: Food[] = [
 
 /* ------------------------------------------------------------------ todos */
 
+/*
+  Seeded for both lists, because they hold different tasks.
+
+  The simple list and the matrix are separate now, so seeding only quadranted
+  tasks would open the app on an empty simple list — which is the default mode.
+*/
 export const todayTodos: TodoItem[] = [
-  { id: 'todo-1', text: 'Push Day at the gym', done: false, quadrant: 'urgent-important' },
-  { id: 'todo-2', text: 'Two hours of French', done: false, quadrant: 'important-only' },
-  { id: 'todo-3', text: 'Meal prep for tomorrow', done: true, quadrant: 'urgent-only' },
+  { id: 'todo-1', text: 'Push Day at the gym', done: false, quadrant: null },
+  { id: 'todo-2', text: 'Two hours of French', done: false, quadrant: null },
+  { id: 'todo-3', text: 'Meal prep for tomorrow', done: true, quadrant: null },
+  { id: 'todo-4', text: 'Book the physio', done: false, quadrant: 'urgent-important' },
+  { id: 'todo-5', text: 'Reply to the gym about membership', done: false, quadrant: 'urgent-only' },
+  { id: 'todo-6', text: 'Plan next month of training', done: false, quadrant: 'important-only' },
+  { id: 'todo-7', text: 'Tidy the food library', done: false, quadrant: 'neither' },
 ];
 
 /* -------------------------------------------------------------- nutrition */

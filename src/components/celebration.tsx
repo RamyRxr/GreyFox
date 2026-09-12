@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.goldMuted,
     marginBottom: spacing.xs,
   },
-  badgeLabel: { ...typography.cardLabel, fontSize: 9, color: colors.gold },
+  badgeLabel: { ...typography.cardLabel, fontSize: 12, color: colors.gold },
   value: { ...typography.hero, color: colors.gold, fontVariant: ['tabular-nums'] },
   title: { ...typography.row, color: colors.text },
   detail: { ...typography.caption, color: colors.textMuted },

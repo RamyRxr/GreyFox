@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   hexInvalid: { borderColor: colors.warm + '66' },
   hint: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textFaint,
     alignSelf: 'flex-start',
   },

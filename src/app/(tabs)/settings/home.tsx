@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   },
   /* Takes whatever the target leaves. */
   nameBox: { flex: 1 },
-  budgetNote: { ...typography.caption, fontSize: 11.5, color: colors.textFaint, lineHeight: 16 },
+  budgetNote: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 16 },
   budgetNoteOver: { color: colors.warm },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },

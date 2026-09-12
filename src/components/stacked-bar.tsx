@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  legendLabel: { ...typography.caption, fontSize: 10, color: colors.textMuted },
-  caption: { ...typography.caption, fontSize: 10, color: colors.textFaint, marginLeft: 'auto' },
+  legendLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  caption: { ...typography.caption, fontSize: 12, color: colors.textFaint, marginLeft: 'auto' },
 });

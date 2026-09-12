@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   name: { ...typography.row, fontWeight: '500', color: colors.text },
-  equipment: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  equipment: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   /* Pills sized to their own contents, wrapping as they need to. */
   pillGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   pill: {
@@ -166,10 +166,10 @@ const styles = StyleSheet.create({
   pillBest: { backgroundColor: colors.goldMuted },
   pillText: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   pillTextBest: { color: colors.gold },
-  pillMuted: { ...typography.caption, fontSize: 10.5, color: colors.textFaint },
+  pillMuted: { ...typography.caption, fontSize: 12, color: colors.textFaint },
 });

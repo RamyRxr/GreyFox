@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignSelf: 'flex-start',
   },
-  label: { ...typography.caption, fontSize: 10, fontWeight: '600' },
+  label: { ...typography.caption, fontSize: 12, fontWeight: '600' },
 });

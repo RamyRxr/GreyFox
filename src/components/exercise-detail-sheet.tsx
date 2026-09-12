@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.inset,
   },
-  kindText: { ...typography.caption, fontSize: 10, color: colors.textMuted },
+  kindText: { ...typography.caption, fontSize: 12, color: colors.textMuted },
 
   chartWrap: { paddingVertical: spacing.lg },
 
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     marginTop: 7,
   },
-  cueText: { flex: 1, ...typography.caption, fontSize: 11.5, color: colors.textMuted, lineHeight: 17 },
+  cueText: { flex: 1, ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 17 },
 
   links: { padding: spacing.md, gap: 5 },
   link: {
@@ -411,14 +411,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.goldMuted,
   },
-  bestText: { ...typography.caption, fontSize: 9, fontWeight: '700', color: colors.gold },
+  bestText: { ...typography.caption, fontSize: 12, fontWeight: '700', color: colors.gold },
   historySets: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  historyRest: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  historyRest: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   historyRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   historyWeight: {
     ...typography.row,
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
 
   note: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,

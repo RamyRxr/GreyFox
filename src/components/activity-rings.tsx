@@ -42,8 +42,13 @@ const GAP = 4;
 /** How long one ring takes to sweep round, and the stagger between them. */
 const SWEEP_MS = 1100;
 const STAGGER_MS = 130;
-/** The curved label's type size, and roughly how wide one character is at it. */
-const LABEL_SIZE = 9;
+/**
+ * The curved label's type size, and roughly how wide one character is at it.
+ *
+ * 12 is the floor for readable text in this app; the ratio is a ratio, so the
+ * width estimate follows the size up on its own.
+ */
+const LABEL_SIZE = 12;
 const LABEL_CHAR_W = 0.62;
 
 /**

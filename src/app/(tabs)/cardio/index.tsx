@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  activityLast: { ...typography.caption, fontSize: 10.5, color: colors.neutral700 },
+  activityLast: { ...typography.caption, fontSize: 12, color: colors.neutral700 },
   note: {
     ...typography.caption,
     color: colors.textFaint,

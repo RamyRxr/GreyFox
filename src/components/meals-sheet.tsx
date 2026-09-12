@@ -453,8 +453,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  totalUnit: { ...typography.caption, fontSize: 10.5, fontWeight: '400', color: colors.textMuted },
-  totalLabel: { ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+  totalUnit: { ...typography.caption, fontSize: 12, fontWeight: '400', color: colors.textMuted },
+  totalLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   list: { flex: 1 },
   listBody: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.sm },
   meal: {
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.accent + '55',
   },
-  valueTitle: { ...typography.cardLabel, fontSize: 11, color: colors.accent },
+  valueTitle: { ...typography.cardLabel, fontSize: 12, color: colors.accent },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     flexDirection: 'row',

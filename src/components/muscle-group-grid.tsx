@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   rankText: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.textMuted,
     textAlign: 'center',
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   count: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },

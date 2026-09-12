@@ -152,6 +152,6 @@ const styles = StyleSheet.create({
     color: colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  metaLabel: { ...typography.caption, fontSize: 9.5, color: colors.textFaint },
+  metaLabel: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   exercises: { ...typography.caption, color: colors.textSecondary, lineHeight: 16 },
 });

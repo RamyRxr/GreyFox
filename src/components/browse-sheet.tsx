@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
   widened: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 15,

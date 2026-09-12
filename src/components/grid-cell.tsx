@@ -576,12 +576,12 @@ const styles = StyleSheet.create({
   },
   unitChipLabel: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.accent,
     textAlign: 'center',
   },
-  targetUnit: { ...typography.caption, fontSize: 9.5, color: colors.accent },
+  targetUnit: { ...typography.caption, fontSize: 12, color: colors.accent },
   /* Dimmer than the value: it is the reference, not the reading. */
   /*
     The same size as the value it sits beside.

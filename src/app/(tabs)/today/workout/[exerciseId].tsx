@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  markDetail: { ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+  markDetail: { ...typography.caption, fontSize: 12, color: colors.textMuted },
 
   /* the empty set list */
   empty: { alignItems: 'center', gap: 7, paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl },
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
   setVolume: {
     marginLeft: 'auto',
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   boxFilled: { borderColor: colors.accent + '66', backgroundColor: colors.accentMuted },
-  boxLabel: { ...typography.cardLabel, fontSize: 9.5, letterSpacing: 1.1, color: colors.textFaint },
+  boxLabel: { ...typography.cardLabel, fontSize: 12, letterSpacing: 1.1, color: colors.textFaint },
   boxRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   boxPrefix: { fontSize: 22, fontWeight: '600', color: colors.textMuted },
   boxInput: {

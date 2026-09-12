@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   inputInvalid: { color: colors.warm },
-  unit: { ...typography.caption, fontSize: 11.5, color: colors.textMuted },
+  unit: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   unitInvalid: { color: colors.warm },
 });

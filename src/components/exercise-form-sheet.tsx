@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     lineHeight: 16,
     marginTop: -spacing.xs,
@@ -493,14 +493,14 @@ const styles = StyleSheet.create({
   measurementSelected: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
   measureText: { flex: 1, gap: 2 },
   measureLabel: { ...typography.row, color: colors.text },
-  measureHint: { ...typography.caption, fontSize: 11, color: colors.textMuted },
+  measureHint: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   customTag: {
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: radius.sm,
     backgroundColor: colors.goldMuted,
   },
-  customTagText: { ...typography.caption, fontSize: 9, fontWeight: '700', color: colors.gold },
+  customTagText: { ...typography.caption, fontSize: 12, fontWeight: '700', color: colors.gold },
 
   /* --- the inline creators --- */
   inline: {
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   },
   inlineLabel: {
     ...typography.cardLabel,
-    fontSize: 10,
+    fontSize: 12,
     letterSpacing: 1,
     color: colors.textMuted,
     marginBottom: -spacing.sm,
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
   },
   basisOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
   basisLabel: { ...typography.row, fontWeight: '600', color: colors.text },
-  basisHint: { ...typography.caption, fontSize: 10.5, color: colors.textMuted },
+  basisHint: { ...typography.caption, fontSize: 12, color: colors.textMuted },
 
   /* --- links --- */
   links: { gap: 5 },
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
   },
   linkTextWrap: { flex: 1, gap: 1 },
   linkHost: { ...typography.row, fontSize: 13, fontWeight: '600', color: colors.text },
-  linkPath: { ...typography.caption, fontSize: 10.5, color: colors.textFaint },
+  linkPath: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   linkRemove: {
     width: 26,
     height: 26,

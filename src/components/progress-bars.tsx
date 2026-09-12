@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   /* The reference, not the reading — see the same pairing on the grid cells. */
-  target: { ...typography.caption, fontSize: 11, fontWeight: '400', color: colors.textFaint },
+  target: { ...typography.caption, fontSize: 12, fontWeight: '400', color: colors.textFaint },
   track: { flexDirection: 'row', gap: 3 },
   tick: {
     flex: 1,

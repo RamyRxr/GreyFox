@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   unitChipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
   unitLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
   unitLabelOn: { color: colors.accent },
-  hint: { ...typography.caption, fontSize: 11.5, color: colors.textFaint, lineHeight: 16 },
+  hint: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 16 },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },

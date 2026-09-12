@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  slotLabel: { ...typography.caption, fontSize: 10, color: colors.accent },
+  slotLabel: { ...typography.caption, fontSize: 12, color: colors.accent },
   thumb: {
     width: 76,
     height: 76,
@@ -142,5 +142,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  note: { ...typography.caption, fontSize: 10, color: colors.textFaint, lineHeight: 14 },
+  note: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 14 },
 });

@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   setReps: { ...typography.value, color: colors.text, fontVariant: ['tabular-nums'] },
-  setTimes: { ...typography.caption, fontSize: 9, color: colors.textFaint },
+  setTimes: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   setWeight: {
     ...typography.value,
     color: colors.accent,

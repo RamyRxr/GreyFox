@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
   },
   introNote: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   },
   modeText: { flex: 1, gap: 2 },
   modeTitle: { ...typography.row, fontWeight: '600', color: colors.text },
-  modeSub: { ...typography.caption, fontSize: 11, color: colors.textMuted, lineHeight: 15 },
+  modeSub: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
   footerAction: { flex: 1 },
   footerOff: { opacity: 0.4 },
 

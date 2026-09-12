@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   stepDisabled: { opacity: 0.3 },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   cell: { alignItems: 'center', gap: 4, flex: 1 },
-  initial: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  initial: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   circle: {
     width: 34, height: 34, borderRadius: 17,
     alignItems: 'center', justifyContent: 'center',

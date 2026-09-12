@@ -172,7 +172,7 @@ export const typography = {
   title: { fontSize: 21, fontWeight: '500', letterSpacing: -0.3 },
 
   /** Small uppercase line above a title. Always accent-coloured. */
-  kicker: { fontSize: 9.5, fontWeight: '500', letterSpacing: 1.3 },
+  kicker: { fontSize: 12, fontWeight: '500', letterSpacing: 1.3 },
 
   /** Uppercase label at the top of a card. */
   cardLabel: { fontSize: 12, fontWeight: '500', letterSpacing: 1 },
@@ -182,7 +182,7 @@ export const typography = {
   value: { fontSize: 14, fontWeight: '400' },
   label: { fontSize: 14, fontWeight: '400' },
   caption: { fontSize: 14, fontWeight: '400' },
-  tabLabel: { fontSize: 9.5, fontWeight: '500' },
+  tabLabel: { fontSize: 12, fontWeight: '500' },
 } as const;
 
 /**

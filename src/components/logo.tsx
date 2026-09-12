@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   name: {
     ...typography.cardLabel,
-    fontSize: 11,
+    fontSize: 12,
     letterSpacing: 2,
     color: colors.textMuted,
     textTransform: 'uppercase',

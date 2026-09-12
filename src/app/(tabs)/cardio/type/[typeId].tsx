@@ -145,6 +145,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   chart: { paddingHorizontal: 10, paddingBottom: spacing.md },
-  axisLabel: { color: colors.textFaint, fontSize: 10 },
+  axisLabel: { color: colors.textFaint, fontSize: 12 },
   goal: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
 });

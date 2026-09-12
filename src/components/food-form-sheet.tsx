@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     borderColor: colors.accent + '55',
     overflow: 'hidden',
   },
-  imageHint: { ...typography.caption, fontSize: 8.5, color: colors.accent },
+  imageHint: { ...typography.caption, fontSize: 12, color: colors.accent },
   preview: { width: '100%', height: '100%' },
   nameBox: {
     flex: 1,
@@ -445,10 +445,10 @@ const styles = StyleSheet.create({
     height: layout.fieldHeight,
   },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  optional: { ...typography.caption, fontSize: 10, color: colors.textFaint, fontStyle: 'italic' },
+  optional: { ...typography.caption, fontSize: 12, color: colors.textFaint, fontStyle: 'italic' },
   section: {
     ...typography.caption,
-    fontSize: 9.5,
+    fontSize: 12,
     letterSpacing: 0.7,
     color: colors.textMuted,
     paddingLeft: 1,
@@ -493,10 +493,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
-  newTargetUnit: { ...typography.caption, fontSize: 10, color: colors.accent },
+  newTargetUnit: { ...typography.caption, fontSize: 12, color: colors.accent },
   newFieldHint: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textFaint,
     lineHeight: 15,
   },
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
   },
   note: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textFaint,
     textAlign: 'center',
     paddingTop: spacing.sm,

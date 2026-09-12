@@ -136,19 +136,19 @@ const styles = StyleSheet.create({
   pillOverride: { backgroundColor: colors.accentMuted },
   pillText: {
     ...typography.caption,
-    fontSize: 10.5,
+    fontSize: 12,
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   pillTextOverride: { color: colors.accent },
   exercises: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
   },
   empty: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     fontStyle: 'italic',
   },

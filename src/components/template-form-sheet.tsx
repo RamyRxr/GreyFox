@@ -259,14 +259,14 @@ const styles = StyleSheet.create({
   fields: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   hint: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     lineHeight: 16,
     marginTop: -spacing.xs,
   },
   cardHint: {
     ...typography.caption,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textFaint,
     lineHeight: 16,
     paddingHorizontal: spacing.lg,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   },
   inheritText: { flex: 1, gap: 2 },
   inheritLabel: { ...typography.row, color: colors.text },
-  inheritHint: { ...typography.caption, fontSize: 11, color: colors.textMuted, lineHeight: 15 },
+  inheritHint: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
   inherited: {
     alignItems: 'center',
     paddingBottom: spacing.lg,
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  inheritedLabel: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  inheritedLabel: { ...typography.caption, fontSize: 12, color: colors.textFaint },
 
   /* --- stepper --- */
   stepperRow: {
@@ -338,5 +338,5 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     paddingVertical: 0,
   },
-  valueUnit: { ...typography.caption, fontSize: 10, color: colors.textFaint },
+  valueUnit: { ...typography.caption, fontSize: 12, color: colors.textFaint },
 });

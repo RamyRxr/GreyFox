@@ -159,9 +159,18 @@ export function SwipeDeck({
       >
         {width > 0 ? (
           <Animated.View style={[styles.track, { width: width * 3, left: -width }, slider]}>
-            <View style={{ width }}>{renderPage(-1)}</View>
-            <View style={{ width }}>{renderPage(0)}</View>
-            <View style={{ width }}>{renderPage(1)}</View>
+            {/*
+              Each slot centres its page vertically.
+
+              The three slots stretch to whichever page is tallest, and without
+              this the shorter ones sit at the top of that space — so a deck
+              holding a compact chart and a tall one showed the compact one
+              riding high, out of line with anything positioned against the
+              deck's own middle.
+            */}
+            <View style={[styles.slot, { width }]}>{renderPage(-1)}</View>
+            <View style={[styles.slot, { width }]}>{renderPage(0)}</View>
+            <View style={[styles.slot, { width }]}>{renderPage(1)}</View>
           </Animated.View>
         ) : (
           // Before the first layout there is no width to page across, so the
@@ -181,4 +190,5 @@ const styles = StyleSheet.create({
   */
   window: { overflow: 'hidden' },
   track: { flexDirection: 'row' },
+  slot: { justifyContent: 'center' },
 });
