@@ -6,9 +6,9 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  ActivityRings, AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
+  AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
   Grid, GridCell,
-  HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, Screen, ScreenHeader,
+  HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, ProgressDeck, Screen, ScreenHeader,
   SectionDivider, StackedBar,
   TodoCard, type ActivityRing, type Segment,
 } from '@/components';
@@ -383,12 +383,7 @@ export default function TodayScreen() {
           different question about the same numbers: it divides one whole
           rather than racing several independent goals.
         */}
-        {hourRings.length > 0 ? (
-          <>
-            <Text style={styles.ringsTitle}>Your progress in each category</Text>
-            <ActivityRings rings={hourRings} />
-          </>
-        ) : null}
+        <ProgressDeck rings={hourRings} title="Your progress in each category" />
 
         {/*
           The bar is for reading, the grid below is for writing. Several numbers
@@ -481,10 +476,7 @@ export default function TodayScreen() {
           divided between them was the wrong shape for the data. Rings are
           several independent races, each to its own finish.
         */}
-        {nutritionRings.length > 0 ? (
-          <Text style={styles.ringsTitle}>Your progress in each value</Text>
-        ) : null}
-        <ActivityRings rings={nutritionRings} />
+        <ProgressDeck rings={nutritionRings} title="Your progress in each value" />
 
         {unitBars.map((bar) => (
           <View key={bar.unit} style={styles.barWrap}>
@@ -683,15 +675,6 @@ function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
 
 const styles = StyleSheet.create({
   /* Names what the rings are, since they no longer carry a legend. */
-  ringsTitle: {
-    ...typography.caption,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-    color: colors.textMuted,
-    textAlign: "center",
-    paddingTop: spacing.md,
-  },
   mealsButton: {
     flexDirection: 'row',
     alignItems: 'center',
