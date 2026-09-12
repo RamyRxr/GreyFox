@@ -124,9 +124,9 @@ export const foods: Food[] = [
 /* ------------------------------------------------------------------ todos */
 
 export const todayTodos: TodoItem[] = [
-  { id: 'todo-1', text: 'Push Day at the gym', done: false },
-  { id: 'todo-2', text: 'Two hours of French', done: false },
-  { id: 'todo-3', text: 'Meal prep for tomorrow', done: true },
+  { id: 'todo-1', text: 'Push Day at the gym', done: false, quadrant: 'urgent-important' },
+  { id: 'todo-2', text: 'Two hours of French', done: false, quadrant: 'important-only' },
+  { id: 'todo-3', text: 'Meal prep for tomorrow', done: true, quadrant: 'urgent-only' },
 ];
 
 /* -------------------------------------------------------------- nutrition */
@@ -674,6 +674,7 @@ export const settings: Settings = {
   language: 'English',
   startOfWeek: 1,
   defaultGraphView: 'week',
+  todoMode: 'simple',
   showHourTargets: true,
   restTimerSeconds: 90,
   seededAt: NOW,

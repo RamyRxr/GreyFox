@@ -1,32 +1,386 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { CheckIcon, ListChecksIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  FadeIn, FadeOut, LinearTransition, runOnJS, useAnimatedStyle, useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import {
+  CaretDownIcon, CaretUpIcon, CheckIcon, PlusIcon, TrashIcon,
+} from 'phosphor-react-native';
 
-import { Card, CardLabel } from './card';
-import { colors, radius, spacing, typography } from '@/theme';
-import type { TodoItem } from '@/types';
+import { Card } from './card';
+import { colors, quadrantColors, radius, spacing, typography } from '@/theme';
+import type { TodoItem, TodoQuadrant } from '@/types';
+
+/**
+ * How tall one task card is, including the gap under it.
+ *
+ * Dragging needs a number here because it decides when a card has travelled
+ * far enough to have swapped with its neighbour. Measuring every row would be
+ * more correct and is not worth it: these cards are a single line of text by
+ * construction, so they are all this tall.
+ */
+const ROW_STRIDE = 44;
 
 interface Props {
   todos: TodoItem[];
-  onAdd: (text: string) => void;
+  mode: 'simple' | 'matrix';
+  onModeChange: (mode: 'simple' | 'matrix') => void;
+  onAdd: (text: string, quadrant: TodoQuadrant | null) => void;
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
+  onMove: (id: string, direction: -1 | 1) => void;
 }
 
+/** The four boxes, in reading order, with the colour each one carries. */
+const QUADRANTS: { id: TodoQuadrant; title: string; hint: string }[] = [
+  { id: 'urgent-important', title: 'Urgent · Important', hint: 'Do these first' },
+  { id: 'urgent-only', title: 'Urgent · Not important', hint: 'Get them out of the way' },
+  { id: 'important-only', title: 'Not urgent · Important', hint: 'Give these real time' },
+  { id: 'neither', title: 'Not urgent · Not important', hint: 'Only if the day allows' },
+];
+
 /**
- * The day's task list.
+ * The day's task list, in one of two shapes.
  *
  * It sits above the hours and nutrition grids because it answers a different
  * question from the rest of the screen: those record what *happened*, this one
- * says what is *meant to*. Reading it first and logging against it afterwards
- * is the order the day actually runs in.
+ * says what is *meant to*.
  *
- * Entry is a single always-present field rather than an "add" button that
- * reveals one — a task list you cannot type into immediately is a task list
- * you stop using.
+ * **Two modes, because two people use a task list differently on different
+ * days.** The simple list is a flat sequence — write it down, tick it off. The
+ * matrix is Eisenhower's four boxes, for a day with more on it than can be
+ * done, where the real work is deciding what not to do. Neither is a better
+ * version of the other, so this is a switch rather than a setting buried in
+ * Settings, and the choice is remembered.
+ *
+ * A task written in the simple list has no quadrant. Switching to the matrix
+ * therefore has somewhere to put nothing, which is why unsorted tasks get their
+ * own box at the end instead of being forced into a corner they were never
+ * assigned to.
  */
-export function TodoCard({ todos, onAdd, onToggle, onRemove }: Props) {
+export function TodoCard({
+  todos, mode, onModeChange, onAdd, onToggle, onRemove, onMove,
+}: Props) {
+  const done = todos.filter((todo) => todo.done).length;
+  const unsorted = todos.filter((todo) => todo.quadrant === null);
+
+  return (
+    <Card>
+      <Heading done={done} total={todos.length} />
+
+      <View style={styles.modes}>
+        <ModeButton
+          label="Simple"
+          active={mode === 'simple'}
+          onPress={() => onModeChange('simple')}
+        />
+        <ModeButton
+          label="Focus matrix"
+          active={mode === 'matrix'}
+          onPress={() => onModeChange('matrix')}
+        />
+      </View>
+
+      {mode === 'simple' ? (
+        <View style={styles.simple}>
+          <TaskList
+            todos={todos}
+            onToggle={onToggle}
+            onRemove={onRemove}
+            onMove={onMove}
+            emptyText="Nothing planned yet. Write the first thing down."
+          />
+          <AddRow
+            placeholder={todos.length === 0 ? 'What needs doing today?' : 'Add a task'}
+            onAdd={(text) => onAdd(text, null)}
+          />
+        </View>
+      ) : (
+        <View style={styles.matrix}>
+          {QUADRANTS.map((quadrant) => (
+            <QuadrantBox
+              key={quadrant.id}
+              title={quadrant.title}
+              hint={quadrant.hint}
+              color={quadrantColors[quadrant.id]}
+              todos={todos.filter((todo) => todo.quadrant === quadrant.id)}
+              onAdd={(text) => onAdd(text, quadrant.id)}
+              onToggle={onToggle}
+              onRemove={onRemove}
+              onMove={onMove}
+            />
+          ))}
+
+          {/*
+            Where tasks written in the simple list end up.
+
+            Only drawn when there are some. An empty fifth box under four
+            deliberate ones would read as a quadrant nobody named.
+          */}
+          {unsorted.length > 0 ? (
+            <QuadrantBox
+              title="Not sorted yet"
+              hint="Written in the simple list"
+              color={colors.divider}
+              todos={unsorted}
+              onToggle={onToggle}
+              onRemove={onRemove}
+              onMove={onMove}
+            />
+          ) : null}
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * `———— TO DO · 1/3 done ————`
+ *
+ * The same centred rule the screen's section breaks use, brought inside the
+ * card. The label used to sit at the top left with the count pushed to the far
+ * right, which read as two separate facts at opposite ends of a line rather
+ * than as one heading.
+ */
+function Heading({ done, total }: { done: number; total: number }) {
+  return (
+    <View style={styles.heading}>
+      <View style={styles.rule} />
+      <Text style={styles.headingLabel}>
+        TO DO
+        {total > 0 ? (
+          <Text style={styles.headingCount}>{'  ·  '}{done}/{total} done</Text>
+        ) : null}
+      </Text>
+      <View style={styles.rule} />
+    </View>
+  );
+}
+
+function ModeButton({
+  label, active, onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      style={[styles.mode, active && styles.modeOn]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={`${label} task list`}
+    >
+      <Text style={[styles.modeLabel, active && styles.modeLabelOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** One of the four boxes: a coloured name, a coloured edge, and its tasks. */
+function QuadrantBox({
+  title, hint, color, todos, onAdd, onToggle, onRemove, onMove,
+}: {
+  title: string;
+  hint: string;
+  color: string;
+  todos: TodoItem[];
+  onAdd?: (text: string) => void;
+  onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
+  onMove: (id: string, direction: -1 | 1) => void;
+}) {
+  return (
+    <View style={[styles.quadrant, { borderColor: color }]}>
+      <Text style={[styles.quadrantTitle, { color }]}>{title}</Text>
+
+      <TaskList
+        todos={todos}
+        onToggle={onToggle}
+        onRemove={onRemove}
+        onMove={onMove}
+        emptyText={hint}
+      />
+
+      {onAdd ? <AddRow placeholder="Add a task" onAdd={onAdd} compact /> : null}
+    </View>
+  );
+}
+
+function TaskList({
+  todos, onToggle, onRemove, onMove, emptyText,
+}: {
+  todos: TodoItem[];
+  onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
+  onMove: (id: string, direction: -1 | 1) => void;
+  emptyText: string;
+}) {
+  if (todos.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Text style={styles.emptyText}>{emptyText}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.list}>
+      {todos.map((todo, index) => (
+        <TaskRow
+          key={todo.id}
+          todo={todo}
+          first={index === 0}
+          last={index === todos.length - 1}
+          onToggle={() => onToggle(todo.id)}
+          onRemove={() => onRemove(todo.id)}
+          onMove={(direction) => onMove(todo.id, direction)}
+        />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * One task, as a card you can drag.
+ *
+ * **Hold, then drag.** A plain pan would fight the screen's vertical scroll —
+ * every attempt to scroll past the list would pick a task up instead. A long
+ * press first makes the intent unambiguous, which is the same bargain every
+ * reorderable list on a phone makes.
+ *
+ * The drag does not compute a final position and animate everything into it.
+ * It watches how far the card has travelled and, each time that passes one
+ * row, asks for a single swap and resets its own baseline. The list reorders
+ * underneath the finger a row at a time, which is both simpler and what it
+ * looks like it is doing.
+ *
+ * The arrows do the same job for anyone who would rather tap than hold — and
+ * they are the only version of it a screen reader can reach.
+ */
+function TaskRow({
+  todo, first, last, onToggle, onRemove, onMove,
+}: {
+  todo: TodoItem;
+  first: boolean;
+  last: boolean;
+  onToggle: () => void;
+  onRemove: () => void;
+  onMove: (direction: -1 | 1) => void;
+}) {
+  const offsetY = useSharedValue(0);
+  const dragging = useSharedValue(false);
+  /** How many rows this drag has already committed, so it never double-counts. */
+  const steps = useSharedValue(0);
+
+  const drag = Gesture.Pan()
+    .activateAfterLongPress(220)
+    .onStart(() => {
+      dragging.value = true;
+      steps.value = 0;
+    })
+    .onUpdate((event) => {
+      offsetY.value = event.translationY - steps.value * ROW_STRIDE;
+
+      // Crossed a whole row: hand over one swap and rebase, so the card sits
+      // back under the finger rather than drifting further with every step.
+      if (offsetY.value > ROW_STRIDE / 2) {
+        steps.value += 1;
+        offsetY.value -= ROW_STRIDE;
+        runOnJS(onMove)(1);
+      } else if (offsetY.value < -ROW_STRIDE / 2) {
+        steps.value -= 1;
+        offsetY.value += ROW_STRIDE;
+        runOnJS(onMove)(-1);
+      }
+    })
+    .onFinalize(() => {
+      dragging.value = false;
+      offsetY.value = withSpring(0, { damping: 20, stiffness: 260, mass: 0.7 });
+    });
+
+  const lifted = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: offsetY.value },
+      { scale: withSpring(dragging.value ? 1.03 : 1, { damping: 18, stiffness: 260 }) },
+    ],
+    zIndex: dragging.value ? 20 : 0,
+  }));
+
+  return (
+    <GestureDetector gesture={drag}>
+      <Animated.View
+        entering={FadeIn.duration(180)}
+        exiting={FadeOut.duration(110)}
+        layout={LinearTransition.springify().damping(20).stiffness(320)}
+        style={[styles.task, lifted]}
+      >
+        <Pressable
+          onPress={onToggle}
+          hitSlop={6}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: todo.done }}
+          accessibilityLabel={todo.text}
+        >
+          <View style={[styles.check, todo.done && styles.checkOn]}>
+            {todo.done ? <CheckIcon size={11} color={colors.onAccent} weight="bold" /> : null}
+          </View>
+        </Pressable>
+
+        <Text style={[styles.text, todo.done && styles.textDone]} numberOfLines={1}>
+          {todo.text}
+        </Text>
+
+        <Pressable
+          onPress={first ? undefined : () => onMove(-1)}
+          hitSlop={8}
+          style={first && styles.arrowOff}
+          accessibilityRole="button"
+          accessibilityLabel={`Move ${todo.text} up`}
+          accessibilityState={{ disabled: first }}
+        >
+          <CaretUpIcon size={13} color={colors.textMuted} weight="bold" />
+        </Pressable>
+
+        <Pressable
+          onPress={last ? undefined : () => onMove(1)}
+          hitSlop={8}
+          style={last && styles.arrowOff}
+          accessibilityRole="button"
+          accessibilityLabel={`Move ${todo.text} down`}
+          accessibilityState={{ disabled: last }}
+        >
+          <CaretDownIcon size={13} color={colors.textMuted} weight="bold" />
+        </Pressable>
+
+        <Pressable
+          onPress={onRemove}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${todo.text}`}
+        >
+          <TrashIcon size={13} color={colors.textFaint} />
+        </Pressable>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+/**
+ * The always-present entry field.
+ *
+ * A field rather than an "add" button that reveals one: a task list you cannot
+ * type into immediately is a task list you stop using.
+ */
+function AddRow({
+  placeholder, onAdd, compact,
+}: {
+  placeholder: string;
+  onAdd: (text: string) => void;
+  compact?: boolean;
+}) {
   const [draft, setDraft] = useState('');
 
   const submit = () => {
@@ -36,126 +390,143 @@ export function TodoCard({ todos, onAdd, onToggle, onRemove }: Props) {
     setDraft('');
   };
 
-  const done = todos.filter((todo) => todo.done).length;
-
   return (
-    <Card>
-      <CardLabel
-        icon={<ListChecksIcon size={14} color={colors.textMuted} />}
-        action={
-          todos.length > 0 ? (
-            <Text style={styles.count}>{done}/{todos.length}</Text>
-          ) : undefined
-        }
-      >
-        To do
-      </CardLabel>
-
-      {todos.map((todo) => (
-        // A task added or ticked off should read as one thing arriving or
-        // leaving, with the rest of the list closing the gap. Without the
-        // layout transition, removing the second of five makes the last three
-        // teleport up a row.
-        <Animated.View
-          key={todo.id}
-          entering={FadeIn.duration(200)}
-          exiting={FadeOut.duration(120)}
-          layout={LinearTransition.springify()}
-          style={styles.row}
-        >
-          <Pressable
-            onPress={() => onToggle(todo.id)}
-            style={styles.checkTarget}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: todo.done }}
-            accessibilityLabel={todo.text}
-          >
-            <View style={[styles.check, todo.done && styles.checkOn]}>
-              {todo.done ? <CheckIcon size={12} color={colors.onAccent} weight="bold" /> : null}
-            </View>
-          </Pressable>
-
-          <Text style={[styles.text, todo.done && styles.textDone]} numberOfLines={2}>
-            {todo.text}
-          </Text>
-
-          <Pressable
-            onPress={() => onRemove(todo.id)}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${todo.text}`}
-          >
-            <TrashIcon size={14} color={colors.textFaint} />
-          </Pressable>
-        </Animated.View>
-      ))}
-
-      <View style={styles.addRow}>
-        <PlusIcon size={14} color={colors.textFaint} />
-        <TextInput
-          style={styles.input}
-          value={draft}
-          onChangeText={setDraft}
-          onSubmitEditing={submit}
-          placeholder={todos.length === 0 ? 'What needs doing today?' : 'Add a task'}
-          placeholderTextColor={colors.textFaint}
-          returnKeyType="done"
-          blurOnSubmit={false}
-          accessibilityLabel="New task"
-        />
-        {draft.trim().length > 0 ? (
-          <Pressable onPress={submit} hitSlop={10} accessibilityRole="button">
-            <Text style={styles.add}>Add</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </Card>
+    <View style={[styles.addRow, compact && styles.addRowCompact]}>
+      <PlusIcon size={13} color={colors.textFaint} />
+      <TextInput
+        style={styles.input}
+        value={draft}
+        onChangeText={setDraft}
+        onSubmitEditing={submit}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textFaint}
+        returnKeyType="done"
+        blurOnSubmit={false}
+        accessibilityLabel={placeholder}
+      />
+      {draft.trim().length > 0 ? (
+        <Pressable onPress={submit} hitSlop={10} accessibilityRole="button">
+          <Text style={styles.add}>Add</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  count: { ...typography.caption, color: colors.accent, fontVariant: ['tabular-nums'] },
-  row: {
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  headingLabel: {
+    ...typography.cardLabel,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.2,
+    color: colors.textSecondary,
+  },
+  /* The interpunct sits at mid-height on its own — no baseline nudging needed. */
+  headingCount: {
+    ...typography.cardLabel,
+    fontSize: 11,
+    fontWeight: '500',
+    letterSpacing: 0.6,
+    color: colors.accent,
+    fontVariant: ['tabular-nums'],
+  },
+
+  modes: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  mode: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 7,
+    borderRadius: radius.sm,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  modeOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
+  modeLabel: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  modeLabelOn: { color: colors.accent, fontWeight: '600' },
+
+  simple: { paddingTop: spacing.md },
+  matrix: { gap: spacing.sm, padding: spacing.md, paddingTop: spacing.md },
+
+  quadrant: {
+    gap: 6,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  quadrantTitle: {
+    ...typography.caption,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    paddingHorizontal: 2,
+  },
+
+  list: { gap: 4 },
+  /*
+    One line, and only as tall as one line needs.
+
+    The old row was 42pt of checkbox target with the text beside it, which made
+    a three-task list taller than the hours grid under it. The tap targets are
+    kept honest with `hitSlop` instead, which costs no height at all.
+  */
+  task: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingRight: spacing.lg,
-    paddingVertical: 2,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-  },
-  checkTarget: {
-    width: 44,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 7,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
   },
   check: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
     borderWidth: 1.5,
     borderColor: colors.neutral700,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  text: { flex: 1, ...typography.row, color: colors.text },
+  text: { flex: 1, ...typography.row, fontSize: 13, color: colors.text },
   textDone: { color: colors.textFaint, textDecorationLine: 'line-through' },
+  arrowOff: { opacity: 0.25 },
+
+  empty: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm },
+  emptyText: {
+    ...typography.caption,
+    fontSize: 11.5,
+    color: colors.textFaint,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingLeft: spacing.lg,
-    paddingRight: spacing.lg,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },
-  input: {
-    flex: 1,
-    paddingVertical: 11,
-    ...typography.row,
-    color: colors.text,
+  addRowCompact: {
+    marginTop: 2,
+    paddingHorizontal: spacing.sm,
+    borderTopWidth: 0,
   },
-  add: { ...typography.label, color: colors.accent, fontWeight: '600' },
+  input: { flex: 1, paddingVertical: 9, ...typography.row, fontSize: 13, color: colors.text },
+  add: { ...typography.label, fontSize: 13, color: colors.accent, fontWeight: '600' },
 });

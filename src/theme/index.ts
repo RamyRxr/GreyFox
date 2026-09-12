@@ -108,6 +108,22 @@ export const colors = {
  * these at once should read as one palette, not a set of warning lights.
  * New categories cycle through this list by index.
  */
+/**
+ * The four Eisenhower quadrants, in the order they are read.
+ *
+ * Red / orange / yellow / green, but pitched to this palette rather than taken
+ * from a traffic light. Everything else here sits around 60% lightness and
+ * middling saturation; four fully saturated primaries dropped into that would
+ * read as error states rather than as categories, and the matrix would shout
+ * louder than anything else on the screen.
+ */
+export const quadrantColors = {
+  'urgent-important': '#d98f8f',
+  'urgent-only': '#d9a87a',
+  'important-only': '#d9c47a',
+  neither: '#8fc49a',
+} as const;
+
 export const categoryColors = [
   '#9184d9', // purple
   '#7ab8b0', // teal
@@ -289,6 +305,7 @@ export const chart = {
 export const theme = {
   colors,
   categoryColors,
+  quadrantColors,
   chart,
   spacing,
   radius,

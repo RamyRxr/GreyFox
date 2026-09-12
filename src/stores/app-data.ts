@@ -23,7 +23,7 @@ import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
   DraftMedia, Food, Meal, MealItem, MeasurementKind, MeasurementOption, MuscleGroup,
   NutritionField,
-  PinKind, SavedMeal, Settings, TodoItem,
+  PinKind, SavedMeal, Settings, TodoItem, TodoQuadrant,
   WorkoutEntry, WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
@@ -138,9 +138,21 @@ interface AppData {
   archiveHourCategory: (id: string) => void;
   restoreAllHourCategories: () => void;
 
-  addTodo: (date: DateKey, text: string) => void;
+  addTodo: (date: DateKey, text: string, quadrant?: TodoQuadrant | null) => void;
   toggleTodo: (date: DateKey, id: string) => void;
   removeTodo: (date: DateKey, id: string) => void;
+  /**
+   * Move a task one place within the list it is shown in.
+   *
+   * "Within the list it is shown in" is the whole subtlety. In the simple list
+   * that is every task; in the matrix it is only that task's own quadrant, and
+   * swapping with the neighbouring element of the flat array would jump it
+   * into a different box. So the swap is computed against the filtered
+   * neighbours and then applied to the flat array by id.
+   */
+  moveTodo: (date: DateKey, id: string, direction: -1 | 1) => void;
+  /** Reorders the whole day to this exact sequence of ids — used by dragging. */
+  reorderTodos: (date: DateKey, ids: string[]) => void;
 
   addFood: (
     name: string, per100g: Record<string, number>, imageUri: string | null, note?: string,
@@ -456,13 +468,50 @@ export const useAppData = create<AppData>((set, get) => ({
       ),
     })),
 
-  addTodo: (date, text) =>
+  addTodo: (date, text, quadrant = null) =>
     set((state) => ({
       todos: {
         ...state.todos,
-        [date]: [...(state.todos[date] ?? []), { id: nextId('todo'), text, done: false }],
+        [date]: [
+          ...(state.todos[date] ?? []),
+          { id: nextId('todo'), text, done: false, quadrant },
+        ],
       },
     })),
+
+  moveTodo: (date, id, direction) =>
+    set((state) => {
+      const list = state.todos[date] ?? [];
+      const subject = list.find((todo) => todo.id === id);
+      if (!subject) return {};
+
+      // Only the tasks it actually sits beside on screen.
+      const siblings = list.filter((todo) => todo.quadrant === subject.quadrant);
+      const at = siblings.findIndex((todo) => todo.id === id);
+      const swapWith = siblings[at + direction];
+      if (!swapWith) return {};
+
+      // Swap the two by id in the flat array, leaving every other task alone.
+      const next = list.map((todo) => {
+        if (todo.id === subject.id) return swapWith;
+        if (todo.id === swapWith.id) return subject;
+        return todo;
+      });
+      return { todos: { ...state.todos, [date]: next } };
+    }),
+
+  reorderTodos: (date, ids) =>
+    set((state) => {
+      const list = state.todos[date] ?? [];
+      const byId = new Map(list.map((todo) => [todo.id, todo]));
+      const next = ids
+        .map((id) => byId.get(id))
+        .filter((todo): todo is TodoItem => todo !== undefined);
+      // Anything the caller did not mention keeps its place at the end rather
+      // than being dropped — a reorder must never be able to lose a task.
+      for (const todo of list) if (!ids.includes(todo.id)) next.push(todo);
+      return { todos: { ...state.todos, [date]: next } };
+    }),
 
   toggleTodo: (date, id) =>
     set((state) => ({

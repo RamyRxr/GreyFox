@@ -4,6 +4,7 @@ import {
   ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon, FireIcon,
 } from 'phosphor-react-native';
 
+import { SwipeDeck } from './swipe-deck';
 import { useWeek, type Day, type DayState } from '@/features/days';
 import { useSettings } from '@/features/settings';
 import { addDays, dayNumber, formatFullDate, todayKey, weekdayInitials } from '@/lib';
@@ -43,11 +44,36 @@ interface Props {
  */
 export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
   const settings = useSettings();
-  const days = useWeek(selected, settings.startOfWeek);
   const initials = weekdayInitials(settings.startOfWeek);
+
+  /*
+    Three weeks, not one.
+
+    The strip can be dragged sideways, and a drag has to show where it is going
+    while the finger is still down — so the weeks either side are built up
+    front rather than fetched when the gesture commits. Three unconditional
+    hook calls, because hooks cannot be called from inside the render callback
+    the deck hands back.
+  */
+  const previousWeek = useWeek(addDays(selected, -7), settings.startOfWeek);
+  const currentWeek = useWeek(selected, settings.startOfWeek);
+  const nextWeek = useWeek(addDays(selected, 7), settings.startOfWeek);
 
   const isToday = selected === todayKey();
   const canGoForward = allowFuture || selected < todayKey();
+
+  /*
+    A week at a time, keeping the weekday.
+
+    Swiping moves seven days rather than one, so Wednesday stays Wednesday and
+    the circle under your thumb is the same slot in the next week. Stepping a
+    single day is what the arrows above are for; doing both with one gesture
+    would make the strip drift a day every time you browsed.
+  */
+  const stepWeek = (direction: -1 | 1) => onSelectDay(addDays(selected, direction * 7));
+
+  const weekFor = (offset: -1 | 0 | 1) =>
+    offset === -1 ? previousWeek : offset === 1 ? nextWeek : currentWeek;
 
   return (
     <View style={styles.wrap}>
@@ -68,18 +94,25 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
         />
       </View>
 
-      <View style={styles.row}>
-        {days.map((day, index) => (
-          <DayCircle
-            key={day.date}
-            day={day}
-            initial={initials[index]}
-            selected={day.date === selected}
-            interactive={allowFuture || day.state !== 'future'}
-            onPress={() => onSelectDay(day.date)}
-          />
-        ))}
-      </View>
+      <SwipeDeck
+        page={currentWeek[0].date}
+        onStep={stepWeek}
+        canGoForward={canGoForward}
+        renderPage={(offset) => (
+          <View style={styles.row}>
+            {weekFor(offset).map((day, index) => (
+              <DayCircle
+                key={day.date}
+                day={day}
+                initial={initials[index]}
+                selected={day.date === selected}
+                interactive={allowFuture || day.state !== 'future'}
+                onPress={() => onSelectDay(day.date)}
+              />
+            ))}
+          </View>
+        )}
+      />
 
       {/*
         A real button rather than a small link. Wandering off the current day

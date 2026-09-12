@@ -13,9 +13,6 @@ import { MinusCircleIcon, PlusIcon } from 'phosphor-react-native';
 import { PressableScale } from './pressable-scale';
 import { colors, radius, spacing, springs, typography } from '@/theme';
 
-/** The dot and the remove button share this slot, so neither shifts the label. */
-const MARK_SLOT = 15;
-
 interface Props {
   label: string;
   /** The raw number as text. Empty string means nothing logged. */
@@ -23,9 +20,17 @@ interface Props {
   onChangeValue?: (text: string) => void;
   /** Rendered inside the field after the number — "h", "g", "kcal". */
   unit?: string;
-  /** Colour dot before the label, used by hours categories. */
+  /**
+   * The category's or field's own colour.
+   *
+   * Drawn as the cell's border rather than as a dot beside the label. A 7pt
+   * dot is the smallest possible carrier for the one piece of information that
+   * identifies a cell at a glance, and it cost a slot at the start of the
+   * label row — which is what stopped the name from ever being centred over
+   * the number it labels. The border says the same thing at the size of the
+   * whole cell and takes no room at all.
+   */
   color?: string;
-  /** Swaps the dot for a remove button. */
   editing?: boolean;
   onRemove?: () => void;
   /**
@@ -114,7 +119,6 @@ export function GridCell({
         style={[styles.labelRow, reading && styles.labelRowReading, editing && styles.labelRowEditing]}
         layout={LinearTransition.springify()}
       >
-        {!editing && <Mark color={color} />}
         {editing && onChangeLabel ? (
           <TextInput
             style={[styles.label, styles.labelEditInput]}
@@ -272,7 +276,7 @@ export function GridCell({
         style={[styles.cellWrap, wide && styles.cellWrapWide]}
       >
         <PressableScale
-          style={[styles.cell, styles.cellReading]}
+          style={[styles.cell, styles.cellReading, color ? { borderColor: color } : null]}
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={`${label}, ${value || 'nothing logged'}`}
@@ -292,7 +296,7 @@ export function GridCell({
         wide && styles.cellWrapWide,
       ]}
     >
-      <View style={[styles.cell, styles.cellReading]}>
+      <View style={[styles.cell, styles.cellReading, color ? { borderColor: color } : null]}>
         {body}
       </View>
       {editing && (
@@ -309,39 +313,6 @@ export function GridCell({
         </Pressable>
       )}
     </Animated.View>
-  );
-}
-
-/**
- * The colour dot and the remove button, cross-fading in one fixed-width slot.
- *
- * They used to replace each other outright, which moved the label sideways by
- * eight pixels the instant edit mode opened — every cell on the screen twitched
- * at once. Sharing a slot means nothing moves; only the mark itself changes.
- *
- * The dot also scales as it goes, so it reads as being replaced rather than
- * merely fading.
- */
-function Mark({
-  color,
-}: {
-  color?: string;
-}) {
-  const dotStyle = {
-    opacity: 1,
-  };
-
-  // Cells with no colour of their own — nutrition — have nothing to reserve space for.
-  if (!color) {
-    return null;
-  }
-
-  return (
-    <View style={styles.mark}>
-      <View style={[styles.markLayer, dotStyle]} pointerEvents="none">
-        <View style={[styles.dot, { backgroundColor: color }]} />
-      </View>
-    </View>
   );
 }
 
@@ -474,19 +445,19 @@ const styles = StyleSheet.create({
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   labelRowReading: { gap: 5, justifyContent: 'center' },
   labelRowEditing: { justifyContent: 'center' },
-  mark: {
-    width: MARK_SLOT,
-    height: MARK_SLOT,
-    alignItems: 'center',
-    justifyContent: 'center',
+  /*
+    Centred, so the name sits squarely over the number it labels.
+
+    It was left-aligned and sharing its row with a dot, which put the name off
+    to one side of a centred value box — two things that describe each other,
+    on two different axes.
+  */
+  label: {
+    ...typography.label,
+    color: colors.textSecondary,
+    flex: 1,
+    textAlign: 'center',
   },
-  markLayer: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  label: { ...typography.label, color: colors.textSecondary, flex: 1 },
   labelReading: { ...typography.caption },
   labelEditing: { flex: 0 },
   /*

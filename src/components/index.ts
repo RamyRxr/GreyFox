@@ -36,6 +36,7 @@ export { SearchField } from './search-field';
 
 // Added in the polish pass.
 export { DayStrip } from './day-strip';
+export { SwipeDeck } from './swipe-deck';
 export { DeltaChip } from './delta-chip';
 export { Badge } from './badge';
 export { StackedBar, type Segment } from './stacked-bar';

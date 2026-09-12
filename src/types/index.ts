@@ -342,6 +342,14 @@ export interface Settings {
   startOfWeek: 0 | 1;
   defaultGraphView: GraphView;
   /**
+   * Which task list the Plan section shows.
+   *
+   * A stored preference rather than component state, because it is a way of
+   * working rather than a view toggle — someone who thinks in quadrants wants
+   * them there tomorrow too, not just until the screen unmounts.
+   */
+  todoMode: 'simple' | 'matrix';
+  /**
    * Whether daily targets are drawn on the Home chart.
    *
    * The chart already carries a line per category; the target adds one more on
@@ -363,10 +371,28 @@ export interface Settings {
  * calendar days, and a task that quietly follows you forward for three weeks
  * is a different product.
  */
+/**
+ * Where a task sits on the urgent/important grid.
+ *
+ * Eisenhower's four boxes, named by what they are rather than by what you are
+ * supposed to do about them — "delegate" and "drop" are advice, and advice
+ * about someone's own day does not belong in a type. `null` means the task was
+ * written in the simple list and was never sorted, which is the common case
+ * and must stay a first-class one: switching to the matrix should not demand
+ * that every existing task be filed before the screen works.
+ */
+export type TodoQuadrant =
+  | 'urgent-important'
+  | 'urgent-only'
+  | 'important-only'
+  | 'neither';
+
 export interface TodoItem {
   id: string;
   text: string;
   done: boolean;
+  /** Null for a task written in the simple list. See `TodoQuadrant`. */
+  quadrant: TodoQuadrant | null;
 }
 
 /* ------------------------------------------------------------------- pins */

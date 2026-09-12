@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BarbellIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon, SneakerMoveIcon,
+  BarbellIcon, CaretRightIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -23,9 +23,11 @@ import {
 } from '@/features/nutrition';
 import { useEditSession } from '@/features/editing';
 import { useWeek } from '@/features/days';
-import { useAddTodo, useRemoveTodo, useTodos, useToggleTodo } from '@/features/todos';
+import {
+  useAddTodo, useMoveTodo, useRemoveTodo, useTodos, useToggleTodo,
+} from '@/features/todos';
 import { isEntryComplete, useWorkout } from '@/features/gym';
-import { useSettings, useStreak } from '@/features/settings';
+import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
 import { useAppData } from '@/stores/app-data';
 import {
   HOURS_IN_DAY, fitsInDay, formatFullDate, freeTargetHours, parseNumber, todayKey,
@@ -83,6 +85,8 @@ export default function TodayScreen() {
   const addTodo = useAddTodo();
   const toggleTodo = useToggleTodo();
   const removeTodo = useRemoveTodo();
+  const moveTodo = useMoveTodo();
+  const updateSettings = useUpdateSettings();
 
   const workout = useWorkout();
   const streak = useStreak();
@@ -334,13 +338,21 @@ export default function TodayScreen() {
       <SectionDivider
         label="Plan"
         icon={<ListChecksIcon size={13} color={colors.textSecondary} />}
+        caption={
+          settings.todoMode === 'matrix'
+            ? 'Sort the day by what is urgent and what actually matters.'
+            : 'Give the day a direction by writing down what you mean to do.'
+        }
       />
 
       <TodoCard
         todos={todos}
-        onAdd={(text) => addTodo(date, text)}
+        mode={settings.todoMode}
+        onModeChange={(mode) => updateSettings({ todoMode: mode })}
+        onAdd={(text, quadrant) => addTodo(date, text, quadrant)}
         onToggle={(id) => toggleTodo(date, id)}
         onRemove={(id) => removeTodo(date, id)}
+        onMove={(id, direction) => moveTodo(date, id, direction)}
       />
 
       <SectionDivider
@@ -528,10 +540,21 @@ export default function TodayScreen() {
           onPress={() => setMealsOpen(true)}
           accessibilityRole="button"
         >
+          {/*
+            "Add meal" whether or not there are any.
+
+            It used to read "Meals · 5" once the day had some, which named a
+            place rather than an action — and the button's job never changes:
+            it is how a meal gets added. The count rides alongside as a fact
+            about the day, and the caret says the button opens something
+            rather than acting on the spot.
+          */}
           <ForkKnifeIcon size={14} color={colors.accent} />
           <Text style={styles.mealsLabel}>
-            {meals.length === 0 ? 'Add a meal' : `Meals · ${meals.length}`}
+            Add meal
+            {meals.length > 0 ? ` · ${meals.length}` : ''}
           </Text>
+          <CaretRightIcon size={13} color={colors.accent} />
         </Pressable>
       </PanelCard>
 

@@ -22,3 +22,13 @@ export function useToggleTodo() {
 export function useRemoveTodo() {
   return useAppData((state) => state.removeTodo);
 }
+
+/** Nudge a task one place within the list it is shown in. */
+export function useMoveTodo() {
+  return useAppData((state) => state.moveTodo);
+}
+
+/** Commit a whole new order — what a finished drag produces. */
+export function useReorderTodos() {
+  return useAppData((state) => state.reorderTodos);
+}
