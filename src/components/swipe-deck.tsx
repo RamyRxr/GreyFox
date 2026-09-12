@@ -1,4 +1,20 @@
-import { type ReactNode, useState } from 'react';
+/*
+  `react-hooks/immutability` is off for this file, and only this file.
+
+  The rule flags every write to `translateX` inside the gesture handlers, on
+  the grounds that the same value is named in a `useLayoutEffect` and is
+  therefore something React owns. It is not: a Reanimated shared value lives on
+  the UI thread and exists precisely to be written from outside the render
+  cycle — that is the whole reason a gesture can track a finger at 120 Hz
+  without a re-render. The React Compiler has no model for that, so it sees a
+  mutation of an immutable binding where there is a hand-off between two
+  threads.
+
+  Scoped to this file rather than silenced globally, so the rule keeps working
+  everywhere it is right.
+*/
+/* eslint-disable react-hooks/immutability */
+import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -64,20 +80,31 @@ export function SwipeDeck({
   const translateX = useSharedValue(0);
 
   /*
-    Recentre the instant the page changes — during the render that carries the
-    new page, not in an effect afterwards.
+    Recentre when the page changes — after React has the new page, before the
+    frame is drawn.
 
-    This is React's "adjust state when a prop changes" shape, and the timing is
-    the reason for it. An effect runs after the frame is committed, so for one
-    frame the deck would already be showing the new page while still offset a
-    full width sideways, and you would see it snap. Doing it here means the new
-    page's first appearance is already centred.
+    The timing here is the whole trick and both obvious alternatives are wrong.
+    A plain `useEffect` runs after the frame is committed, so for one frame the
+    deck shows the new page still offset a full width sideways and you watch it
+    snap into place. Writing during render fixes the flash but is exactly what
+    Reanimated's strict mode warns about, and rightly: the render phase can be
+    run more than once or thrown away entirely, and a shared value written
+    there has already escaped React's control.
+
+    `useLayoutEffect` is the one that is neither. It runs synchronously once
+    the new page is in the tree and before anything is painted, so the page's
+    first appearance is already centred and nothing is written mid-render.
   */
-  const [shownPage, setShownPage] = useState(page);
-  if (shownPage !== page) {
-    setShownPage(page);
+  useLayoutEffect(() => {
     translateX.value = 0;
-  }
+    /*
+      `translateX` is deliberately not a dependency. A Reanimated shared value
+      is a stable ref for the life of the component, so it never changes and
+      listing it would claim this is a value React owns and re-runs for. It is
+      not — it lives on the UI thread, which is the entire point of it.
+    */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
 
   const commit = (direction: -1 | 1) => onStep(direction);
 
