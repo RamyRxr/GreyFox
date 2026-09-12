@@ -130,9 +130,37 @@ export function GridCell({
             numberOfLines={1}
           />
         ) : (
-          <Text style={[styles.label, reading && styles.labelReading, editing && styles.labelEditing]} numberOfLines={1}>
-            {label}
-          </Text>
+          <>
+            <Text
+              style={[
+                styles.label,
+                reading && styles.labelReading,
+                editing && styles.labelEditing,
+                reading && wide && !!target && styles.labelWithTarget,
+              ]}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+            {/*
+              The target rides with the name, not with the value.
+
+              It is read once -- "protein, aiming at 126" -- and then never
+              changes, while the number below it changes all day. Keeping them
+              in one box made a reading of "29 / 126 g" that had to be parsed
+              every time to find the half that had moved. Up here it is a fact
+              about the cell; down there is the fact about today.
+
+              Separate `Text`, not one string: the name flexes and truncates,
+              the target never does. "Carbohydrates" may lose its tail; the
+              number it is aiming at may not.
+            */}
+            {reading && wide && target ? (
+              <Text style={styles.labelTarget} numberOfLines={1}>
+                · {target}{unit}
+              </Text>
+            ) : null}
+          </>
         )}
       </Animated.View>
 
@@ -205,6 +233,58 @@ export function GridCell({
           />
           <Text style={styles.targetUnit}>h</Text>
         </Animated.View>
+      ) : reading && wide && unit ? (
+        /*
+          Two boxes, two thirds and one third — the same split the edit row
+          uses, so a cell keeps its shape when edit mode opens and closes.
+
+          The unit is a box here rather than a word tucked after the number,
+          because it is what the number is *in* and belongs beside it at the
+          same weight. It is deliberately not pressable: the unit is chosen
+          while editing, and a box that looks tappable and is not is worse
+          than one that plainly is not — hence the muted label rather than the
+          accent one its editable twin wears.
+
+          Only when there *is* a unit. Kcal deliberately passes none — the
+          field's own name already says what the number is in — and an empty
+          box would spend a third of the cell saying nothing. Those fall
+          through to the single-box layout below.
+        */
+        <View style={styles.editRow}>
+          <View style={[styles.valueBox, styles.targetBoxWide]}>
+            {readOnly ? (
+              <Text
+                style={[
+                  styles.value,
+                  styles.valueWide,
+                  value === '' && { color: colors.textFaint },
+                ]}
+                numberOfLines={1}
+              >
+                {value === '' ? '—' : value}
+              </Text>
+            ) : (
+              <TextInput
+                style={[styles.value, styles.valueWide]}
+                value={inputValue}
+                onChangeText={(text) => {
+                  setInputValue(text);
+                  onChangeValue?.(text);
+                }}
+                placeholder="—"
+                placeholderTextColor={colors.textFaint}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                selectTextOnFocus
+                accessibilityLabel={label}
+              />
+            )}
+          </View>
+
+          <View style={[styles.valueBox, styles.unitChip, styles.unitStatic]}>
+            <Text style={styles.unitStaticLabel} numberOfLines={1}>{unit}</Text>
+          </View>
+        </View>
       ) : (
         <View
           style={[
@@ -246,7 +326,12 @@ export function GridCell({
             reading — "three and a half of eight" — and splitting them across
             two rows turns one glance into two.
           */}
-          {target ? (
+          {/*
+            Hours only. A nutrition cell carries its target beside the name
+            now, and a unitless one — kcal — reaches this layout too, where
+            printing it again would state the same number twice in one cell.
+          */}
+          {target && !(reading && wide) ? (
             <Text style={[styles.target, wide && styles.targetWide]} numberOfLines={1}>
               / {target}
             </Text>
@@ -459,6 +544,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   labelReading: { ...typography.caption },
+  /* Gives the target beside it room: the name takes what is left, not all. */
+  labelWithTarget: { flex: 0, flexShrink: 1 },
+  /*
+    The target, beside the name.
+
+    Never shrinks — a truncated name is still recognisable, a truncated number
+    is a different number.
+  */
+  labelTarget: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textFaint,
+    fontVariant: ['tabular-nums'],
+  },
   labelEditing: { flex: 0 },
   /*
     Fills the cell's width so the box lines up with the target field beneath it,
@@ -573,6 +672,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     justifyContent: 'center',
     backgroundColor: colors.inset,
+  },
+  /* The same box as the editable unit chip, without the invitation to tap it. */
+  unitStatic: { backgroundColor: colors.bg },
+  unitStaticLabel: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
   unitChipLabel: {
     ...typography.caption,
