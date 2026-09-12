@@ -135,6 +135,30 @@ export function ActivityRings({ rings }: { rings: Ring[] }) {
   );
 }
 
+/** The name, written along a ring, in one colour. */
+function Label({
+  text, size, pathId, fill,
+}: {
+  text: string;
+  size: number;
+  pathId: string;
+  fill: string;
+}) {
+  return (
+    <SvgText
+      fill={fill}
+      fontSize={size}
+      fontWeight="700"
+      // Nudges the baseline so the word sits centred in the band rather than
+      // balanced on the line the band is drawn around.
+      dy={size / 3}
+      letterSpacing={0.8}
+    >
+      <TextPath href={`#${pathId}`} startOffset="1%">{text}</TextPath>
+    </SvgText>
+  );
+}
+
 /**
  * A wedge from the centre, measured clockwise from twelve o'clock.
  *
@@ -285,39 +309,37 @@ function RingArc({
           rotation={-90}
         />
 
-        {fits ? (
+        {/*
+          One copy, or two clipped ones.
+
+          Splitting only makes sense when there is something on both sides of
+          the boundary. A ring with nothing logged has no coloured part, and a
+          wedge from 0° to 360° is degenerate — its start and end are the same
+          point, so SVG draws no arc and the clip region comes out empty, which
+          clipped the light copy away entirely and left an untouched ring with
+          no name on it at all. A full ring has the opposite problem.
+
+          So the two ends are drawn unclipped in the colour that is actually
+          under them, and only the genuinely mixed case pays for clipping.
+        */}
+        {fits && sweep <= 0.5 ? (
+          <Label text={label} size={labelSize} pathId={pathId} fill={colors.text} />
+        ) : null}
+
+        {fits && sweep >= 359.5 ? (
+          <Label text={label} size={labelSize} pathId={pathId} fill={colors.onAccent} />
+        ) : null}
+
+        {fits && sweep > 0.5 && sweep < 359.5 ? (
           <>
             {/* Over the fill: dark, because every category colour is pale. */}
-            {sweep > 0.5 ? (
-              <G clipPath={`url(#${filledId})`}>
-                <SvgText
-                  fill={colors.onAccent}
-                  fontSize={labelSize}
-                  fontWeight="700"
-                  // Nudges the baseline so the word sits centred in the band
-                  // rather than balanced on the line it is drawn around.
-                  dy={labelSize / 3}
-                  letterSpacing={0.8}
-                >
-                  <TextPath href={`#${pathId}`} startOffset="1%">{label}</TextPath>
-                </SvgText>
-              </G>
-            ) : null}
-
+            <G clipPath={`url(#${filledId})`}>
+              <Label text={label} size={labelSize} pathId={pathId} fill={colors.onAccent} />
+            </G>
             {/* Over the empty track: light, against a dark inset. */}
-            {sweep < 359.5 ? (
-              <G clipPath={`url(#${emptyId})`}>
-                <SvgText
-                  fill={colors.text}
-                  fontSize={labelSize}
-                  fontWeight="700"
-                  dy={labelSize / 3}
-                  letterSpacing={0.8}
-                >
-                  <TextPath href={`#${pathId}`} startOffset="1%">{label}</TextPath>
-                </SvgText>
-              </G>
-            ) : null}
+            <G clipPath={`url(#${emptyId})`}>
+              <Label text={label} size={labelSize} pathId={pathId} fill={colors.text} />
+            </G>
           </>
         ) : null}
       </Svg>
