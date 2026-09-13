@@ -8,6 +8,37 @@ Derived from the 24-screen prototype in `Final UI.dc.html`. Where the prototype 
 
 ---
 
+## Built — and what changed on the way
+
+The schema is live as of migration `0000`. [`src/db/schema.ts`](../src/db/schema.ts)
+is the executable form of this document; where the two disagree, this one is
+right and the code is a bug.
+
+Nine months of UI work happened between this document and the first migration,
+and the app grew past it in places. Those are folded in below rather than left
+to be found, because a source of truth that quietly disagrees with the code is
+worse than no document:
+
+| Addition | Why |
+|---|---|
+| `show_target_on_graph` on categories and fields | The dashed target line became a per-series switch. One global "all goals or none" was the wrong control for a chart where one of five is the one worth seeing. |
+| `color`, `show_on_graph`, `show_target_on_graph` on `nutrition_fields` | Nutrition reached parity with hours: a value is a colour on Today, a slice of a bar and a line on a chart, not just a number. |
+| `note` on `foods` | Brand, shop, how it is cooked. |
+| `description`, `rest_seconds`, `planned_minutes` on `workout_templates` | A template says what a session is for, how long it should take, and what rest it wants — overriding the global timer while it runs. |
+| `exercise_links` table | Reference URLs on an exercise. A table rather than a delimited string, because the first URL containing the delimiter breaks the parser nobody wanted to write. |
+| `measurement_options` table | Measurement kinds became user-extensible (reversed 2026-09-06), so they are rows. The arithmetic still has three shapes, so each row carries a `basis` saying which it follows. |
+| `todos` table | The day's task list, with its Eisenhower quadrant. Null quadrant means the simple list; the two lists are separate, so null is a real value rather than "unsorted". |
+| `minutes` on `workouts` | Banked when a session finishes, excluding time paused. |
+| `todo_mode`, `show_hour_targets` on `settings` | Preferences that reached the UI after this was written. |
+
+**Settled here, not deferred:** the open question about route storage.
+`cardio_track_points` is rows, not an encoded polyline — rows can be appended
+while a recording runs, which a polyline cannot without rewriting the whole
+string on every fix, and they keep `accuracy_m` per point so a bad fix can be
+rejected after the fact rather than only as it arrives.
+
+---
+
 ## Conventions
 
 SQLite has a small type system, so several conventions do the work that column types would do elsewhere.

@@ -1,0 +1,456 @@
+import { sql } from 'drizzle-orm';
+import {
+  index, integer, real, sqliteTable, text, uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+
+/**
+ * The database, as Drizzle sees it.
+ *
+ * [`docs/data-model.md`](../../docs/data-model.md) is the source of truth for
+ * *why* each column exists and which screen demanded it; this file is the same
+ * shape expressed so TypeScript and `drizzle-kit` can both read it. Where the
+ * two disagree the document wins and this file is wrong — but see "Beyond the
+ * document" below, because the app has grown past it in places and those
+ * additions are recorded there rather than left to be discovered.
+ *
+ * ## Conventions, and why SQLite needs them
+ *
+ * SQLite has a small type system, so several conventions do the work column
+ * types would do elsewhere:
+ *
+ * - **Booleans are `INTEGER` 0/1.** `{ mode: 'boolean' }` hands TypeScript a
+ *   real boolean either side of that.
+ * - **A calendar day is `TEXT 'YYYY-MM-DD'`**, never a timestamp. Logging at
+ *   23:30 must land on the day it was typed, not on whatever UTC thinks; and
+ *   the format sorts and compares correctly as a plain string.
+ * - **Timestamps are ISO 8601 UTC text**, for the same sortability.
+ * - **One canonical unit each**: kilograms, metres, seconds. Conversion is a
+ *   display concern. Storing whatever unit was active at logging time is what
+ *   makes a later unit toggle a data migration instead of a formatting change.
+ *
+ * ## Every table carries the same four columns
+ *
+ * `id`, `created_at`, `updated_at`, `deleted_at` — see `entity()` below.
+ *
+ * ## Beyond the document
+ *
+ * The UI was built before persistence, so a few things exist in the app that
+ * the document predates. They are here because the hooks cannot be written
+ * without them, and `data-model.md` is updated in the same change:
+ *
+ * - `show_target_on_graph` on categories and fields — the target line became a
+ *   per-series switch rather than one global one.
+ * - `color`, `show_on_graph`, `show_target_on_graph` on nutrition fields, which
+ *   reached parity with hours categories.
+ * - `note` on foods, `description` / `rest_seconds` / `planned_minutes` on
+ *   workout templates, `links` on exercises.
+ * - `measurement_options` — measurement kinds became user-extensible, so they
+ *   are rows rather than a hardcoded union.
+ * - `todos` — the day's task list, including its Eisenhower quadrant.
+ * - `todo_mode` and `show_hour_targets` on settings.
+ */
+
+/**
+ * The four columns every table carries.
+ *
+ * Spread into each table rather than inherited, because Drizzle has no table
+ * inheritance and a helper that returned a table would lose the column types.
+ *
+ * **Why a UUID and not an autoincrement integer.** Sync is not in v1; this is
+ * about not closing the door on it. Two devices both creating "row 7" cannot
+ * be reconciled, and retrofitting UUIDs later is a rewrite of every table and
+ * every foreign key in the database. The cost today is one `randomUUID()` call.
+ *
+ * **Why a `deleted_at` tombstone and not a real delete.** A row that simply
+ * vanishes is indistinguishable from one that never existed, so a deletion on
+ * one device would be undone by the other the first time they met. It also
+ * separates cleanly from `archived_at`, which is a *user-facing* hide: an
+ * archived category disappears from Today and from pickers while every logged
+ * hour and every historical chart keeps it.
+ */
+const entity = {
+  id: text('id').primaryKey(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+  deletedAt: text('deleted_at'),
+};
+
+/** Live rows only. See the note on partial indexes at the first use. */
+const live = sql`deleted_at IS NULL`;
+
+/* ------------------------------------------------------------------ config */
+
+/**
+ * One row, ever.
+ *
+ * Preferences live in the database rather than in a key-value store so there
+ * is one file to back up and one thing to restore. Splitting them would mean a
+ * backup that restored your data but not your week-start.
+ */
+export const settings = sqliteTable('settings', {
+  ...entity,
+  theme: text('theme').notNull(),
+  language: text('language').notNull(),
+  /** 0 = Sunday, 1 = Monday. */
+  startOfWeek: integer('start_of_week').notNull(),
+  defaultGraphView: text('default_graph_view').notNull(),
+  /** 'simple' | 'matrix' — which task list the Plan section shows. */
+  todoMode: text('todo_mode').notNull(),
+  showHourTargets: integer('show_hour_targets', { mode: 'boolean' }).notNull(),
+  restTimerSeconds: integer('rest_timer_seconds').notNull(),
+  /** Non-null once the first-run seed has run. Guards it from running twice. */
+  seededAt: text('seeded_at'),
+});
+
+/* ------------------------------------------------------------------- hours */
+
+export const hourCategories = sqliteTable('hour_categories', {
+  ...entity,
+  name: text('name').notNull(),
+  color: text('color').notNull(),
+  /** Nullable: "no target" and "a target of zero" are different facts. */
+  targetHoursPerDay: real('target_hours_per_day'),
+  showOnGraph: integer('show_on_graph', { mode: 'boolean' }).notNull(),
+  showTargetOnGraph: integer('show_target_on_graph', { mode: 'boolean' }).notNull(),
+  sortOrder: integer('sort_order').notNull(),
+  archivedAt: text('archived_at'),
+});
+
+export const hourEntries = sqliteTable('hour_entries', {
+  ...entity,
+  categoryId: text('category_id').notNull().references(() => hourCategories.id),
+  entryDate: text('entry_date').notNull(),
+  hours: real('hours').notNull(),
+}, (t) => [
+  /*
+    A **partial** unique index, and this is the one to understand.
+
+    One category can hold one value per day, so the pair is unique. But a plain
+    unique constraint counts tombstones: clear a category and log it again on
+    the same day, and the insert is rejected by a soft-deleted row still
+    occupying the slot — a bug that only appears after a value has been
+    cleared, which is exactly when nobody is looking for it.
+
+    Scoping the index to live rows is what makes soft deletes and uniqueness
+    coexist. Every unique constraint in this schema is scoped this way.
+  */
+  uniqueIndex('ux_hour_entries_category_date').on(t.categoryId, t.entryDate).where(live),
+  /* Every chart reads a date range; this is the index that makes that cheap. */
+  index('ix_hour_entries_date').on(t.entryDate),
+]);
+
+/* --------------------------------------------------------------- nutrition */
+
+export const nutritionFields = sqliteTable('nutrition_fields', {
+  ...entity,
+  name: text('name').notNull(),
+  /** 'kcal' | 'g' | 'mg' | 'L' — chosen when the field is created. */
+  unit: text('unit').notNull(),
+  color: text('color').notNull(),
+  showOnGraph: integer('show_on_graph', { mode: 'boolean' }).notNull(),
+  showTargetOnGraph: integer('show_target_on_graph', { mode: 'boolean' }).notNull(),
+  dailyTarget: real('daily_target'),
+  sortOrder: integer('sort_order').notNull(),
+  archivedAt: text('archived_at'),
+});
+
+/**
+ * A value logged directly against a day, with no meal behind it.
+ *
+ * Separate from meals on purpose. A day's totals are the sum of its meals plus
+ * these; a value recorded any other way would have to be added in somewhere
+ * else too, and the first time the two sums disagreed nothing would say which
+ * was right.
+ */
+export const nutritionEntries = sqliteTable('nutrition_entries', {
+  ...entity,
+  fieldId: text('field_id').notNull().references(() => nutritionFields.id),
+  entryDate: text('entry_date').notNull(),
+  value: real('value').notNull(),
+}, (t) => [
+  uniqueIndex('ux_nutrition_entries_field_date').on(t.fieldId, t.entryDate).where(live),
+  index('ix_nutrition_entries_date').on(t.entryDate),
+]);
+
+/* ----------------------------------------------------------- food and meals */
+
+export const foods = sqliteTable('foods', {
+  ...entity,
+  name: text('name').notNull(),
+  /**
+   * The **filename** of a copied image, never an absolute path.
+   *
+   * iOS changes the app's container path between updates, so an absolute path
+   * silently breaks every image the first time the app updates — months later,
+   * with no error. The full path is rebuilt at render time from the document
+   * directory plus this.
+   */
+  imageUri: text('image_uri'),
+  note: text('note'),
+});
+
+/**
+ * A food's values, **per 100 g** — one row per value it carries.
+ *
+ * Per 100 g is how a label is written and the only basis on which one saved
+ * entry serves every portion size. A row per value rather than a column per
+ * value, because the fields are user-defined: a column per field would mean a
+ * migration every time someone adds "Sodium".
+ *
+ * A food carries only the values it actually has. A missing row is "no data",
+ * which is a different fact from a stored zero.
+ */
+export const foodNutrition = sqliteTable('food_nutrition', {
+  ...entity,
+  foodId: text('food_id').notNull().references(() => foods.id),
+  fieldId: text('field_id').notNull().references(() => nutritionFields.id),
+  per100g: real('per_100g').notNull(),
+}, (t) => [
+  uniqueIndex('ux_food_nutrition_food_field').on(t.foodId, t.fieldId).where(live),
+]);
+
+/** A fixed recipe — a name and a list of foods with weights. */
+export const savedMeals = sqliteTable('saved_meals', {
+  ...entity,
+  name: text('name').notNull(),
+});
+
+export const savedMealItems = sqliteTable('saved_meal_items', {
+  ...entity,
+  savedMealId: text('saved_meal_id').notNull().references(() => savedMeals.id),
+  foodId: text('food_id').notNull().references(() => foods.id),
+  grams: real('grams').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+/**
+ * What was actually eaten on a day.
+ *
+ * `name` and `description` are two different questions and were once folded
+ * into one: the name is how you recognise it in a list, the description is
+ * what was in it. Merging them titled every logged meal with its own
+ * ingredient list.
+ *
+ * **A meal stores its items, never its totals.** Correcting the values on Oats
+ * has to correct every meal containing oats, and a stored total would go stale
+ * the moment that happened with nothing to report it.
+ */
+export const meals = sqliteTable('meals', {
+  ...entity,
+  entryDate: text('entry_date').notNull(),
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+}, (t) => [
+  index('ix_meals_date').on(t.entryDate),
+]);
+
+export const mealItems = sqliteTable('meal_items', {
+  ...entity,
+  mealId: text('meal_id').notNull().references(() => meals.id),
+  foodId: text('food_id').notNull().references(() => foods.id),
+  grams: real('grams').notNull(),
+});
+
+/* --------------------------------------------------------------------- gym */
+
+export const muscleGroups = sqliteTable('muscle_groups', {
+  ...entity,
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+/**
+ * How a set is measured — rows, not a hardcoded union.
+ *
+ * `kg`, `Bodyweight` and `Bodyweight + kg` ship as built-ins and the user can
+ * add named kinds of their own. The *arithmetic* still has only those three
+ * shapes, so a custom kind carries a `basis` saying which one it follows.
+ */
+export const measurementOptions = sqliteTable('measurement_options', {
+  ...entity,
+  name: text('name').notNull(),
+  hint: text('hint').notNull(),
+  /** 'kg' | 'bodyweight' | 'bodyweight-plus' — which arithmetic it follows. */
+  basis: text('basis').notNull(),
+  builtIn: integer('built_in', { mode: 'boolean' }).notNull(),
+});
+
+export const exercises = sqliteTable('exercises', {
+  ...entity,
+  name: text('name').notNull(),
+  muscleGroupId: text('muscle_group_id').notNull().references(() => muscleGroups.id),
+  description: text('description'),
+  equipment: text('equipment'),
+  measurementKind: text('measurement_kind').notNull(),
+  archivedAt: text('archived_at'),
+}, (t) => [
+  index('ix_exercises_muscle_group').on(t.muscleGroupId),
+]);
+
+/**
+ * Reference links on an exercise — a row each rather than a joined string.
+ *
+ * A delimiter in a text column is a parser waiting to be written, and the
+ * first URL containing the delimiter breaks it.
+ */
+export const exerciseLinks = sqliteTable('exercise_links', {
+  ...entity,
+  exerciseId: text('exercise_id').notNull().references(() => exercises.id),
+  url: text('url').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const exerciseMedia = sqliteTable('exercise_media', {
+  ...entity,
+  exerciseId: text('exercise_id').notNull().references(() => exercises.id),
+  /** 'image' | 'video'. */
+  kind: text('kind').notNull(),
+  /** Relative, for the reason given on `foods.imageUri`. */
+  filename: text('filename').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+export const workoutTemplates = sqliteTable('workout_templates', {
+  ...entity,
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+  /** Overrides the global rest timer while this template is being run. */
+  restSeconds: integer('rest_seconds'),
+  plannedMinutes: integer('planned_minutes'),
+  sortOrder: integer('sort_order').notNull(),
+  archivedAt: text('archived_at'),
+});
+
+export const workoutTemplateExercises = sqliteTable('workout_template_exercises', {
+  ...entity,
+  templateId: text('template_id').notNull().references(() => workoutTemplates.id),
+  exerciseId: text('exercise_id').notNull().references(() => exercises.id),
+  sortOrder: integer('sort_order').notNull(),
+});
+
+/**
+ * One session.
+ *
+ * `template_id` being non-null is what "planned" means on the Home chart —
+ * templates carry no weekday schedule, so a planned session is simply one that
+ * came from a saved template rather than being assembled on the spot.
+ */
+export const workouts = sqliteTable('workouts', {
+  ...entity,
+  workoutDate: text('workout_date').notNull(),
+  templateId: text('template_id').references(() => workoutTemplates.id),
+  notes: text('notes'),
+  /** Null while the session is still in progress. */
+  finishedAt: text('finished_at'),
+  /** Banked when the session finishes, excluding time spent paused. */
+  minutes: integer('minutes'),
+}, (t) => [
+  index('ix_workouts_date').on(t.workoutDate),
+]);
+
+export const workoutExercises = sqliteTable('workout_exercises', {
+  ...entity,
+  workoutId: text('workout_id').notNull().references(() => workouts.id),
+  exerciseId: text('exercise_id').notNull().references(() => exercises.id),
+  sortOrder: integer('sort_order').notNull(),
+  note: text('note'),
+}, (t) => [
+  uniqueIndex('ux_workout_exercises_workout_exercise')
+    .on(t.workoutId, t.exerciseId).where(live),
+]);
+
+export const workoutSets = sqliteTable('workout_sets', {
+  ...entity,
+  workoutExerciseId: text('workout_exercise_id').notNull()
+    .references(() => workoutExercises.id),
+  setNumber: integer('set_number').notNull(),
+  reps: integer('reps').notNull(),
+  /** Meaning depends on the exercise's `measurement_kind`. Always kilograms. */
+  weightKg: real('weight_kg').notNull(),
+});
+
+/* ------------------------------------------------------------------ cardio */
+
+export const cardioTypes = sqliteTable('cardio_types', {
+  ...entity,
+  name: text('name').notNull(),
+  description: text('description'),
+  isDefault: integer('is_default', { mode: 'boolean' }).notNull(),
+  weeklyDistanceGoalM: integer('weekly_distance_goal_m'),
+  weeklySessionGoal: integer('weekly_session_goal'),
+  sortOrder: integer('sort_order').notNull(),
+  archivedAt: text('archived_at'),
+});
+
+export const cardioSessions = sqliteTable('cardio_sessions', {
+  ...entity,
+  cardioTypeId: text('cardio_type_id').notNull().references(() => cardioTypes.id),
+  /** The local calendar day the session started on. */
+  sessionDate: text('session_date').notNull(),
+  /** 'recording' | 'paused' | 'completed'. */
+  status: text('status').notNull(),
+  startedAt: text('started_at').notNull(),
+  endedAt: text('ended_at'),
+  /** Moving time: excludes pauses. Pace is computed from it, never stored. */
+  durationSeconds: integer('duration_seconds').notNull(),
+  distanceM: real('distance_m').notNull(),
+  calories: integer('calories'),
+  notes: text('notes'),
+  targetDistanceM: real('target_distance_m'),
+  targetDurationSeconds: integer('target_duration_seconds'),
+  targetCalories: integer('target_calories'),
+  targetPaceSPerKm: integer('target_pace_s_per_km'),
+}, (t) => [
+  index('ix_cardio_sessions_date').on(t.sessionDate),
+]);
+
+/**
+ * One GPS fix.
+ *
+ * Rows rather than an encoded polyline on the session — the open question in
+ * `docs/principles.md`, settled here. Rows are appendable while a recording is running,
+ * which a polyline is not without rewriting the whole string on every fix, and
+ * they keep `accuracy_m` per point so a bad fix can be rejected after the
+ * fact rather than only as it arrives.
+ *
+ * Nothing writes to this table yet. It is created now because adding a table
+ * later is a migration and this one's shape is already known.
+ */
+export const cardioTrackPoints = sqliteTable('cardio_track_points', {
+  ...entity,
+  sessionId: text('session_id').notNull().references(() => cardioSessions.id),
+  recordedAt: text('recorded_at').notNull(),
+  latitude: real('latitude').notNull(),
+  longitude: real('longitude').notNull(),
+  altitudeM: real('altitude_m'),
+  /** As reported by the OS. Used to reject fixes that drifted. */
+  accuracyM: real('accuracy_m'),
+  speedMps: real('speed_mps'),
+}, (t) => [
+  index('ix_cardio_track_points_session').on(t.sessionId),
+]);
+
+/* ------------------------------------------------------------------- todos */
+
+/**
+ * One task on a given day.
+ *
+ * Per-day rather than a rolling list: the app is organised around calendar
+ * days, and a task that quietly follows you forward for three weeks is a
+ * different product.
+ *
+ * `quadrant` is null for a task written in the simple list and set for one
+ * filed into the Eisenhower matrix. The two lists are separate, so null is a
+ * first-class value rather than "not yet sorted".
+ */
+export const todos = sqliteTable('todos', {
+  ...entity,
+  entryDate: text('entry_date').notNull(),
+  text: text('text').notNull(),
+  done: integer('done', { mode: 'boolean' }).notNull(),
+  /** null | 'urgent-important' | 'urgent-only' | 'important-only' | 'neither' */
+  quadrant: text('quadrant'),
+  sortOrder: integer('sort_order').notNull(),
+}, (t) => [
+  index('ix_todos_date').on(t.entryDate),
+]);

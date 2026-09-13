@@ -1,22 +1,40 @@
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import migrations from '../../drizzle/migrations';
+import { db } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
-import { colors } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 
 /**
- * Root layout.
+ * Root layout, and the gate in front of the database.
  *
- * Once the database exists this is also the gate: pending Drizzle migrations
- * apply here, then the first-run seed, and nothing renders until both finish.
- * Rendering a screen before migrations run would query a table that does not
- * exist yet.
+ * Pending migrations apply here and **nothing renders until they finish**.
+ * That ordering is not a nicety: a screen mounted first would query a table
+ * that does not exist yet, on the very first launch of every install.
+ *
+ * On a fresh install this runs migration 0000, which creates all 25 tables. On
+ * an upgrade it runs whichever migrations that phone has not seen — Drizzle
+ * keeps a private table of the ones already applied, so the work is decided by
+ * the file on the device rather than by the version of the app.
+ *
+ * **A failure is shown, never swallowed.** If a migration cannot apply, the
+ * database is in a state the app does not understand, and carrying on would
+ * mean writing into it anyway. The screen that says so is deliberately plain
+ * and uses no component from `@/components`, because those read from a
+ * database this branch has just established is not usable.
  */
 export default function RootLayout() {
   useRestTimerTick();
+  const { success, error } = useMigrations(db, migrations);
+
+  if (error) return <Gate title="The database could not be opened" detail={error.message} />;
+  if (!success) return <Gate title="Preparing your data…" busy />;
 
   return (
     // Required for anything from `react-native-gesture-handler` to receive
@@ -36,6 +54,42 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+/**
+ * The pre-database screen: a spinner, or the reason there is no app.
+ *
+ * Deliberately built from nothing but React Native primitives and colour
+ * tokens. Anything richer would be a component that expects data, on the one
+ * screen that exists because the data layer is not ready.
+ */
+function Gate({ title, detail, busy }: { title: string; detail?: string; busy?: boolean }) {
+  return (
+    <View style={styles.gate}>
+      {busy ? <ActivityIndicator color={colors.accent} /> : null}
+      <Text style={styles.gateTitle}>{title}</Text>
+      {detail ? <Text style={styles.gateDetail}>{detail}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  gate: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.xl,
+    backgroundColor: colors.bg,
+  },
+  gateTitle: { ...typography.row, color: colors.text, textAlign: 'center' },
+  gateDetail: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.warm,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+});
 
 /**
  * Drives the rest timer from the root, so it keeps counting no matter which
