@@ -1,0 +1,274 @@
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Rect } from 'react-native-svg';
+import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
+
+import { AnimatedDigits } from '../ui/animated-digits';
+import { useRestTimer } from '@/stores/rest-timer';
+import { formatClock } from '@/lib';
+import { colors, radius, spacing, typography } from '@/theme';
+
+const SIZE = 188;
+const STROKE = 8;
+const STEP = 5;
+
+/**
+ * A rounded square inset from the edge so the stroke is not clipped.
+ *
+ * The dash runs the perimeter: four sides, less the corner arcs, plus the
+ * quarter-circles that replace them. Worked out once rather than per render.
+ */
+const INSET = STROKE / 2 + 2;
+const SIDE = SIZE - INSET * 2;
+const CORNER = 22;
+const PERIMETER = 4 * (SIDE - 2 * CORNER) + 2 * Math.PI * CORNER;
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+interface Props {
+  /** The duration to start from when nothing is running. */
+  defaultSeconds: number;
+  onChangeDefault: (seconds: number) => void;
+}
+
+/**
+ * The rest timer, as a triangle that empties.
+ *
+ * **Performance shape matters here.** An earlier version rebuilt the whole SVG
+ * on every tick, because the component read `remaining` from the store and
+ * re-rendered once a second — a second of work for an outline that only needed
+ * to move continuously. The stroke now runs a single `Animated.timing` for the
+ * whole duration and never re-renders; only the clock text updates per second,
+ * isolated so nothing around it re-renders either.
+ *
+ * **It never starts on its own.** Rest begins when the bar is racked, not when
+ * the number is typed, and those can be minutes apart.
+ *
+ * **Pause holds; stop discards.** Pausing freezes the outline where it is and
+ * resumes from there.
+ */
+export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
+  // Subscribing to booleans and the duration only — never to `remaining`, so
+  // this component renders on start/pause/stop rather than on every tick.
+  const active = useRestTimer((state) => state.remaining !== null);
+  const paused = useRestTimer((state) => state.paused);
+  const duration = useRestTimer((state) => state.duration);
+  const start = useRestTimer((state) => state.start);
+  const pause = useRestTimer((state) => state.pause);
+  const resume = useRestTimer((state) => state.resume);
+  const stop = useRestTimer((state) => state.stop);
+
+  const progress = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!active) {
+      progress.stopAnimation();
+      progress.setValue(1);
+      return;
+    }
+    if (paused) {
+      // Freeze exactly where it is — no reset, no jump.
+      progress.stopAnimation();
+      return;
+    }
+    // Resume from wherever the outline currently sits, over the seconds that
+    // are actually left, so pausing never distorts the remaining time.
+    progress.stopAnimation((current: number) => {
+      Animated.timing(progress, {
+        toValue: 0,
+        duration: Math.max(0, current) * duration * 1000,
+        easing: Easing.linear,
+        useNativeDriver: false,
+      }).start();
+    });
+  }, [active, paused, duration, progress]);
+
+  const adjust = (delta: number) => {
+    const base = active ? duration : defaultSeconds;
+    const next = Math.max(5, Math.min(600, base + delta));
+    if (active) start(next);
+    else onChangeDefault(next);
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.shape}>
+        <Svg width={SIZE} height={SIZE}>
+          <Rect
+            x={INSET}
+            y={INSET}
+            width={SIDE}
+            height={SIDE}
+            rx={CORNER}
+            fill="none"
+            stroke={colors.inset}
+            strokeWidth={STROKE}
+          />
+          <AnimatedRect
+            x={INSET}
+            y={INSET}
+            width={SIDE}
+            height={SIDE}
+            rx={CORNER}
+            fill="none"
+            stroke={paused ? colors.gold : active ? colors.accent : colors.neutral700}
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            strokeDasharray={PERIMETER}
+            strokeDashoffset={progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: [PERIMETER, 0],
+            })}
+          />
+        </Svg>
+
+        <View style={styles.center}>
+          <TimerText fallback={defaultSeconds} active={active} paused={paused} />
+          <Text style={styles.caption}>
+            {paused ? 'paused' : active ? 'resting' : 'rest timer'}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.controls}>
+        <Adjust label={`−${STEP}s`} onPress={() => adjust(-STEP)} />
+
+        <Pressable
+          style={[styles.play, paused && styles.playPaused]}
+          onPress={() => {
+            if (!active) start(defaultSeconds);
+            else if (paused) resume();
+            else pause();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={
+            !active ? 'Start rest timer' : paused ? 'Resume rest timer' : 'Pause rest timer'
+          }
+        >
+          {active && !paused ? (
+            <PauseIcon size={18} color={colors.onAccent} weight="fill" />
+          ) : (
+            <PlayIcon size={18} color={colors.onAccent} weight="fill" />
+          )}
+        </Pressable>
+
+        <Adjust label={`+${STEP}s`} onPress={() => adjust(STEP)} />
+      </View>
+
+      {active ? (
+        <View style={styles.secondary}>
+          <Pressable
+            onPress={() => start(duration)}
+            style={styles.secondaryButton}
+            accessibilityRole="button"
+            accessibilityLabel="Restart rest timer"
+          >
+            <ArrowCounterClockwiseIcon size={15} color={colors.textSecondary} />
+            <Text style={styles.secondaryLabel}>Restart</Text>
+          </Pressable>
+          <Pressable
+            onPress={stop}
+            style={[styles.secondaryButton, styles.stopButton]}
+            accessibilityRole="button"
+            accessibilityLabel="Stop rest timer"
+          >
+            <StopIcon size={15} color={colors.warm} weight="fill" />
+            <Text style={[styles.secondaryLabel, { color: colors.warm }]}>Stop</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Text style={styles.hint}>Starts only when you press play</Text>
+      )}
+    </View>
+  );
+}
+
+/**
+ * The only thing that re-renders each second.
+ *
+ * Isolating the subscription here keeps the outline, the controls and the
+ * screen behind them still while the clock counts.
+ */
+function TimerText({
+  fallback, active, paused,
+}: {
+  fallback: number;
+  active: boolean;
+  paused: boolean;
+}) {
+  const remaining = useRestTimer((state) => state.remaining);
+  const tint = paused ? colors.gold : active ? colors.accent : colors.text;
+  return (
+    <AnimatedDigits
+      value={formatClock(remaining ?? fallback)}
+      fontSize={34}
+      color={tint}
+      // A rest timer only ever counts down, so the digits always roll
+      // downwards. Left on `dynamic` the 10 → 09 tick would roll *up*,
+      // because 0 is less than 9 — the one place the obvious rule is wrong.
+      direction="down"
+    />
+  );
+}
+
+function Adjust({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      style={styles.adjust}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Text style={styles.adjustLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, alignItems: 'center', gap: spacing.xl },
+  shape: { width: SIZE, height: SIZE },
+  center: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  caption: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  adjust: {
+    paddingVertical: 9,
+    paddingHorizontal: 15,
+    borderRadius: radius.pill,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  adjustLabel: {
+    ...typography.label,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  play: {
+    width: 52, height: 52, borderRadius: 26,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
+  playPaused: { backgroundColor: colors.gold },
+  secondary: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
+  secondaryButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  stopButton: { borderColor: colors.warm + '55' },
+  secondaryLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
+  hint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+});

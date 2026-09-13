@@ -1,0 +1,135 @@
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { SearchField } from '../ui/search-field';
+import { SheetFrame } from './sheet-frame';
+import { colors, spacing, typography } from '@/theme';
+
+interface Props<T> {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  /**
+   * Every item, already in the order they should appear — favourites first.
+   *
+   * Ordering is the caller's job because pinning is: `usePinFirst` is a hook
+   * and this component should not have to know which kind of thing it is
+   * showing in order to call it.
+   */
+  items: T[];
+  keyOf: (item: T) => string;
+  /**
+   * What the thing is *called*. Matched first and on its own.
+   *
+   * Omit and every match is treated as a name match, which is the right
+   * behaviour for a list with nothing else to search.
+   */
+  nameText?: (item: T) => string;
+  /**
+   * Everything else worth finding it by — a description, its ingredients, the
+   * exercises inside it. Only reached when the name matches nothing.
+   */
+  searchText: (item: T) => string;
+  renderItem: (item: T) => ReactNode;
+  /** Pinned below the list — a confirm bar for a picker. */
+  footer?: ReactNode;
+  placeholder?: string;
+  emptyHint?: string;
+}
+
+/**
+ * The whole list of something, with a search bar over it.
+ *
+ * The screen behind this shows five. Five is the right number for a screen you
+ * are passing through, and the wrong one the moment you are actually looking
+ * for something — so looking for something is a different surface, and this is
+ * it.
+ *
+ * Search is a plain case-insensitive substring match. Nothing here is a
+ * catalogue of thousands; it is one person's foods, and fuzzy matching on a
+ * list that size mostly produces surprises.
+ *
+ * **Names first, contents only as a fallback.** Searching the name and the
+ * contents together looks reasonable and is quietly wrong: typing "arms"
+ * returned the "Arms & Forearms" template *and* "Pull Day", because Pull Day's
+ * description happens to read "back thickness first, arms after". The content
+ * match is genuinely useful — you remember the meal with the chicken in it
+ * long before you remember its name — so it is kept, but it only runs when no
+ * name matched. Type a name and you get that name; type something no name
+ * contains and the search widens rather than giving up.
+ */
+export function BrowseSheet<T>({
+  visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
+  placeholder = 'Search', emptyHint = 'Nothing matches that.',
+}: Props<T>) {
+  const [query, setQuery] = useState('');
+
+  const needle = query.trim().toLowerCase();
+
+  const matches = (text: string) => text.toLowerCase().includes(needle);
+  const byName = needle.length === 0
+    ? items
+    : items.filter((item) => matches(nameText ? nameText(item) : searchText(item)));
+
+  /*
+    Widen only when the narrow search found nothing at all. Merging the two
+    would put content matches among name matches, which is the behaviour this
+    replaced.
+  */
+  const shown = needle.length === 0 || byName.length > 0
+    ? byName
+    : items.filter((item) => matches(searchText(item)));
+
+  /** True when the results are only there because the name search failed. */
+  const widened = needle.length > 0 && byName.length === 0 && shown.length > 0;
+
+  return (
+    <SheetFrame
+      visible={visible}
+      title={title}
+      subtitle={`${items.length} in total`}
+      footer={footer}
+      onClose={() => { setQuery(''); onClose(); }}
+      header={
+        <View style={styles.searchWrap}>
+          <SearchField value={query} onChangeText={setQuery} placeholder={placeholder} />
+        </View>
+      }
+    >
+      {/*
+        Say so when the search widened. A result whose name does not contain
+        what you typed looks like a bug unless the screen explains itself.
+      */}
+      {widened ? (
+        <Text style={styles.widened}>
+          No name matches “{query.trim()}”. Showing what contains it instead.
+        </Text>
+      ) : null}
+
+      {shown.length === 0 ? (
+        <Text style={styles.empty}>{emptyHint}</Text>
+      ) : (
+        shown.map((item) => <View key={keyOf(item)}>{renderItem(item)}</View>)
+      )}
+    </SheetFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
+  widened: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 15,
+    paddingBottom: spacing.xs,
+  },
+  empty: {
+    ...typography.caption,
+    color: colors.textFaint,
+    textAlign: 'center',
+    paddingVertical: spacing.xxl,
+  },
+});

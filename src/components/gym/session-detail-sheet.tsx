@@ -1,0 +1,242 @@
+import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle, useSharedValue, withDelay, withSpring,
+} from 'react-native-reanimated';
+import { BarbellIcon, FireIcon, NoteIcon, TimerIcon } from 'phosphor-react-native';
+
+import { Card, CardLabel } from '../layout/card';
+import { SectionDivider } from '../layout/section-divider';
+import { SheetFrame } from '../layout/sheet-frame';
+import { StatRow, StatTile } from '../layout/stat-tile';
+import { formatDayLabel, formatKg, formatRest } from '@/lib';
+import { colors, radius, spacing, springs, typography } from '@/theme';
+import type { ExerciseHistoryEntry } from '@/types';
+
+interface Props {
+  visible: boolean;
+  /** Render as a whole screen instead of a window. See `SheetFrame`. */
+  inline?: boolean;
+  exerciseName: string;
+  entry: ExerciseHistoryEntry | null;
+  /** The rest that was in force, for the third stat tile. */
+  restSeconds: number;
+  onClose: () => void;
+}
+
+/**
+ * One day of one exercise, set by set.
+ *
+ * **Horizontal bars, not vertical ones.** A session is three to five sets, and
+ * vertical bars for five values is more chrome than data — a column of rows
+ * reads as the table it actually is, and the bar behind each row carries the
+ * comparison a bare number cannot. Length is weight relative to the day's top
+ * set, so the shape of the session is visible at a glance: a flat block is
+ * straight sets, a staircase is a ramp up, a drop at the end is a back-off.
+ *
+ * The heaviest set of the day takes the flame, matching the exercise page.
+ */
+export function SessionDetailSheet({
+  visible, inline, exerciseName, entry, restSeconds, onClose,
+}: Props) {
+  if (!entry) return null;
+
+  const sets = entry.sets;
+  const top = sets.reduce((best, set) => Math.max(best, set.weightKg), 0);
+  const totalReps = sets.reduce((sum, set) => sum + set.reps, 0);
+  /*
+    Volume is computed here and never stored. A stored total goes stale the
+    first time a set is corrected, and nothing reports the staleness.
+  */
+  const volume = sets.reduce((sum, set) => sum + set.reps * set.weightKg, 0);
+
+  return (
+    <SheetFrame
+      visible={visible}
+      inline={inline}
+      title={formatDayLabel(entry.date)}
+      subtitle={exerciseName}
+      onClose={onClose}
+    >
+      <StatRow>
+        <StatTile value={String(sets.length)} label="sets" />
+        <StatTile value={formatKg(top)} label="top set" accent />
+        <StatTile value={String(totalReps)} label="total reps" />
+      </StatRow>
+
+      <SectionDivider
+        label="Every set"
+        icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        value={String(sets.length)}
+      />
+
+      <Card>
+        <View style={styles.rows}>
+          {sets.map((set, index) => (
+            <SetRow
+              key={set.id}
+              number={set.setNumber || index + 1}
+              reps={set.reps}
+              weightKg={set.weightKg}
+              ratio={top > 0 ? set.weightKg / top : 1}
+              isTop={set.weightKg === top && top > 0}
+              delay={index * 60}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <SectionDivider
+        label="That session"
+        icon={<TimerIcon size={13} color={colors.textSecondary} />}
+      />
+
+      <Card>
+        <CardLabel>Totals</CardLabel>
+        <View style={styles.totals}>
+          <Total label="Volume" value={formatKg(volume)} hint="reps × weight, added up" />
+          <Total label="Rest" value={formatRest(restSeconds)} hint="between each set" />
+          <Total
+            label="Average"
+            value={sets.length > 0 ? formatKg(volume / totalReps) : '—'}
+            hint="per rep"
+          />
+        </View>
+      </Card>
+
+      {entry.note ? (
+        <Card>
+          <CardLabel icon={<NoteIcon size={13} color={colors.textMuted} />}>
+            What you wrote
+          </CardLabel>
+          <Text style={styles.note}>{entry.note}</Text>
+        </Card>
+      ) : null}
+    </SheetFrame>
+  );
+}
+
+/**
+ * One set as a row with a proportional bar behind it.
+ *
+ * The bar grows on mount, staggered down the column, so the session reads as
+ * being laid out rather than appearing at once.
+ */
+function SetRow({
+  number, reps, weightKg, ratio, isTop, delay,
+}: {
+  number: number;
+  reps: number;
+  weightKg: number;
+  ratio: number;
+  isTop: boolean;
+  delay: number;
+}) {
+  const grown = useSharedValue(0);
+
+  // In an effect, not during render: a shared value is a mutable box, and
+  // writing to one while rendering is a side effect React may run twice.
+  useEffect(() => {
+    grown.value = withDelay(delay, withSpring(1, springs.lively));
+  }, [delay, grown]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    // Percentage width so the bar tracks the row, whatever the sheet is wide.
+    width: `${Math.max(6, ratio * 100) * grown.value}%`,
+  }));
+
+  return (
+    <View style={styles.row}>
+      <Animated.View
+        style={[styles.fill, isTop && styles.fillTop, fillStyle]}
+        pointerEvents="none"
+      />
+      <Text style={styles.setNumber}>SET {number}</Text>
+      <Text style={styles.reps}>{reps} reps</Text>
+      <View style={styles.weightWrap}>
+        {isTop ? <FireIcon size={11} color={colors.gold} weight="fill" /> : null}
+        <Text style={[styles.weight, isTop && styles.weightTop]}>
+          {weightKg > 0 ? formatKg(weightKg) : 'bodyweight'}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function Total({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <View style={styles.total}>
+      <Text style={styles.totalLabel}>{label}</Text>
+      <Text style={styles.totalValue}>{value}</Text>
+      <Text style={styles.totalHint}>{hint}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  rows: { padding: spacing.md, gap: 5 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    height: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    overflow: 'hidden',
+  },
+  /* Sits behind the text, so the row is the bar rather than having one. */
+  fill: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: colors.accentDeep + '4d',
+  },
+  fillTop: { backgroundColor: colors.goldMuted },
+  setNumber: {
+    ...typography.caption,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    color: colors.textMuted,
+    width: 42,
+  },
+  reps: {
+    flex: 1,
+    ...typography.row,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  weightWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  weight: {
+    ...typography.row,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  weightTop: { color: colors.gold },
+
+  totals: { flexDirection: 'row', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  total: { flex: 1, gap: 1 },
+  totalLabel: {
+    ...typography.caption,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    color: colors.textMuted,
+  },
+  totalValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  totalHint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+
+  note: {
+    ...typography.row,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+  },
+});

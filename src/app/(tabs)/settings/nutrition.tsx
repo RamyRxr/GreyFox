@@ -1,18 +1,18 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import {
   ArchiveIcon, CarrotIcon, PencilSimpleIcon, QuestionIcon,
 } from 'phosphor-react-native';
 
 import {
   Card, NutritionFieldsCard, Screen, ScreenHeader, SectionDivider,
+  ControlLegend,
 } from '@/components';
 import {
   useAddNutritionField, useArchiveNutritionField, useArchivedNutritionFields,
   useNutritionFields, useRestoreAllNutritionFields, useRestoreNutritionField,
   useUpdateNutritionField,
 } from '@/features/nutrition';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, typography } from '@/theme';
 
 /**
  * The values nutrition is measured in — Kcal, Protein, anything added later.
@@ -72,12 +72,12 @@ export default function NutritionSettingsScreen() {
       />
 
       <Card>
-        <Legend
+        <ControlLegend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
           title="Edit"
           body="Rename the value, choose its unit, set a daily target and pick its colour. The colour is what identifies it everywhere — the dot on Today, its slice of the bar, its line on the chart."
         />
-        <Legend
+        <ControlLegend
           icon={<ArchiveIcon size={16} color={colors.textSecondary} />}
           title="Archive"
           body="Hides it from Today and from foods without touching a single meal you have logged. Past charts keep it, and it can be restored above. This is not delete, and there is no delete."
@@ -93,62 +93,7 @@ export default function NutritionSettingsScreen() {
   );
 }
 
-/** One row of the control legend: an icon, a name, and what it actually does. */
-function Legend({
-  icon, title, body,
-}: {
-  icon: ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <View style={styles.legend}>
-      <View style={styles.legendIcon}>{icon}</View>
-      <View style={styles.legendText}>
-        <Text style={styles.legendTitle}>{title}</Text>
-        <Text style={styles.legendBody}>{body}</Text>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  legend: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-  },
-  legendIcon: {
-    width: 30, height: 30, borderRadius: radius.sm,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
-  },
-  legendText: { flex: 1, gap: 3 },
-  /*
-    A title and its explanation, at two different sizes.
-
-    Both were 14pt regular, which is what `typography.label` and
-    `typography.caption` both resolve to — so the heading and the paragraph
-    under it were typographically identical and the card read as a wall. The
-    title leads at 13.5 semibold, the body follows at 12 with the line height
-    a paragraph needs.
-  */
-  legendTitle: {
-    ...typography.label,
-    fontSize: 13.5,
-    fontWeight: '600',
-    letterSpacing: -0.1,
-    color: colors.text,
-  },
-  legendBody: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textMuted,
-    lineHeight: 17.5,
-  },
   note: {
     ...typography.caption,
     fontSize: 12,

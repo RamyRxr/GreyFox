@@ -7,6 +7,7 @@ import {
 import {
   AddButton, AddCategoryDialog, Button, Card, ColorHoneycomb, Row, Screen,
   ScreenHeader, SectionDivider, StackedBar, UnitInput, type Segment,
+  ControlLegend,
 } from '@/components';
 import {
   useAddHourCategory, useAllHourCategories, useArchiveHourCategory,
@@ -322,12 +323,12 @@ export default function HomeSettingsScreen() {
       />
 
       <Card>
-        <Legend
+        <ControlLegend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
           title="Edit"
           body="Rename the category and pick its colour. The colour is what identifies it everywhere — the dot on Today, its band on the chart, its slice of the bar."
         />
-        <Legend
+        <ControlLegend
           icon={<ArchiveIcon size={16} color={colors.textSecondary} />}
           title="Archive"
           body="Hides it from Today and from pickers without touching a single hour you have logged. Past charts keep it, and it can be restored below. This is not delete, and there is no delete."
@@ -344,25 +345,6 @@ export default function HomeSettingsScreen() {
         }}
       />
     </Screen>
-  );
-}
-
-/** One row of the control legend: an icon, a name, and what it actually does. */
-function Legend({
-  icon, title, body,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <View style={styles.legend}>
-      <View style={styles.legendIcon}>{icon}</View>
-      <View style={styles.legendText}>
-        <Text style={styles.legendTitle}>{title}</Text>
-        <Text style={styles.legendBody}>{body}</Text>
-      </View>
-    </View>
   );
 }
 
@@ -424,35 +406,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
 
-  legend: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-  },
-  legendIcon: {
-    width: 30, height: 30, borderRadius: radius.sm,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
-  },
-  legendText: { flex: 1, gap: 3 },
-  /* See the same note on Settings → Nutrition: `label` and `caption` are both
-     14pt regular, so a legend's title and its paragraph were identical. */
-  legendTitle: {
-    ...typography.label,
-    fontSize: 13.5,
-    fontWeight: '600',
-    letterSpacing: -0.1,
-    color: colors.text,
-  },
-  legendBody: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textMuted,
-    lineHeight: 17.5,
-  },
 
   empty: { alignItems: 'center', gap: 6, paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
   emptyIcon: {

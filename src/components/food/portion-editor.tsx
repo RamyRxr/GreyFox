@@ -1,0 +1,283 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MinusIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
+
+import { TextField } from '../ui/text-field';
+import { parseNumber } from '@/lib';
+import { colors, radius, spacing, typography } from '@/theme';
+import type { Food, MealItem, NutritionField } from '@/types';
+
+/**
+ * A portion while it is being typed.
+ *
+ * `grams` is a string, not a number, because a half-typed value is not one:
+ * "" and "12." both have to survive a render, and coercing early makes the
+ * cursor jump and the field fight the user.
+ */
+export interface Portion {
+  foodId: string;
+  grams: string;
+}
+
+/** The weight a new portion starts at — the basis the values are stored on. */
+const DEFAULT_GRAMS = 100;
+/** How much one tap of the stepper moves the weight. */
+const STEP = 10;
+
+export const toPortions = (items: MealItem[]): Portion[] =>
+  items.map((item) => ({ foodId: item.foodId, grams: String(item.grams) }));
+
+export const toItems = (portions: Portion[]): MealItem[] =>
+  portions
+    .map((portion) => ({ foodId: portion.foodId, grams: parseNumber(portion.grams) }))
+    .filter((item): item is MealItem => item.grams !== null);
+
+interface Props {
+  foods: Food[];
+  fields: NutritionField[];
+  portions: Portion[];
+  onChange: (next: Portion[]) => void;
+  /** What the chosen portions add up to, so the caller computes it once. */
+  totals: Record<string, number>;
+  label?: string;
+  /**
+   * Opens the food form, from the end of the chip row.
+   *
+   * Composing a meal is exactly when you notice the library is missing
+   * something. Without this the only way out is to abandon the meal, go and
+   * add the food, then start again.
+   */
+  onAddFood?: () => void;
+  /**
+   * Hide the totals strip when the caller shows a better one.
+   *
+   * The strip prints every field, including the ones this meal has no figure
+   * for, so it reads as a row of zeroes. A caller with its own summary should
+   * not have to show both.
+   */
+  showTotals?: boolean;
+}
+
+/**
+ * Pick foods, give each one a weight.
+ *
+ * Shared by logging a meal and writing a recipe, because they are the same
+ * act — a list of foods and how much of each. Two copies of this would drift,
+ * and the copy that drifts is always the one nobody is looking at.
+ *
+ * Foods multi-select rather than being chosen one at a time: a meal is usually
+ * several things at once, and one-at-a-time turned a single breakfast into
+ * three separate entries.
+ */
+export function PortionEditor({
+  foods, fields, portions, onChange, totals, label = 'FROM YOUR LIBRARY',
+  onAddFood, showTotals = true,
+}: Props) {
+  const foodById = (id: string) => foods.find((food) => food.id === id);
+
+  const toggle = (food: Food) =>
+    onChange(
+      portions.some((portion) => portion.foodId === food.id)
+        ? portions.filter((portion) => portion.foodId !== food.id)
+        : [...portions, { foodId: food.id, grams: String(DEFAULT_GRAMS) }],
+    );
+
+  const setGrams = (foodId: string, text: string) =>
+    onChange(
+      portions.map((portion) =>
+        portion.foodId === foodId ? { ...portion, grams: text } : portion,
+      ),
+    );
+
+  const nudge = (foodId: string, by: number) => {
+    const current = portions.find((portion) => portion.foodId === foodId);
+    if (!current) return;
+    const next = Math.max(0, (parseNumber(current.grams) ?? 0) + by);
+    setGrams(foodId, String(next));
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.label}>{label}</Text>
+
+      <View style={styles.chips}>
+        {foods.map((food) => {
+          const on = portions.some((portion) => portion.foodId === food.id);
+          return (
+            <Pressable
+              key={food.id}
+              style={[styles.chip, on && styles.chipOn]}
+              onPress={() => toggle(food)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+            >
+              <Text style={[styles.chipLabel, on && { color: colors.accent }]}>
+                {food.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+
+        {onAddFood ? (
+          <Pressable
+            style={[styles.chip, styles.chipNew]}
+            onPress={onAddFood}
+            accessibilityRole="button"
+            accessibilityLabel="Add a new food"
+          >
+            <PlusIcon size={11} color={colors.accent} />
+            <Text style={[styles.chipLabel, { color: colors.accent }]}>New food</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {portions.map((portion) => {
+        const food = foodById(portion.foodId);
+        if (!food) return null;
+        return (
+          /*
+            Two lines, not one.
+
+            The name, a stepper and a delete button crammed onto a single row
+            left the weight — the only thing actually being edited — in a 46pt
+            box between two small buttons. Giving the stepper its own full-width
+            line makes the targets real and the number legible, and the name
+            gets the whole first line however long it is.
+          */
+          <View key={portion.foodId} style={styles.portion}>
+            <View style={styles.portionHead}>
+              <Text style={styles.portionName} numberOfLines={1}>{food.name}</Text>
+              <Pressable
+                onPress={() => toggle(food)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${food.name}`}
+              >
+                <TrashIcon size={15} color={colors.textFaint} />
+              </Pressable>
+            </View>
+
+            <View style={styles.stepper}>
+              <Pressable
+                style={styles.stepperButton}
+                onPress={() => nudge(portion.foodId, -STEP)}
+                accessibilityRole="button"
+                accessibilityLabel={`Less ${food.name}`}
+              >
+                <MinusIcon size={15} color={colors.accent} weight="bold" />
+              </Pressable>
+
+              <View style={styles.gramsBox}>
+                <TextField
+                  style={styles.gramsInput}
+                  value={portion.grams}
+                  onChangeText={(text) => setGrams(portion.foodId, text)}
+                  keyboardType="decimal-pad"
+                  selectTextOnFocus
+                  accessibilityLabel={`${food.name} weight in grams`}
+                />
+                <Text style={styles.gramsUnit}>g</Text>
+              </View>
+
+              <Pressable
+                style={styles.stepperButton}
+                onPress={() => nudge(portion.foodId, STEP)}
+                accessibilityRole="button"
+                accessibilityLabel={`More ${food.name}`}
+              >
+                <PlusIcon size={15} color={colors.accent} weight="bold" />
+              </Pressable>
+            </View>
+          </View>
+        );
+      })}
+
+      {showTotals && portions.length > 0 ? (
+        <View style={styles.totals}>
+          {fields.map((field) => (
+            <View key={field.id} style={styles.total}>
+              <Text style={styles.totalValue}>{Math.round(totals[field.id] ?? 0)}</Text>
+              <Text style={styles.totalLabel}>{field.name}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: spacing.sm },
+  label: { ...typography.caption, fontSize: 12, letterSpacing: 0.6, color: colors.textMuted },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  chipNew: { borderStyle: 'dashed', borderColor: colors.accent + '66' },
+  chipLabel: { fontSize: 12.5, color: colors.textSecondary },
+  portion: {
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  portionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  portionName: { flex: 1, ...typography.row, fontWeight: '500', color: colors.text },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  /* 40pt square: a real target, rather than something to aim at. */
+  stepperButton: {
+    width: 40, height: 40, borderRadius: radius.md,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  gramsBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  gramsInput: {
+    minWidth: 42,
+    textAlign: 'right',
+    fontSize: 17,
+    fontWeight: '600',
+    color: colors.text,
+    paddingVertical: 0,
+    fontVariant: ['tabular-nums'],
+  },
+  gramsUnit: { ...typography.caption, color: colors.textMuted },
+  totals: {
+    flexDirection: 'row',
+    paddingVertical: spacing.md,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  total: { flex: 1, alignItems: 'center', gap: 1 },
+  totalValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.accent,
+    fontVariant: ['tabular-nums'],
+  },
+  totalLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+});

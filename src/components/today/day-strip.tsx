@@ -1,0 +1,306 @@
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon, FireIcon,
+} from 'phosphor-react-native';
+
+import { SwipeDeck } from '../ui/swipe-deck';
+import { useWeek, type Day, type DayState } from '@/features/days';
+import { useSettings } from '@/features/settings';
+import { addDays, dayNumber, formatFullDate, todayKey, weekdayInitials } from '@/lib';
+import { colors, motion, radius, spacing, typography } from '@/theme';
+import type { DateKey } from '@/types';
+
+interface Props {
+  /** The day currently being shown. The strip anchors its week on this. */
+  selected: DateKey;
+  onSelectDay: (date: DateKey) => void;
+  /**
+   * Allow selecting days after today, so one can be prepared in advance.
+   *
+   * They still render dim: a circle only earns its gold ring once that day has
+   * arrived and something has been logged, which is what keeps the streak
+   * honest.
+   */
+  allowFuture?: boolean;
+}
+
+/**
+ * The day strip: a full date, arrows, seven circles, and a way home.
+ *
+ * One component, used both on Today and as the day picker on day-details.
+ *
+ * **The circles read on three independent axes**, which is why none of them
+ * uses a solid fill any more — a filled circle hid the date, and a day has to
+ * say which number it is before it says anything else:
+ *
+ *   logged      thick gold ring, gold number
+ *   today       blue ring, always, whether or not it is the one being viewed
+ *   selected    a pale wash inside, light enough to keep the number legible
+ *
+ * They stack. The current day, logged and being viewed, is a blue ring around
+ * a washed circle with a gold number — three facts, no ambiguity, nothing
+ * obscured.
+ */
+export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
+  const settings = useSettings();
+  const initials = weekdayInitials(settings.startOfWeek);
+
+  /*
+    Three weeks, not one.
+
+    The strip can be dragged sideways, and a drag has to show where it is going
+    while the finger is still down — so the weeks either side are built up
+    front rather than fetched when the gesture commits. Three unconditional
+    hook calls, because hooks cannot be called from inside the render callback
+    the deck hands back.
+  */
+  const previousWeek = useWeek(addDays(selected, -7), settings.startOfWeek);
+  const currentWeek = useWeek(selected, settings.startOfWeek);
+  const nextWeek = useWeek(addDays(selected, 7), settings.startOfWeek);
+
+  const isToday = selected === todayKey();
+  const canGoForward = allowFuture || selected < todayKey();
+
+  /*
+    A week at a time, keeping the weekday.
+
+    Swiping moves seven days rather than one, so Wednesday stays Wednesday and
+    the circle under your thumb is the same slot in the next week. Stepping a
+    single day is what the arrows above are for; doing both with one gesture
+    would make the strip drift a day every time you browsed.
+  */
+  const stepWeek = (direction: -1 | 1) => onSelectDay(addDays(selected, direction * 7));
+
+  const weekFor = (offset: -1 | 0 | 1) =>
+    offset === -1 ? previousWeek : offset === 1 ? nextWeek : currentWeek;
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.header}>
+        <Step
+          direction={-1}
+          onPress={() => onSelectDay(addDays(selected, -1))}
+          label="Previous day"
+        />
+
+        <Text style={styles.date}>{formatFullDate(selected)}</Text>
+
+        <Step
+          direction={1}
+          disabled={!canGoForward}
+          onPress={() => onSelectDay(addDays(selected, 1))}
+          label="Next day"
+        />
+      </View>
+
+      <SwipeDeck
+        page={currentWeek[0].date}
+        onStep={stepWeek}
+        canGoForward={canGoForward}
+        renderPage={(offset) => (
+          <View style={styles.row}>
+            {weekFor(offset).map((day, index) => (
+              <DayCircle
+                key={day.date}
+                day={day}
+                initial={initials[index]}
+                selected={day.date === selected}
+                interactive={allowFuture || day.state !== 'future'}
+                onPress={() => onSelectDay(day.date)}
+              />
+            ))}
+          </View>
+        )}
+      />
+
+      {/*
+        A real button rather than a small link. Wandering off the current day
+        is easy and getting back was a nine-pixel tap target, so it is the one
+        affordance in the strip that earns a border.
+      */}
+      {!isToday ? (
+        <Pressable
+          style={styles.jump}
+          onPress={() => onSelectDay(todayKey())}
+          accessibilityRole="button"
+          accessibilityLabel="Jump to today"
+        >
+          <ArrowUUpLeftIcon size={13} color={colors.today} />
+          <Text style={styles.jumpLabel}>Jump to today</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+interface CircleProps {
+  day: Day;
+  initial: string;
+  selected: boolean;
+  interactive: boolean;
+  onPress: () => void;
+}
+
+function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps) {
+  const logged = day.state === 'completed';
+  const isToday = day.date === todayKey();
+  const future = day.state === 'future';
+
+  // An unlit today pulses gently — a "still time" cue that needs no notification.
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!isToday || logged) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isToday, logged, pulse]);
+
+  const borderColor = isToday
+    ? colors.today
+    : logged
+      ? colors.gold
+      : colors.divider;
+  const borderWidth = isToday ? 2.5 : logged ? 2 : 1;
+  const numberColor = logged
+    ? colors.gold
+    : isToday
+      ? colors.today
+      : future
+        ? colors.textSecondary
+        : colors.textMuted;
+
+  return (
+    <Pressable
+      onPress={interactive ? onPress : undefined}
+      style={styles.cell}
+      accessibilityRole="button"
+      accessibilityLabel={`${day.date}, ${describe(day.state, isToday)}`}
+      accessibilityState={{ disabled: !interactive, selected }}
+    >
+      <Text style={[styles.initial, future && styles.dim]}>{initial}</Text>
+
+      <Animated.View
+        style={[
+          styles.circle,
+          {
+            borderColor,
+            borderWidth,
+            backgroundColor: selected ? colors.selectedWash : 'transparent',
+          },
+          future && styles.future,
+          isToday && !logged && {
+            transform: [
+              { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) },
+            ],
+          },
+        ]}
+      >
+        <Text style={[styles.number, { color: numberColor }, future && styles.dim]}>
+          {dayNumber(day.date)}
+        </Text>
+      </Animated.View>
+
+      {/* A small flame under a logged day, so the streak still reads as fire
+          without the fill that used to swallow the date. */}
+      {logged ? (
+        <FireIcon size={9} color={colors.gold} weight="fill" />
+      ) : (
+        <View style={styles.flamePlaceholder} />
+      )}
+    </Pressable>
+  );
+}
+
+function describe(state: DayState, isToday: boolean): string {
+  const today = isToday ? 'today, ' : '';
+  switch (state) {
+    case 'completed': return `${today}logged`;
+    case 'today-empty': return 'today, nothing logged yet';
+    case 'past-empty': return `${today}nothing logged`;
+    case 'future': return 'in the future';
+  }
+}
+
+function Step({
+  direction, onPress, disabled, label,
+}: {
+  direction: -1 | 1;
+  onPress: () => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  const Icon = direction === -1 ? CaretLeftIcon : CaretRightIcon;
+  return (
+    <Pressable
+      onPress={disabled ? undefined : onPress}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      style={[styles.step, disabled && styles.stepDisabled]}
+    >
+      <Icon size={15} color={colors.textSecondary} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.edgeHighlight,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    gap: spacing.md,
+  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  date: { ...typography.row, fontWeight: '500', color: colors.text },
+  step: {
+    width: 32, height: 32, borderRadius: 16,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.inset,
+  },
+  stepDisabled: { opacity: 0.3 },
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  cell: { alignItems: 'center', gap: 4, flex: 1 },
+  initial: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  circle: {
+    width: 34, height: 34, borderRadius: 17,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  // Future days are dimmer than the rest, but still readable — a date you
+  // cannot make out is no use for planning ahead.
+  future: { opacity: 0.7 },
+  number: {
+    ...typography.caption,
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  // Keeps every cell the same height whether or not it carries a flame.
+  flamePlaceholder: { height: 9 },
+  dim: { opacity: 0.85 },
+  jump: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.today + '55',
+  },
+  jumpLabel: { ...typography.label, color: colors.today, fontWeight: '500' },
+});

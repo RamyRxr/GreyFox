@@ -8,6 +8,7 @@ import {
 import {
   Card, CardLabel, EditSeriesDialog, EmptyState, Screen, ScreenHeader, SectionDivider,
   StackedBar, Toggle, type Segment,
+  ControlLegend,
 } from '@/components';
 import {
   useHourCategories, useSetAllHourCategoriesOnGraph, useSetAllHourTargetsOnGraph,
@@ -253,22 +254,22 @@ export default function GraphsSettingsScreen() {
 
       <Card>
         <CardLabel>What the controls do</CardLabel>
-        <Legend
+        <ControlLegend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
           title="Edit"
           body="Rename the series and pick its colour. One colour serves both marks — the line and its dashed target — because they are the same series said twice."
         />
-        <Legend
+        <ControlLegend
           icon={<ChartLineIcon size={16} color={colors.textSecondary} />}
           title="Line"
           body="Whether it is drawn at all. Turning it off changes nothing about the data; the series stays live on Today and in every total. It just stops competing for space on a chart that only carries a few lines legibly."
         />
-        <Legend
+        <ControlLegend
           icon={<PulseIcon size={16} color={colors.textSecondary} />}
           title="Target line"
           body="Whether its goal is drawn as a dashed line across the chart. Greyed out when the series has no target — set one on Hours or on Nutrition first. Turning the line off takes its target with it: a goal floating over a series you cannot see means nothing."
         />
-        <Legend
+        <ControlLegend
           icon={<ClockIcon size={16} color={colors.textSecondary} />}
           title="Everything at once"
           body="The two switches at the top of each section are the same switches, written across every row. They read as on only when every row is on, so a single row turned off turns the master off with it."
@@ -385,25 +386,6 @@ function SeriesRow({
   );
 }
 
-/** One row of the control legend: an icon, a name, and what it actually does. */
-function Legend({
-  icon, title, body,
-}: {
-  icon: ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <View style={styles.legend}>
-      <View style={styles.legendIcon}>{icon}</View>
-      <View style={styles.legendText}>
-        <Text style={styles.legendTitle}>{title}</Text>
-        <Text style={styles.legendBody}>{body}</Text>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   budget: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 6 },
 
@@ -454,23 +436,6 @@ const styles = StyleSheet.create({
   toggles: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   toggleCell: { alignItems: 'center', gap: 3 },
   disabled: { opacity: 0.35 },
-
-  legend: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-  },
-  legendIcon: {
-    width: 30, height: 30, borderRadius: radius.sm,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
-  },
-  legendText: { flex: 1, gap: 2 },
-  legendTitle: { ...typography.label, fontWeight: '600', color: colors.text },
-  legendBody: { ...typography.caption, color: colors.textMuted, lineHeight: 16 },
 
   note: {
     ...typography.caption,
