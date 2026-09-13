@@ -1,0 +1,18 @@
+# What GitHub counts as this project's language.
+#
+# Linguist measures bytes per file extension and has no idea which of them is
+# the product. The design prototypes in `design/` are a 2.2 MB HTML export plus
+# a handful of smaller ones — together more than twice the size of the entire
+# app — so the repo was reported as 70% HTML, which is true by weight and
+# false about everything else.
+#
+# `linguist-documentation` is the honest label rather than `linguist-vendored`:
+# these are not third-party code being carried along, they are this project's
+# own design references. They stay in the repo, stay diffable, and stop being
+# counted as what the project is written in.
+design/** linguist-documentation
+
+# The reference screenshots and the design PNGs are binary; never try to merge
+# or diff them as text.
+*.png binary
+*.jpg binary
