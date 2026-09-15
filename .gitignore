@@ -74,3 +74,11 @@ desktop.ini
 # Certificates and keys of any kind
 *.key
 *.pem
+
+# Seeded design-canvas payloads.
+#
+# Generated: the ~2.5 MB editor bundled around the .dc.html sources beside it,
+# regenerable from those at any time, and the live copy lives on the canvas host. The
+# artboards and canvas.json ARE the source and are committed; this is the build
+# output, and it is larger than the whole app it describes.
+design/**/greyfox-build-notebook.html

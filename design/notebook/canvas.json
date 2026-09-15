@@ -1,0 +1,19 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html",         "x": 0,    "y": 0,    "w": 1120, "h": 840 },
+    { "file": "Architecture.dc.html", "x": 1220, "y": 0,    "w": 1120, "h": 880 },
+    { "file": "DataFlow.dc.html",     "x": 2440, "y": 0,    "w": 1120, "h": 760 },
+    { "file": "Schema.dc.html",       "x": 0,    "y": 1060, "w": 1440, "h": 1000 },
+    { "file": "Roadmap.dc.html",      "x": 1560, "y": 1060, "w": 1120, "h": 980 },
+    { "file": "Traps.dc.html",        "x": 2800, "y": 1060, "w": 1060, "h": 900 }
+  ],
+  "annotations": [
+    { "id": "start-here", "x": 0, "y": -150, "w": 430,
+      "text": "START HERE →\nTop row, left to right: the idea, how it is layered, how one number moves.\nBottom row is the detail — the tables, what is left, and what fails quietly." },
+    { "id": "seam-note", "x": 1220, "y": -150, "w": 400,
+      "text": "The middle layer is why the whole UI could be built before the database existed.\nSwapping the fake store for SQLite changes hook bodies only — no screen moves." },
+    { "id": "next-note", "x": 1560, "y": 2100, "w": 420,
+      "text": "Next: the first-run seed, then the hooks — hours first, because it is the thinnest slice that proves the whole pipeline end to end." }
+  ],
+  "launch": { "view": "canvas" }
+}
