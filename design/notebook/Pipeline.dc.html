@@ -1,0 +1,217 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    a { color: #9184d9; } a:hover { color: #b3a9e6; }
+    .grid-paper {
+      background-color: #161826;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+    .hand { font-family: 'Caveat', cursive; }
+    .stage { background: #232532; border: 1px solid #3f424d; border-radius: 9px;
+             padding: 14px 16px; display: flex; flex-direction: column; gap: 7px;
+             flex-grow: 1; flex-basis: 0; }
+    .lane { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 1.5px;
+            text-transform: uppercase; }
+    .fname { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #b3a9e6; }
+    .arr { align-self: center; flex-shrink: 0; padding: 0 4px; }
+  </style>
+</helmet>
+
+<div class="grid-paper" style="width: 1400px; height: 940px; padding: 40px 44px; box-sizing: border-box; color: #e9e9ed;">
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #3f424d; padding-bottom: 14px;">
+    <div>
+      <div class="mono" style="font-size: 11px; letter-spacing: 2.4px; color: #9184d9; text-transform: uppercase;">Notebook · 03b</div>
+      <div style="font-size: 32px; font-weight: 600; letter-spacing: -0.9px; margin-top: 5px;">The migration pipeline</div>
+    </div>
+    <div class="hand" style="font-size: 22px; color: #d9b784; text-align: right; line-height: 1.35; max-width: 400px;">
+      one TypeScript file becomes 25 tables<br>on a phone you will never touch
+    </div>
+  </div>
+
+  <!-- LANE 1: authoring -->
+  <div style="display: flex; align-items: center; gap: 4px; margin-top: 26px;">
+    <div style="width: 118px; flex-shrink: 0;">
+      <div class="lane" style="color: #9184d9;">You write</div>
+      <div class="mono" style="font-size: 9.5px; color: #595d6c; margin-top: 3px;">by hand</div>
+    </div>
+
+    <div class="stage" style="border-left: 3px solid #9184d9;">
+      <div class="fname">src/db/schema.ts</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">25 tables in TypeScript</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">The only file in this diagram you edit.</div>
+    </div>
+
+    <div class="arr"><svg width="30" height="16" viewBox="0 0 30 16" fill="none"><path d="M0 8 H24 M18 2 L25 8 L18 14" stroke="#9184d9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+    <div class="stage">
+      <div class="mono" style="font-size: 11.5px; color: #d9b784;">npx drizzle-kit generate</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">diffs schema against the last snapshot</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">A dev tool. Never ships.</div>
+    </div>
+
+    <div class="arr"><svg width="30" height="16" viewBox="0 0 30 16" fill="none"><path d="M0 8 H24 M18 2 L25 8 L18 14" stroke="#9184d9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+    <div class="stage" style="border-color: #6d61b5;">
+      <div class="fname">drizzle/0000_*.sql</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">325 lines of CREATE TABLE</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">+ <span class="mono" style="font-size: 11px;">meta/0000_snapshot.json</span></div>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 14px; margin-left: 122px; margin-top: 12px;">
+    <div style="flex-grow: 1; background: rgba(217,143,168,0.07); border: 1px solid rgba(217,143,168,0.35); border-radius: 9px; padding: 12px 15px;">
+      <div class="mono" style="font-size: 10px; letter-spacing: 1.4px; color: #d98fa8;">THE ONE RULE THAT NEVER BENDS</div>
+      <div style="font-size: 13px; color: #b2b6ca; margin-top: 7px; line-height: 1.6;">
+        Never edit a migration that has shipped. A phone that already ran <span class="mono" style="font-size: 12px;">0001</span>
+        wrote that down — changing the file means that phone skips your change while a fresh install gets it.
+        Two databases, same version number, different shapes. <span style="color: #e9e9ed;">Always add 0002.</span>
+      </div>
+    </div>
+    <div style="flex-basis: 330px; flex-shrink: 0; background: #1d1f2b; border: 1px solid #3f424d; border-radius: 9px; padding: 12px 15px;">
+      <div class="mono" style="font-size: 10px; letter-spacing: 1.4px; color: #75798c;">WHY THE SNAPSHOT IS COMMITTED</div>
+      <div style="font-size: 12.5px; color: #9397ab; margin-top: 7px; line-height: 1.6;">
+        It is what the <em>next</em> generate diffs against. Hand-edit the .sql and the two desync — and
+        the next migration is wrong, silently.
+      </div>
+    </div>
+  </div>
+
+  <!-- LANE 2: build -->
+  <div style="display: flex; align-items: center; gap: 4px; margin-top: 24px;">
+    <div style="width: 118px; flex-shrink: 0;">
+      <div class="lane" style="color: #d9b784;">Build</div>
+      <div class="mono" style="font-size: 9.5px; color: #595d6c; margin-top: 3px;">automatic</div>
+    </div>
+
+    <div class="stage" style="border-left: 3px solid #d9b784;">
+      <div class="fname">metro.config.js</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">".sql counts as source"</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">Without it Metro never looks at the file.</div>
+    </div>
+
+    <div class="arr"><svg width="30" height="16" viewBox="0 0 30 16" fill="none"><path d="M0 8 H24 M18 2 L25 8 L18 14" stroke="#d9b784" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+    <div class="stage" style="border-left: 3px solid #d9b784;">
+      <div class="fname">babel-plugin-inline-import</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">file on disk → string in the bundle</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">There is no filesystem on a phone to read it from.</div>
+    </div>
+
+    <div class="arr"><svg width="30" height="16" viewBox="0 0 30 16" fill="none"><path d="M0 8 H24 M18 2 L25 8 L18 14" stroke="#d9b784" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+    <div class="stage">
+      <div class="fname">the JS bundle</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">12 MB of Hermes bytecode</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">SQL now travels as a string inside it.</div>
+    </div>
+  </div>
+
+  <div style="margin-left: 122px; margin-top: 12px; background: rgba(217,143,168,0.07); border: 1px solid rgba(217,143,168,0.35); border-radius: 9px; padding: 12px 15px;">
+    <div class="mono" style="font-size: 10px; letter-spacing: 1.4px; color: #d98fa8;">WHAT HAPPENS IF EITHER IS MISSING</div>
+    <div style="font-size: 13px; color: #b2b6ca; margin-top: 7px; line-height: 1.6;">
+      The import resolves to nothing. Migrations silently do not run. The app then queries tables that
+      were never created — <span style="color: #e9e9ed;">the worst failure mode available to the one mechanism
+      whose whole job is protecting data that already exists.</span>
+    </div>
+  </div>
+
+  <!-- LANE 3: device -->
+  <div style="display: flex; align-items: center; gap: 4px; margin-top: 24px;">
+    <div style="width: 118px; flex-shrink: 0;">
+      <div class="lane" style="color: #7ab8b0;">On device</div>
+      <div class="mono" style="font-size: 9.5px; color: #595d6c; margin-top: 3px;">every launch</div>
+    </div>
+
+    <div class="stage" style="border-left: 3px solid #7ab8b0;">
+      <div class="fname">_layout.tsx</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">useMigrations(db, migrations)</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">Nothing renders until it finishes.</div>
+    </div>
+
+    <div class="arr"><svg width="30" height="16" viewBox="0 0 30 16" fill="none"><path d="M0 8 H24 M18 2 L25 8 L18 14" stroke="#7ab8b0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+    <div class="stage">
+      <div style="font-size: 13px; color: #e9e9ed; font-weight: 600;">compare</div>
+      <div style="font-size: 12.5px; color: #b2b6ca; line-height: 1.55;">
+        which numbers has <em>this file</em> already run?
+      </div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">kept in a private table inside the db</div>
+    </div>
+
+    <div class="arr"><svg width="30" height="16" viewBox="0 0 30 16" fill="none"><path d="M0 8 H24 M18 2 L25 8 L18 14" stroke="#7ab8b0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+    <div class="stage" style="border-color: #4c4f63; background: #1d1f2b;">
+      <div class="fname" style="color: #d9b784;">greyfox.db</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">runs only the gap, in order</div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">one file, in the app's private directory</div>
+    </div>
+  </div>
+
+  <!-- the two cases -->
+  <div style="display: flex; gap: 14px; margin-left: 122px; margin-top: 14px;">
+    <div style="flex-grow: 1; flex-basis: 0; background: #232532; border: 1px solid #3f424d; border-radius: 9px; padding: 13px 16px;">
+      <div class="mono" style="font-size: 10px; letter-spacing: 1.4px; color: #8fc49a;">FRESH INSTALL</div>
+      <div style="font-size: 13px; color: #b2b6ca; margin-top: 7px; line-height: 1.6;">
+        Has run zero migrations → runs all of them → 25 tables created.
+      </div>
+      <div style="font-size: 12px; color: #595d6c; margin-top: 6px; line-height: 1.55;">
+        Which is why 0000 <em>is</em> the schema creation. There is no separate "create tables" step —
+        a fresh install is just a device with an empty ledger.
+      </div>
+    </div>
+    <div style="flex-grow: 1; flex-basis: 0; background: #232532; border: 1px solid #3f424d; border-radius: 9px; padding: 13px 16px;">
+      <div class="mono" style="font-size: 10px; letter-spacing: 1.4px; color: #b3a9e6;">v1.0 UPGRADING TO v1.3</div>
+      <div style="font-size: 13px; color: #b2b6ca; margin-top: 7px; line-height: 1.6;">
+        Has run 0000 → runs 0001, 0002, 0003 → <span style="color: #e9e9ed;">keeps all 200 days.</span>
+      </div>
+      <div style="font-size: 12px; color: #595d6c; margin-top: 6px; line-height: 1.55;">
+        What runs is decided by the file on the device, never by the version of the app. Neither case
+        needs special handling.
+      </div>
+    </div>
+  </div>
+
+  <!-- the seed, downstream -->
+  <div style="display: flex; align-items: center; gap: 4px; margin-top: 24px;">
+    <div style="width: 118px; flex-shrink: 0;">
+      <div class="lane" style="color: #75798c;">Then once</div>
+      <div class="mono" style="font-size: 9.5px; color: #595d6c; margin-top: 3px;">first run only</div>
+    </div>
+
+    <div class="stage" style="border-left: 3px solid #6d61b5; border-style: dashed;">
+      <div class="fname">the first-run seed</div>
+      <div style="font-size: 13px; color: #b2b6ca; line-height: 1.5;">
+        settings · 7 muscle groups · 3 measurement kinds · default categories and fields
+      </div>
+      <div style="font-size: 11.5px; color: #75798c; line-height: 1.5;">
+        Guarded by <span class="mono" style="font-size: 11px; color: #b3a9e6;">settings.seeded_at</span> —
+        a column, not app state, because a reinstall resets app state and the database outlives it.
+        It is also what makes a deleted "Sleep" category stay deleted.
+      </div>
+      <div class="mono" style="font-size: 10.5px; color: #d9b784; margin-top: 3px;">◇ NOT BUILT YET — this is the next step</div>
+    </div>
+  </div>
+
+  <div class="hand" style="font-size: 21px; color: #9184d9; margin-top: 22px; text-align: center;">
+    a migration says "this database has the right shape". a seed says "it has starter content".
+    two different questions — which is why the seed is not inside 0000.
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

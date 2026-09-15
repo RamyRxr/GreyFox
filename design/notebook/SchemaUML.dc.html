@@ -1,0 +1,541 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    a { color: #9184d9; } a:hover { color: #b3a9e6; }
+    .grid-paper {
+      background-color: #161826;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+    .hand { font-family: 'Caveat', cursive; }
+
+    /* --- entity box ------------------------------------------------ */
+    .e { background: #232532; border: 1px solid #3f424d; border-radius: 8px;
+         overflow: hidden; width: 232px; flex-shrink: 0;
+         box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+    .e-h { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600;
+           padding: 7px 10px; color: #161826; letter-spacing: 0.2px; }
+    .e-b { padding: 5px 0; }
+    .r { display: flex; align-items: center; gap: 6px; padding: 2.5px 10px;
+         font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: #9397ab; }
+    .r .k { width: 11px; flex-shrink: 0; color: #d9b784; font-size: 9px; }
+    .r .n { flex-grow: 1; }
+    .r .t { color: #595d6c; font-size: 9.5px; }
+    .r.pk .n { color: #d9b784; }
+    .r.fk .n { color: #b3a9e6; }
+    .r.uq { background: rgba(145,132,217,0.09); }
+
+    /* --- relationship connector ------------------------------------ */
+    .link { display: flex; flex-direction: column; align-items: center;
+            justify-content: center; width: 78px; flex-shrink: 0; gap: 3px; }
+    .card { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: #595d6c;
+            letter-spacing: 0.4px; }
+
+    .band { display: flex; align-items: center; }
+    .band-l { width: 96px; flex-shrink: 0; }
+    .band-n { font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+              letter-spacing: 1.5px; text-transform: uppercase; writing-mode: vertical-rl;
+              transform: rotate(180deg); }
+  </style>
+</helmet>
+
+<div class="grid-paper" style="width: 1560px; height: 1500px; padding: 40px 44px; box-sizing: border-box; color: #e9e9ed;">
+
+  <!-- header -->
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #3f424d; padding-bottom: 14px;">
+    <div>
+      <div class="mono" style="font-size: 11px; letter-spacing: 2.4px; color: #9184d9; text-transform: uppercase;">Notebook · 03a</div>
+      <div style="font-size: 32px; font-weight: 600; letter-spacing: -0.9px; margin-top: 5px;">Entities &amp; relationships</div>
+    </div>
+    <div style="display: flex; gap: 20px; align-items: center;">
+      <div style="background: #1d1f2b; border: 1px solid #3f424d; border-radius: 8px; padding: 9px 13px;">
+        <div class="mono" style="font-size: 9.5px; letter-spacing: 1.3px; color: #75798c;">EVERY ENTITY ALSO CARRIES</div>
+        <div class="mono" style="font-size: 10.5px; color: #b2b6ca; margin-top: 5px;">
+          <span style="color: #d9b784;">id</span> uuid ·
+          created_at · updated_at ·
+          <span style="color: #d98fa8;">deleted_at</span>
+        </div>
+      </div>
+      <div style="background: #1d1f2b; border: 1px solid #3f424d; border-radius: 8px; padding: 9px 13px;">
+        <div class="mono" style="font-size: 9.5px; letter-spacing: 1.3px; color: #75798c;">KEY</div>
+        <div class="mono" style="font-size: 10px; color: #9397ab; margin-top: 5px; line-height: 1.7;">
+          <span style="color: #d9b784;">◆</span> primary &nbsp;
+          <span style="color: #b3a9e6;">◇</span> foreign &nbsp;
+          <span style="background: rgba(145,132,217,0.18); padding: 0 4px; border-radius: 3px;">unique</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CONFIG + PLAN ============ -->
+  <div class="band" style="margin-top: 22px;">
+    <div class="band-l"><div class="band-n" style="color: #75798c;">Config</div></div>
+
+    <div class="e" style="border-top: 2px solid #75798c;">
+      <div class="e-h" style="background: #75798c;">settings</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">start_of_week</span><span class="t">int</span></div>
+        <div class="r"><span class="k"></span><span class="n">todo_mode</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">rest_timer_seconds</span><span class="t">int</span></div>
+        <div class="r"><span class="k"></span><span class="n">seeded_at</span><span class="t">text?</span></div>
+      </div>
+    </div>
+
+    <div style="width: 40px;"></div>
+
+    <div class="e" style="border-top: 2px solid #8fc49a;">
+      <div class="e-h" style="background: #8fc49a;">todos</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">entry_date</span><span class="t">date</span></div>
+        <div class="r"><span class="k"></span><span class="n">text</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">done</span><span class="t">0/1</span></div>
+        <div class="r"><span class="k"></span><span class="n">quadrant</span><span class="t">text?</span></div>
+      </div>
+    </div>
+
+    <div style="margin-left: 34px; max-width: 390px;">
+      <div class="hand" style="font-size: 20px; color: #d9b784; line-height: 1.35;">
+        neither points at anything — settings is one row for the whole app,
+        and a task belongs to a date, not to a parent
+      </div>
+      <div class="mono" style="font-size: 10.5px; color: #595d6c; margin-top: 8px; line-height: 1.7;">
+        quadrant NULL → the simple list<br>
+        quadrant SET → one of the four boxes
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ HOURS ============ -->
+  <div class="band" style="margin-top: 26px;">
+    <div class="band-l"><div class="band-n" style="color: #9184d9;">Hours</div></div>
+
+    <div class="e" style="border-top: 2px solid #9184d9;">
+      <div class="e-h" style="background: #9184d9;">hour_categories</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">color</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">target_hours_per_day</span><span class="t">real?</span></div>
+        <div class="r"><span class="k"></span><span class="n">archived_at</span><span class="t">text?</span></div>
+      </div>
+    </div>
+
+    <div class="link">
+      <div class="card">1</div>
+      <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+        <path d="M0 10 H62" stroke="#9184d9" stroke-width="1.3"/>
+        <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#9184d9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="card">many</div>
+    </div>
+
+    <div class="e" style="border-top: 2px solid #9184d9;">
+      <div class="e-h" style="background: #9184d9;">hour_entries</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r fk uq"><span class="k">◇</span><span class="n">category_id</span><span class="t">→ cat</span></div>
+        <div class="r uq"><span class="k"></span><span class="n">entry_date</span><span class="t">date</span></div>
+        <div class="r"><span class="k"></span><span class="n">hours</span><span class="t">real</span></div>
+      </div>
+    </div>
+
+    <div style="margin-left: 34px; max-width: 420px;">
+      <div class="mono" style="font-size: 10.5px; color: #9184d9; letter-spacing: 1.2px;">UNIQUE (category_id, entry_date) WHERE deleted_at IS NULL</div>
+      <div style="font-size: 12.5px; color: #75798c; margin-top: 7px; line-height: 1.6;">
+        One value per category per day. The <span class="mono" style="font-size: 11.5px; color: #b2b6ca;">WHERE</span>
+        is what lets a cleared entry be re-logged the same day — without it the tombstone still holds the slot.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ NUTRITION ============ -->
+  <div class="band" style="margin-top: 26px;">
+    <div class="band-l"><div class="band-n" style="color: #7ab8b0;">Nutrition</div></div>
+
+    <div class="e" style="border-top: 2px solid #7ab8b0;">
+      <div class="e-h" style="background: #7ab8b0;">nutrition_fields</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">unit</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">daily_target</span><span class="t">real?</span></div>
+        <div class="r"><span class="k"></span><span class="n">archived_at</span><span class="t">text?</span></div>
+      </div>
+    </div>
+
+    <div class="link">
+      <div class="card">1</div>
+      <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+        <path d="M0 10 H62" stroke="#7ab8b0" stroke-width="1.3"/>
+        <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#7ab8b0" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="card">many</div>
+    </div>
+
+    <div class="e" style="border-top: 2px solid #7ab8b0;">
+      <div class="e-h" style="background: #7ab8b0;">nutrition_entries</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r fk uq"><span class="k">◇</span><span class="n">field_id</span><span class="t">→ field</span></div>
+        <div class="r uq"><span class="k"></span><span class="n">entry_date</span><span class="t">date</span></div>
+        <div class="r"><span class="k"></span><span class="n">value</span><span class="t">real</span></div>
+      </div>
+    </div>
+
+    <div style="margin-left: 34px; max-width: 420px;">
+      <div style="font-size: 12.5px; color: #75798c; line-height: 1.6;">
+        A value logged with no meal behind it — the protein in a shake.
+        <span style="color: #b2b6ca;">The day's total is these plus the meals below</span>, which is why it is
+        a sibling of meals rather than a column on one.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FOOD ============ -->
+  <div class="band" style="margin-top: 26px; align-items: flex-start;">
+    <div class="band-l" style="padding-top: 40px;"><div class="band-n" style="color: #7ab8b0;">Food</div></div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      <!-- foods -> food_nutrition -->
+      <div style="display: flex; align-items: center;">
+        <div class="e" style="border-top: 2px solid #7ab8b0;">
+          <div class="e-h" style="background: #7ab8b0;">foods</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">image_uri</span><span class="t">file</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#7ab8b0" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#7ab8b0" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div class="e" style="border-top: 2px solid #7ab8b0;">
+          <div class="e-h" style="background: #7ab8b0;">food_nutrition</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r fk uq"><span class="k">◇</span><span class="n">food_id</span><span class="t">→ food</span></div>
+            <div class="r fk uq"><span class="k">◇</span><span class="n">field_id</span><span class="t">→ field ↑</span></div>
+            <div class="r"><span class="k"></span><span class="n">per_100g</span><span class="t">real</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- saved_meals -> items -->
+      <div style="display: flex; align-items: center;">
+        <div class="e" style="border-top: 2px solid #7ab8b0;">
+          <div class="e-h" style="background: #7ab8b0;">saved_meals</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#7ab8b0" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#7ab8b0" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div class="e" style="border-top: 2px solid #7ab8b0;">
+          <div class="e-h" style="background: #7ab8b0;">saved_meal_items</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">saved_meal_id</span><span class="t">→ recipe</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">food_id</span><span class="t">→ food ↑</span></div>
+            <div class="r"><span class="k"></span><span class="n">grams</span><span class="t">real</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- meals -> items -->
+      <div style="display: flex; align-items: center;">
+        <div class="e" style="border-top: 2px solid #7ab8b0;">
+          <div class="e-h" style="background: #7ab8b0;">meals</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">entry_date</span><span class="t">date</span></div>
+            <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">description</span><span class="t">text</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#7ab8b0" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#7ab8b0" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div class="e" style="border-top: 2px solid #7ab8b0;">
+          <div class="e-h" style="background: #7ab8b0;">meal_items</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">meal_id</span><span class="t">→ meal</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">food_id</span><span class="t">→ food ↑</span></div>
+            <div class="r"><span class="k"></span><span class="n">grams</span><span class="t">real</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-left: 34px; max-width: 400px; padding-top: 30px;">
+      <div class="hand" style="font-size: 21px; color: #d9b784; line-height: 1.35;">
+        a recipe and a meal are the same shape,<br>on purpose — one is a template,<br>the other is a thing that happened
+      </div>
+      <div style="font-size: 12.5px; color: #75798c; margin-top: 12px; line-height: 1.6;">
+        Neither stores a total. Correcting the protein on Oats has to correct every meal containing
+        oats, and a stored total would go stale the moment it did — with nothing to report it.
+      </div>
+      <div style="font-size: 12.5px; color: #75798c; margin-top: 10px; line-height: 1.6;">
+        <span class="mono" style="font-size: 11.5px; color: #b3a9e6;">food_nutrition</span> is a row per value
+        rather than a column per value. The fields are user-defined — a column each would mean a
+        migration every time someone adds "Sodium".
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GYM ============ -->
+  <div class="band" style="margin-top: 26px; align-items: flex-start;">
+    <div class="band-l" style="padding-top: 40px;"><div class="band-n" style="color: #d98fa8;">Gym</div></div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      <!-- library chain -->
+      <div style="display: flex; align-items: center;">
+        <div class="e" style="border-top: 2px solid #d98fa8;">
+          <div class="e-h" style="background: #d98fa8;">muscle_groups</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">sort_order</span><span class="t">int</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#d98fa8" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#d98fa8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div class="e" style="border-top: 2px solid #d98fa8;">
+          <div class="e-h" style="background: #d98fa8;">exercises</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">muscle_group_id</span><span class="t">→ group</span></div>
+            <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">equipment</span><span class="t">text?</span></div>
+            <div class="r"><span class="k"></span><span class="n">measurement_kind</span><span class="t">text</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#d98fa8" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#d98fa8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div class="e" style="border-top: 2px solid #d98fa8;">
+            <div class="e-h" style="background: #d98fa8;">exercise_media</div>
+            <div class="e-b">
+              <div class="r fk"><span class="k">◇</span><span class="n">exercise_id</span><span class="t">→ ex</span></div>
+              <div class="r"><span class="k"></span><span class="n">filename</span><span class="t">relative!</span></div>
+            </div>
+          </div>
+          <div class="e" style="border-top: 2px solid #d98fa8;">
+            <div class="e-h" style="background: #d98fa8;">exercise_links</div>
+            <div class="e-b">
+              <div class="r fk"><span class="k">◇</span><span class="n">exercise_id</span><span class="t">→ ex</span></div>
+              <div class="r"><span class="k"></span><span class="n">url</span><span class="t">text</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- sessions chain -->
+      <div style="display: flex; align-items: center;">
+        <div class="e" style="border-top: 2px solid #d98fa8;">
+          <div class="e-h" style="background: #d98fa8;">workouts</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">workout_date</span><span class="t">date</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">template_id</span><span class="t">→ tpl?</span></div>
+            <div class="r"><span class="k"></span><span class="n">finished_at</span><span class="t">text?</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#d98fa8" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#d98fa8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div class="e" style="border-top: 2px solid #d98fa8;">
+          <div class="e-h" style="background: #d98fa8;">workout_exercises</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r fk uq"><span class="k">◇</span><span class="n">workout_id</span><span class="t">→ workout</span></div>
+            <div class="r fk uq"><span class="k">◇</span><span class="n">exercise_id</span><span class="t">→ ex ↑</span></div>
+            <div class="r"><span class="k"></span><span class="n">note</span><span class="t">text?</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#d98fa8" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#d98fa8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div class="e" style="border-top: 2px solid #d98fa8;">
+          <div class="e-h" style="background: #d98fa8;">workout_sets</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">workout_exercise_id</span><span class="t">→ we</span></div>
+            <div class="r"><span class="k"></span><span class="n">reps</span><span class="t">int</span></div>
+            <div class="r"><span class="k"></span><span class="n">weight_kg</span><span class="t">real</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- templates -->
+      <div style="display: flex; align-items: center;">
+        <div class="e" style="border-top: 2px solid #d98fa8;">
+          <div class="e-h" style="background: #d98fa8;">workout_templates</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">rest_seconds</span><span class="t">int?</span></div>
+          </div>
+        </div>
+        <div class="link">
+          <div class="card">1</div>
+          <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+            <path d="M0 10 H62" stroke="#d98fa8" stroke-width="1.3"/>
+            <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#d98fa8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="card">many</div>
+        </div>
+        <div class="e" style="border-top: 2px solid #d98fa8;">
+          <div class="e-h" style="background: #d98fa8;">workout_template_exercises</div>
+          <div class="e-b">
+            <div class="r fk"><span class="k">◇</span><span class="n">template_id</span><span class="t">→ tpl</span></div>
+            <div class="r fk"><span class="k">◇</span><span class="n">exercise_id</span><span class="t">→ ex ↑</span></div>
+            <div class="r"><span class="k"></span><span class="n">sort_order</span><span class="t">int</span></div>
+          </div>
+        </div>
+        <div style="width: 78px;"></div>
+        <div class="e" style="border-top: 2px solid #75798c;">
+          <div class="e-h" style="background: #75798c;">measurement_options</div>
+          <div class="e-b">
+            <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+            <div class="r"><span class="k"></span><span class="n">basis</span><span class="t">kg|bw|bw+</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-left: 34px; max-width: 250px; padding-top: 30px;">
+      <div class="hand" style="font-size: 20px; color: #d9b784; line-height: 1.35;">
+        four levels deep — the only chain in the app that goes this far
+      </div>
+      <div style="font-size: 12.5px; color: #75798c; margin-top: 12px; line-height: 1.6;">
+        <span class="mono" style="font-size: 11.5px; color: #b3a9e6;">template_id</span> nullable is what
+        "planned" means on the Home chart: a session that came from a template rather than being
+        assembled on the spot.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CARDIO ============ -->
+  <div class="band" style="margin-top: 26px;">
+    <div class="band-l"><div class="band-n" style="color: #d9b784;">Cardio</div></div>
+
+    <div class="e" style="border-top: 2px solid #d9b784;">
+      <div class="e-h" style="background: #d9b784;">cardio_types</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">name</span><span class="t">text</span></div>
+        <div class="r"><span class="k"></span><span class="n">weekly_distance_goal_m</span><span class="t">int?</span></div>
+      </div>
+    </div>
+
+    <div class="link">
+      <div class="card">1</div>
+      <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+        <path d="M0 10 H62" stroke="#d9b784" stroke-width="1.3"/>
+        <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#d9b784" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="card">many</div>
+    </div>
+
+    <div class="e" style="border-top: 2px solid #d9b784;">
+      <div class="e-h" style="background: #d9b784;">cardio_sessions</div>
+      <div class="e-b">
+        <div class="r pk"><span class="k">◆</span><span class="n">id</span><span class="t">text</span></div>
+        <div class="r fk"><span class="k">◇</span><span class="n">cardio_type_id</span><span class="t">→ type</span></div>
+        <div class="r"><span class="k"></span><span class="n">session_date</span><span class="t">date</span></div>
+        <div class="r"><span class="k"></span><span class="n">duration_seconds</span><span class="t">int</span></div>
+        <div class="r"><span class="k"></span><span class="n">distance_m</span><span class="t">real</span></div>
+      </div>
+    </div>
+
+    <div class="link">
+      <div class="card">1</div>
+      <svg width="78" height="20" viewBox="0 0 78 20" fill="none">
+        <path d="M0 10 H62" stroke="#4c4f63" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <path d="M62 4 L74 10 L62 16 M62 10 H74" stroke="#4c4f63" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="card">thousands</div>
+    </div>
+
+    <div class="e" style="border-top: 2px solid #4c4f63; border-style: dashed; opacity: 0.75;">
+      <div class="e-h" style="background: #4c4f63; color: #e9e9ed;">cardio_track_points</div>
+      <div class="e-b">
+        <div class="r fk"><span class="k">◇</span><span class="n">session_id</span><span class="t">→ session</span></div>
+        <div class="r"><span class="k"></span><span class="n">latitude</span><span class="t">real</span></div>
+        <div class="r"><span class="k"></span><span class="n">longitude</span><span class="t">real</span></div>
+        <div class="r"><span class="k"></span><span class="n">accuracy_m</span><span class="t">real?</span></div>
+      </div>
+    </div>
+
+    <div style="margin-left: 34px; max-width: 380px;">
+      <div style="font-size: 12.5px; color: #75798c; line-height: 1.6;">
+        <span style="color: #b2b6ca;">Dashed: the table exists, nothing writes to it yet.</span>
+        Rows rather than an encoded polyline, because rows can be appended while a recording runs and
+        each keeps its own <span class="mono" style="font-size: 11.5px;">accuracy_m</span> so a bad fix
+        can be rejected after the fact.
+      </div>
+      <div style="font-size: 12.5px; color: #595d6c; margin-top: 8px; line-height: 1.6;">
+        Created now because adding a table later is a migration, and its shape is already known.
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
