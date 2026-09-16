@@ -531,12 +531,21 @@ A fresh install must be usable immediately. Guarded by `settings.seeded_at`.
 |---|---|
 | `settings` | One row of defaults |
 | `muscle_groups` | The seven, in order |
+| `measurement_options` | The three built-ins, keyed by their `MeasurementKind` |
 | `hour_categories` | Dev, Gym, Sleep — with colors |
 | `nutrition_fields` | Kcal, Protein (g), Carbs (g), Fat (g) |
 | `cardio_types` | Walking and Running, both `is_default` |
-| `exercises` | **Nothing.** The library is personal. |
+| `exercises`, `foods`, `workout_templates` | **Nothing.** These libraries are personal. |
+
+Implemented in [`src/db/seed.ts`](../src/db/seed.ts), run by the gate in `app/_layout.tsx` once migrations report success.
 
 Seeding is a normal insert on first run, **not a migration**. Migrations must stay idempotent across versions; seed content is allowed to change between releases without rewriting history.
+
+**`measurement_options` ids are not UUIDs.** The three built-ins use the `MeasurementKind` strings — `weight_reps`, `bodyweight`, `bodyweight_plus` — as their primary keys, because `exercises.measurement_kind` stores that id and the three bases are what volume arithmetic branches on. A random id would sever an exercise from the way it is measured.
+
+**No targets are seeded.** `target_hours_per_day` and `daily_target` are left null. A target is a goal, and a seeded one presents a guess as a decision the user made; the columns are nullable precisely because "no target" and "a target of zero" are different facts. Structure — names, units, colours, order — is what makes the app usable on first launch.
+
+**The whole seed is one transaction**, with `seeded_at` written inside it, so a process killed mid-write leaves an unseeded database that retries cleanly rather than a half-filled one that never will.
 
 ---
 

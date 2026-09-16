@@ -1,0 +1,226 @@
+import { isNotNull } from 'drizzle-orm';
+import { randomUUID } from 'expo-crypto';
+import { useMemo } from 'react';
+
+import { db } from './client';
+import {
+  cardioTypes, hourCategories, measurementOptions, muscleGroups,
+  nutritionFields, settings,
+} from './schema';
+
+/**
+ * What a fresh install starts with.
+ *
+ * ## Why this is not a migration
+ *
+ * A migration describes the *shape* of the database and must apply identically
+ * to every install that has not seen it, forever. Seed content is the opposite:
+ * it is allowed to change between releases. Shipping the starting categories as
+ * `INSERT` statements inside `0000` would freeze them into history — changing
+ * them later would mean either editing a migration that has already run (which
+ * the phones that ran it would never see) or adding a migration that rewrites
+ * rows the user may have since renamed or deleted.
+ *
+ * So: migrations create tables, and this runs once afterwards.
+ *
+ * ## Why it is guarded on `settings.seeded_at`
+ *
+ * Running twice would duplicate every row. The guard is a stored fact rather
+ * than a count, because "are there any categories?" answers the wrong question
+ * — someone who archives all three on day one would be re-seeded on the next
+ * launch, and the categories they deliberately cleared would come back.
+ *
+ * ## Why it is synchronous, and why that is deliberate
+ *
+ * `drizzle-orm/expo-sqlite` is a **sync** driver. `db.transaction()` therefore
+ * takes a synchronous callback: handing it an `async` one would return a
+ * promise the transaction never waits for, so it would commit an empty
+ * transaction and the inserts would land outside it — with nothing reported.
+ * Every call here is sync on purpose.
+ *
+ * The whole seed is one transaction so a kill mid-write leaves nothing behind.
+ * `seeded_at` is written inside it, so a rolled-back seed is also an unseeded
+ * one and the next launch retries cleanly.
+ *
+ * ## What is *not* seeded, and why
+ *
+ * **Exercises, foods and templates: nothing.** Those libraries are personal.
+ * Thirty-five exercises nobody chose is not a running start, it is someone
+ * else's training plan to delete before you can find your own.
+ *
+ * **No targets.** A target is a goal, and the app cannot know yours. Seeding
+ * 2,400 kcal or eight hours of sleep would present a guess as a decision you
+ * had made. Structure — names, units, colours, order — is what makes the app
+ * usable on launch; the numbers are yours to set.
+ */
+
+/** Per `docs/data-model.md`: Dev, Gym, Sleep. Colours are `categoryColors`. */
+const HOUR_CATEGORIES = [
+  { name: 'Dev', color: '#7ab8b0' },
+  { name: 'Gym', color: '#d98fa8' },
+  { name: 'Sleep', color: '#9184d9' },
+];
+
+const NUTRITION_FIELDS = [
+  { name: 'Kcal', unit: 'kcal', color: '#d98fa8' },
+  { name: 'Protein', unit: 'g', color: '#7ab8b0' },
+  { name: 'Carbs', unit: 'g', color: '#d9b784' },
+  { name: 'Fat', unit: 'g', color: '#7a9fd9' },
+];
+
+/** The starting seven. Reorderable and renameable; more can be added. */
+const MUSCLE_GROUPS = [
+  'Chest', 'Back', 'Biceps', 'Triceps', 'Shoulders', 'Forearms', 'Legs',
+];
+
+/**
+ * The three built-in ways to measure a set.
+ *
+ * **Their ids are the `MeasurementKind` strings themselves**, not UUIDs, and
+ * that is load-bearing: `exercises.measurement_kind` stores this id, and the
+ * three bases are what `volumeKg` branches on. A random id here would mean an
+ * exercise could not be resolved back to the arithmetic it is measured by.
+ */
+const MEASUREMENT_OPTIONS = [
+  { id: 'weight_reps', name: 'kg', hint: 'Barbell, dumbbell, machine', basis: 'weight_reps' },
+  { id: 'bodyweight', name: 'Bodyweight', hint: 'Push-ups, pull-ups', basis: 'bodyweight' },
+  {
+    id: 'bodyweight_plus',
+    name: 'Bodyweight + kg',
+    hint: 'Weighted dips or pull-ups',
+    basis: 'bodyweight_plus',
+  },
+];
+
+const CARDIO_TYPES = ['Walking', 'Running'];
+
+/**
+ * Writes the starting rows, once, or returns immediately if it already has.
+ *
+ * Throws if the write fails. The caller turns that into a visible screen —
+ * carrying on would mean an app whose pickers are empty for a reason nothing
+ * states.
+ */
+export function runFirstRunSeed(): void {
+  const alreadySeeded = db
+    .select({ id: settings.id })
+    .from(settings)
+    .where(isNotNull(settings.seededAt))
+    .limit(1)
+    .all();
+
+  if (alreadySeeded.length > 0) return;
+
+  // One timestamp for the whole seed: these rows were written together, and
+  // staggering them by a few microseconds would suggest an order that is not
+  // real.
+  const now = new Date().toISOString();
+  const entity = () => ({ id: randomUUID(), createdAt: now, updatedAt: now, deletedAt: null });
+
+  db.transaction((tx) => {
+    tx.insert(hourCategories).values(
+      HOUR_CATEGORIES.map((category, index) => ({
+        ...entity(),
+        name: category.name,
+        color: category.color,
+        targetHoursPerDay: null,
+        showOnGraph: true,
+        showTargetOnGraph: true,
+        sortOrder: index,
+        archivedAt: null,
+      })),
+    ).run();
+
+    tx.insert(nutritionFields).values(
+      NUTRITION_FIELDS.map((field, index) => ({
+        ...entity(),
+        name: field.name,
+        unit: field.unit,
+        color: field.color,
+        showOnGraph: true,
+        showTargetOnGraph: true,
+        dailyTarget: null,
+        sortOrder: index,
+        archivedAt: null,
+      })),
+    ).run();
+
+    tx.insert(muscleGroups).values(
+      MUSCLE_GROUPS.map((name, index) => ({ ...entity(), name, sortOrder: index })),
+    ).run();
+
+    tx.insert(measurementOptions).values(
+      MEASUREMENT_OPTIONS.map((option) => ({
+        ...entity(),
+        id: option.id,
+        name: option.name,
+        hint: option.hint,
+        basis: option.basis,
+        builtIn: true,
+      })),
+    ).run();
+
+    tx.insert(cardioTypes).values(
+      CARDIO_TYPES.map((name, index) => ({
+        ...entity(),
+        name,
+        description: null,
+        isDefault: true,
+        weeklyDistanceGoalM: null,
+        weeklySessionGoal: null,
+        sortOrder: index,
+        archivedAt: null,
+      })),
+    ).run();
+
+    tx.insert(settings).values({
+      ...entity(),
+      theme: 'dark',
+      language: 'English',
+      startOfWeek: 1,
+      defaultGraphView: 'week',
+      todoMode: 'simple',
+      showHourTargets: true,
+      restTimerSeconds: 90,
+      seededAt: now,
+    }).run();
+  });
+}
+
+interface SeedState {
+  done: boolean;
+  error: Error | null;
+}
+
+/**
+ * Runs the seed once migrations have finished, and reports when it is safe to
+ * render.
+ *
+ * `ready` is the migration gate's own success flag. Seeding before the tables
+ * exist would fail on the one launch it matters — the very first — so the
+ * dependency is explicit rather than assumed from ordering.
+ *
+ * The caller must keep the gate closed until `done`. A screen mounted first
+ * would query tables that are still empty and read that as "nothing logged",
+ * which is indistinguishable from a working app with no data in it.
+ *
+ * **Why `useMemo` and not an effect.** Effects run *after* render, so the app
+ * would paint once against a database that has been created but not filled —
+ * the exact frame this gate exists to prevent. The work is synchronous, so it
+ * can simply happen before the render that depends on it. Re-running is safe:
+ * `runFirstRunSeed` guards itself, so a second call is one indexed `SELECT`.
+ */
+export function useFirstRunSeed(ready: boolean): SeedState {
+  return useMemo<SeedState>(() => {
+    if (!ready) return { done: false, error: null };
+    try {
+      runFirstRunSeed();
+      return { done: true, error: null };
+    } catch (cause) {
+      return {
+        done: false,
+        error: cause instanceof Error ? cause : new Error(String(cause)),
+      };
+    }
+  }, [ready]);
+}

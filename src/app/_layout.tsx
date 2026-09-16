@@ -7,7 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
-import { db } from '@/db';
+import { db, useFirstRunSeed } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
 import { colors, spacing, typography } from '@/theme';
 
@@ -23,6 +23,12 @@ import { colors, spacing, typography } from '@/theme';
  * keeps a private table of the ones already applied, so the work is decided by
  * the file on the device rather than by the version of the app.
  *
+ * **Then the first-run seed**, which is a separate step for a separate reason:
+ * migrations build empty tables, and empty tables are not a usable app. The
+ * gate stays shut until both have finished, because a screen that mounted in
+ * between would read empty tables as "nothing logged yet" — a state that looks
+ * exactly like a working app you have not used, and reports nothing wrong.
+ *
  * **A failure is shown, never swallowed.** If a migration cannot apply, the
  * database is in a state the app does not understand, and carrying on would
  * mean writing into it anyway. The screen that says so is deliberately plain
@@ -32,9 +38,13 @@ import { colors, spacing, typography } from '@/theme';
 export default function RootLayout() {
   useRestTimerTick();
   const { success, error } = useMigrations(db, migrations);
+  const seed = useFirstRunSeed(success);
 
   if (error) return <Gate title="The database could not be opened" detail={error.message} />;
-  if (!success) return <Gate title="Preparing your data…" busy />;
+  if (seed.error) {
+    return <Gate title="Your starting data could not be written" detail={seed.error.message} />;
+  }
+  if (!success || !seed.done) return <Gate title="Preparing your data…" busy />;
 
   return (
     // Required for anything from `react-native-gesture-handler` to receive

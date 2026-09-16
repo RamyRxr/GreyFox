@@ -29,8 +29,8 @@ mean one phase now blocks five.
 | # | Phase | Status |
 |---|---|---|
 | 1 | Toolchain, Expo, expo-router, five tabs | **done** |
-| 2 | Drizzle schema, first migration, first-run seed | **next** — blocks 3, 5, 6, 7, 8 |
-| 3 | Hours slice end to end | UI done, on the mock store |
+| 2 | Drizzle schema, first migration, first-run seed | **done** |
+| 3 | Hours slice end to end | **next** — UI done, hooks still on the mock store |
 | 4 | Backup export / import | screen exists, does nothing |
 | 5 | Nutrition | UI done, on the mock store |
 | 6 | Cardio | UI done · **GPS not started** |
@@ -42,12 +42,24 @@ mean one phase now blocks five.
 
 ---
 
-## 1 · Persistence — **next**, and the only true blocker
+## 1 · Persistence — **in progress**, and the only true blocker
 
 **What.** Install `expo-sqlite`, `drizzle-orm`, `drizzle-kit` and `expo-crypto`.
 Build the schema from [`data-model.md`](data-model.md). Wire `useMigrations` on
 launch. Write the first-run seed. Rewrite the bodies of the `features/*` hooks.
 Delete `src/stores/app-data.ts`.
+
+**Where it stands.** The packages are installed, the schema is 25 tables in
+[`src/db/schema.ts`](../src/db/schema.ts), migration `0000` is generated and
+applies behind the gate in `app/_layout.tsx`, and the first-run seed is written
+and verified. **What remains is the part that changes behaviour**: the
+`features/*` hooks still read `app-data.ts`, so the database is created, filled
+with its starting rows, and then ignored. Nothing persists until those hook
+bodies are rewritten — that is step 3, and hours goes first.
+
+**One decision gates it.** See "TanStack Query" under *Decisions still open*
+below: it must be settled before a hook is rewritten, because it changes how
+every one of them is written.
 
 **Why it blocks everything.** The app forgets every keystroke when it closes —
 not some data, all of it. Backup has nothing to back up. Tests have nothing
