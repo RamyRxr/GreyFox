@@ -4,12 +4,10 @@ import {
   cardioSessions as seedSessions,
   cardioTypes as seedCardioTypes,
   exercises as seedExercises,
-  hourCategories as seedHourCategories,
   measurementOptions as seedMeasurementOptions,
   muscleGroups as seedMuscleGroups,
   nutritionFields as seedNutritionFields,
   settings as seedSettings,
-  todayHours,
   foods as seedFoods,
   savedMeals as seedSavedMeals,
   todayMeals as seedMeals,
@@ -20,7 +18,7 @@ import {
 import { todayKey } from '@/lib';
 import { categoryColors } from '@/theme';
 import type {
-  CardioSession, CardioType, DateKey, DraftSet, Exercise, HourCategory,
+  CardioSession, CardioType, DateKey, DraftSet, Exercise,
   DraftMedia, Food, Meal, MealItem, MeasurementKind, MeasurementOption, MuscleGroup,
   NutritionField,
   PinKind, SavedMeal, Settings, TodoItem, TodoQuadrant,
@@ -31,22 +29,19 @@ import type {
 export type { DraftSet, WorkoutEntry };
 
 /**
- * The stand-in for the database.
+ * What is left of the stand-in for the database.
  *
- * Everything here will move to SQLite. It lives in memory for the UI pass so
- * screens can be genuinely interactive — typing a value, adding a category,
- * removing a field — without waiting for persistence. It resets on restart,
- * which is expected and is the one behaviour that changes when Drizzle lands.
+ * **Hours have moved out.** They are rows in SQLite now, read and written
+ * through `db/repositories/hours.ts`, and nothing about hours should be added
+ * back here — a second copy of a domain is a second answer to every question
+ * about it. Every other domain still lives in memory and still resets on
+ * restart, which is the behaviour each one loses as it follows.
  *
  * Screens must not import this. They call hooks in `src/features/*`, which is
- * the seam that lets this file be swapped for real queries without touching a
- * single screen.
+ * the seam that let hours change underneath without a single screen moving,
+ * and will do the same for the rest.
  */
 interface AppData {
-  hourCategories: HourCategory[];
-  /** date -> categoryId -> hours. Absent key means nothing logged. */
-  hourEntries: Record<DateKey, Record<string, number>>;
-
   /** date -> the tasks set for that day. */
   todos: Record<DateKey, TodoItem[]>;
 
@@ -100,43 +95,6 @@ interface AppData {
   pinned: Record<PinKind, string[]>;
 
   togglePin: (kind: PinKind, id: string) => void;
-
-  setHourEntry: (categoryId: string, date: DateKey, hours: number | null) => void;
-  addHourCategory: (name: string, color: string, targetHoursPerDay?: number | null) => void;
-  /**
-   * Rename, recolour and re-target in one write.
-   *
-   * One action rather than three because the edit form changes them together,
-   * and three writes would put the category through two intermediate states
-   * that never existed as far as the user is concerned.
-   */
-  updateHourCategory: (
-    id: string,
-    patch: Partial<Pick<HourCategory, 'name' | 'color' | 'targetHoursPerDay'>>,
-  ) => void;
-  /**
-   * Whether the category is drawn on the Home chart.
-   *
-   * This was local component state, which meant the switch moved and nothing
-   * happened — it reset the moment the screen was left. A preference the user
-   * sets has to live where preferences live.
-   */
-  setHourCategoryOnGraph: (id: string, showOnGraph: boolean) => void;
-  /** Whether this category's dashed target line is drawn. */
-  setHourCategoryTargetOnGraph: (id: string, showTargetOnGraph: boolean) => void;
-  /**
-   * The two master switches on the Graphs screen.
-   *
-   * They write every category rather than storing a separate global flag.
-   * A global would be a second source of truth for the same question, and the
-   * first time it disagreed with the per-category switches the screen would
-   * be showing one answer and the chart obeying another.
-   */
-  setAllHourCategoriesOnGraph: (showOnGraph: boolean) => void;
-  setAllHourTargetsOnGraph: (showTargetOnGraph: boolean) => void;
-  reorderHourCategories: (categoryIds: string[]) => void;
-  archiveHourCategory: (id: string) => void;
-  restoreAllHourCategories: () => void;
 
   addTodo: (date: DateKey, text: string, quadrant?: TodoQuadrant | null) => void;
   toggleTodo: (date: DateKey, id: string) => void;
@@ -291,24 +249,20 @@ interface AppData {
   saveCardioSession: (session: CardioSession) => void;
 
   /**
-   * Puts the hours slice back exactly as it was.
+   * Puts the nutrition fields back exactly as they were.
    *
    * Edit mode on `today` writes straight through — a typed value lands in the
-   * store on every keystroke, and archiving a category takes effect at once.
-   * That is the right behaviour for a logging app (nothing is ever lost to a
+   * store on every keystroke, and archiving a field takes effect at once. That
+   * is the right behaviour for a logging app (nothing is ever lost to a
    * forgotten Save), but it leaves no way back from a mistap. Discard restores
    * a snapshot taken when edit mode opened.
+   *
+   * The hours half of this now lives in `db/repositories/hours.ts`, because
+   * hours are in SQLite and a snapshot of them is a snapshot of rows.
    */
-  restoreHoursSnapshot: (snapshot: {
-    categories: HourCategory[];
-    entries: Record<DateKey, Record<string, number>>;
-  }) => void;
-
-  /** The same, for the nutrition fields. See `restoreHoursSnapshot`. */
   restoreNutritionSnapshot: (fields: NutritionField[]) => void;
 
   moveMuscleGroup: (id: string, direction: -1 | 1) => void;
-  restoreHourCategory: (id: string) => void;
   restoreNutritionField: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
 }
@@ -328,9 +282,6 @@ const entity = (prefix: string) => ({
 const TODAY = todayKey();
 
 export const useAppData = create<AppData>((set, get) => ({
-  hourCategories: seedHourCategories,
-  hourEntries: { [TODAY]: { ...todayHours } },
-
   todos: { [TODAY]: seedTodos },
 
   nutritionFields: seedNutritionFields,
@@ -378,95 +329,6 @@ export const useAppData = create<AppData>((set, get) => ({
         },
       };
     }),
-
-  setHourEntry: (categoryId, date, hours) =>
-    set((state) => {
-      const day = { ...(state.hourEntries[date] ?? {}) };
-      // Clearing a field removes the row rather than storing a zero — "did not
-      // log" and "logged nothing" are different facts.
-      if (hours === null) delete day[categoryId];
-      else day[categoryId] = hours;
-      return { hourEntries: { ...state.hourEntries, [date]: day } };
-    }),
-
-  addHourCategory: (name, color, targetHoursPerDay = null) =>
-    set((state) => ({
-      hourCategories: [
-        ...state.hourCategories,
-        {
-          ...entity('hc'), name, color, targetHoursPerDay,
-          showOnGraph: true, showTargetOnGraph: true,
-          sortOrder: state.hourCategories.length, archivedAt: null,
-        },
-      ],
-    })),
-
-  // Archive, never delete: removing a category logged against for months would
-  // take those months of history with it.
-  updateHourCategory: (id, patch) =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) =>
-        category.id === id ? { ...category, ...patch, updatedAt: stamp() } : category,
-      ),
-    })),
-
-  setHourCategoryOnGraph: (id, showOnGraph) =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) =>
-        category.id === id ? { ...category, showOnGraph, updatedAt: stamp() } : category,
-      ),
-    })),
-
-  setHourCategoryTargetOnGraph: (id, showTargetOnGraph) =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) =>
-        category.id === id
-          ? { ...category, showTargetOnGraph, updatedAt: stamp() }
-          : category,
-      ),
-    })),
-
-  setAllHourCategoriesOnGraph: (showOnGraph) =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) => ({
-        ...category, showOnGraph, updatedAt: stamp(),
-      })),
-    })),
-
-  setAllHourTargetsOnGraph: (showTargetOnGraph) =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) => ({
-        ...category, showTargetOnGraph, updatedAt: stamp(),
-      })),
-    })),
-
-  reorderHourCategories: (categoryIds) =>
-    set((state) => {
-      const idToIndex = new Map(categoryIds.map((id, index) => [id, index]));
-      return {
-        hourCategories: state.hourCategories
-          .map((category) => ({
-            ...category,
-            sortOrder: idToIndex.get(category.id) ?? category.sortOrder,
-            updatedAt: stamp(),
-          }))
-          .sort((a, b) => a.sortOrder - b.sortOrder),
-      };
-    }),
-
-  restoreAllHourCategories: () =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) =>
-        category.archivedAt ? { ...category, archivedAt: null, updatedAt: stamp() } : category,
-      ),
-    })),
-
-  archiveHourCategory: (id) =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) =>
-        category.id === id ? { ...category, archivedAt: stamp() } : category,
-      ),
-    })),
 
   addTodo: (date, text, quadrant = null) =>
     set((state) => ({
@@ -1062,17 +924,7 @@ export const useAppData = create<AppData>((set, get) => ({
       };
     }),
 
-  restoreHoursSnapshot: ({ categories, entries }) =>
-    set(() => ({ hourCategories: categories, hourEntries: entries })),
-
   restoreNutritionSnapshot: (fields) => set(() => ({ nutritionFields: fields })),
-
-  restoreHourCategory: (id) =>
-    set((state) => ({
-      hourCategories: state.hourCategories.map((category) =>
-        category.id === id ? { ...category, archivedAt: null } : category,
-      ),
-    })),
 
   restoreNutritionField: (id) =>
     set((state) => ({

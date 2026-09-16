@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useAllHourEntries } from '@/features/hours';
 import { useAppData } from '@/stores/app-data';
 import { todayKey, weekDates } from '@/lib';
 import type { DateKey } from '@/types';
@@ -28,7 +29,7 @@ export interface Day {
  * two can never disagree about whether a day "counted".
  */
 export function useLoggedDates(): Set<DateKey> {
-  const hourEntries = useAppData((state) => state.hourEntries);
+  const hourEntries = useAllHourEntries();
   const meals = useAppData((state) => state.meals);
   const sessions = useAppData((state) => state.cardioSessions);
 

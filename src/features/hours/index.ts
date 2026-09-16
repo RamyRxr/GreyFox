@@ -1,57 +1,63 @@
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useMemo } from 'react';
 
-import { useAppData } from '@/stores/app-data';
+import * as hours from '@/db/repositories/hours';
 import { todayKey } from '@/lib';
 import type { DateKey, HourCategory } from '@/types';
+
+export type { HoursSnapshot } from '@/db/repositories/hours';
 
 /**
  * The hours domain, as screens see it.
  *
- * Today these read an in-memory store; later they will wrap Drizzle's
- * `useLiveQuery`. The signatures are what stay fixed — that is the point.
- */
-
-/**
- * A note on how these read the store, because it bit once already.
+ * These read SQLite through `useLiveQuery`, which re-runs its query whenever
+ * the table behind it changes. The signatures are unchanged from when they
+ * read an in-memory store — that was the point of the seam, and no screen
+ * moved when the store behind it was replaced.
  *
- * Zustand compares the previous and next selector result with `Object.is`. A
- * selector that builds something — `.filter()`, `.sort()`, `?? {}`, a new
- * object — returns a fresh reference every call, so the store looks changed on
- * every render, which re-renders, which builds another fresh reference. That
- * is an infinite loop, and it reports as "Maximum update depth exceeded"
- * somewhere unrelated to the actual cause.
+ * ## Two things about `useLiveQuery` that are silent when wrong
  *
- * So: selectors return a raw slice of state and nothing else, and any
- * filtering, sorting or shaping happens in a `useMemo` keyed on that slice.
+ * **It is effect-based, so the first render always returns nothing.** Every
+ * hook here falls back to an empty value rather than `undefined`, because a
+ * screen cannot tell "still loading" from "nothing logged" and there is no
+ * loading state worth showing for a local file read.
+ *
+ * **Its `deps` default to `[]`.** A query built from an argument — a date —
+ * would subscribe once and then answer for that first date forever, returning
+ * confidently wrong rows as you page through the week. Anything a query closes
+ * over is passed as a dep, deliberately.
+ *
+ * It also listens to exactly one table: the one the query selects from. That
+ * is enough here because every query below is single-table, but it is the
+ * thing to remember before adding a join.
  */
 
 /** Live categories, in sort order. Archived ones are hidden from entry screens. */
 export function useHourCategories(): HourCategory[] {
-  const categories = useAppData((state) => state.hourCategories);
-  return useMemo(
-    () =>
-      categories
-        .filter((category) => !category.archivedAt && !category.deletedAt)
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-    [categories],
-  );
+  const { data } = useLiveQuery(hours.liveCategoriesQuery());
+  return data ?? [];
 }
 
 /** Every category including archived — for Settings and for historical charts. */
 export function useAllHourCategories(): HourCategory[] {
-  return useAppData((state) => state.hourCategories);
+  const { data } = useLiveQuery(hours.allCategoriesQuery());
+  return data ?? [];
 }
 
 /** Archived categories, for the restore list in Settings. */
 export function useArchivedHourCategories(): HourCategory[] {
-  const categories = useAppData((state) => state.hourCategories);
-  return useMemo(() => categories.filter((category) => category.archivedAt), [categories]);
+  const { data } = useLiveQuery(hours.archivedCategoriesQuery());
+  return data ?? [];
 }
 
 /** categoryId -> hours for one day. A missing key means "not logged". */
 export function useHourEntries(date: DateKey = todayKey()): Record<string, number> {
-  const entries = useAppData((state) => state.hourEntries);
-  return useMemo(() => entries[date] ?? {}, [entries, date]);
+  const { data } = useLiveQuery(hours.entriesForDateQuery(date), [date]);
+  return useMemo(() => {
+    const byCategory: Record<string, number> = {};
+    for (const row of data ?? []) byCategory[row.categoryId] = row.hours;
+    return byCategory;
+  }, [data]);
 }
 
 /**
@@ -59,53 +65,76 @@ export function useHourEntries(date: DateKey = todayKey()): Record<string, numbe
  *
  * The raw map, for the Home tab's period rollups. A screen wanting one day
  * uses `useHourEntries`; this exists because a week/month/year total has to
- * walk dates the caller decides on, and filtering here would mean a fresh
- * object every render (see the note above).
+ * walk dates the caller decides on.
  */
 export function useAllHourEntries(): Record<DateKey, Record<string, number>> {
-  return useAppData((state) => state.hourEntries);
+  const { data } = useLiveQuery(hours.allEntriesQuery());
+  return useMemo(() => {
+    const byDate: Record<DateKey, Record<string, number>> = {};
+    for (const row of data ?? []) (byDate[row.entryDate] ??= {})[row.categoryId] = row.hours;
+    return byDate;
+  }, [data]);
 }
 
+/*
+  The writes.
+
+  Each returns the repository function itself. They are module-level and
+  therefore stable across renders, so nothing here needs `useCallback` and
+  nothing depending on one of them re-runs for a reason that is not a real
+  change. They stay hooks so that callers do not change, and so a write that
+  later needs context has somewhere to get it.
+*/
+
 export function useSetHourEntry() {
-  return useAppData((state) => state.setHourEntry);
+  return hours.setHourEntry;
 }
 
 export function useAddHourCategory() {
-  return useAppData((state) => state.addHourCategory);
+  return hours.addHourCategory;
 }
 
 export function useUpdateHourCategory() {
-  return useAppData((state) => state.updateHourCategory);
+  return hours.updateHourCategory;
 }
 
 export function useSetHourCategoryOnGraph() {
-  return useAppData((state) => state.setHourCategoryOnGraph);
+  return hours.setHourCategoryOnGraph;
 }
 
 export function useSetHourCategoryTargetOnGraph() {
-  return useAppData((state) => state.setHourCategoryTargetOnGraph);
+  return hours.setHourCategoryTargetOnGraph;
 }
 
 export function useSetAllHourCategoriesOnGraph() {
-  return useAppData((state) => state.setAllHourCategoriesOnGraph);
+  return hours.setAllHourCategoriesOnGraph;
 }
 
 export function useSetAllHourTargetsOnGraph() {
-  return useAppData((state) => state.setAllHourTargetsOnGraph);
+  return hours.setAllHourTargetsOnGraph;
 }
 
 export function useReorderHourCategories() {
-  return useAppData((state) => state.reorderHourCategories);
+  return hours.reorderHourCategories;
 }
 
 export function useRestoreAllHourCategories() {
-  return useAppData((state) => state.restoreAllHourCategories);
+  return hours.restoreAllHourCategories;
 }
 
 export function useArchiveHourCategory() {
-  return useAppData((state) => state.archiveHourCategory);
+  return hours.archiveHourCategory;
 }
 
 export function useRestoreHourCategory() {
-  return useAppData((state) => state.restoreHourCategory);
+  return hours.restoreHourCategory;
+}
+
+/** Reads the whole slice, for the Discard that edit mode on Today needs. */
+export function useReadHoursSnapshot() {
+  return hours.readHoursSnapshot;
+}
+
+export function useRestoreHoursSnapshot() {
+  return hours.restoreHoursSnapshot;
 }

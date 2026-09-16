@@ -1,8 +1,8 @@
 import { isNotNull } from 'drizzle-orm';
-import { randomUUID } from 'expo-crypto';
 import { useMemo } from 'react';
 
 import { db } from './client';
+import { newEntity } from './entity';
 import {
   cardioTypes, hourCategories, measurementOptions, muscleGroups,
   nutritionFields, settings,
@@ -115,7 +115,7 @@ export function runFirstRunSeed(): void {
   // staggering them by a few microseconds would suggest an order that is not
   // real.
   const now = new Date().toISOString();
-  const entity = () => ({ id: randomUUID(), createdAt: now, updatedAt: now, deletedAt: null });
+  const entity = () => newEntity(now);
 
   db.transaction((tx) => {
     tx.insert(hourCategories).values(

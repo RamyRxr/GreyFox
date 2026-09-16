@@ -30,7 +30,7 @@ mean one phase now blocks five.
 |---|---|---|
 | 1 | Toolchain, Expo, expo-router, five tabs | **done** |
 | 2 | Drizzle schema, first migration, first-run seed | **done** |
-| 3 | Hours slice end to end | **next** — UI done, hooks still on the mock store |
+| 3 | Hours slice end to end | **done** — reads and writes SQLite |
 | 4 | Backup export / import | screen exists, does nothing |
 | 5 | Nutrition | UI done, on the mock store |
 | 6 | Cardio | UI done · **GPS not started** |
@@ -50,16 +50,22 @@ launch. Write the first-run seed. Rewrite the bodies of the `features/*` hooks.
 Delete `src/stores/app-data.ts`.
 
 **Where it stands.** The packages are installed, the schema is 25 tables in
-[`src/db/schema.ts`](../src/db/schema.ts), migration `0000` is generated and
-applies behind the gate in `app/_layout.tsx`, and the first-run seed is written
-and verified. **What remains is the part that changes behaviour**: the
-`features/*` hooks still read `app-data.ts`, so the database is created, filled
-with its starting rows, and then ignored. Nothing persists until those hook
-bodies are rewritten — that is step 3, and hours goes first.
+[`src/db/schema.ts`](../src/db/schema.ts), migration `0000` applies behind the
+gate in `app/_layout.tsx`, the first-run seed runs behind the same gate, and
+**hours are fully on SQLite** — categories, entries, archive and reorder, read
+through `useLiveQuery` and written through
+[`db/repositories/hours.ts`](../src/db/repositories/hours.ts). The hours half
+of `app-data.ts` is deleted rather than merely unused.
 
-**One decision gates it.** See "TanStack Query" under *Decisions still open*
-below: it must be settled before a hook is rewritten, because it changes how
-every one of them is written.
+**What remains** is the same move for nutrition, todos, meals, gym and cardio.
+The pattern is now proven rather than planned: a repository of queries and
+writes, a `features/*` module whose signatures do not change, and a screen that
+does not know anything happened.
+
+**Not yet confirmed on a device.** The SQL is verified against real SQLite —
+including the upsert and the clear/re-log cycle — but the app has not been run
+in the emulator since the change. That is the next thing to do, and the only
+check that can catch a rendering problem the types cannot.
 
 **Why it blocks everything.** The app forgets every keystroke when it closes —
 not some data, all of it. Backup has nothing to back up. Tests have nothing

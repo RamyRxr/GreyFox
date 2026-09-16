@@ -14,7 +14,7 @@ import {
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
-  useSetHourEntry, useUpdateHourCategory,
+  useReadHoursSnapshot, useRestoreHoursSnapshot, useSetHourEntry, useUpdateHourCategory,
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
@@ -97,16 +97,11 @@ export default function TodayScreen() {
     so Discard needs something to restore to — the snapshot is taken when the
     session opens and dropped when it closes.
   */
-  const restoreHours = useAppData((state) => state.restoreHoursSnapshot);
+  const readHoursSnapshot = useReadHoursSnapshot();
+  const restoreHours = useRestoreHoursSnapshot();
   const restoreNutrition = useAppData((state) => state.restoreNutritionSnapshot);
 
-  const hoursEdit = useEditSession(
-    () => {
-      const state = useAppData.getState();
-      return { categories: state.hourCategories, entries: state.hourEntries };
-    },
-    restoreHours,
-  );
+  const hoursEdit = useEditSession(readHoursSnapshot, restoreHours);
 
   const nutritionEdit = useEditSession(
     () => useAppData.getState().nutritionFields,
