@@ -38,7 +38,7 @@ mean one phase now blocks five.
 | 8 | Settings | UI done throughout |
 | 9 | iOS pass, store submission | **open** |
 
-**34 screens · 79 components · 1,086 lines of mock store · 0 tests.**
+**34 screens · 78 components · 938 lines of mock store · 0 tests · 1 of 10 domains persisted.**
 
 ---
 
@@ -62,10 +62,12 @@ The pattern is now proven rather than planned: a repository of queries and
 writes, a `features/*` module whose signatures do not change, and a screen that
 does not know anything happened.
 
-**Not yet confirmed on a device.** The SQL is verified against real SQLite —
-including the upsert and the clear/re-log cycle — but the app has not been run
-in the emulator since the change. That is the next thing to do, and the only
-check that can catch a rendering problem the types cannot.
+**Confirmed on a device, 2026-09-17.** Values typed into the hours section on
+the Android emulator survived a full app close and reopen, intact and correct.
+That is the whole pipeline proven end to end — SQLite, Drizzle, `useLiveQuery`,
+screen, device — and it is the thing neither the typechecker nor the SQL tests
+could establish. Every remaining domain is repetition of a pattern that is now
+known to work rather than believed to.
 
 **Why it blocks everything.** The app forgets every keystroke when it closes —
 not some data, all of it. Backup has nothing to back up. Tests have nothing
