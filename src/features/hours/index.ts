@@ -15,12 +15,16 @@ export type { HoursSnapshot } from '@/db/repositories/hours';
  * read an in-memory store — that was the point of the seam, and no screen
  * moved when the store behind it was replaced.
  *
- * ## Two things about `useLiveQuery` that are silent when wrong
+ * ## Three things about `useLiveQuery` that are silent when wrong
  *
- * **It is effect-based, so the first render always returns nothing.** Every
- * hook here falls back to an empty value rather than `undefined`, because a
- * screen cannot tell "still loading" from "nothing logged" and there is no
- * loading state worth showing for a local file read.
+ * **It is effect-based, so the first render always returns nothing.** The
+ * hooks return an empty value rather than `undefined`, because a screen cannot
+ * tell "still loading" from "nothing logged" and there is no loading state
+ * worth showing for a local file read.
+ *
+ * **It reports failure in `error` and then stops updating `data`.** Reading
+ * `data` alone makes a broken query look like an empty day. Everything here
+ * goes through `useRows`, which rethrows — see the note on it below.
  *
  * **Its `deps` default to `[]`.** A query built from an argument — a date —
  * would subscribe once and then answer for that first date forever, returning
@@ -32,30 +36,51 @@ export type { HoursSnapshot } from '@/db/repositories/hours';
  * thing to remember before adding a join.
  */
 
+/**
+ * `useLiveQuery`, with its failure made impossible to ignore.
+ *
+ * The hook reports a failed query in `error` and then **stops updating
+ * `data`**, which is left holding the `[]` it was initialised with. So reading
+ * `data` alone turns a broken query into an empty list — and an empty list is
+ * exactly what a day with nothing logged looks like. The screen would render
+ * "nothing logged yet" over a database that is fine, or broken, with no way to
+ * tell which.
+ *
+ * A wrong number that reports nothing is the one outcome this app cannot have,
+ * so the error is rethrown and the boundary in `app/_layout.tsx` says so. A
+ * query failing here means the database is in a state the app does not
+ * understand; there is no sensible partial reading of that.
+ */
+function useRows<T extends Parameters<typeof useLiveQuery>[0]>(
+  query: T,
+  deps?: unknown[],
+): Awaited<T> {
+  const { data, error } = useLiveQuery(query, deps);
+  if (error) throw error;
+  return data;
+}
+
 /** Live categories, in sort order. Archived ones are hidden from entry screens. */
 export function useHourCategories(): HourCategory[] {
-  const { data } = useLiveQuery(hours.liveCategoriesQuery());
-  return data ?? [];
+  return useRows(hours.liveCategoriesQuery());
 }
 
 /** Every category including archived — for Settings and for historical charts. */
 export function useAllHourCategories(): HourCategory[] {
-  const { data } = useLiveQuery(hours.allCategoriesQuery());
-  return data ?? [];
+  return useRows(hours.allCategoriesQuery());
 }
 
 /** Archived categories, for the restore list in Settings. */
 export function useArchivedHourCategories(): HourCategory[] {
-  const { data } = useLiveQuery(hours.archivedCategoriesQuery());
-  return data ?? [];
+  return useRows(hours.archivedCategoriesQuery());
 }
 
 /** categoryId -> hours for one day. A missing key means "not logged". */
 export function useHourEntries(date: DateKey = todayKey()): Record<string, number> {
-  const { data } = useLiveQuery(hours.entriesForDateQuery(date), [date]);
+  const data = useRows(hours.entriesForDateQuery(date), [date]);
   return useMemo(() => {
     const byCategory: Record<string, number> = {};
-    for (const row of data ?? []) byCategory[row.categoryId] = row.hours;
+    for (const row of data) byCategory[row.categoryId] = row.hours;
     return byCategory;
   }, [data]);
 }
@@ -68,10 +93,10 @@ export function useHourEntries(date: DateKey = todayKey()): Record<string, numbe
  * walk dates the caller decides on.
  */
 export function useAllHourEntries(): Record<DateKey, Record<string, number>> {
-  const { data } = useLiveQuery(hours.allEntriesQuery());
+  const data = useRows(hours.allEntriesQuery());
   return useMemo(() => {
     const byDate: Record<DateKey, Record<string, number>> = {};
-    for (const row of data ?? []) (byDate[row.entryDate] ??= {})[row.categoryId] = row.hours;
+    for (const row of data) (byDate[row.entryDate] ??= {})[row.categoryId] = row.hours;
     return byDate;
   }, [data]);
 }

@@ -1,15 +1,15 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
-import { colors, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 
 /**
  * Root layout, and the gate in front of the database.
@@ -66,18 +66,47 @@ export default function RootLayout() {
 }
 
 /**
+ * Anything thrown below this point, shown instead of swallowed.
+ *
+ * Expo Router renders this in place of the tree when a descendant throws. It
+ * exists mainly for the read hooks in `features/*`: a failed `useLiveQuery`
+ * rethrows rather than handing back an empty list, because an empty list is
+ * indistinguishable from a day with nothing logged, and a tracker that quietly
+ * reports "nothing" over data that is actually there is worse than one that
+ * stops and says so.
+ *
+ * `retry` remounts the subtree, which is the right offer here — the usual
+ * cause is transient (the database busy mid-write), and the alternative is
+ * making the user force-quit an app whose data is fine.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <Gate title="Something went wrong reading your data" detail={error.message} onRetry={retry} />
+  );
+}
+
+/**
  * The pre-database screen: a spinner, or the reason there is no app.
  *
  * Deliberately built from nothing but React Native primitives and colour
  * tokens. Anything richer would be a component that expects data, on the one
  * screen that exists because the data layer is not ready.
  */
-function Gate({ title, detail, busy }: { title: string; detail?: string; busy?: boolean }) {
+function Gate({
+  title, detail, busy, onRetry,
+}: {
+  title: string; detail?: string; busy?: boolean; onRetry?: () => void;
+}) {
   return (
     <View style={styles.gate}>
       {busy ? <ActivityIndicator color={colors.accent} /> : null}
       <Text style={styles.gateTitle}>{title}</Text>
       {detail ? <Text style={styles.gateDetail}>{detail}</Text> : null}
+      {onRetry ? (
+        <Pressable style={styles.gateRetry} onPress={onRetry}>
+          <Text style={styles.gateRetryText}>Try again</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -99,6 +128,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
   },
+  gateRetry: {
+    marginTop: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  gateRetryText: { ...typography.row, color: colors.bg },
 });
 
 /**
