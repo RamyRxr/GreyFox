@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    .grid-paper {
+      background-color: #161826;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+    .hand { font-family: 'Caveat', cursive; }
+    text { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    text.m { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+    text.h { font-family: 'Caveat', cursive; }
+  </style>
+</helmet>
+
+<div class="grid-paper" style="width: 1200px; height: 900px; padding: 40px 48px; box-sizing: border-box; color: #e9e9ed;">
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #3f424d; padding-bottom: 14px;">
+    <div>
+      <div class="mono" style="font-size: 11px; letter-spacing: 2.4px; color: #9184d9; text-transform: uppercase;">Diagram &middot; 03</div>
+      <div style="font-size: 34px; font-weight: 600; letter-spacing: -0.9px; margin-top: 4px;">Five layers, and the one seam</div>
+    </div>
+    <div class="hand" style="font-size: 23px; color: #d9b784; text-align: right; line-height: 1.3;">
+      each layer talks only to<br>the one directly under it.
+    </div>
+  </div>
+
+  <svg viewBox="0 0 1104 726" style="width: 100%; margin-top: 12px; display: block;">
+    <defs>
+      <marker id="l-down" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#9184d9"/>
+      </marker>
+      <marker id="l-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#6fb3a8"/>
+      </marker>
+      <marker id="l-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#d9b784"/>
+      </marker>
+    </defs>
+
+    <!-- ── left gutter: a write travels down ── -->
+    <path d="M34 36 L34 610" stroke="#9184d9" stroke-width="2.2" fill="none" marker-end="url(#l-down)"/>
+    <text class="m" x="20" y="330" fill="#9184d9" font-size="11" letter-spacing="2.4"
+          transform="rotate(-90 20 330)" text-anchor="middle">A WRITE TRAVELS DOWN</text>
+
+    <!-- ── right gutter: a change travels up ── -->
+    <path d="M1072 610 L1072 36" stroke="#6fb3a8" stroke-width="2.2" fill="none" marker-end="url(#l-up)"/>
+    <text class="m" x="1086" y="330" fill="#6fb3a8" font-size="11" letter-spacing="2.4"
+          transform="rotate(90 1086 330)" text-anchor="middle">A CHANGE TRAVELS UP</text>
+
+    <!-- ── band 1 · screens ── -->
+    <rect x="86" y="26" width="936" height="94" rx="12" fill="#232532" stroke="#3f424d" stroke-width="1.6"/>
+    <text class="m" x="110" y="52" fill="#9184d9" font-size="10" letter-spacing="2">01</text>
+    <text x="110" y="80" fill="#e9e9ed" font-size="20" font-weight="600">Screens</text>
+    <text class="m" x="110" y="104" fill="#75798c" font-size="11.5">src/app/(tabs)/&hellip;  &mdash;  34 route files, one per URL</text>
+    <text x="1000" y="70" text-anchor="end" fill="#9ba0b2" font-size="13.5">knows the route and nothing else</text>
+    <text class="m" x="1000" y="94" text-anchor="end" fill="#5d6274" font-size="11">no SQL, no maths</text>
+
+    <!-- ── band 2 · components ── -->
+    <rect x="86" y="140" width="936" height="94" rx="12" fill="#232532" stroke="#3f424d" stroke-width="1.6"/>
+    <text class="m" x="110" y="166" fill="#9184d9" font-size="10" letter-spacing="2">02</text>
+    <text x="110" y="194" fill="#e9e9ed" font-size="20" font-weight="600">Components</text>
+    <text class="m" x="110" y="218" fill="#75798c" font-size="11.5">src/components/&hellip;  &mdash;  78 files in 6 folders</text>
+    <text x="1000" y="184" text-anchor="end" fill="#9ba0b2" font-size="13.5">knows how a thing looks</text>
+    <text class="m" x="1000" y="208" text-anchor="end" fill="#5d6274" font-size="11">charts &middot; food &middot; gym &middot; layout &middot; today &middot; ui</text>
+
+    <!-- ── band 3 · THE SEAM ── -->
+    <rect x="86" y="254" width="936" height="112" rx="12" fill="#2c2820" stroke="#d9b784" stroke-width="2.2"/>
+    <text class="m" x="110" y="282" fill="#d9b784" font-size="10" letter-spacing="2">03 &middot; THE SEAM</text>
+    <text x="110" y="312" fill="#f0dfbe" font-size="20" font-weight="600">Feature hooks</text>
+    <text class="m" x="110" y="336" fill="#a08f6e" font-size="11.5">src/features/&hellip;  &mdash;  10 modules, one per domain</text>
+    <text x="1000" y="300" text-anchor="end" fill="#e8d5b0" font-size="13.5">knows the question, not the storage</text>
+    <text class="m" x="1000" y="324" text-anchor="end" fill="#a08f6e" font-size="11">useHours() &middot; useNutrition() &middot; useHome()</text>
+    <text class="m" x="110" y="356" fill="#d9b784" font-size="11">everything above this line was written against a fake in-memory store for weeks</text>
+
+    <!-- ── band 4 · drizzle ── -->
+    <rect x="86" y="386" width="936" height="94" rx="12" fill="#232532" stroke="#3f424d" stroke-width="1.6"/>
+    <text class="m" x="110" y="412" fill="#9184d9" font-size="10" letter-spacing="2">04</text>
+    <text x="110" y="440" fill="#e9e9ed" font-size="20" font-weight="600">Repositories &middot; Drizzle</text>
+    <text class="m" x="110" y="464" fill="#75798c" font-size="11.5">src/db/&hellip;  &mdash;  typed SQL, generated migrations</text>
+    <text x="1000" y="430" text-anchor="end" fill="#9ba0b2" font-size="13.5">knows the tables</text>
+    <text class="m" x="1000" y="454" text-anchor="end" fill="#5d6274" font-size="11">the only place a query is written</text>
+
+    <!-- ── band 5 · the file ── -->
+    <rect x="86" y="500" width="936" height="100" rx="12" fill="#1b2b2a" stroke="#6fb3a8" stroke-width="1.8"/>
+    <path d="M118 528 a26 8 0 0 0 52 0 v34 a26 8 0 0 1 -52 0 z" fill="#223836" stroke="#6fb3a8" stroke-width="1.5"/>
+    <ellipse cx="144" cy="528" rx="26" ry="8" fill="#2b4643" stroke="#6fb3a8" stroke-width="1.5"/>
+    <text x="196" y="546" fill="#e9e9ed" font-size="20" font-weight="600">greyfox.db</text>
+    <text class="m" x="196" y="570" fill="#6b8f89" font-size="11.5">25 tables &middot; one file &middot; on the phone</text>
+    <text x="1000" y="540" text-anchor="end" fill="#9ba0b2" font-size="13.5">knows nothing about the app</text>
+    <text class="m" x="1000" y="564" text-anchor="end" fill="#5d6274" font-size="11">no server &middot; no copy anywhere else</text>
+
+    <!-- ── the seam callout ── -->
+    <path d="M556 366 L556 396" stroke="#d9b784" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/>
+    <path d="M556 254 L556 224" stroke="#d9b784" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/>
+
+    <rect x="86" y="628" width="936" height="82" rx="12" fill="#1d1f2c" stroke="#3f424d"/>
+    <text class="h" x="112" y="662" fill="#d9b784" font-size="24">Why the seam is the whole trick:</text>
+    <text x="112" y="690" fill="#9ba0b2" font-size="14">swapping the fake store for real SQLite changed the bodies of layer 03 &mdash; and not one file in 01 or 02 moved.</text>
+  </svg>
+
+</div>
+</x-dc>
+</body>
+</html>

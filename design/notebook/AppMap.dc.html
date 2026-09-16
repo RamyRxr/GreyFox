@@ -1,0 +1,163 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@500;600&display=swap">
+  <style>
+    body { margin: 0; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    .grid-paper {
+      background-color: #161826;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+    .hand { font-family: 'Caveat', cursive; }
+    text { font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    text.m { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+    text.h { font-family: 'Caveat', cursive; }
+  </style>
+</helmet>
+
+<div class="grid-paper" style="width: 1200px; height: 880px; padding: 40px 48px; box-sizing: border-box; color: #e9e9ed;">
+
+  <div style="display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #3f424d; padding-bottom: 14px;">
+    <div>
+      <div class="mono" style="font-size: 11px; letter-spacing: 2.4px; color: #9184d9; text-transform: uppercase;">Diagram &middot; 01</div>
+      <div style="font-size: 34px; font-weight: 600; letter-spacing: -0.9px; margin-top: 4px;">The whole app, as a map</div>
+    </div>
+    <div class="hand" style="font-size: 23px; color: #d9b784; text-align: right; line-height: 1.3;">
+      three tabs put things in.<br>two tabs take things out.
+    </div>
+  </div>
+
+  <svg viewBox="0 0 1104 706" style="width: 100%; margin-top: 10px; display: block;">
+    <defs>
+      <marker id="a-mute" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#9184d9"/>
+      </marker>
+      <marker id="a-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#6fb3a8"/>
+      </marker>
+      <marker id="a-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#5d6274"/>
+      </marker>
+      <marker id="a-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#d9b784"/>
+      </marker>
+    </defs>
+
+    <!-- ============ WRITERS ============ -->
+    <text class="m" x="30" y="14" fill="#9184d9" font-size="10.5" letter-spacing="2.2">WRITE</text>
+
+    <g>
+      <rect x="30" y="26" width="300" height="112" rx="12" fill="#232532" stroke="#9184d9" stroke-width="1.6"/>
+      <text x="50" y="58" fill="#e9e9ed" font-size="17" font-weight="600">Today</text>
+      <text class="m" x="50" y="80" fill="#8f94a8" font-size="11.5">hours &middot; nutrition &middot; to-dos</text>
+      <text class="m" x="50" y="100" fill="#8f94a8" font-size="11.5">meals eaten &middot; today&#39;s sets</text>
+      <text class="m" x="50" y="122" fill="#5d6274" font-size="10.5">the screen used every day</text>
+    </g>
+
+    <g>
+      <rect x="402" y="26" width="300" height="112" rx="12" fill="#232532" stroke="#9184d9" stroke-width="1.6"/>
+      <text x="422" y="58" fill="#e9e9ed" font-size="17" font-weight="600">Gym</text>
+      <text class="m" x="422" y="80" fill="#8f94a8" font-size="11.5">exercise library &middot; media</text>
+      <text class="m" x="422" y="100" fill="#8f94a8" font-size="11.5">templates &middot; workouts &middot; sets</text>
+      <text class="m" x="422" y="122" fill="#5d6274" font-size="10.5">the deepest model in the app</text>
+    </g>
+
+    <g>
+      <rect x="774" y="26" width="300" height="112" rx="12" fill="#1d1f2c" stroke="#5d6274" stroke-width="1.6" stroke-dasharray="5 4"/>
+      <text x="794" y="58" fill="#9ba0b2" font-size="17" font-weight="600">Cardio</text>
+      <text class="m" x="794" y="80" fill="#6b7082" font-size="11.5">sessions &middot; GPS route</text>
+      <text class="m" x="794" y="100" fill="#6b7082" font-size="11.5">distance &middot; duration</text>
+      <text class="m" x="794" y="122" fill="#5d6274" font-size="10.5">tables exist &mdash; screens do not</text>
+    </g>
+
+    <!-- writer arrows -->
+    <path d="M180 138 L180 218 Q180 238 200 238 L432 238 Q452 238 452 258 L452 292"
+          fill="none" stroke="#9184d9" stroke-width="1.8" marker-end="url(#a-mute)"/>
+    <path d="M552 138 L552 292" fill="none" stroke="#9184d9" stroke-width="1.8" marker-end="url(#a-mute)"/>
+    <path d="M924 138 L924 218 Q924 238 904 238 L672 238 Q652 238 652 258 L652 292"
+          fill="none" stroke="#5d6274" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a-dash)"/>
+
+    <rect x="206" y="222" width="126" height="22" rx="6" fill="#161826"/>
+    <text class="m" x="212" y="238" fill="#9184d9" font-size="10.5">INSERT / UPDATE</text>
+    <rect x="768" y="222" width="104" height="22" rx="6" fill="#161826"/>
+    <text class="m" x="774" y="238" fill="#5d6274" font-size="10.5">not wired yet</text>
+
+    <!-- ============ THE FILE ============ -->
+    <g>
+      <path d="M352 322 a200 24 0 0 0 400 0 v92 a200 24 0 0 1 -400 0 z" fill="#1b2b2a" stroke="#6fb3a8" stroke-width="1.8"/>
+      <ellipse cx="552" cy="322" rx="200" ry="24" fill="#223836" stroke="#6fb3a8" stroke-width="1.8"/>
+      <text class="m" x="552" y="327" text-anchor="middle" fill="#6fb3a8" font-size="12" letter-spacing="1.6">greyfox.db</text>
+      <text x="552" y="374" text-anchor="middle" fill="#e9e9ed" font-size="19" font-weight="600">One SQLite file</text>
+      <text class="m" x="552" y="399" text-anchor="middle" fill="#8f94a8" font-size="11.5">25 tables &middot; on the phone &middot; the only copy</text>
+    </g>
+
+    <text class="h" x="800" y="352" fill="#d9b784" font-size="22">no server. no account.</text>
+    <text class="h" x="800" y="378" fill="#d9b784" font-size="22">works in a gym basement.</text>
+    <path d="M792 348 L766 362" fill="none" stroke="#d9b784" stroke-width="1.4"/>
+
+    <!-- ============ READERS ============ -->
+    <path d="M452 446 L452 474 Q452 494 432 494 L200 494 Q180 494 180 514 L180 548"
+          fill="none" stroke="#6fb3a8" stroke-width="1.8" marker-end="url(#a-teal)"/>
+    <rect x="206" y="478" width="150" height="22" rx="6" fill="#161826"/>
+    <text class="m" x="212" y="494" fill="#6fb3a8" font-size="10.5">SELECT &middot; live query</text>
+
+    <path d="M652 446 L652 474 Q652 494 672 494 L884 494 Q904 494 904 514 L904 548"
+          fill="none" stroke="#6fb3a8" stroke-width="1.8" marker-end="url(#a-teal)"/>
+    <rect x="746" y="478" width="60" height="22" rx="6" fill="#161826"/>
+    <text class="m" x="752" y="494" fill="#6fb3a8" font-size="10.5">reads</text>
+
+    <path d="M960 548 L960 514 Q960 494 980 494 L1004 494 Q1024 494 1024 474 L1024 418
+             Q1024 398 1004 398 L772 398"
+          fill="none" stroke="#d9b784" stroke-width="1.8" marker-end="url(#a-gold)"/>
+    <rect x="964" y="478" width="58" height="22" rx="6" fill="#161826"/>
+    <text class="m" x="970" y="494" fill="#d9b784" font-size="10.5">writes</text>
+
+    <text class="m" x="30" y="540" fill="#6fb3a8" font-size="10.5" letter-spacing="2.2">READ</text>
+
+    <g>
+      <rect x="30" y="552" width="300" height="118" rx="12" fill="#232532" stroke="#6fb3a8" stroke-width="1.6"/>
+      <text x="50" y="584" fill="#e9e9ed" font-size="17" font-weight="600">Home</text>
+      <text class="m" x="50" y="606" fill="#8f94a8" font-size="11.5">rings &middot; bars &middot; trends &middot; pie</text>
+      <text class="m" x="50" y="626" fill="#8f94a8" font-size="11.5">day &middot; week &middot; month &middot; year</text>
+      <text class="m" x="50" y="652" fill="#6fb3a8" font-size="10.5">writes nothing. ever.</text>
+    </g>
+
+    <g>
+      <rect x="774" y="552" width="300" height="118" rx="12" fill="#232532" stroke="#d9b784" stroke-width="1.6"/>
+      <text x="794" y="584" fill="#e9e9ed" font-size="17" font-weight="600">Settings</text>
+      <text class="m" x="794" y="606" fill="#8f94a8" font-size="11.5">categories &middot; fields &middot; goals</text>
+      <text class="m" x="794" y="626" fill="#8f94a8" font-size="11.5">colours &middot; units &middot; backup</text>
+      <text class="m" x="794" y="652" fill="#d9b784" font-size="10.5">decides what every other tab shows</text>
+    </g>
+
+    <!-- what settings actually controls -->
+    <path d="M770 596 L340 596" fill="none" stroke="#d9b784" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#a-gold)" stroke-opacity="0.75"/>
+    <rect x="436" y="584" width="242" height="24" rx="7" fill="#161826"/>
+    <text class="m" x="557" y="601" text-anchor="middle" fill="#d9b784" font-size="11">nothing in here is a hardcoded list</text>
+
+    <!-- legend -->
+    <g>
+      <rect x="352" y="672" width="400" height="30" rx="8" fill="#1d1f2c" stroke="#3f424d"/>
+      <line x1="372" y1="687" x2="400" y2="687" stroke="#9184d9" stroke-width="1.8" marker-end="url(#a-mute)"/>
+      <text class="m" x="408" y="691" fill="#8f94a8" font-size="10.5">write</text>
+      <line x1="462" y1="687" x2="490" y2="687" stroke="#6fb3a8" stroke-width="1.8" marker-end="url(#a-teal)"/>
+      <text class="m" x="498" y="691" fill="#8f94a8" font-size="10.5">read</text>
+      <line x1="548" y1="687" x2="576" y2="687" stroke="#5d6274" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a-dash)"/>
+      <text class="m" x="584" y="691" fill="#8f94a8" font-size="10.5">not built yet</text>
+    </g>
+  </svg>
+
+</div>
+</x-dc>
+</body>
+</html>
