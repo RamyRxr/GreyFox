@@ -204,7 +204,7 @@ bar `docs/principles.md` sets, and it is the right one.
 
 | Question | Where it stands |
 |---|---|
-| **TanStack Query** | Locked in `docs/principles.md`, not installed. Recommendation is to skip it: `useLiveQuery` already covers table-level reactivity, there is no network to manage staleness over, and two caches disagreeing about one value is a real bug class. **Must be settled before the hooks are rewritten** — it changes how they are written. |
+| **TanStack Query** | **Settled 2026-09-16 — not used.** The hooks are written on `useLiveQuery` alone. `docs/principles.md` is updated with the reasoning. Never installed, so there is nothing to remove. |
 | **`date-fns`** | Not installed. `lib/dates.ts` and `lib/periods.ts` are hand-rolled, which `docs/principles.md` explicitly warns against for exactly the silent-failure reason above. Verified against 24 assertions by hand. Ratify or reverse. |
 | **Route storage shape** | Rows vs. encoded polyline. Settle while writing the schema. |
 | **Video capture scope** | Record in-app, or pick from library only. Library-only is much less work and probably enough. |
