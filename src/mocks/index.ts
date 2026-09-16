@@ -10,7 +10,6 @@ import type {
   CardioSession,
   CardioType,
   Exercise,
-  ExerciseHistoryEntry,
   HourCategory,
   MeasurementOption,
   MuscleGroup,
@@ -460,113 +459,6 @@ export const todayWorkoutEntries: WorkoutEntry[] = [
   { exerciseId: 'ex-dips', done: false, note: '', sets: [] },
   { exerciseId: 'ex-ohp', done: false, note: '', sets: [] },
   { exerciseId: 'ex-lateral', done: false, note: '', sets: [] },
-];
-
-/** What each exercise looked like last session, for the "Last: …" line. */
-export const lastSessionSummary: Record<string, string> = {
-  'ex-dips': '3×8 · +10 kg',
-  'ex-ohp': '3×8 · 40 kg',
-  'ex-lateral': '3×12 · 10 kg',
-};
-
-/**
- * The heaviest set ever logged for each exercise.
- *
- * This is what the library should show next to an exercise — "what can I do on
- * this" is the question you arrive with, and the equipment type never answers
- * it.
- */
-export const bestWeight: Record<string, number> = {
-  'ex-pullup': 0, 'ex-row': 70, 'ex-latpull': 55, 'ex-curl': 32.5,
-  'ex-hammer': 16, 'ex-pushdown': 34, 'ex-skull': 30, 'ex-squat': 110,
-  'ex-deadlift': 140, 'ex-legpress': 180, 'ex-wrist': 20,
-  'ex-bench': 77.5,
-  'ex-incline': 28,
-  'ex-fly': 17.5,
-  'ex-dips': 12.5,
-  'ex-ohp': 42.5,
-  'ex-lateral': 12,
-  'ex-machine-press': 65,
-  'ex-pushup': 0,
-  'ex-cable-row': 68,
-  'ex-tbar': 60,
-  'ex-facepull': 27,
-  'ex-reardelt': 12,
-  'ex-arnold': 22,
-  'ex-preacher': 30,
-  'ex-cable-curl': 25,
-  'ex-overhead-ext': 27.5,
-  'ex-close-grip': 65,
-  'ex-rdl': 100,
-  'ex-legcurl': 50,
-  'ex-legext': 60,
-  'ex-calf': 90,
-  'ex-split-squat': 24,
-  'ex-farmers': 40,
-  'ex-reverse-curl': 22.5,
-};
-
-/**
- * When each exercise was last performed, at what weight, and for how much.
- *
- * The single most useful thing to know before tapping into an exercise, and
- * the exercise list previously showed only the equipment type. `reps` is the
- * rep count of the working sets and `sets` how many there were, so a card can
- * read "77.5 kg · 12 × 3" — the weight alone does not say whether it was a
- * heavy single or a full session.
- */
-export const lastPerformed: Record<
-  string,
-  { date: string; topKg: number; reps: number; sets: number }
-> = {
-  'ex-bench': { date: '2026-08-19', topKg: 77.5, reps: 8, sets: 4 },
-  'ex-incline': { date: '2026-08-19', topKg: 26, reps: 10, sets: 3 },
-  'ex-fly': { date: '2026-08-19', topKg: 15, reps: 12, sets: 3 },
-  'ex-dips': { date: '2026-08-15', topKg: 10, reps: 8, sets: 3 },
-  'ex-ohp': { date: '2026-08-15', topKg: 40, reps: 8, sets: 3 },
-  'ex-lateral': { date: '2026-08-12', topKg: 10, reps: 12, sets: 4 },
-  'ex-squat': { date: '2026-08-17', topKg: 110, reps: 5, sets: 5 },
-  'ex-row': { date: '2026-08-20', topKg: 70, reps: 10, sets: 4 },
-  'ex-pullup': { date: '2026-08-20', topKg: 0, reps: 9, sets: 4 },
-  'ex-curl': { date: '2026-08-20', topKg: 32.5, reps: 10, sets: 3 },
-  'ex-machine-press': { date: '2026-08-14', topKg: 65, reps: 10, sets: 3 },
-  'ex-pushup': { date: '2026-08-11', topKg: 0, reps: 22, sets: 3 },
-  'ex-cable-row': { date: '2026-08-20', topKg: 68, reps: 10, sets: 4 },
-  'ex-tbar': { date: '2026-08-13', topKg: 60, reps: 8, sets: 4 },
-  'ex-facepull': { date: '2026-08-18', topKg: 27, reps: 15, sets: 3 },
-  'ex-reardelt': { date: '2026-08-18', topKg: 10, reps: 15, sets: 3 },
-  'ex-arnold': { date: '2026-08-15', topKg: 20, reps: 10, sets: 3 },
-  'ex-preacher': { date: '2026-08-20', topKg: 30, reps: 10, sets: 3 },
-  'ex-cable-curl': { date: '2026-08-16', topKg: 25, reps: 12, sets: 3 },
-  'ex-overhead-ext': { date: '2026-08-19', topKg: 27.5, reps: 12, sets: 3 },
-  'ex-close-grip': { date: '2026-08-12', topKg: 65, reps: 8, sets: 3 },
-  'ex-rdl': { date: '2026-08-17', topKg: 100, reps: 8, sets: 4 },
-  'ex-legcurl': { date: '2026-08-17', topKg: 50, reps: 12, sets: 3 },
-  'ex-legext': { date: '2026-08-17', topKg: 60, reps: 12, sets: 3 },
-  'ex-calf': { date: '2026-08-17', topKg: 90, reps: 15, sets: 4 },
-  'ex-split-squat': { date: '2026-08-10', topKg: 24, reps: 10, sets: 3 },
-  'ex-farmers': { date: '2026-08-13', topKg: 40, reps: 1, sets: 3 },
-  'ex-reverse-curl': { date: '2026-08-16', topKg: 22.5, reps: 12, sets: 3 },
-};
-
-export const exerciseHistory: ExerciseHistoryEntry[] = [
-  { date: '2026-08-19', topSetKg: 77.5, note: 'Paused reps, felt solid', sets: [
-    { ...entity('s1'), workoutExerciseId: 'we1', setNumber: 1, reps: 8, weightKg: 75 },
-    { ...entity('s2'), workoutExerciseId: 'we1', setNumber: 2, reps: 8, weightKg: 75 },
-    { ...entity('s3'), workoutExerciseId: 'we1', setNumber: 3, reps: 6, weightKg: 77.5 },
-    { ...entity('s4'), workoutExerciseId: 'we1', setNumber: 4, reps: 6, weightKg: 77.5 },
-  ] },
-  { date: '2026-08-15', topSetKg: 75, note: null, sets: [
-    { ...entity('s5'), workoutExerciseId: 'we2', setNumber: 1, reps: 8, weightKg: 72.5 },
-    { ...entity('s6'), workoutExerciseId: 'we2', setNumber: 2, reps: 8, weightKg: 75 },
-    { ...entity('s7'), workoutExerciseId: 'we2', setNumber: 3, reps: 7, weightKg: 75 },
-    { ...entity('s8'), workoutExerciseId: 'we2', setNumber: 4, reps: 6, weightKg: 75 },
-  ] },
-  { date: '2026-08-12', topSetKg: 72.5, note: null, sets: [
-    { ...entity('s9'), workoutExerciseId: 'we3', setNumber: 1, reps: 10, weightKg: 70 },
-    { ...entity('s10'), workoutExerciseId: 'we3', setNumber: 2, reps: 8, weightKg: 72.5 },
-    { ...entity('s11'), workoutExerciseId: 'we3', setNumber: 3, reps: 8, weightKg: 72.5 },
-  ] },
 ];
 
 /**

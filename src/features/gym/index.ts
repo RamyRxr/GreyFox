@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { useAppData } from '@/stores/app-data';
-import { bestWeight, exerciseHistory, lastPerformed, lastSessionSummary } from '@/mocks';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
 import type {
   DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind, MeasurementOption,
@@ -264,29 +263,47 @@ export function summariseEntry(
   return `${sets.length} set${sets.length === 1 ? '' : 's'} · ${reps} · ${weight}`;
 }
 
-/**
- * Past sessions for one exercise.
- *
- * Still sample data: real history needs persistence, and only today's workout
- * is live. Behind a hook so `exercise-detail` does not import `@/mocks`, and so
- * the swap to a Drizzle query touches this file alone.
- */
-export function useExerciseHistory(exerciseId: string | undefined): ExerciseHistoryEntry[] {
-  return useMemo(() => (exerciseId ? exerciseHistory : []), [exerciseId]);
+/*
+  Gym history does not exist yet, and these say so.
+
+  Until workouts are rows, there is nothing to compute a personal record or a
+  last session from. These four hooks used to answer with invented numbers —
+  a 140 kg deadlift, a session last Tuesday — and while every domain was mock
+  data that was merely a placeholder. It stopped being one the moment hours
+  became real: the app then showed genuine data beside fabricated data with
+  nothing marking which was which, and the fabricated half was the part that
+  claimed to be *your* record.
+
+  Empty is the honest answer, and the screens already render it correctly:
+  an exercise you created yourself has never been in these maps either, so
+  "no history yet" is a path the UI has always had to handle.
+
+  The constants are module-level so the reference is stable across renders —
+  returning a fresh `{}` each time would defeat every `useMemo` downstream.
+  They go away when gym moves to SQLite and these become real queries.
+*/
+const NO_HISTORY: ExerciseHistoryEntry[] = [];
+const NO_SUMMARIES: Record<string, string> = {};
+const NO_LAST_PERFORMED: Record<string, LastPerformed> = {};
+const NO_BEST_WEIGHTS: Record<string, number> = {};
+
+/** Past sessions for one exercise. Empty until workouts are persisted. */
+export function useExerciseHistory(_exerciseId: string | undefined): ExerciseHistoryEntry[] {
+  return NO_HISTORY;
 }
 
 /** The "Last: 3×8 · 40 kg" line under an exercise not yet logged today. */
 export function useLastSessionSummary(): Record<string, string> {
-  return lastSessionSummary;
+  return NO_SUMMARIES;
 }
 
 export { volumeKg, topSetKg };
 
 /** When an exercise was last done, and the heaviest set that day. */
 export function useLastPerformed(
-  exerciseId: string | undefined,
+  _exerciseId: string | undefined,
 ): LastPerformed | undefined {
-  return exerciseId ? lastPerformed[exerciseId] : undefined;
+  return undefined;
 }
 
 /**
@@ -296,7 +313,7 @@ export function useLastPerformed(
  * it cannot be called once per row. Same reasoning as `useBestWeights`.
  */
 export function useLastPerformedAll(): Record<string, LastPerformed> {
-  return lastPerformed;
+  return NO_LAST_PERFORMED;
 }
 
 /**
@@ -330,13 +347,13 @@ export function useVolumeByGroup(): Record<string, number> {
 }
 
 /** The heaviest set ever logged for an exercise, or 0 if never done. */
-export function useBestWeight(exerciseId: string | undefined): number {
-  return exerciseId ? bestWeight[exerciseId] ?? 0 : 0;
+export function useBestWeight(_exerciseId: string | undefined): number {
+  return 0;
 }
 
 /** Best weights for every exercise, keyed by id. */
 export function useBestWeights(): Record<string, number> {
-  return bestWeight;
+  return NO_BEST_WEIGHTS;
 }
 
 /** Photos and clips attached to one exercise. */
