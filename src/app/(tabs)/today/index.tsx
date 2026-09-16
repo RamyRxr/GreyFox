@@ -433,7 +433,7 @@ export default function TodayScreen() {
               onRemove={() => archiveCategory(category.id)}
               value={valueToText(hourEntries[category.id])}
               onChangeValue={(text) => {
-                const num = parseInputNumber(text);
+                const num = parseNumber(text);
                 if (num !== null || text === '') setHourEntry(category.id, date, num);
               }}
               target={category.targetHoursPerDay}
@@ -644,15 +644,6 @@ export default function TodayScreen() {
 /** Numbers render as text for the input; absent stays empty, not "0". */
 function valueToText(value: number | undefined): string {
   return value === undefined ? '' : String(value);
-}
-
-function parseInputNumber(text: string): number | null {
-  const cleaned = text.replace(',', '.').trim();
-  if (cleaned === '') return null;
-  // Don't parse incomplete decimals like "5." - return null so the input keeps the text
-  if (cleaned.endsWith('.')) return null;
-  const value = Number(cleaned);
-  return Number.isFinite(value) ? value : null;
 }
 
 function greeting(): string {

@@ -109,10 +109,23 @@ export function estimateCalories(durationSeconds: number, distanceM: number): nu
   return Math.round(km * 62 + minutes * 1.4);
 }
 
-/** Parses user input that may be blank, comma-decimalled, or nonsense. */
+/**
+ * Parses user input that may be blank, comma-decimalled, incomplete, or
+ * nonsense. `null` means "not a number yet", which is not the same as zero.
+ *
+ * **A trailing dot is treated as incomplete, not as the integer before it.**
+ * `Number('5.')` is `5`, so without this rule the moment you type the dot the
+ * field commits `5` and re-renders as `"5"` — the dot vanishes under the
+ * cursor and the decimal cannot be typed at all. Returning `null` leaves the
+ * caller's draft text alone until a real number arrives.
+ *
+ * This rule used to live in a private copy of this function inside the Today
+ * screen, which meant an hours *value* and an hours *target* on that same
+ * screen disagreed about what `5.` meant.
+ */
 export function parseNumber(text: string): number | null {
   const cleaned = text.replace(',', '.').trim();
-  if (cleaned === '') return null;
+  if (cleaned === '' || cleaned.endsWith('.')) return null;
   const value = Number(cleaned);
   return Number.isFinite(value) ? value : null;
 }
