@@ -68,7 +68,7 @@ is not a clean bill of health for those files.**
 | Priority | Remaining | Items |
 |---|---|---|
 | **Critical** | 0 | — |
-| **High** | 2 | F1, H3 ~~L1, D1, H1 fixed~~ |
+| **High** | 1 | F1 ~~L1, D1, H1, H3 fixed~~ |
 | **Medium** | 5 | L2, D2, F2, H2, X2 |
 | **Low** | 3 | F3, X1, cosmetics |
 
@@ -318,7 +318,7 @@ copy, a write that fails invisibly is the worst failure mode available.
 
 **Fix.** Wrap the write path and tell the user the value did not save.
 
-### H3 — Zero tests, on a codebase that just moved its first domain to permanent storage · **High**
+### H3 — Zero tests, on a codebase that just moved its first domain to permanent storage · ~~**High**~~ **FIXED `pending`**
 
 **Why it matters.** The upsert, the clear/re-log cycle, and the week/month/year
 bucketing — the exact areas `docs/principles.md` lists as "wrong silently" — have nothing

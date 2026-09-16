@@ -38,7 +38,7 @@ mean one phase now blocks five.
 | 8 | Settings | UI done throughout |
 | 9 | iOS pass, store submission | **open** |
 
-**34 screens · 78 components · 938 lines of mock store · 0 tests · 1 of 10 domains persisted.**
+**34 screens · 78 components · 938 lines of mock store · 83 tests · 1 of 10 domains persisted.**
 
 ---
 
@@ -167,9 +167,23 @@ there afterwards.
 
 ---
 
-## 5 · Tests
+## 5 · Tests — **done**
 
-**What.** `jest-expo` + `@testing-library/react-native`.
+**Done, 2026-09-17 — 83 tests across 7 suites.** `jest-expo` + `jest`, run with
+`npm test`. `@testing-library/react-native` is deliberately *not* installed:
+nothing here tests a component, and the guidance below is to cover the silent
+arithmetic rather than chase coverage on forms.
+
+Covered: date bucketing and week starts, period spans (a year is 365 dates, not
+12 buckets — the shape of the bug that shipped), the 24-hour target budget and
+its draft substitution, volume by measurement kind, streaks, `parseNumber`, pace
+and its divide-by-zero guard, and the hours upsert against real SQLite.
+
+The SQL suite applies the shipped migration with `node:sqlite` and mirrors the
+repository's statements, because `expo-sqlite` is a native module that does not
+exist in Node. It tests the schema and the algorithm, not that the repository
+file still contains that algorithm — a comment carries that link, since the
+type system cannot.
 
 **Why here and not earlier.** Tests want something stable to assert against,
 and until step 1 the data is regenerated on every launch.
