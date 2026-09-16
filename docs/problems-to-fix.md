@@ -8,6 +8,18 @@ future session does not have to rediscover why each item matters.
 Each finding says **what it is**, **where**, **why it matters**, and **the fix**.
 A finding with no nameable consequence was dropped rather than kept for weight.
 
+## Fixed so far
+
+| Item | Commit | Date |
+|---|---|---|
+| **H1** — a failed hours query read as an empty day | `61c11bd` | 2026-09-17 |
+| **L1** — the gym tab claimed records never lifted | `e15c333` | 2026-09-17 |
+| **D1** — two number parsers with different decimal rules | `ba003b6` | 2026-09-17 |
+
+Each was verified by typecheck, lint and an Android bundle. **None is covered
+by a test**, because there are still none — see the section below. The call
+sites for D1 were read rather than proven.
+
 ---
 
 ## Read this first: there are no tests
@@ -49,10 +61,10 @@ is not a clean bill of health for those files.**
 
 ## Priority summary
 
-| Priority | Count | Items |
+| Priority | Remaining | Items |
 |---|---|---|
 | **Critical** | 0 | — |
-| **High** | 5 | L1, D1, F1, H1, H3 |
+| **High** | 2 | F1, H3 ~~L1, D1, H1 fixed~~ |
 | **Medium** | 5 | L2, D2, F2, H2, X2 |
 | **Low** | 3 | F3, X1, cosmetics |
 
@@ -62,24 +74,21 @@ database — which was a deliberate choice that has already paid for itself once
 
 ---
 
-## The five to fix first
+## What to do next
 
 | # | What | Roughly | Why this order |
 |---|---|---|---|
-| 1 | **H1** — stop `useLiveQuery` swallowing errors | 20 min | Cheap, and every domain migrated next will copy this pattern |
-| 2 | **L1** — stop serving invented PRs as real records | 30 min | It is showing false data to the user right now |
-| 3 | **D1** — one number parser, not two | 15 min | Small, self-contained, removes a live inconsistency |
-| 4 | **H3** — tests for the four silent-failure areas | 2–3 hrs | Buys back the confidence everything else on this list lacks |
-| 5 | **F1** — split `TodayScreen` into its three panels | 2–4 hrs | The only behaviour-risky item. Must come after 4. |
-
-Deleting the dead `src/db/migrations/` folder (**X2**) is a ten-second job worth
-doing alongside any of these.
+| 1 | **H3** — tests for the four silent-failure areas | 2–3 hrs | Buys back the confidence everything else here lacks. Three fixes have now landed on this codebase with nothing asserting behaviour. |
+| 2 | **F1** — split `TodayScreen` into its three panels | 2–4 hrs | The only behaviour-risky item on the list. Must come after 1. |
+| 3 | **X2** — delete the dead `src/db/migrations/` folder | 1 min | Free, and it is the piece of junk with teeth |
+| 4 | **D2** — settle where the tombstone filter lives | 30 min | Must be decided **before** the next domain migrates, not after |
+| 5 | **L2** — close the last store leak on Today | 20 min | Do it as part of migrating nutrition, which is where it bites |
 
 ---
 
 ## 1 · Layer collapse
 
-### L1 — Fabricated analytics served through hooks that look real · **High**
+### L1 — Fabricated analytics served through hooks that look real · ~~**High**~~ **FIXED `e15c333`**
 
 **What.** `useBestWeights`, `useLastPerformedAll`, `useExerciseHistory` and
 `useLastSessionSummary` return hardcoded constants — invented personal records
@@ -121,7 +130,7 @@ what `features/hours` already exposes.
 
 ## 2 · Duplication that will drift
 
-### D1 — Two number parsers with different rules, in the same file · **High**
+### D1 — Two number parsers with different rules, in the same file · ~~**High**~~ **FIXED `ba003b6`**
 
 **What.** `parseInputNumber` is a local copy of `lib/parseNumber` plus one extra
 rule: it rejects a trailing `"5."` so an in-progress decimal keeps its text.
@@ -272,7 +281,7 @@ invisible and expensive.
 
 ## 6 · Health checks
 
-### H1 — Every `useLiveQuery` discards its `error` · **High**
+### H1 — Every `useLiveQuery` discards its `error` · ~~**High**~~ **FIXED `61c11bd`**
 
 **What.** All five read hooks destructure only `data`.
 
