@@ -318,7 +318,7 @@ copy, a write that fails invisibly is the worst failure mode available.
 
 **Fix.** Wrap the write path and tell the user the value did not save.
 
-### H3 — Zero tests, on a codebase that just moved its first domain to permanent storage · ~~**High**~~ **FIXED `pending`**
+### H3 — Zero tests, on a codebase that just moved its first domain to permanent storage · ~~**High**~~ **FIXED `0511e02`**
 
 **Why it matters.** The upsert, the clear/re-log cycle, and the week/month/year
 bucketing — the exact areas `docs/principles.md` lists as "wrong silently" — have nothing
