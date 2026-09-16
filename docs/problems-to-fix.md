@@ -1,9 +1,13 @@
 # Problems to fix
 
 A Pass 1 audit of the whole repository, taken **2026-09-16** at commit `560eb79`
-(the commit that moved hours into SQLite). Nothing in here has been fixed — this
-is the list, in the order it is worth doing, with the reasoning attached so a
-future session does not have to rediscover why each item matters.
+(the commit that moved hours into SQLite). It is the list, in the order it is
+worth doing, with the reasoning attached so a future session does not have to
+rediscover why each item matters.
+
+Findings are struck through and marked with their commit as they are fixed;
+the reasoning is left in place rather than deleted, because *why* something was
+wrong is the part worth keeping.
 
 Each finding says **what it is**, **where**, **why it matters**, and **the fix**.
 A finding with no nameable consequence was dropped rather than kept for weight.
