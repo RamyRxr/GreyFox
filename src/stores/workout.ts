@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 
+import { clearDraft, readDraft, writeDraft } from '@/db/repositories/workout-draft';
 import type { DraftSet, WorkoutEntry } from '@/types';
 
 /**
  * The workout in progress.
  *
- * ## Why this is not in SQLite
+ * ## Why this is client state and not rows
  *
  * What it holds is half-typed text. A draft set is `{ reps: '8', weightKg:
  * '77.' }` — strings, mid-keystroke — and `workout_sets` stores real numbers.
@@ -13,15 +14,22 @@ import type { DraftSet, WorkoutEntry } from '@/types';
  * column or discarding it, and discarding it is what makes a decimal
  * impossible to type. A half-typed number is not data.
  *
- * So the session is client state, like the rest timer beside it, and becomes
- * rows at the moment it is finished.
+ * So the session lives here, like the rest timer beside it, and becomes rows in
+ * `workouts` at the moment it is finished.
  *
- * **The cost, stated plainly:** if the OS kills the app mid-session, the sets
- * logged so far are gone. That is the behaviour today and this change does not
- * worsen it, but it is a real gap on a gym floor — you put the phone down
- * between sets and Android is free to reclaim it. Fixing it means persisting
- * completed sets as they are entered while the row being typed stays here,
- * which is a feature rather than a refactor.
+ * ## But it is parked, so being killed does not lose it
+ *
+ * It used to be memory only, and that was a real gap: you put the phone down
+ * between sets, Android reclaims the app, and an hour of logging is gone. On a
+ * gym floor that is not a rare edge case.
+ *
+ * Every change is now serialised into `workout_draft` — one row, one blob,
+ * written whole and read back whole. That keeps the half-typed text *as typed*,
+ * which persisting only completed sets would not: come back to the app and the
+ * `77.` you were in the middle of entering is still there.
+ *
+ * Restoring happens once on launch, behind the same gate as migrations and the
+ * seed, so nothing reads the store before it holds what it should.
  *
  * ## Why the template id is kept alongside its name
  *
@@ -140,6 +148,62 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
 
   clear: () => set(EMPTY),
 }));
+
+/**
+ * Puts a parked session back, once, at launch.
+ *
+ * Called from the gate in `app/_layout.tsx` after migrations and the seed —
+ * the table has to exist before it can be read, and no screen may mount
+ * holding an empty session that is about to be replaced.
+ *
+ * A draft that cannot be parsed is dropped rather than repaired. It can only
+ * have come from a build whose state shape differed, and guessing at how to
+ * translate it would produce a session that looks real and is not.
+ */
+export function hydrateWorkoutDraft(): void {
+  const parked = readDraft();
+  if (!parked) return;
+
+  try {
+    const state = JSON.parse(parked) as Partial<WorkoutState>;
+    useWorkoutStore.setState({
+      templateId: state.templateId ?? null,
+      templateName: state.templateName ?? null,
+      entries: state.entries ?? [],
+      startedAt: state.startedAt ?? null,
+      pausedAt: state.pausedAt ?? null,
+      pausedMs: state.pausedMs ?? 0,
+    });
+  } catch {
+    clearDraft();
+  }
+}
+
+/**
+ * Parks the session on every change.
+ *
+ * Subscribed at module scope, which means it is also live before the database
+ * is ready — `writeDraft` swallows that, and nothing changes the session
+ * before the app has rendered anyway.
+ *
+ * An empty session clears the row rather than storing emptiness, so a finished
+ * or discarded workout leaves nothing behind for the next launch to restore.
+ */
+useWorkoutStore.subscribe((state) => {
+  const empty = state.entries.length === 0 && state.startedAt === null;
+  if (empty) {
+    clearDraft();
+    return;
+  }
+  writeDraft(JSON.stringify({
+    templateId: state.templateId,
+    templateName: state.templateName,
+    entries: state.entries,
+    startedAt: state.startedAt,
+    pausedAt: state.pausedAt,
+    pausedMs: state.pausedMs,
+  }));
+});
 
 /**
  * Minutes trained, excluding time paused.

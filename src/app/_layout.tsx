@@ -1,7 +1,7 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
+import { hydrateWorkoutDraft } from '@/stores/workout';
 import { colors, radius, spacing, typography } from '@/theme';
 
 /**
@@ -23,7 +24,7 @@ import { colors, radius, spacing, typography } from '@/theme';
  * keeps a private table of the ones already applied, so the work is decided by
  * the file on the device rather than by the version of the app.
  *
- * **Then the first-run seed**, which is a separate step for a separate reason:
+ * **Then the first-run seed and a parked workout**, both for the same reason:
  * migrations build empty tables, and empty tables are not a usable app. The
  * gate stays shut until both have finished, because a screen that mounted in
  * between would read empty tables as "nothing logged yet" — a state that looks
@@ -39,6 +40,17 @@ export default function RootLayout() {
   useRestTimerTick();
   const { success, error } = useMigrations(db, migrations);
   const seed = useFirstRunSeed(success);
+
+  /*
+    A workout left running when the app was killed, put back.
+
+    Synchronous and during render for the same reason the seed is: an effect
+    would let the Gym tab paint once holding an empty session, and "you have no
+    workout in progress" is not a thing to flash at someone who does.
+  */
+  useMemo(() => {
+    if (seed.done) hydrateWorkoutDraft();
+  }, [seed.done]);
 
   if (error) return <Gate title="The database could not be opened" detail={error.message} />;
   if (seed.error) {

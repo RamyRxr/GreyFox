@@ -118,10 +118,11 @@ describe('the shipped migrations', () => {
         .all() as { name: string }[]
     ).map((row) => row.name);
 
-    // 25 from 0000, meal_values from 0001, pins from 0002.
-    expect(tables).toHaveLength(27);
+    // 25 from 0000, meal_values from 0001, pins from 0002, workout_draft from 0003.
+    expect(tables).toHaveLength(28);
     expect(tables).toContain('meal_values');
     expect(tables).toContain('pins');
+    expect(tables).toContain('workout_draft');
   });
 
   /*
@@ -148,6 +149,19 @@ describe('the shipped migrations', () => {
     column nullable, so a session saved before it shipped simply has no title
     rather than a fabricated one.
   */
+  /*
+    The draft is the one blob in the schema, and it is the right call precisely
+    because nothing queries it: it is read and written whole, and it holds
+    half-typed text like `'77.'` that has no honest column type.
+  */
+  it('give workout_draft a single non-null state column', () => {
+    const columns = db.prepare('PRAGMA table_info(workout_draft)').all() as
+      { name: string; notnull: number }[];
+    const state = columns.find((column) => column.name === 'state');
+    expect(state).toBeDefined();
+    expect(state?.notnull).toBe(1);
+  });
+
   it('add cardio_sessions.title as nullable', () => {
     const columns = (
       db.prepare('PRAGMA table_info(cardio_sessions)').all() as

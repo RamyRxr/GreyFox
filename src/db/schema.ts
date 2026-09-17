@@ -523,3 +523,33 @@ export const pins = sqliteTable('pins', {
 }, (t) => [
   uniqueIndex('ux_pins_kind_item').on(t.kind, t.itemId).where(live),
 ]);
+
+/* --------------------------------------------------------- workout draft */
+
+/**
+ * The workout in progress, parked so it survives the app being killed.
+ *
+ * One row, ever — there is one session at a time.
+ *
+ * **This is the one place a JSON column is the right answer, and it is worth
+ * saying why given `meal_values` exists a few tables up.** That one is a row
+ * per value precisely because it is *queried*: a period rollup sums it, grouped
+ * by field. This is the opposite kind of thing. It is opaque client state,
+ * read and written whole, never filtered, never aggregated, and never joined —
+ * and it holds half-typed text like `reps: '8'`, `weightKg: '77.'`, which has
+ * no honest column type at all.
+ *
+ * Modelling it as real rows would mean either discarding the half-typed values,
+ * which is what makes a decimal impossible to enter, or inventing columns that
+ * store `'77.'` in a `REAL`. A blob the app writes and reads back verbatim is
+ * both simpler and more truthful.
+ *
+ * The session becomes real rows in `workouts` when it is finished. This is only
+ * for the gap in between, which on a gym floor can be an hour of the phone
+ * sitting in a bag while Android looks for memory to reclaim.
+ */
+export const workoutDraft = sqliteTable('workout_draft', {
+  ...entity,
+  /** The whole `stores/workout.ts` state, serialised. */
+  state: text('state').notNull(),
+});
