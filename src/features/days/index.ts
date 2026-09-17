@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 
 import { useAllHourEntries } from '@/features/hours';
+import { useCardioSessions } from '@/features/cardio';
 import { useAllMeals } from '@/features/nutrition';
-import { useAppData } from '@/stores/app-data';
 import { todayKey, weekDates } from '@/lib';
 import type { DateKey } from '@/types';
 
@@ -32,7 +32,7 @@ export interface Day {
 export function useLoggedDates(): Set<DateKey> {
   const hourEntries = useAllHourEntries();
   const meals = useAllMeals();
-  const sessions = useAppData((state) => state.cardioSessions);
+  const sessions = useCardioSessions();
 
   return useMemo(() => {
     const dates = new Set<DateKey>();

@@ -1,16 +1,29 @@
 import { useMemo } from 'react';
 
+import { useRows } from '@/db/live';
+import * as repo from '@/db/repositories/settings';
 import { useLoggedDates } from '@/features/days';
-import { useAppData } from '@/stores/app-data';
 import { calculateStreak, todayKey } from '@/lib';
 import type { Settings } from '@/types';
 
+/**
+ * Preferences, as screens see them.
+ *
+ * One row in SQLite, written by the first-run seed. The subscription keeps it
+ * fresh; the synchronous read covers `useLiveQuery`'s first render, which is
+ * always empty — and a screen reading `settings.startOfWeek` off nothing would
+ * crash on launch rather than merely look wrong.
+ */
 export function useSettings(): Settings {
-  return useAppData((state) => state.settings);
+  const rows = useRows(repo.settingsQuery());
+  return useMemo(
+    () => (rows.length > 0 ? repo.assembleSettings(rows[0]) : repo.readSettings()),
+    [rows],
+  );
 }
 
 export function useUpdateSettings() {
-  return useAppData((state) => state.updateSettings);
+  return repo.updateSettings;
 }
 
 /**

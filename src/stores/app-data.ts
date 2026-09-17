@@ -1,21 +1,15 @@
 import { create } from 'zustand';
 
 import {
-  cardioSessions as seedSessions,
-  cardioTypes as seedCardioTypes,
   exercises as seedExercises,
   measurementOptions as seedMeasurementOptions,
   muscleGroups as seedMuscleGroups,
-  settings as seedSettings,
   workoutHistory as seedWorkoutHistory,
-  todayTodos as seedTodos,
   workoutTemplates as seedTemplates,
 } from '@/mocks';
-import { todayKey } from '@/lib';
 import type {
-  CardioSession, CardioType, DateKey, DraftSet, Exercise,
+  DateKey, DraftSet, Exercise,
   DraftMedia, MeasurementKind, MeasurementOption, MuscleGroup,
-  PinKind, Settings, TodoItem, TodoQuadrant,
   WorkoutEntry, WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
@@ -25,19 +19,17 @@ export type { DraftSet, WorkoutEntry };
 /**
  * What is left of the stand-in for the database.
  *
- * **Hours and nutrition have moved out.** They are rows in SQLite now, read and
- * written through `db/repositories/`, and nothing about either should be added
- * back here — a second copy of a domain is a second answer to every question
- * about it. Todos, gym and cardio still live in memory and still reset on
- * restart, which is the behaviour each one loses as it follows.
+ * **Hours, nutrition, todos and settings have moved out.** They are rows in
+ * SQLite now, read and written through `db/repositories/`, and nothing about
+ * them should be added back here — a second copy of a domain is a second answer
+ * to every question about it. Gym and cardio still live in memory and still
+ * reset on restart, which is the behaviour each loses as it follows.
  *
  * Screens must not import this. They call hooks in `src/features/*`, which is
  * the seam that let hours change underneath without a single screen moving,
  * and will do the same for the rest.
  */
 interface AppData {
-  /** date -> the tasks set for that day. */
-  todos: Record<DateKey, TodoItem[]>;
 
   muscleGroups: MuscleGroup[];
   /** How a set can be measured. Seeded with three; the user may add more. */
@@ -63,38 +55,6 @@ interface AppData {
 
   /** date -> minutes trained, accumulated when a session is finished. */
   gymMinutes: Record<DateKey, number>;
-
-  cardioTypes: CardioType[];
-  cardioSessions: CardioSession[];
-
-  settings: Settings;
-
-  /**
-   * Ids pinned to the top of their list, per kind, in the order pinned.
-   *
-   * An ordered array rather than a set: pinning four exercises and having them
-   * reshuffle themselves on every render would defeat the point of pinning
-   * them. Newest pin goes last, so the list stays stable as it grows.
-   */
-  pinned: Record<PinKind, string[]>;
-
-  togglePin: (kind: PinKind, id: string) => void;
-
-  addTodo: (date: DateKey, text: string, quadrant?: TodoQuadrant | null) => void;
-  toggleTodo: (date: DateKey, id: string) => void;
-  removeTodo: (date: DateKey, id: string) => void;
-  /**
-   * Move a task one place within the list it is shown in.
-   *
-   * "Within the list it is shown in" is the whole subtlety. In the simple list
-   * that is every task; in the matrix it is only that task's own quadrant, and
-   * swapping with the neighbouring element of the flat array would jump it
-   * into a different box. So the swap is computed against the filtered
-   * neighbours and then applied to the flat array by id.
-   */
-  moveTodo: (date: DateKey, id: string, direction: -1 | 1) => void;
-  /** Reorders the whole day to this exact sequence of ids — used by dragging. */
-  reorderTodos: (date: DateKey, ids: string[]) => void;
 
   addExercise: (input: {
     name: string; muscleGroupId: string; equipment: string;
@@ -170,14 +130,7 @@ interface AppData {
   removeExerciseMedia: (exerciseId: string, mediaId: string) => void;
   clearWorkout: () => void;
 
-  addCardioType: (input: {
-    name: string; description: string;
-    weeklyDistanceGoalM: number | null; weeklySessionGoal: number | null;
-  }) => void;
-  saveCardioSession: (session: CardioSession) => void;
-
   moveMuscleGroup: (id: string, direction: -1 | 1) => void;
-  updateSettings: (patch: Partial<Settings>) => void;
 }
 
 let idCounter = 0;
@@ -192,10 +145,8 @@ const entity = (prefix: string) => ({
   deletedAt: null,
 });
 
-const TODAY = todayKey();
 
 export const useAppData = create<AppData>((set, get) => ({
-  todos: { [TODAY]: seedTodos },
 
   muscleGroups: seedMuscleGroups,
   measurementOptions: seedMeasurementOptions,
@@ -217,89 +168,6 @@ export const useAppData = create<AppData>((set, get) => ({
   workoutHistory: seedWorkoutHistory,
   exerciseMedia: {},
   gymMinutes: {},
-
-  cardioTypes: seedCardioTypes,
-  cardioSessions: seedSessions,
-
-  settings: seedSettings,
-
-  pinned: { exercise: [], food: [], savedMeal: [], template: [] },
-
-  togglePin: (kind, id) =>
-    set((state) => {
-      const current = state.pinned[kind];
-      return {
-        pinned: {
-          ...state.pinned,
-          [kind]: current.includes(id)
-            ? current.filter((pinnedId) => pinnedId !== id)
-            : [...current, id],
-        },
-      };
-    }),
-
-  addTodo: (date, text, quadrant = null) =>
-    set((state) => ({
-      todos: {
-        ...state.todos,
-        [date]: [
-          ...(state.todos[date] ?? []),
-          { id: nextId('todo'), text, done: false, quadrant },
-        ],
-      },
-    })),
-
-  moveTodo: (date, id, direction) =>
-    set((state) => {
-      const list = state.todos[date] ?? [];
-      const subject = list.find((todo) => todo.id === id);
-      if (!subject) return {};
-
-      // Only the tasks it actually sits beside on screen.
-      const siblings = list.filter((todo) => todo.quadrant === subject.quadrant);
-      const at = siblings.findIndex((todo) => todo.id === id);
-      const swapWith = siblings[at + direction];
-      if (!swapWith) return {};
-
-      // Swap the two by id in the flat array, leaving every other task alone.
-      const next = list.map((todo) => {
-        if (todo.id === subject.id) return swapWith;
-        if (todo.id === swapWith.id) return subject;
-        return todo;
-      });
-      return { todos: { ...state.todos, [date]: next } };
-    }),
-
-  reorderTodos: (date, ids) =>
-    set((state) => {
-      const list = state.todos[date] ?? [];
-      const byId = new Map(list.map((todo) => [todo.id, todo]));
-      const next = ids
-        .map((id) => byId.get(id))
-        .filter((todo): todo is TodoItem => todo !== undefined);
-      // Anything the caller did not mention keeps its place at the end rather
-      // than being dropped — a reorder must never be able to lose a task.
-      for (const todo of list) if (!ids.includes(todo.id)) next.push(todo);
-      return { todos: { ...state.todos, [date]: next } };
-    }),
-
-  toggleTodo: (date, id) =>
-    set((state) => ({
-      todos: {
-        ...state.todos,
-        [date]: (state.todos[date] ?? []).map((todo) =>
-          todo.id === id ? { ...todo, done: !todo.done } : todo,
-        ),
-      },
-    })),
-
-  removeTodo: (date, id) =>
-    set((state) => ({
-      todos: {
-        ...state.todos,
-        [date]: (state.todos[date] ?? []).filter((todo) => todo.id !== id),
-      },
-    })),
 
   addExercise: (input) => {
     const exercise: Exercise = {
@@ -628,26 +496,6 @@ export const useAppData = create<AppData>((set, get) => ({
       },
     }),
 
-  addCardioType: (input) =>
-    set((state) => ({
-      cardioTypes: [
-        ...state.cardioTypes,
-        {
-          ...entity('ct'),
-          name: input.name,
-          description: input.description || null,
-          isDefault: false,
-          weeklyDistanceGoalM: input.weeklyDistanceGoalM,
-          weeklySessionGoal: input.weeklySessionGoal,
-          sortOrder: state.cardioTypes.length,
-          archivedAt: null,
-        },
-      ],
-    })),
-
-  saveCardioSession: (session) =>
-    set((state) => ({ cardioSessions: [session, ...state.cardioSessions] })),
-
   /**
    * Moves a muscle group one place up or down.
    *
@@ -668,6 +516,4 @@ export const useAppData = create<AppData>((set, get) => ({
       };
     }),
 
-  updateSettings: (patch) =>
-    set((state) => ({ settings: { ...state.settings, ...patch } })),
 }));

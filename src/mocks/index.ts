@@ -11,13 +11,9 @@
  * *shapes* are the real ones from `src/types`.
  */
 import type {
-  CardioSession,
-  CardioType,
   Exercise,
   MeasurementOption,
   MuscleGroup,
-  Settings,
-  TodoItem,
   WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
@@ -35,22 +31,6 @@ const entity = (id: string) => ({
 /* ------------------------------------------------------------------ hours */
 
 /* ------------------------------------------------------------------ todos */
-
-/*
-  Seeded for both lists, because they hold different tasks.
-
-  The simple list and the matrix are separate now, so seeding only quadranted
-  tasks would open the app on an empty simple list — which is the default mode.
-*/
-export const todayTodos: TodoItem[] = [
-  { id: 'todo-1', text: 'Push Day at the gym', done: false, quadrant: null },
-  { id: 'todo-2', text: 'Two hours of French', done: false, quadrant: null },
-  { id: 'todo-3', text: 'Meal prep for tomorrow', done: true, quadrant: null },
-  { id: 'todo-4', text: 'Book the physio', done: false, quadrant: 'urgent-important' },
-  { id: 'todo-5', text: 'Reply to the gym about membership', done: false, quadrant: 'urgent-only' },
-  { id: 'todo-6', text: 'Plan next month of training', done: false, quadrant: 'important-only' },
-  { id: 'todo-7', text: 'Tidy the food library', done: false, quadrant: 'neither' },
-];
 
 /* -------------------------------------------------------------- nutrition */
 
@@ -189,17 +169,6 @@ export const workoutHistory: WorkoutSession[] = [
 
 /* ----------------------------------------------------------------- cardio */
 
-export const cardioTypes: CardioType[] = [
-  { ...entity('ct-walking'), name: 'Walking', description: 'Easy pace, usually evenings.', isDefault: true, weeklyDistanceGoalM: null, weeklySessionGoal: 4, sortOrder: 0, archivedAt: null },
-  { ...entity('ct-running'), name: 'Running', description: null, isDefault: true, weeklyDistanceGoalM: 15000, weeklySessionGoal: null, sortOrder: 1, archivedAt: null },
-];
-
-export const cardioSessions: CardioSession[] = [
-  { ...entity('cs-1'), cardioTypeId: 'ct-running', sessionDate: '2026-08-17', status: 'completed', startedAt: '2026-08-17T06:12:00.000Z', endedAt: '2026-08-17T06:44:00.000Z', title: 'Morning run', durationSeconds: 1920, distanceM: 5100, calories: 348, notes: null, targetDistanceM: null, targetDurationSeconds: null, targetCalories: null, targetPaceSPerKm: null },
-  { ...entity('cs-2'), cardioTypeId: 'ct-running', sessionDate: '2026-08-14', status: 'completed', startedAt: '2026-08-14T18:02:00.000Z', endedAt: '2026-08-14T18:30:00.000Z', title: 'Evening run', durationSeconds: 1680, distanceM: 4400, calories: 297, notes: null, targetDistanceM: null, targetDurationSeconds: null, targetCalories: null, targetPaceSPerKm: null },
-  { ...entity('cs-3'), cardioTypeId: 'ct-running', sessionDate: '2026-08-11', status: 'completed', startedAt: '2026-08-11T07:00:00.000Z', endedAt: '2026-08-11T07:35:00.000Z', title: 'Intervals', durationSeconds: 2100, distanceM: 5600, calories: 371, notes: null, targetDistanceM: null, targetDurationSeconds: null, targetCalories: null, targetPaceSPerKm: null },
-];
-
 /** Preset activity types offered when creating a new one. */
 export const cardioPresets = [
   'Ride Bike',
@@ -214,13 +183,3 @@ export const cardioPresets = [
 
 /* --------------------------------------------------------------- settings */
 
-export const settings: Settings = {
-  theme: 'dark',
-  language: 'English',
-  startOfWeek: 1,
-  defaultGraphView: 'week',
-  todoMode: 'simple',
-  showHourTargets: true,
-  restTimerSeconds: 90,
-  seededAt: NOW,
-};

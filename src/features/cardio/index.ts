@@ -1,36 +1,28 @@
 import { useMemo } from 'react';
 
-import { useAppData } from '@/stores/app-data';
+import { useRows } from '@/db/live';
+import * as repo from '@/db/repositories/cardio';
 import { cardioPresets } from '@/mocks';
 import type { CardioSession, CardioType } from '@/types';
 
 /** See the note in `features/hours` on why selectors never build anything. */
 
 export function useCardioTypes(): CardioType[] {
-  const types = useAppData((state) => state.cardioTypes);
-  return useMemo(
-    () =>
-      types
-        .filter((type) => !type.archivedAt)
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-    [types],
-  );
+  return useRows(repo.liveTypesQuery());
 }
 
+/** Every type including archived — a past session still names the one it used. */
 export function useCardioType(id: string | undefined): CardioType | undefined {
-  const types = useAppData((state) => state.cardioTypes);
+  const types = useRows(repo.allTypesQuery());
   return useMemo(() => types.find((type) => type.id === id), [types, id]);
 }
 
 export function useCardioSessions(typeId?: string): CardioSession[] {
-  const sessions = useAppData((state) => state.cardioSessions);
-  return useMemo(
-    () =>
-      typeId
-        ? sessions.filter((session) => session.cardioTypeId === typeId)
-        : sessions,
-    [sessions, typeId],
-  );
+  const rows = useRows(repo.sessionsQuery());
+  return useMemo(() => {
+    const sessions = repo.assembleSessions(rows);
+    return typeId ? sessions.filter((session) => session.cardioTypeId === typeId) : sessions;
+  }, [rows, typeId]);
 }
 
 /**
@@ -38,7 +30,7 @@ export function useCardioSessions(typeId?: string): CardioSession[] {
  * themselves rather than kept as a running total that could drift.
  */
 export function useMonthlyTotals(): Record<string, { sessions: number; distanceM: number }> {
-  const sessions = useAppData((state) => state.cardioSessions);
+  const sessions = useCardioSessions();
   return useMemo(() => {
     const totals: Record<string, { sessions: number; distanceM: number }> = {};
     for (const session of sessions) {
@@ -53,11 +45,11 @@ export function useMonthlyTotals(): Record<string, { sessions: number; distanceM
 }
 
 export function useAddCardioType() {
-  return useAppData((state) => state.addCardioType);
+  return repo.addCardioType;
 }
 
 export function useSaveCardioSession() {
-  return useAppData((state) => state.saveCardioSession);
+  return repo.saveCardioSession;
 }
 
 /** Suggested activity names offered when creating a type. */

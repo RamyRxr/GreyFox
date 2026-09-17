@@ -1,17 +1,17 @@
 import { useMemo } from 'react';
 
-import { useAppData } from '@/stores/app-data';
+import { useRows } from '@/db/live';
+import * as repo from '@/db/repositories/pins';
 import type { PinKind } from '@/types';
 
-/** See the note in `features/hours` on why selectors never build anything. */
-
 export function useTogglePin() {
-  return useAppData((state) => state.togglePin);
+  return repo.togglePin;
 }
 
 /** The pinned ids for one kind, in pin order. */
 export function usePinnedIds(kind: PinKind): string[] {
-  return useAppData((state) => state.pinned[kind]);
+  const rows = useRows(repo.pinsQuery());
+  return useMemo(() => repo.groupPins(rows)[kind], [rows, kind]);
 }
 
 /**

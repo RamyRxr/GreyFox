@@ -342,8 +342,8 @@ export default function TodayScreen() {
         mode={settings.todoMode}
         onModeChange={(mode) => updateSettings({ todoMode: mode })}
         onAdd={(text, quadrant) => addTodo(date, text, quadrant)}
-        onToggle={(id) => toggleTodo(date, id)}
-        onRemove={(id) => removeTodo(date, id)}
+        onToggle={toggleTodo}
+        onRemove={removeTodo}
         onMove={(id, direction) => moveTodo(date, id, direction)}
       />
 

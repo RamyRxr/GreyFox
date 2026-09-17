@@ -426,6 +426,15 @@ export const cardioSessions = sqliteTable('cardio_sessions', {
   status: text('status').notNull(),
   startedAt: text('started_at').notNull(),
   endedAt: text('ended_at'),
+  /**
+   * What the recording is called — "Morning run".
+   *
+   * Added in `0002`. The column was missed when `0000` was written, while the
+   * recording screen had already been setting it and two screens were already
+   * reading it. Nullable, because a session saved before this shipped has no
+   * title and inventing one would be a worse answer than none.
+   */
+  title: text('title'),
   /** Moving time: excludes pauses. Pace is computed from it, never stored. */
   durationSeconds: integer('duration_seconds').notNull(),
   distanceM: real('distance_m').notNull(),
@@ -488,4 +497,29 @@ export const todos = sqliteTable('todos', {
   sortOrder: integer('sort_order').notNull(),
 }, (t) => [
   index('ix_todos_date').on(t.entryDate),
+]);
+
+/* -------------------------------------------------------------------- pins */
+
+/**
+ * Things pinned to the top of their own list.
+ *
+ * Added in `0002`. **`item_id` carries no foreign key on purpose**: what it
+ * points at depends on `kind` — an exercise, a food, a saved meal or a
+ * template — and SQLite cannot express a reference whose target table varies.
+ * The cost is that a pin can outlive the thing it points at, which is why
+ * `usePinPartition` skips an id it cannot resolve rather than rendering a gap.
+ *
+ * `sort_order` is pin order, not list order. Pinning four exercises and having
+ * them reshuffle on every render would defeat the point of pinning them, so
+ * the newest pin goes last and the list stays stable as it grows.
+ */
+export const pins = sqliteTable('pins', {
+  ...entity,
+  /** 'exercise' | 'food' | 'savedMeal' | 'template'. */
+  kind: text('kind').notNull(),
+  itemId: text('item_id').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+}, (t) => [
+  uniqueIndex('ux_pins_kind_item').on(t.kind, t.itemId).where(live),
 ]);

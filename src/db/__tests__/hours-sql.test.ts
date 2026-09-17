@@ -118,13 +118,14 @@ describe('the shipped migrations', () => {
         .all() as { name: string }[]
     ).map((row) => row.name);
 
-    // 25 from 0000, plus meal_values from 0001.
-    expect(tables).toHaveLength(26);
+    // 25 from 0000, meal_values from 0001, pins from 0002.
+    expect(tables).toHaveLength(27);
     expect(tables).toContain('meal_values');
+    expect(tables).toContain('pins');
   });
 
   /*
-    0001 must be additive. A migration that dropped or rewrote a table from
+    Every migration after 0000 must be additive. A migration that dropped or rewrote a table from
     0000 would take real days with it on any phone that had already run it,
     and there is no reset — the file is inside app storage on a device you
     cannot reach.
@@ -139,6 +140,22 @@ describe('the shipped migrations', () => {
     for (const name of ['hour_entries', 'hour_categories', 'meals', 'meal_items', 'settings']) {
       expect(tables).toContain(name);
     }
+  });
+
+  /*
+    `title` was missed when 0000 was written, while the recording screen was
+    already setting it and two screens were already reading it. 0002 adds the
+    column nullable, so a session saved before it shipped simply has no title
+    rather than a fabricated one.
+  */
+  it('add cardio_sessions.title as nullable', () => {
+    const columns = (
+      db.prepare('PRAGMA table_info(cardio_sessions)').all() as
+        { name: string; notnull: number }[]
+    );
+    const title = columns.find((column) => column.name === 'title');
+    expect(title).toBeDefined();
+    expect(title?.notnull).toBe(0);
   });
 });
 

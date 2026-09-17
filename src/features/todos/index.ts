@@ -1,34 +1,40 @@
 import { useMemo } from 'react';
 
-import { useAppData } from '@/stores/app-data';
+import { useRows } from '@/db/live';
+import * as repo from '@/db/repositories/todos';
 import { todayKey } from '@/lib';
 import type { DateKey, TodoItem } from '@/types';
 
-/** See the note in `features/hours` on why selectors never build anything. */
+/**
+ * The day's task list, as screens see it.
+ *
+ * `useHourEntries` has the note on why a date must be passed as a dep: without
+ * it the query subscribes once and answers for that first date forever.
+ */
 
 export function useTodos(date: DateKey = todayKey()): TodoItem[] {
-  const todos = useAppData((state) => state.todos);
-  return useMemo(() => todos[date] ?? [], [todos, date]);
+  const rows = useRows(repo.todosForDateQuery(date), [date]);
+  return useMemo(() => repo.assembleTodos(rows), [rows]);
 }
 
 export function useAddTodo() {
-  return useAppData((state) => state.addTodo);
+  return repo.addTodo;
 }
 
 export function useToggleTodo() {
-  return useAppData((state) => state.toggleTodo);
+  return repo.toggleTodo;
 }
 
 export function useRemoveTodo() {
-  return useAppData((state) => state.removeTodo);
+  return repo.removeTodo;
 }
 
 /** Nudge a task one place within the list it is shown in. */
 export function useMoveTodo() {
-  return useAppData((state) => state.moveTodo);
+  return repo.moveTodo;
 }
 
 /** Commit a whole new order — what a finished drag produces. */
 export function useReorderTodos() {
-  return useAppData((state) => state.reorderTodos);
+  return repo.reorderTodos;
 }
