@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
 import * as repo from '@/db/repositories/cardio';
-import { cardioPresets } from '@/mocks';
 import type { CardioSession, CardioType } from '@/types';
 
 /** See the note in `features/hours` on why selectors never build anything. */
@@ -52,7 +51,22 @@ export function useSaveCardioSession() {
   return repo.saveCardioSession;
 }
 
-/** Suggested activity names offered when creating a type. */
+/**
+ * Suggested activity names offered when creating a type.
+ *
+ * Suggestions, not data — nothing is seeded from this and picking one just
+ * fills the name field. It outlived `src/mocks/`, which is why it lives here
+ * now: it was the only thing in that file that was never fake.
+ */
+const CARDIO_PRESETS: readonly string[] = [
+  'Ride Bike',
+  'Sand Beach Running',
+  'Walking',
+  'Hiking',
+  'Swimming',
+  'Jump Rope',
+];
+
 export function useCardioPresets(): readonly string[] {
-  return cardioPresets;
+  return CARDIO_PRESETS;
 }

@@ -53,7 +53,7 @@ export default function ExerciseDetailScreen() {
         onClose={() => router.back()}
         onEdit={() => router.push(`/gym/exercise/${id}/edit`)}
         onAddMedia={(kind, uri) => id && addExerciseMedia(id, kind, uri)}
-        onRemoveMedia={(mediaId) => id && removeExerciseMedia(id, mediaId)}
+        onRemoveMedia={removeExerciseMedia}
         onOpenSession={setOpenDate}
       />
 

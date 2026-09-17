@@ -39,7 +39,7 @@ export default function ExerciseEditScreen() {
         onAddMeasurement={addMeasurement}
         media={media}
         onAddMedia={(kind, uri) => id && addExerciseMedia(id, kind, uri)}
-        onRemoveMedia={(mediaId) => id && removeExerciseMedia(id, mediaId)}
+        onRemoveMedia={removeExerciseMedia}
         onClose={() => router.back()}
         onSave={(values) => {
           if (id) updateExercise(id, values);

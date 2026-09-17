@@ -33,47 +33,41 @@ mean one phase now blocks five.
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
 | 4 | Backup export / import | screen exists, does nothing |
 | 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
-| 6 | Cardio | UI done · **GPS not started** |
-| 7 | Gym | UI done · **media not started** |
-| 8 | Settings | UI done throughout |
+| 6 | Cardio | **data done** — SQLite · **GPS not started** |
+| 7 | Gym | **data done** — SQLite · **media not started** |
+| 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
 
-**34 screens · 78 components · 709 lines of mock store · 84 tests · 2 of 10 domains persisted.**
+**34 screens · 78 components · 7 repositories · 0 lines of mock store · 85 tests · 10 of 10 domains persisted.**
 
 ---
 
-## 1 · Persistence — **in progress**, and the only true blocker
+## 1 · Persistence — **done**
 
 **What.** Install `expo-sqlite`, `drizzle-orm`, `drizzle-kit` and `expo-crypto`.
 Build the schema from [`data-model.md`](data-model.md). Wire `useMigrations` on
 launch. Write the first-run seed. Rewrite the bodies of the `features/*` hooks.
 Delete `src/stores/app-data.ts`.
 
-**Where it stands.** The packages are installed, the schema is 25 tables in
-[`src/db/schema.ts`](../src/db/schema.ts), migration `0000` applies behind the
-gate in `app/_layout.tsx`, the first-run seed runs behind the same gate, and
-**hours are fully on SQLite** — categories, entries, archive and reorder, read
-through `useLiveQuery` and written through
-[`db/repositories/hours.ts`](../src/db/repositories/hours.ts). The hours half
-of `app-data.ts` is deleted rather than merely unused.
+**Done, 2026-09-17.** All ten domains read and write SQLite through seven
+repositories. `src/stores/app-data.ts` is **deleted**, not merely unused, and
+`src/mocks/` is gone with it — which is exactly how this step defined "done".
 
-**Nutrition followed on 2026-09-17**, and it needed migration `0001` first —
-the schema had nowhere to keep the per-field values the meal entry sheet lets
-you type. Fields, foods, recipes and meals are all rows now. **No screen under
-`src/app/` imports the store any more**, which is the seam doing exactly what
-it was built for.
+What is left in `src/stores/` is two files that genuinely are client state: the
+rest timer, and the workout in progress. The second is a deliberate line rather
+than an omission — a draft set is `{ reps: '8', weightKg: '77.' }`, half-typed
+text, and a half-typed number is not data. It becomes rows the moment the
+session is finished.
 
-**What remains** is the same move for todos, gym and cardio. The pattern is
-proven twice over: a repository of queries and writes, a `features/*` module
-whose signatures do not change, and a screen that does not know anything
-happened.
+**The cost of that line, stated plainly:** if Android kills the app mid-session,
+the sets logged so far are gone. That was already true and this did not worsen
+it, but it is a real gap on a gym floor. Fixing it means persisting completed
+sets as they are entered while the row being typed stays in memory — a feature,
+not a refactor, and not yet scheduled.
 
-**Confirmed on a device, 2026-09-17.** Values typed into the hours section on
-the Android emulator survived a full app close and reopen, intact and correct.
-That is the whole pipeline proven end to end — SQLite, Drizzle, `useLiveQuery`,
-screen, device — and it is the thing neither the typechecker nor the SQL tests
-could establish. Every remaining domain is repetition of a pattern that is now
-known to work rather than believed to.
+Three migrations shipped: `0000` the schema, `0001` `meal_values`, `0002`
+`pins` and `cardio_sessions.title`. The last two existed because the UI had
+grown past the document — both found by reading what the screens actually do.
 
 **Why it blocks everything.** The app forgets every keystroke when it closes —
 not some data, all of it. Backup has nothing to back up. Tests have nothing

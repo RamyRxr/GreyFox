@@ -196,11 +196,9 @@ export default function GymSettingsScreen() {
     // Snapshot the templates holding it *before* archiving, which strips it
     // out of all of them. Without this the undo brings back an exercise that
     // has quietly fallen out of every day it belonged to.
-    const templateIds = templates
-      .filter((template) => template.exerciseIds.includes(exercise.id))
-      .map((template) => template.id);
-
-    archiveExercise(exercise.id);
+    // The repository reports which templates it pulled the exercise out of, so
+    // the undo puts it back in exactly those and not in every template.
+    const templateIds = archiveExercise(exercise.id);
     setUndo({
       message: `${exercise.name} removed`,
       restore: () => restoreExercise(exercise.id, templateIds),
@@ -208,11 +206,10 @@ export default function GymSettingsScreen() {
   };
 
   const removeTemplate = (template: WorkoutTemplate) => {
-    const index = templates.indexOf(template);
     deleteTemplate(template.id);
     setUndo({
       message: `${template.name} deleted`,
-      restore: () => restoreTemplate(template, index),
+      restore: () => restoreTemplate(template.id),
     });
   };
 
@@ -485,7 +482,7 @@ export default function GymSettingsScreen() {
         onClose={() => shut(setExerciseSheet)}
         onEdit={() => readExerciseId && openExerciseForm(readExerciseId)}
         onAddMedia={(kind, uri) => readExerciseId && addExerciseMedia(readExerciseId, kind, uri)}
-        onRemoveMedia={(mediaId) => readExerciseId && removeExerciseMedia(readExerciseId, mediaId)}
+        onRemoveMedia={removeExerciseMedia}
         onOpenSession={setSessionDate}
       />
 
@@ -500,7 +497,7 @@ export default function GymSettingsScreen() {
         initialGroupId={groupSheet.subject ?? undefined}
         media={formMedia}
         onAddMedia={(kind, uri) => formSubjectId && addExerciseMedia(formSubjectId, kind, uri)}
-        onRemoveMedia={(mediaId) => formSubjectId && removeExerciseMedia(formSubjectId, mediaId)}
+        onRemoveMedia={removeExerciseMedia}
         onClose={() => shut(setExerciseForm)}
         onSave={(values) => {
           if (formSubjectId) updateExercise(formSubjectId, values);

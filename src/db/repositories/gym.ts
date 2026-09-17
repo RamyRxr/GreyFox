@@ -1,0 +1,597 @@
+import { and, eq, isNull, isNotNull } from 'drizzle-orm';
+
+import type {
+  DraftMedia, Exercise, MeasurementKind,
+  WorkoutSession, WorkoutSet, WorkoutTemplate,
+} from '@/types';
+import { db } from '../client';
+import { newEntity, stamp } from '../entity';
+import {
+  exerciseLinks, exerciseMedia, exercises, measurementOptions, muscleGroups,
+  workoutExercises, workoutSets, workoutTemplateExercises, workoutTemplates, workouts,
+} from '../schema';
+
+/**
+ * Gym — the durable half.
+ *
+ * The deepest model in the app: a library, its media and links, templates that
+ * group it, and the sessions actually performed. Ten tables.
+ *
+ * **The workout in progress is not here.** It lives in `stores/workout.ts`,
+ * because what it holds is half-typed text — `reps: '8'`, `weightKg: '77.'` —
+ * and a half-typed number is not data. It becomes rows at the moment it is
+ * finished, which is when `finishWorkout` below runs. The cost of that choice
+ * is stated there.
+ */
+
+/* ------------------------------------------------------- groups and kinds */
+
+export function muscleGroupsQuery() {
+  return db
+    .select()
+    .from(muscleGroups)
+    .where(isNull(muscleGroups.deletedAt))
+    .orderBy(muscleGroups.sortOrder);
+}
+
+export function measurementOptionsQuery() {
+  return db
+    .select()
+    .from(measurementOptions)
+    .where(isNull(measurementOptions.deletedAt))
+    .orderBy(measurementOptions.createdAt);
+}
+
+export function addMuscleGroup(name: string): string {
+  const now = stamp();
+  const entity = newEntity(now);
+  const existing = muscleGroupsQuery().all();
+  const sortOrder = existing.length > 0 ? existing[existing.length - 1].sortOrder + 1 : 0;
+  db.insert(muscleGroups).values({ ...entity, name, sortOrder }).run();
+  return entity.id;
+}
+
+/**
+ * Moves a group one place.
+ *
+ * The seven seeded groups are anatomy and do not change, but their *order* is a
+ * preference — which is exactly why they live in a table with a `sort_order`
+ * rather than in a hardcoded array that could not hold one.
+ */
+export function moveMuscleGroup(id: string, direction: -1 | 1): void {
+  const ordered = muscleGroupsQuery().all();
+  const index = ordered.findIndex((group) => group.id === id);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= ordered.length) return;
+
+  const now = stamp();
+  db.transaction((tx) => {
+    tx.update(muscleGroups)
+      .set({ sortOrder: ordered[target].sortOrder, updatedAt: now })
+      .where(eq(muscleGroups.id, ordered[index].id))
+      .run();
+    tx.update(muscleGroups)
+      .set({ sortOrder: ordered[index].sortOrder, updatedAt: now })
+      .where(eq(muscleGroups.id, ordered[target].id))
+      .run();
+  });
+}
+
+export function addMeasurementOption(input: {
+  name: string; hint: string; basis: MeasurementKind;
+}): string {
+  const now = stamp();
+  const entity = newEntity(now);
+  db.insert(measurementOptions)
+    .values({ ...entity, name: input.name, hint: input.hint, basis: input.basis, builtIn: false })
+    .run();
+  return entity.id;
+}
+
+/* -------------------------------------------------------------- exercises */
+
+export function exercisesQuery() {
+  return db
+    .select()
+    .from(exercises)
+    .where(isNull(exercises.deletedAt))
+    .orderBy(exercises.createdAt);
+}
+
+export function exerciseLinksQuery() {
+  return db
+    .select({ exerciseId: exerciseLinks.exerciseId, url: exerciseLinks.url })
+    .from(exerciseLinks)
+    .where(isNull(exerciseLinks.deletedAt))
+    .orderBy(exerciseLinks.sortOrder);
+}
+
+type ExerciseRow = Awaited<ReturnType<typeof exercisesQuery>>[number];
+
+export function assembleExercises(
+  rows: ExerciseRow[],
+  links: { exerciseId: string; url: string }[],
+): Exercise[] {
+  const byExercise = new Map<string, string[]>();
+  for (const link of links) {
+    const list = byExercise.get(link.exerciseId) ?? [];
+    list.push(link.url);
+    byExercise.set(link.exerciseId, list);
+  }
+  return rows.map((row) => ({ ...row, links: byExercise.get(row.id) ?? [] }));
+}
+
+function writeLinks(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  exerciseId: string,
+  links: string[],
+  now: string,
+): void {
+  tx.update(exerciseLinks)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(and(eq(exerciseLinks.exerciseId, exerciseId), isNull(exerciseLinks.deletedAt)))
+    .run();
+
+  // Blank entries are dropped here rather than in the form, so no caller can
+  // write an empty link into the list.
+  const rows = links
+    .map((url) => url.trim())
+    .filter((url) => url.length > 0)
+    .map((url, index) => ({ ...newEntity(now), exerciseId, url, sortOrder: index }));
+  if (rows.length > 0) tx.insert(exerciseLinks).values(rows).run();
+}
+
+export function addExercise(input: {
+  name: string; muscleGroupId: string; equipment: string;
+  description: string; links: string[]; measurementKind: string;
+}): string {
+  const now = stamp();
+  const entity = newEntity(now);
+  db.transaction((tx) => {
+    tx.insert(exercises)
+      .values({
+        ...entity,
+        name: input.name,
+        muscleGroupId: input.muscleGroupId,
+        description: input.description || null,
+        equipment: input.equipment || null,
+        measurementKind: input.measurementKind,
+        archivedAt: null,
+      })
+      .run();
+    writeLinks(tx, entity.id, input.links, now);
+  });
+  return entity.id;
+}
+
+export function updateExercise(id: string, patch: {
+  name: string; muscleGroupId: string; equipment: string;
+  description: string; links: string[]; measurementKind: string;
+}): void {
+  const now = stamp();
+  db.transaction((tx) => {
+    tx.update(exercises)
+      .set({
+        name: patch.name,
+        muscleGroupId: patch.muscleGroupId,
+        equipment: patch.equipment || null,
+        description: patch.description || null,
+        measurementKind: patch.measurementKind,
+        updatedAt: now,
+      })
+      .where(eq(exercises.id, id))
+      .run();
+    writeLinks(tx, id, patch.links, now);
+  });
+}
+
+/**
+ * Archive, never delete — an exercise with months of sets behind it would take
+ * that history with it.
+ *
+ * Archiving also strips it out of every template that held it, because a
+ * template is a plan for a session and a plan containing something you have
+ * retired is not one.
+ */
+export function archiveExercise(id: string): string[] {
+  const now = stamp();
+  const affected = db
+    .select({ templateId: workoutTemplateExercises.templateId })
+    .from(workoutTemplateExercises)
+    .where(and(
+      eq(workoutTemplateExercises.exerciseId, id),
+      isNull(workoutTemplateExercises.deletedAt),
+    ))
+    .all()
+    .map((row) => row.templateId);
+
+  db.transaction((tx) => {
+    tx.update(exercises)
+      .set({ archivedAt: now, updatedAt: now })
+      .where(eq(exercises.id, id))
+      .run();
+    tx.update(workoutTemplateExercises)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(and(
+        eq(workoutTemplateExercises.exerciseId, id),
+        isNull(workoutTemplateExercises.deletedAt),
+      ))
+      .run();
+  });
+
+  // Handed back so the undo can put it in exactly the templates it was in.
+  // Adding it to every template would be a worse outcome than the delete was.
+  return affected;
+}
+
+export function restoreExercise(id: string, templateIds: string[]): void {
+  const now = stamp();
+  db.transaction((tx) => {
+    tx.update(exercises)
+      .set({ archivedAt: null, updatedAt: now })
+      .where(eq(exercises.id, id))
+      .run();
+    for (const templateId of templateIds) {
+      tx.insert(workoutTemplateExercises)
+        .values({ ...newEntity(now), templateId, exerciseId: id, sortOrder: 0 })
+        .run();
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ media */
+
+export function exerciseMediaQuery() {
+  return db
+    .select()
+    .from(exerciseMedia)
+    .where(isNull(exerciseMedia.deletedAt))
+    .orderBy(exerciseMedia.sortOrder);
+}
+
+/**
+ * Attaches a picked photo or clip.
+ *
+ * **What goes into `filename` is still a temporary URI, and that is trap 5
+ * unsolved rather than ignored.** The picker hands back a URI the OS is free to
+ * purge, and the file has to be copied into the app's document directory before
+ * only its name is stored. Until that step lands the row survives a restart and
+ * the image behind it may not — which is strictly better than losing the
+ * attachment itself, and leaves one place to fix.
+ */
+export function addExerciseMedia(
+  exerciseId: string,
+  kind: 'image' | 'video',
+  uri: string,
+): void {
+  const now = stamp();
+  const existing = db
+    .select({ sortOrder: exerciseMedia.sortOrder })
+    .from(exerciseMedia)
+    .where(and(eq(exerciseMedia.exerciseId, exerciseId), isNull(exerciseMedia.deletedAt)))
+    .all();
+  const sortOrder = existing.length > 0
+    ? Math.max(...existing.map((row) => row.sortOrder)) + 1
+    : 0;
+
+  db.insert(exerciseMedia)
+    .values({ ...newEntity(now), exerciseId, kind, filename: uri, sortOrder })
+    .run();
+}
+
+export function removeExerciseMedia(mediaId: string): void {
+  const now = stamp();
+  db.update(exerciseMedia)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(eq(exerciseMedia.id, mediaId))
+    .run();
+}
+
+export function groupMedia(
+  rows: { id: string; exerciseId: string; kind: string; filename: string }[],
+): Record<string, DraftMedia[]> {
+  const byExercise: Record<string, DraftMedia[]> = {};
+  for (const row of rows) {
+    (byExercise[row.exerciseId] ??= []).push({
+      id: row.id,
+      kind: row.kind as 'image' | 'video',
+      uri: row.filename,
+    });
+  }
+  return byExercise;
+}
+
+/* -------------------------------------------------------------- templates */
+
+export function templatesQuery() {
+  return db
+    .select()
+    .from(workoutTemplates)
+    .where(and(isNull(workoutTemplates.deletedAt), isNull(workoutTemplates.archivedAt)))
+    .orderBy(workoutTemplates.sortOrder);
+}
+
+export function templateExercisesQuery() {
+  return db
+    .select({
+      templateId: workoutTemplateExercises.templateId,
+      exerciseId: workoutTemplateExercises.exerciseId,
+    })
+    .from(workoutTemplateExercises)
+    .where(isNull(workoutTemplateExercises.deletedAt))
+    .orderBy(workoutTemplateExercises.sortOrder);
+}
+
+type TemplateRow = Awaited<ReturnType<typeof templatesQuery>>[number];
+
+export function assembleTemplates(
+  rows: TemplateRow[],
+  links: { templateId: string; exerciseId: string }[],
+): WorkoutTemplate[] {
+  const byTemplate = new Map<string, string[]>();
+  for (const link of links) {
+    const list = byTemplate.get(link.templateId) ?? [];
+    list.push(link.exerciseId);
+    byTemplate.set(link.templateId, list);
+  }
+  return rows.map((row) => ({ ...row, exerciseIds: byTemplate.get(row.id) ?? [] }));
+}
+
+export function addTemplate(input: {
+  name: string; description: string;
+  restSeconds: number | null; plannedMinutes: number | null;
+}): string {
+  const now = stamp();
+  const entity = newEntity(now);
+  const existing = templatesQuery().all();
+  const sortOrder = existing.length > 0 ? existing[existing.length - 1].sortOrder + 1 : 0;
+
+  db.insert(workoutTemplates)
+    .values({
+      ...entity,
+      name: input.name,
+      description: input.description,
+      // Null, not the current default: a template with no opinion should follow
+      // the setting as it changes, not a copy of what it was today.
+      restSeconds: input.restSeconds,
+      plannedMinutes: input.plannedMinutes,
+      sortOrder,
+      archivedAt: null,
+    })
+    .run();
+  return entity.id;
+}
+
+export function updateTemplate(
+  templateId: string,
+  patch: Partial<Pick<WorkoutTemplate, 'name' | 'description' | 'restSeconds' | 'plannedMinutes'>>,
+): void {
+  db.update(workoutTemplates)
+    .set({ ...patch, updatedAt: stamp() })
+    .where(eq(workoutTemplates.id, templateId))
+    .run();
+}
+
+export function renameTemplate(templateId: string, name: string): void {
+  updateTemplate(templateId, { name });
+}
+
+export function deleteTemplate(templateId: string): void {
+  const now = stamp();
+  db.transaction((tx) => {
+    tx.update(workoutTemplates)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(workoutTemplates.id, templateId))
+      .run();
+    tx.update(workoutTemplateExercises)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(and(
+        eq(workoutTemplateExercises.templateId, templateId),
+        isNull(workoutTemplateExercises.deletedAt),
+      ))
+      .run();
+  });
+}
+
+/** Undo for `deleteTemplate`. By id — rows have no array position to restore. */
+export function restoreTemplate(templateId: string): void {
+  const now = stamp();
+  const rows = db
+    .select({ deletedAt: workoutTemplates.deletedAt })
+    .from(workoutTemplates)
+    .where(eq(workoutTemplates.id, templateId))
+    .limit(1)
+    .all();
+  if (rows.length === 0 || rows[0].deletedAt === null) return;
+  const deletedAt = rows[0].deletedAt;
+
+  db.transaction((tx) => {
+    tx.update(workoutTemplates)
+      .set({ deletedAt: null, updatedAt: now })
+      .where(eq(workoutTemplates.id, templateId))
+      .run();
+    tx.update(workoutTemplateExercises)
+      .set({ deletedAt: null, updatedAt: now })
+      .where(and(
+        eq(workoutTemplateExercises.templateId, templateId),
+        eq(workoutTemplateExercises.deletedAt, deletedAt),
+      ))
+      .run();
+  });
+}
+
+export function addExerciseToTemplate(templateId: string, exerciseId: string): void {
+  const now = stamp();
+  const existing = db
+    .select({ id: workoutTemplateExercises.id })
+    .from(workoutTemplateExercises)
+    .where(and(
+      eq(workoutTemplateExercises.templateId, templateId),
+      eq(workoutTemplateExercises.exerciseId, exerciseId),
+      isNull(workoutTemplateExercises.deletedAt),
+    ))
+    .all();
+  if (existing.length > 0) return;
+
+  const siblings = db
+    .select({ sortOrder: workoutTemplateExercises.sortOrder })
+    .from(workoutTemplateExercises)
+    .where(and(
+      eq(workoutTemplateExercises.templateId, templateId),
+      isNull(workoutTemplateExercises.deletedAt),
+    ))
+    .all();
+  const sortOrder = siblings.length > 0
+    ? Math.max(...siblings.map((row) => row.sortOrder)) + 1
+    : 0;
+
+  db.insert(workoutTemplateExercises)
+    .values({ ...newEntity(now), templateId, exerciseId, sortOrder })
+    .run();
+}
+
+export function removeExerciseFromTemplate(templateId: string, exerciseId: string): void {
+  const now = stamp();
+  db.update(workoutTemplateExercises)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(and(
+      eq(workoutTemplateExercises.templateId, templateId),
+      eq(workoutTemplateExercises.exerciseId, exerciseId),
+      isNull(workoutTemplateExercises.deletedAt),
+    ))
+    .run();
+}
+
+/* ---------------------------------------------------------------- history */
+
+export function workoutsQuery() {
+  return db
+    .select()
+    .from(workouts)
+    .where(and(isNull(workouts.deletedAt), isNotNull(workouts.finishedAt)))
+    .orderBy(workouts.workoutDate);
+}
+
+export function workoutExercisesQuery() {
+  return db
+    .select({
+      id: workoutExercises.id,
+      workoutId: workoutExercises.workoutId,
+      exerciseId: workoutExercises.exerciseId,
+      note: workoutExercises.note,
+    })
+    .from(workoutExercises)
+    .where(isNull(workoutExercises.deletedAt))
+    .orderBy(workoutExercises.sortOrder);
+}
+
+export function workoutSetsQuery() {
+  return db
+    .select({
+      workoutExerciseId: workoutSets.workoutExerciseId,
+      reps: workoutSets.reps,
+      weightKg: workoutSets.weightKg,
+    })
+    .from(workoutSets)
+    .where(isNull(workoutSets.deletedAt))
+    .orderBy(workoutSets.setNumber);
+}
+
+/**
+ * Stitches finished sessions into what the history screens read.
+ *
+ * **`templateName` is resolved from `template_id`, not stored on the session.**
+ * The in-memory version kept the name, so renaming a template orphaned every
+ * session that used it and the "done 12 times" count restarted at one. The
+ * feature module's own comment called that a real limitation and said fixing it
+ * "belongs with persistence" — this is that.
+ */
+export function assembleSessions(
+  rows: { id: string; workoutDate: string; templateId: string | null; minutes: number | null }[],
+  entries: { id: string; workoutId: string; exerciseId: string; note: string | null }[],
+  sets: { workoutExerciseId: string; reps: number; weightKg: number }[],
+  exerciseNames: Map<string, string>,
+  templateNames: Map<string, string>,
+): WorkoutSession[] {
+  const setsByEntry = new Map<string, { reps: number; weightKg: number }[]>();
+  for (const set of sets) {
+    const list = setsByEntry.get(set.workoutExerciseId) ?? [];
+    list.push({ reps: set.reps, weightKg: set.weightKg });
+    setsByEntry.set(set.workoutExerciseId, list);
+  }
+
+  const entriesByWorkout = new Map<string, WorkoutSession['entries']>();
+  for (const entry of entries) {
+    const list = entriesByWorkout.get(entry.workoutId) ?? [];
+    list.push({
+      exerciseId: entry.exerciseId,
+      name: exerciseNames.get(entry.exerciseId) ?? 'Exercise',
+      note: entry.note ?? '',
+      sets: setsByEntry.get(entry.id) ?? [],
+    });
+    entriesByWorkout.set(entry.workoutId, list);
+  }
+
+  // Newest first, which is how every history screen reads.
+  return [...rows].reverse().map((row) => ({
+    date: row.workoutDate,
+    templateName: row.templateId ? templateNames.get(row.templateId) ?? null : null,
+    minutes: row.minutes ?? 0,
+    entries: entriesByWorkout.get(row.id) ?? [],
+  }));
+}
+
+/**
+ * Banks a finished session.
+ *
+ * A session with nothing logged is not written at all — an empty row would
+ * count towards "done 12 times" and towards the day's minutes without
+ * representing anything that happened.
+ */
+export function finishWorkout(input: {
+  date: string;
+  templateId: string | null;
+  minutes: number;
+  entries: { exerciseId: string; note: string; sets: WorkoutSet[] }[];
+}): void {
+  const logged = input.entries.filter((entry) => entry.sets.length > 0);
+  if (logged.length === 0) return;
+
+  const now = stamp();
+  const workout = newEntity(now);
+
+  db.transaction((tx) => {
+    tx.insert(workouts)
+      .values({
+        ...workout,
+        workoutDate: input.date,
+        templateId: input.templateId,
+        notes: null,
+        finishedAt: now,
+        minutes: input.minutes,
+      })
+      .run();
+
+    logged.forEach((entry, index) => {
+      const workoutExercise = newEntity(now);
+      tx.insert(workoutExercises)
+        .values({
+          ...workoutExercise,
+          workoutId: workout.id,
+          exerciseId: entry.exerciseId,
+          sortOrder: index,
+          note: entry.note || null,
+        })
+        .run();
+
+      const setRows = entry.sets.map((set, setIndex) => ({
+        ...newEntity(now),
+        workoutExerciseId: workoutExercise.id,
+        setNumber: setIndex + 1,
+        reps: set.reps,
+        weightKg: set.weightKg,
+      }));
+      if (setRows.length > 0) tx.insert(workoutSets).values(setRows).run();
+    });
+  });
+}

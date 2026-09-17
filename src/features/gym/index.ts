@@ -1,14 +1,23 @@
 import { useMemo } from 'react';
 
-import { useAppData } from '@/stores/app-data';
+import { useRows } from '@/db/live';
+import * as repo from '@/db/repositories/gym';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
+import { elapsedMinutes, useWorkoutStore } from '@/stores/workout';
 import type {
   DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind, MeasurementOption,
   MuscleGroup, WorkoutEntry, WorkoutSession,
   WorkoutSet, WorkoutTemplate,
 } from '@/types';
 
-/** See the note in `features/hours` on why selectors never build anything. */
+/**
+ * The gym domain, as screens see it.
+ *
+ * Split across two sources, deliberately. The library, templates and finished
+ * sessions are rows; the **workout in progress** is client state in
+ * `stores/workout.ts`, because what it holds is half-typed text rather than
+ * data. The note on that file explains the trade and what it costs.
+ */
 
 /**
  * When an exercise was last done, and what that session looked like.
@@ -24,25 +33,29 @@ export interface LastPerformed {
   sets: number;
 }
 
+/* --------------------------------------------------- groups and exercises */
+
 export function useMuscleGroups(): MuscleGroup[] {
-  const groups = useAppData((state) => state.muscleGroups);
-  return useMemo(
-    () => [...groups].sort((a, b) => a.sortOrder - b.sortOrder),
-    [groups],
-  );
+  return useRows(repo.muscleGroupsQuery());
+}
+
+/** Every exercise, archived included — history still names the ones retired. */
+function useAllExercises(): Exercise[] {
+  const rows = useRows(repo.exercisesQuery());
+  const links = useRows(repo.exerciseLinksQuery());
+  return useMemo(() => repo.assembleExercises(rows, links), [rows, links]);
 }
 
 export function useExercises(): Exercise[] {
-  const exercises = useAppData((state) => state.exercises);
-  return useMemo(() => exercises.filter((item) => !item.archivedAt), [exercises]);
+  const all = useAllExercises();
+  return useMemo(() => all.filter((item) => !item.archivedAt), [all]);
 }
 
 export function useExercisesByGroup(groupId: string): Exercise[] {
-  const exercises = useAppData((state) => state.exercises);
+  const all = useAllExercises();
   return useMemo(
-    () =>
-      exercises.filter((item) => item.muscleGroupId === groupId && !item.archivedAt),
-    [exercises, groupId],
+    () => all.filter((item) => item.muscleGroupId === groupId && !item.archivedAt),
+    [all, groupId],
   );
 }
 
@@ -54,62 +67,84 @@ export function useExercisesByGroup(groupId: string): Exercise[] {
  * list it was supposed to describe.
  */
 export function useExerciseCounts(): Record<string, number> {
-  const groups = useAppData((state) => state.muscleGroups);
-  const exercises = useAppData((state) => state.exercises);
+  const groups = useMuscleGroups();
+  const all = useAllExercises();
   return useMemo(() => {
     const counts: Record<string, number> = {};
     for (const group of groups) counts[group.id] = 0;
-    for (const exercise of exercises) {
+    for (const exercise of all) {
       if (exercise.archivedAt) continue;
       counts[exercise.muscleGroupId] = (counts[exercise.muscleGroupId] ?? 0) + 1;
     }
     return counts;
-  }, [groups, exercises]);
+  }, [groups, all]);
 }
 
 export function useExercise(id: string | undefined): Exercise | undefined {
-  const exercises = useAppData((state) => state.exercises);
-  return useMemo(() => exercises.find((item) => item.id === id), [exercises, id]);
+  const all = useAllExercises();
+  return useMemo(() => all.find((item) => item.id === id), [all, id]);
 }
+
+/* -------------------------------------------------------------- templates */
 
 export function useWorkoutTemplates(): WorkoutTemplate[] {
-  return useAppData((state) => state.workoutTemplates);
+  const rows = useRows(repo.templatesQuery());
+  const links = useRows(repo.templateExercisesQuery());
+  return useMemo(() => repo.assembleTemplates(rows, links), [rows, links]);
 }
 
+/* ----------------------------------------------- the workout in progress */
+
 export function useWorkout() {
-  return useAppData((state) => state.workout);
+  const templateName = useWorkoutStore((state) => state.templateName);
+  const entries = useWorkoutStore((state) => state.entries);
+  const startedAt = useWorkoutStore((state) => state.startedAt);
+  const pausedAt = useWorkoutStore((state) => state.pausedAt);
+  const pausedMs = useWorkoutStore((state) => state.pausedMs);
+  return useMemo(
+    () => ({ templateName, entries, startedAt, pausedAt, pausedMs }),
+    [templateName, entries, startedAt, pausedAt, pausedMs],
+  );
 }
 
 export function useWorkoutEntry(exerciseId: string | undefined): WorkoutEntry | undefined {
-  const workout = useAppData((state) => state.workout);
+  const entries = useWorkoutStore((state) => state.entries);
   return useMemo(
-    () => workout.entries.find((entry) => entry.exerciseId === exerciseId),
-    [workout, exerciseId],
+    () => entries.find((entry) => entry.exerciseId === exerciseId),
+    [entries, exerciseId],
   );
 }
+
+/* ---------------------------------------------------------------- history */
 
 /** Finished sessions, newest first. */
 export function useWorkoutHistory(): WorkoutSession[] {
-  return useAppData((state) => state.workoutHistory);
+  const rows = useRows(repo.workoutsQuery());
+  const entries = useRows(repo.workoutExercisesQuery());
+  const sets = useRows(repo.workoutSetsQuery());
+  const exercises = useAllExercises();
+  const templates = useWorkoutTemplates();
+
+  return useMemo(() => {
+    const exerciseNames = new Map(exercises.map((item) => [item.id, item.name]));
+    const templateNames = new Map(templates.map((item) => [item.id, item.name]));
+    return repo.assembleSessions(rows, entries, sets, exerciseNames, templateNames);
+  }, [rows, entries, sets, exercises, templates]);
 }
 
 export function useWorkoutSession(date: string | undefined): WorkoutSession | undefined {
-  const history = useAppData((state) => state.workoutHistory);
-  return useMemo(
-    () => history.find((session) => session.date === date),
-    [history, date],
-  );
+  const history = useWorkoutHistory();
+  return useMemo(() => history.find((session) => session.date === date), [history, date]);
 }
 
 /**
  * What history says about one template: how often it has been run, and how
  * long it actually takes rather than how long it was planned to.
  *
- * **Matched by name, not by id.** A logged session records `templateName`, so
- * renaming a template orphans its past sessions and the count restarts. That
- * is a real limitation of the current session shape rather than a choice here;
- * fixing it means storing the template id on a session, which is a schema
- * change and belongs with persistence.
+ * **Matched by name, and that now survives a rename.** A session stores its
+ * `template_id` and the name is resolved from it, so renaming "Push Day" keeps
+ * its twelve past sessions attached. The in-memory version stored the name on
+ * the session, which orphaned them and restarted the count at one.
  *
  * `avgMinutes` is null until the template has actually been done — averaging
  * an empty list gives NaN, and a stat tile reading "NaN min" is worse than one
@@ -119,7 +154,7 @@ export function useTemplateHistory(templateName: string | undefined): {
   times: number;
   avgMinutes: number | null;
 } {
-  const history = useAppData((state) => state.workoutHistory);
+  const history = useWorkoutHistory();
   return useMemo(() => {
     if (!templateName) return { times: 0, avgMinutes: null };
     const done = history.filter((session) => session.templateName === templateName);
@@ -129,12 +164,18 @@ export function useTemplateHistory(templateName: string | undefined): {
   }, [history, templateName]);
 }
 
+/* ------------------------------------------------------ measurement kinds */
+
 export function useMeasurementOptions(): MeasurementOption[] {
-  return useAppData((state) => state.measurementOptions);
+  const rows = useRows(repo.measurementOptionsQuery());
+  return useMemo(
+    () => rows.map((row) => ({ ...row, basis: row.basis as MeasurementKind })),
+    [rows],
+  );
 }
 
 export function useAddMeasurementOption() {
-  return useAppData((state) => state.addMeasurementOption);
+  return repo.addMeasurementOption;
 }
 
 /**
@@ -163,61 +204,92 @@ export function useMeasurementBasis(measurementKind: string | undefined): Measur
   );
 }
 
+/* ----------------------------------------------------------------- writes */
+
 export function useAddMuscleGroup() {
-  return useAppData((state) => state.addMuscleGroup);
+  return repo.addMuscleGroup;
 }
 
 export function useMoveMuscleGroup() {
-  return useAppData((state) => state.moveMuscleGroup);
+  return repo.moveMuscleGroup;
 }
 
-/**
- * Actions are stable references — Zustand never replaces them — so selecting
- * them individually is safe. The object wrapper is rebuilt each render, but it
- * is a return value rather than a selector result, so nothing compares it.
- */
 export function useUpdateTemplate() {
-  return useAppData((state) => state.updateTemplate);
+  return repo.updateTemplate;
 }
 
 export function useTemplateActions() {
-  const addTemplate = useAppData((state) => state.addTemplate);
-  const renameTemplate = useAppData((state) => state.renameTemplate);
-  const deleteTemplate = useAppData((state) => state.deleteTemplate);
-  const restoreTemplate = useAppData((state) => state.restoreTemplate);
-  const updateTemplate = useAppData((state) => state.updateTemplate);
-  const addExerciseToTemplate = useAppData((state) => state.addExerciseToTemplate);
-  const removeExerciseFromTemplate = useAppData(
-    (state) => state.removeExerciseFromTemplate,
+  return useMemo(
+    () => ({
+      addTemplate: repo.addTemplate,
+      renameTemplate: repo.renameTemplate,
+      updateTemplate: repo.updateTemplate,
+      deleteTemplate: repo.deleteTemplate,
+      restoreTemplate: repo.restoreTemplate,
+      addExerciseToTemplate: repo.addExerciseToTemplate,
+      removeExerciseFromTemplate: repo.removeExerciseFromTemplate,
+    }),
+    [],
   );
-  return {
-    addTemplate, renameTemplate, updateTemplate, deleteTemplate, restoreTemplate,
-    addExerciseToTemplate, removeExerciseFromTemplate,
-  };
 }
 
+/**
+ * Everything the workout screens do.
+ *
+ * The session actions write to the client store; `finishWorkout` is the one
+ * that crosses into SQLite, turning the drafts into rows and clearing the
+ * session.
+ */
 export function useGymActions() {
-  const addExercise = useAppData((state) => state.addExercise);
-  const updateExercise = useAppData((state) => state.updateExercise);
-  const archiveExercise = useAppData((state) => state.archiveExercise);
-  const restoreExercise = useAppData((state) => state.restoreExercise);
-  const startWorkoutFromTemplate = useAppData((state) => state.startWorkoutFromTemplate);
-  const addExerciseToWorkout = useAppData((state) => state.addExerciseToWorkout);
-  const setWorkoutSets = useAppData((state) => state.setWorkoutSets);
-  const setWorkoutNote = useAppData((state) => state.setWorkoutNote);
-  const toggleWorkoutDone = useAppData((state) => state.toggleWorkoutDone);
-  const startWorkoutTimer = useAppData((state) => state.startWorkoutTimer);
-  const pauseWorkout = useAppData((state) => state.pauseWorkout);
-  const resumeWorkout = useAppData((state) => state.resumeWorkout);
-  const finishWorkout = useAppData((state) => state.finishWorkout);
-  const clearWorkout = useAppData((state) => state.clearWorkout);
-  return {
-    addExercise, updateExercise, archiveExercise, restoreExercise,
-    startWorkoutFromTemplate, addExerciseToWorkout,
-    setWorkoutSets, setWorkoutNote, toggleWorkoutDone,
-    startWorkoutTimer, pauseWorkout, resumeWorkout, finishWorkout, clearWorkout,
-  };
+  const templates = useWorkoutTemplates();
+
+  return useMemo(
+    () => ({
+      addExercise: repo.addExercise,
+      updateExercise: repo.updateExercise,
+      archiveExercise: repo.archiveExercise,
+      restoreExercise: repo.restoreExercise,
+
+      startWorkoutFromTemplate: (templateId: string) => {
+        const template = templates.find((item) => item.id === templateId);
+        if (!template) return;
+        useWorkoutStore
+          .getState()
+          .startFromTemplate(templateId, template.name, template.exerciseIds);
+      },
+      addExerciseToWorkout: (exerciseId: string) =>
+        useWorkoutStore.getState().addExercise(exerciseId),
+      setWorkoutSets: (exerciseId: string, sets: WorkoutEntry['sets']) =>
+        useWorkoutStore.getState().setSets(exerciseId, sets),
+      setWorkoutNote: (exerciseId: string, note: string) =>
+        useWorkoutStore.getState().setNote(exerciseId, note),
+      toggleWorkoutDone: (exerciseId: string) =>
+        useWorkoutStore.getState().toggleDone(exerciseId),
+      startWorkoutTimer: () => useWorkoutStore.getState().startTimer(),
+      pauseWorkout: () => useWorkoutStore.getState().pause(),
+      resumeWorkout: () => useWorkoutStore.getState().resume(),
+      clearWorkout: () => useWorkoutStore.getState().clear(),
+
+      finishWorkout: (date: string) => {
+        const state = useWorkoutStore.getState();
+        repo.finishWorkout({
+          date,
+          templateId: state.templateId,
+          minutes: elapsedMinutes(state),
+          entries: state.entries.map((entry) => ({
+            exerciseId: entry.exerciseId,
+            note: entry.note,
+            sets: toWorkoutSets(entry),
+          })),
+        });
+        state.clear();
+      },
+    }),
+    [templates],
+  );
 }
+
+/* ------------------------------------------------------------ arithmetic */
 
 /** Turns half-typed draft sets into numbers, dropping incomplete rows. */
 export function toWorkoutSets(entry: WorkoutEntry | undefined): WorkoutSet[] {
@@ -263,57 +335,103 @@ export function summariseEntry(
   return `${sets.length} set${sets.length === 1 ? '' : 's'} · ${reps} · ${weight}`;
 }
 
+export { volumeKg, topSetKg };
+
+/* -------------------------------------------------- history, per exercise */
+
 /*
-  Gym history does not exist yet, and these say so.
-
-  Until workouts are rows, there is nothing to compute a personal record or a
-  last session from. These four hooks used to answer with invented numbers —
-  a 140 kg deadlift, a session last Tuesday — and while every domain was mock
-  data that was merely a placeholder. It stopped being one the moment hours
-  became real: the app then showed genuine data beside fabricated data with
-  nothing marking which was which, and the fabricated half was the part that
-  claimed to be *your* record.
-
-  Empty is the honest answer, and the screens already render it correctly:
-  an exercise you created yourself has never been in these maps either, so
-  "no history yet" is a path the UI has always had to handle.
-
-  The constants are module-level so the reference is stable across renders —
-  returning a fresh `{}` each time would defeat every `useMemo` downstream.
-  They go away when gym moves to SQLite and these become real queries.
+  These five were returning empty, because until now there was no history to
+  read and the alternative was the invented records they used to serve. They
+  are real queries now: every number below comes from a session actually
+  finished, and an exercise never performed still answers "nothing yet" —
+  which by then is the truth rather than a placeholder.
 */
-const NO_HISTORY: ExerciseHistoryEntry[] = [];
-const NO_SUMMARIES: Record<string, string> = {};
-const NO_LAST_PERFORMED: Record<string, LastPerformed> = {};
-const NO_BEST_WEIGHTS: Record<string, number> = {};
 
-/** Past sessions for one exercise. Empty until workouts are persisted. */
-export function useExerciseHistory(_exerciseId: string | undefined): ExerciseHistoryEntry[] {
-  return NO_HISTORY;
+/** Past sessions for one exercise, newest first. */
+export function useExerciseHistory(exerciseId: string | undefined): ExerciseHistoryEntry[] {
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    if (!exerciseId) return [];
+    const out: ExerciseHistoryEntry[] = [];
+    for (const session of history) {
+      const entry = session.entries.find((item) => item.exerciseId === exerciseId);
+      if (!entry || entry.sets.length === 0) continue;
+      out.push({
+        date: session.date,
+        topSetKg: Math.max(...entry.sets.map((set) => set.weightKg)),
+        note: entry.note || null,
+        sets: entry.sets.map((set, index) => ({
+          id: `${session.date}-${exerciseId}-${index}`,
+          createdAt: '', updatedAt: '', deletedAt: null,
+          workoutExerciseId: exerciseId,
+          setNumber: index + 1,
+          reps: set.reps,
+          weightKg: set.weightKg,
+        })),
+      });
+    }
+    return out;
+  }, [history, exerciseId]);
+}
+
+/** When each exercise was last done, and the shape of that session. */
+export function useLastPerformedAll(): Record<string, LastPerformed> {
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    const out: Record<string, LastPerformed> = {};
+    // History is newest first, so the first sighting of an exercise is the most
+    // recent one and anything later is older.
+    for (const session of history) {
+      for (const entry of session.entries) {
+        if (out[entry.exerciseId] || entry.sets.length === 0) continue;
+        out[entry.exerciseId] = {
+          date: session.date,
+          topKg: Math.max(...entry.sets.map((set) => set.weightKg)),
+          reps: entry.sets[0].reps,
+          sets: entry.sets.length,
+        };
+      }
+    }
+    return out;
+  }, [history]);
+}
+
+export function useLastPerformed(exerciseId: string | undefined): LastPerformed | undefined {
+  const all = useLastPerformedAll();
+  return exerciseId ? all[exerciseId] : undefined;
 }
 
 /** The "Last: 3×8 · 40 kg" line under an exercise not yet logged today. */
 export function useLastSessionSummary(): Record<string, string> {
-  return NO_SUMMARIES;
+  const all = useLastPerformedAll();
+  return useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [exerciseId, last] of Object.entries(all)) {
+      out[exerciseId] = `${last.sets}×${last.reps} · ${last.topKg} kg`;
+    }
+    return out;
+  }, [all]);
 }
 
-export { volumeKg, topSetKg };
-
-/** When an exercise was last done, and the heaviest set that day. */
-export function useLastPerformed(
-  _exerciseId: string | undefined,
-): LastPerformed | undefined {
-  return undefined;
+/** The heaviest set ever logged, per exercise. */
+export function useBestWeights(): Record<string, number> {
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const session of history) {
+      for (const entry of session.entries) {
+        for (const set of entry.sets) {
+          out[entry.exerciseId] = Math.max(out[entry.exerciseId] ?? 0, set.weightKg);
+        }
+      }
+    }
+    return out;
+  }, [history]);
 }
 
-/**
- * The same, for every exercise at once.
- *
- * A list of exercise cards each needs this, and `useLastPerformed` is a hook —
- * it cannot be called once per row. Same reasoning as `useBestWeights`.
- */
-export function useLastPerformedAll(): Record<string, LastPerformed> {
-  return NO_LAST_PERFORMED;
+export function useBestWeight(exerciseId: string | undefined): number {
+  const all = useBestWeights();
+  return exerciseId ? all[exerciseId] ?? 0 : 0;
 }
 
 /**
@@ -321,18 +439,17 @@ export function useLastPerformedAll(): Record<string, LastPerformed> {
  *
  * Surfacing it on the group tiles is what turns the Gym tab from a directory
  * into something that shows which groups are being neglected. It covers today
- * only until history is persisted — the label says so rather than implying a
- * week of data that does not exist yet.
+ * only — the label says so rather than implying a week of data.
  */
 export function useVolumeByGroup(): Record<string, number> {
-  const workout = useAppData((state) => state.workout);
-  const exercises = useAppData((state) => state.exercises);
-  const options = useAppData((state) => state.measurementOptions);
+  const entries = useWorkoutStore((state) => state.entries);
+  const exercises = useAllExercises();
+  const options = useMeasurementOptions();
 
   return useMemo(() => {
     const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
     const totals: Record<string, number> = {};
-    for (const entry of workout.entries) {
+    for (const entry of entries) {
       const exercise = byId.get(entry.exerciseId);
       if (!exercise) continue;
       const kg = volumeKg(
@@ -343,45 +460,50 @@ export function useVolumeByGroup(): Record<string, number> {
       totals[exercise.muscleGroupId] = (totals[exercise.muscleGroupId] ?? 0) + kg;
     }
     return totals;
-  }, [workout, exercises, options]);
+  }, [entries, exercises, options]);
 }
 
-/** The heaviest set ever logged for an exercise, or 0 if never done. */
-export function useBestWeight(_exerciseId: string | undefined): number {
-  return 0;
-}
-
-/** Best weights for every exercise, keyed by id. */
-export function useBestWeights(): Record<string, number> {
-  return NO_BEST_WEIGHTS;
-}
+/* ------------------------------------------------------------------ media */
 
 /** Photos and clips attached to one exercise. */
 export function useExerciseMedia(exerciseId: string | undefined): DraftMedia[] {
-  const media = useAppData((state) => state.exerciseMedia);
+  const rows = useRows(repo.exerciseMediaQuery());
   return useMemo(
-    () => (exerciseId ? media[exerciseId] ?? [] : []),
-    [media, exerciseId],
+    () => (exerciseId ? repo.groupMedia(rows)[exerciseId] ?? [] : []),
+    [rows, exerciseId],
   );
 }
 
 export function useMediaActions() {
-  const addExerciseMedia = useAppData((state) => state.addExerciseMedia);
-  const removeExerciseMedia = useAppData((state) => state.removeExerciseMedia);
-  return { addExerciseMedia, removeExerciseMedia };
+  return useMemo(
+    () => ({
+      addExerciseMedia: repo.addExerciseMedia,
+      removeExerciseMedia: repo.removeExerciseMedia,
+    }),
+    [],
+  );
 }
 
-/** Minutes trained on a given day, banked when a session is finished. */
-export function useGymMinutes(date: string): number {
-  return useAppData((state) => state.gymMinutes[date] ?? 0);
-}
+/* ---------------------------------------------------------------- minutes */
 
 /**
- * Every day's minutes, as one map.
+ * Every day's minutes trained.
  *
- * For the Home tab's period rollups, which walk a range of dates rather than
- * asking about one. Returned raw — see the selector note in `features/hours`.
+ * Summed from the sessions themselves rather than kept as a separate map. The
+ * in-memory version banked it alongside the history and the two could drift;
+ * two sessions in one day now sum because they are two rows.
  */
 export function useAllGymMinutes(): Record<string, number> {
-  return useAppData((state) => state.gymMinutes);
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const session of history) {
+      out[session.date] = (out[session.date] ?? 0) + session.minutes;
+    }
+    return out;
+  }, [history]);
+}
+
+export function useGymMinutes(date: string): number {
+  return useAllGymMinutes()[date] ?? 0;
 }

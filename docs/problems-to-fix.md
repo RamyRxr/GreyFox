@@ -69,7 +69,7 @@ is not a clean bill of health for those files.**
 |---|---|---|
 | **Critical** | 0 | — |
 | **High** | 1 | F1 ~~L1, D1, H1, H3 fixed~~ |
-| **Medium** | 4 | D2, F2, H2, X2 |
+| **Medium** | 2 | F2, H2 |
 | **Low** | 2 | F3, cosmetics |
 
 No live credentials, no injection paths, no runtime CVEs. The problems are
@@ -109,9 +109,9 @@ was mock data. It stopped being harmless the moment hours became real: the app
 now shows genuine data and invented data side by side, with nothing marking
 which is which.
 
-**Fix.** Until gym is migrated, have these hooks return empty / `undefined` so
-the UI shows "no history yet" — the honest state, which the screens already
-handle. Delete the fake constants when gym moves to SQLite.
+**Fix.** Done in two steps: the hooks first returned empty and the invented
+constants were deleted; then gym moved to SQLite and they became real queries.
+Every number they report now comes from a session actually finished.
 
 ### L2 — A screen reaching past the seam into the store · ~~**Medium**~~ **FIXED with the nutrition migration**
 
@@ -153,7 +153,7 @@ finding both copies.
 **Fix.** Move the trailing-dot rule into `lib/parseNumber` — it is the better
 behaviour for every numeric field in the app — and delete the local copy.
 
-### D2 — The tombstone filter is applied inconsistently across domains · **Medium**
+### D2 — The tombstone filter is applied inconsistently across domains · ~~**Medium**~~ **FIXED — every domain now filters in its repository**
 
 **What.** `features/nutrition` filters `!deletedAt`; `features/cardio`,
 `features/todos` and most of `features/gym` do not.
@@ -255,7 +255,7 @@ now *contradicts* the real hours in SQLite.
 
 **Fix.** Delete the six exports.
 
-### X2 — Dead `src/db/migrations/` folder · **Medium**
+### X2 — Dead `src/db/migrations/` folder · ~~**Medium**~~ **FIXED with the gym migration**
 
 **What.** `src/db/migrations/` contains only a `.gitkeep`, and nothing in the
 repository references it. Real migrations live in `drizzle/`, per
