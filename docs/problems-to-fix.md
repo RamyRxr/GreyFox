@@ -69,7 +69,7 @@ is not a clean bill of health for those files.**
 |---|---|---|
 | **Critical** | 0 | — |
 | **High** | 1 | F1 ~~L1, D1, H1, H3 fixed~~ |
-| **Medium** | 2 | F2, H2 |
+| **Medium** | 1 | F2 |
 | **Low** | 2 | F3, cosmetics |
 
 No live credentials, no injection paths, no runtime CVEs. The problems are
@@ -303,7 +303,7 @@ in code written three commits ago.
 **Fix.** Surface the error: return it from the hooks, or at minimum fail loudly
 in development. A wrong number with no error is worse than a crash.
 
-### H2 — No error handling on any database write · **Medium**
+### H2 — No error handling on any database write · ~~**Medium**~~ **FIXED**
 
 **What.** `setHourEntry` is called straight from `onChangeText`. The only
 `try/catch` in all of `src/` is in the seed.

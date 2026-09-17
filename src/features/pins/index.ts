@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
+import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/pins';
 import type { PinKind } from '@/types';
 
 export function useTogglePin() {
-  return repo.togglePin;
+  return guard(repo.togglePin);
 }
 
 /** The pinned ids for one kind, in pin order. */

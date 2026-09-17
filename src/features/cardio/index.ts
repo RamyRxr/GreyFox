@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
+import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/cardio';
 import type { CardioSession, CardioType } from '@/types';
 
@@ -44,11 +45,11 @@ export function useMonthlyTotals(): Record<string, { sessions: number; distanceM
 }
 
 export function useAddCardioType() {
-  return repo.addCardioType;
+  return guard(repo.addCardioType);
 }
 
 export function useSaveCardioSession() {
-  return repo.saveCardioSession;
+  return guard(repo.saveCardioSession);
 }
 
 /**

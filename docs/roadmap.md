@@ -140,9 +140,18 @@ every day, meal and workout intact.
 
 ---
 
-## 3 · Gym media — **deferred** on persistence
+## 3 · Gym media — **done**
 
-**What.** `expo-file-system`, to copy picked files into permanent storage.
+**Done, 2026-09-17.** A picked file is copied into `exercise-media/` inside the
+app's document directory and **only its name** is written to the row; the full
+path is rebuilt at render time. Removing an attachment deletes the file with
+it, since there is no undo on media and nothing would ever point at it again.
+
+That closes trap 5. What the picker returns is a temporary URI the OS may purge
+as soon as it closes — and on Android often a `content://` URI that means
+nothing to a later launch — so storing it would have looked fine until the day
+it did not. Storing an absolute path would have broken every image the first
+time iOS moved the app's container, months later, with no error.
 
 **Why it is not simply "add a picker".** The picker is already wired; the part
 that is missing is the part that matters. It returns a **temporary** URI the OS

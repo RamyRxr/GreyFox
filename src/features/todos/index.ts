@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
+import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/todos';
 import { todayKey } from '@/lib';
 import type { DateKey, TodoItem } from '@/types';
@@ -18,23 +19,23 @@ export function useTodos(date: DateKey = todayKey()): TodoItem[] {
 }
 
 export function useAddTodo() {
-  return repo.addTodo;
+  return guard(repo.addTodo);
 }
 
 export function useToggleTodo() {
-  return repo.toggleTodo;
+  return guard(repo.toggleTodo);
 }
 
 export function useRemoveTodo() {
-  return repo.removeTodo;
+  return guard(repo.removeTodo);
 }
 
 /** Nudge a task one place within the list it is shown in. */
 export function useMoveTodo() {
-  return repo.moveTodo;
+  return guard(repo.moveTodo);
 }
 
 /** Commit a whole new order — what a finished drag produces. */
 export function useReorderTodos() {
-  return repo.reorderTodos;
+  return guard(repo.reorderTodos);
 }

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
+import { guard } from '@/db/write';
 import * as hours from '@/db/repositories/hours';
 import { todayKey } from '@/lib';
 import type { DateKey, HourCategory } from '@/types';
@@ -88,47 +89,47 @@ export function useAllHourEntries(): Record<DateKey, Record<string, number>> {
 */
 
 export function useSetHourEntry() {
-  return hours.setHourEntry;
+  return guard(hours.setHourEntry);
 }
 
 export function useAddHourCategory() {
-  return hours.addHourCategory;
+  return guard(hours.addHourCategory);
 }
 
 export function useUpdateHourCategory() {
-  return hours.updateHourCategory;
+  return guard(hours.updateHourCategory);
 }
 
 export function useSetHourCategoryOnGraph() {
-  return hours.setHourCategoryOnGraph;
+  return guard(hours.setHourCategoryOnGraph);
 }
 
 export function useSetHourCategoryTargetOnGraph() {
-  return hours.setHourCategoryTargetOnGraph;
+  return guard(hours.setHourCategoryTargetOnGraph);
 }
 
 export function useSetAllHourCategoriesOnGraph() {
-  return hours.setAllHourCategoriesOnGraph;
+  return guard(hours.setAllHourCategoriesOnGraph);
 }
 
 export function useSetAllHourTargetsOnGraph() {
-  return hours.setAllHourTargetsOnGraph;
+  return guard(hours.setAllHourTargetsOnGraph);
 }
 
 export function useReorderHourCategories() {
-  return hours.reorderHourCategories;
+  return guard(hours.reorderHourCategories);
 }
 
 export function useRestoreAllHourCategories() {
-  return hours.restoreAllHourCategories;
+  return guard(hours.restoreAllHourCategories);
 }
 
 export function useArchiveHourCategory() {
-  return hours.archiveHourCategory;
+  return guard(hours.archiveHourCategory);
 }
 
 export function useRestoreHourCategory() {
-  return hours.restoreHourCategory;
+  return guard(hours.restoreHourCategory);
 }
 
 /** Reads the whole slice, for the Discard that edit mode on Today needs. */
@@ -137,5 +138,5 @@ export function useReadHoursSnapshot() {
 }
 
 export function useRestoreHoursSnapshot() {
-  return hours.restoreHoursSnapshot;
+  return guard(hours.restoreHoursSnapshot);
 }

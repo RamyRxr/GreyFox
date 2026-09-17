@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import { useRows } from '@/db/live';
+import { guard } from '@/db/write';
 import * as nutrition from '@/db/repositories/nutrition';
 import { todayKey } from '@/lib';
 import { categoryColors } from '@/theme';
@@ -50,9 +51,9 @@ export function useFoodActions() {
   return useMemo(
     () => ({
       addFood: nutrition.addFood,
-      updateFood: nutrition.updateFood,
-      removeFood: nutrition.removeFood,
-      restoreFood: nutrition.restoreFood,
+      updateFood: guard(nutrition.updateFood),
+      removeFood: guard(nutrition.removeFood),
+      restoreFood: guard(nutrition.restoreFood),
     }),
     [],
   );
@@ -71,9 +72,9 @@ export function useSavedMealActions() {
   return useMemo(
     () => ({
       addSavedMeal: nutrition.addSavedMeal,
-      updateSavedMeal: nutrition.updateSavedMeal,
-      removeSavedMeal: nutrition.removeSavedMeal,
-      restoreSavedMeal: nutrition.restoreSavedMeal,
+      updateSavedMeal: guard(nutrition.updateSavedMeal),
+      removeSavedMeal: guard(nutrition.removeSavedMeal),
+      restoreSavedMeal: guard(nutrition.restoreSavedMeal),
     }),
     [],
   );
@@ -125,8 +126,8 @@ export function useMealActions() {
   return useMemo(
     () => ({
       addMeal: nutrition.addMeal,
-      updateMeal: nutrition.updateMeal,
-      removeMeal: nutrition.removeMeal,
+      updateMeal: guard(nutrition.updateMeal),
+      removeMeal: guard(nutrition.removeMeal),
     }),
     [],
   );
@@ -160,35 +161,35 @@ export function useAddNutritionField() {
 }
 
 export function useUpdateNutritionField() {
-  return nutrition.updateNutritionField;
+  return guard(nutrition.updateNutritionField);
 }
 
 export function useSetNutritionFieldOnGraph() {
-  return nutrition.setNutritionFieldOnGraph;
+  return guard(nutrition.setNutritionFieldOnGraph);
 }
 
 export function useSetNutritionFieldTargetOnGraph() {
-  return nutrition.setNutritionFieldTargetOnGraph;
+  return guard(nutrition.setNutritionFieldTargetOnGraph);
 }
 
 export function useSetAllNutritionFieldsOnGraph() {
-  return nutrition.setAllNutritionFieldsOnGraph;
+  return guard(nutrition.setAllNutritionFieldsOnGraph);
 }
 
 export function useSetAllNutritionTargetsOnGraph() {
-  return nutrition.setAllNutritionTargetsOnGraph;
+  return guard(nutrition.setAllNutritionTargetsOnGraph);
 }
 
 export function useArchiveNutritionField() {
-  return nutrition.archiveNutritionField;
+  return guard(nutrition.archiveNutritionField);
 }
 
 export function useRestoreAllNutritionFields() {
-  return nutrition.restoreAllNutritionFields;
+  return guard(nutrition.restoreAllNutritionFields);
 }
 
 export function useRestoreNutritionField() {
-  return nutrition.restoreNutritionField;
+  return guard(nutrition.restoreNutritionField);
 }
 
 /** Reads the fields, for the Discard that edit mode on Today needs. */
@@ -197,7 +198,7 @@ export function useReadNutritionSnapshot() {
 }
 
 export function useRestoreNutritionSnapshot() {
-  return nutrition.restoreNutritionSnapshot;
+  return guard(nutrition.restoreNutritionSnapshot);
 }
 
 /* ------------------------------------------------------------ arithmetic */

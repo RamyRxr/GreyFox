@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
+import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/settings';
 import { useLoggedDates } from '@/features/days';
 import { calculateStreak, todayKey } from '@/lib';
@@ -23,7 +24,7 @@ export function useSettings(): Settings {
 }
 
 export function useUpdateSettings() {
-  return repo.updateSettings;
+  return guard(repo.updateSettings);
 }
 
 /**

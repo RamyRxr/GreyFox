@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
+import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/gym';
 import { parseNumber, topSetKg, volumeKg } from '@/lib';
 import { elapsedMinutes, useWorkoutStore } from '@/stores/workout';
@@ -211,23 +212,23 @@ export function useAddMuscleGroup() {
 }
 
 export function useMoveMuscleGroup() {
-  return repo.moveMuscleGroup;
+  return guard(repo.moveMuscleGroup);
 }
 
 export function useUpdateTemplate() {
-  return repo.updateTemplate;
+  return guard(repo.updateTemplate);
 }
 
 export function useTemplateActions() {
   return useMemo(
     () => ({
       addTemplate: repo.addTemplate,
-      renameTemplate: repo.renameTemplate,
-      updateTemplate: repo.updateTemplate,
-      deleteTemplate: repo.deleteTemplate,
-      restoreTemplate: repo.restoreTemplate,
-      addExerciseToTemplate: repo.addExerciseToTemplate,
-      removeExerciseFromTemplate: repo.removeExerciseFromTemplate,
+      renameTemplate: guard(repo.renameTemplate),
+      updateTemplate: guard(repo.updateTemplate),
+      deleteTemplate: guard(repo.deleteTemplate),
+      restoreTemplate: guard(repo.restoreTemplate),
+      addExerciseToTemplate: guard(repo.addExerciseToTemplate),
+      removeExerciseFromTemplate: guard(repo.removeExerciseFromTemplate),
     }),
     [],
   );
@@ -246,9 +247,9 @@ export function useGymActions() {
   return useMemo(
     () => ({
       addExercise: repo.addExercise,
-      updateExercise: repo.updateExercise,
+      updateExercise: guard(repo.updateExercise),
       archiveExercise: repo.archiveExercise,
-      restoreExercise: repo.restoreExercise,
+      restoreExercise: guard(repo.restoreExercise),
 
       startWorkoutFromTemplate: (templateId: string) => {
         const template = templates.find((item) => item.id === templateId);
@@ -477,8 +478,8 @@ export function useExerciseMedia(exerciseId: string | undefined): DraftMedia[] {
 export function useMediaActions() {
   return useMemo(
     () => ({
-      addExerciseMedia: repo.addExerciseMedia,
-      removeExerciseMedia: repo.removeExerciseMedia,
+      addExerciseMedia: guard(repo.addExerciseMedia),
+      removeExerciseMedia: guard(repo.removeExerciseMedia),
     }),
     [],
   );
