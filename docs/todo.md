@@ -138,6 +138,19 @@ is an empty table waiting for it.
 
 
 
+### Unfinished in the four main tabs
+
+These were in the UI pass and never landed. None blocks daily use.
+
+- [ ] **Form validation** — `zod` and `react-hook-form` were planned and
+      neither is installed. The forms are hand-rolled `useState`. They work;
+      nothing stops a bad value at the boundary. Matters before anyone other
+      than you types into it
+- [ ] **Drag to reorder** — no drag library. Lists reorder with arrow buttons,
+      which works but is not what the design intended
+- [ ] **Tap a chart point to open that day** — each point needs its date, and
+      the tap needs routing to `day-details`
+
 ### Code health — safe to defer, blocks nothing
 
 - [ ] **F1** — split `TodayScreen` (595 lines, six reasons to change, the
