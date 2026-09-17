@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
 import { DownloadSimpleIcon, UploadSimpleIcon, WarningIcon } from 'phosphor-react-native';
 
 import {
   Button, Card, CardLabel, Row, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
+import {
+  applyBackup, discardStagedBackup, exportBackup, inspectBackup, pickBackupFile,
+} from '@/db/backup';
 import { colors, spacing, typography } from '@/theme';
 
 /**
@@ -15,11 +19,80 @@ import { colors, spacing, typography } from '@/theme';
  * phone, a reinstall, or a move to a new device.
  */
 export default function BackupSettingsScreen() {
-  const notYet = () =>
-    Alert.alert(
-      'Not yet',
-      'Export needs the database and the file system, which arrive with persistence. Nothing is stored on disk yet, so there is nothing to export.',
-    );
+  const [lastExport, setLastExport] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const fail = (what: string, cause: unknown) =>
+    Alert.alert(what, cause instanceof Error ? cause.message : String(cause));
+
+  const runExport = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const name = await exportBackup();
+      if (name === null) {
+        Alert.alert('No share sheet', 'This device cannot share files.');
+        return;
+      }
+      setLastExport(name);
+    } catch (cause) {
+      fail('Export failed', cause);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /*
+    Import is two steps on purpose.
+
+    Restoring replaces everything on the device, so the confirmation has to be
+    answerable with facts rather than a filename — the file is opened, checked
+    that it really is a GreyFox database, and counted first. Nothing touches
+    the live database until that has been seen and agreed to.
+  */
+  const runImport = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const uri = await pickBackupFile();
+      if (uri === null) return;
+
+      const summary = inspectBackup(uri);
+      Alert.alert(
+        'Replace everything on this device?',
+        `That backup holds ${summary.hourEntries} logged hours, ${summary.meals} meals, `
+        + `${summary.workouts} workouts and ${summary.cardioSessions} cardio sessions.
+
+`
+        + 'Everything currently in the app is deleted and replaced. This cannot be undone.',
+        [
+          { text: 'Cancel', style: 'cancel', onPress: discardStagedBackup },
+          {
+            text: 'Replace',
+            style: 'destructive',
+            onPress: () => {
+              try {
+                applyBackup();
+                Alert.alert(
+                  'Restored — close and reopen the app',
+                  'The database has been replaced. GreyFox has to be fully closed and '
+                  + 'reopened before it can read it; until then the screens are still '
+                  + 'holding the old one.',
+                );
+              } catch (cause) {
+                fail('Restore failed', cause);
+              }
+            },
+          },
+        ],
+      );
+    } catch (cause) {
+      discardStagedBackup();
+      fail('That file could not be read', cause);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen>
@@ -46,9 +119,9 @@ export default function BackupSettingsScreen() {
           label="Export backup"
           sub="Database and media as a single zip, sent to the share sheet"
           icon={<DownloadSimpleIcon size={17} color={colors.accent} />}
-          onPress={notYet}
+          onPress={runExport}
         />
-        <Row label="Last export" value="Never" />
+        <Row label="Last export" value={lastExport ?? 'Never'} />
       </Card>
 
       <SectionDivider
@@ -61,15 +134,16 @@ export default function BackupSettingsScreen() {
           label="Import backup"
           sub="Replaces everything currently on this device"
           icon={<UploadSimpleIcon size={17} color={colors.textSecondary} />}
-          onPress={notYet}
+          onPress={runImport}
         />
       </Card>
 
-      <Button label="Export now" onPress={notYet} />
+      <Button label={busy ? 'Working…' : 'Export now'} onPress={runExport} />
 
       <Text style={styles.note}>
-        Recorded GPS routes will be the largest part of a backup — a year of
-        running is roughly 35 MB.
+        The export is the database itself. Exercise photos and recorded GPS
+        routes are not in it yet — neither is stored on disk until those
+        features land.
       </Text>
     </Screen>
   );

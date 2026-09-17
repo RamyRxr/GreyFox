@@ -31,7 +31,7 @@ mean one phase now blocks five.
 | 1 | Toolchain, Expo, expo-router, five tabs | **done** |
 | 2 | Drizzle schema, first migration, first-run seed | **done** |
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
-| 4 | Backup export / import | screen exists, does nothing |
+| 4 | Backup export / import | **done** — export and restore, not yet device-tested |
 | 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
 | 6 | Cardio | **data done** — SQLite · **GPS not started** |
 | 7 | Gym | **data done** — SQLite · **media not started** |
@@ -104,10 +104,27 @@ there — and `app-data.ts` is deleted rather than merely unused.
 
 ---
 
-## 2 · Backup export / import
+## 2 · Backup export / import — **done**
 
-**What.** Zip the SQLite file and the media directory, hand it to the native
-share sheet. Import restores it. Needs `expo-file-system` and **`zod`**.
+**Done, 2026-09-17.** Export writes a consistent copy with `VACUUM INTO` — not
+a file copy, which can miss the last write or catch a torn page while the
+database is open — and hands it to the share sheet. Import picks a file, opens
+it read-only to prove it really is a GreyFox database, reports what is in it,
+and only then replaces the live one.
+
+**No zip, and no `zod`.** Both were planned and both were wrong once the work
+was in front of it. There is nothing to zip yet: media files are not on disk
+until the gym-media step lands, so a backup is the database alone. And a
+backup is a *binary SQLite file*, which a JSON schema validator cannot read —
+what actually establishes a file is a GreyFox backup is opening it as a
+database and asking, which also catches the case `zod` never could: a file that
+is valid SQLite but belongs to somebody else's app.
+
+**Restoring requires a full restart, and that is not a rough edge to polish
+away.** Every screen holds queries against a connection that is being closed,
+and `useLiveQuery` subscribes to a file being replaced underneath it. Reopening
+in place would leave half the app on the old database and half on the new one.
+The app says so rather than pretending otherwise.
 
 **Why immediately after persistence, not "later".** The moment step 1 works you
 start logging for real, and at that instant your phone becomes the only copy in
