@@ -38,7 +38,7 @@ mean one phase now blocks five.
 | 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
 
-**34 screens · 78 components · 7 repositories · 0 lines of mock store · 85 tests · 10 of 10 domains persisted.**
+**34 screens · 78 components · 8 repositories · 0 lines of mock store · 86 tests · 10 of 10 domains persisted · lint 8.**
 
 ---
 
@@ -59,15 +59,15 @@ than an omission — a draft set is `{ reps: '8', weightKg: '77.' }`, half-typed
 text, and a half-typed number is not data. It becomes rows the moment the
 session is finished.
 
-**The cost of that line, stated plainly:** if Android kills the app mid-session,
-the sets logged so far are gone. That was already true and this did not worsen
-it, but it is a real gap on a gym floor. Fixing it means persisting completed
-sets as they are entered while the row being typed stays in memory — a feature,
-not a refactor, and not yet scheduled.
+That line used to cost something: kill the app mid-session and the sets logged
+so far were gone. **Closed in `0003`** — the session is parked in
+`workout_draft` on every change and restored at launch, keeping the half-typed
+text as typed, which persisting only completed sets would not.
 
-Three migrations shipped: `0000` the schema, `0001` `meal_values`, `0002`
-`pins` and `cardio_sessions.title`. The last two existed because the UI had
-grown past the document — both found by reading what the screens actually do.
+Four migrations shipped: `0000` the schema, `0001` `meal_values`, `0002` `pins`
+and `cardio_sessions.title`, `0003` `workout_draft`. The middle two existed
+because the UI had grown past the document — both found by reading what the
+screens actually do.
 
 **Why it blocks everything.** The app forgets every keystroke when it closes —
 not some data, all of it. Backup has nothing to back up. Tests have nothing
