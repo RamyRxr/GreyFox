@@ -34,7 +34,7 @@ mean one phase now blocks five.
 | 4 | Backup export / import | **done** — export and restore, not yet device-tested |
 | 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
 | 6 | Cardio | **data done** — SQLite · **GPS not started** |
-| 7 | Gym | **data done** — SQLite · **media not started** |
+| 7 | Gym | **done** — SQLite · media stored permanently |
 | 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
 
