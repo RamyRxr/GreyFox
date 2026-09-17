@@ -1,25 +1,23 @@
 /**
- * Fake data for the UI pass.
+ * What is left of the fake data for the UI pass.
+ *
+ * Shrinking by design: each domain's entries are deleted as it moves to
+ * SQLite, because sample data sitting beside real data is worse than none —
+ * nothing on screen says which is which. Hours and nutrition are gone. Gym,
+ * cardio and todos are still here, and this file disappears with the last of
+ * them.
  *
  * Values mirror the prototype so screens look like the design, but the
- * *shapes* are the real ones from `src/types`. When the database lands, this
- * file is deleted and the hooks in `src/features` start returning rows from
- * SQLite instead. If the seam held, no screen should need to change.
+ * *shapes* are the real ones from `src/types`.
  */
 import type {
   CardioSession,
   CardioType,
   Exercise,
-  HourCategory,
   MeasurementOption,
   MuscleGroup,
-  NutritionField,
-  Food,
-  Meal,
-  SavedMeal,
   Settings,
   TodoItem,
-  WorkoutEntry,
   WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
@@ -34,91 +32,7 @@ const entity = (id: string) => ({
   deletedAt: null,
 });
 
-export const TODAY: string = '2026-08-19';
-
 /* ------------------------------------------------------------------ hours */
-
-export const hourCategories: HourCategory[] = [
-  { ...entity('hc-sleep'), name: 'Sleep', color: '#9184d9', targetHoursPerDay: 8, showOnGraph: true, showTargetOnGraph: true, sortOrder: 0, archivedAt: null },
-  { ...entity('hc-dev'), name: 'Dev', color: '#7ab8b0', targetHoursPerDay: 5, showOnGraph: true, showTargetOnGraph: true, sortOrder: 1, archivedAt: null },
-  { ...entity('hc-french'), name: 'French', color: '#7a9fd9', targetHoursPerDay: 2, showOnGraph: true, showTargetOnGraph: true, sortOrder: 2, archivedAt: null },
-  { ...entity('hc-design'), name: 'Design', color: '#d98fa8', targetHoursPerDay: 2, showOnGraph: true, showTargetOnGraph: false, sortOrder: 3, archivedAt: null },
-  { ...entity('hc-drawing'), name: 'Drawing', color: '#d9b784', targetHoursPerDay: 1, showOnGraph: true, showTargetOnGraph: false, sortOrder: 4, archivedAt: null },
-  { ...entity('hc-reading'), name: 'Reading', color: '#86c08e', targetHoursPerDay: 1, showOnGraph: true, showTargetOnGraph: false, sortOrder: 5, archivedAt: null },
-  { ...entity('hc-training'), name: 'Training', color: '#d99a7a', targetHoursPerDay: 1.5, showOnGraph: true, showTargetOnGraph: false, sortOrder: 6, archivedAt: null },
-  { ...entity('hc-admin'), name: 'Admin', color: '#b58fd9', targetHoursPerDay: 0.5, showOnGraph: false, showTargetOnGraph: false, sortOrder: 7, archivedAt: null },
-];
-
-/** Today's logged hours, keyed by category id. Missing key = not logged yet. */
-export const todayHours: Record<string, number> = {
-  'hc-sleep': 7.5,
-  'hc-dev': 5,
-  'hc-french': 1.5,
-  'hc-design': 2,
-  'hc-drawing': 0.5,
-  'hc-reading': 1,
-  'hc-training': 1.5,
-};
-
-/**
- * A starter food library, per 100 g.
- *
- * Seeded so the picker has something in it on a fresh install — an empty
- * library makes the feature look broken rather than new.
- *
- * Note that not every food carries every field. Rice has no meaningful fat
- * figure worth typing and whey has no carbs listed on its tub, so those keys
- * are simply absent — which is different from a zero, and the food form lets
- * you choose per food which values it carries.
- */
-export const foods: Food[] = [
-  { id: 'food-eggs', name: 'Eggs', imageUri: null,
-    per100g: { 'nf-kcal': 155, 'nf-protein': 13, 'nf-carbs': 1.1, 'nf-fat': 11, 'nf-sodium': 124 } },
-  { id: 'food-yoghurt', name: 'Greek yoghurt', imageUri: null,
-    per100g: { 'nf-kcal': 59, 'nf-protein': 10, 'nf-carbs': 3.6, 'nf-fat': 0.4, 'nf-sugar': 3.6, 'nf-sodium': 36 } },
-  { id: 'food-oats', name: 'Oats', imageUri: null,
-    per100g: { 'nf-kcal': 389, 'nf-protein': 17, 'nf-carbs': 66, 'nf-fat': 7, 'nf-fibre': 10.6 } },
-  { id: 'food-chicken', name: 'Chicken breast', imageUri: null,
-    per100g: { 'nf-kcal': 165, 'nf-protein': 31, 'nf-carbs': 0, 'nf-fat': 3.6 } },
-  { id: 'food-rice', name: 'White rice, cooked', imageUri: null,
-    per100g: { 'nf-kcal': 130, 'nf-protein': 2.7, 'nf-carbs': 28 } },
-  { id: 'food-broccoli', name: 'Broccoli', imageUri: null,
-    per100g: { 'nf-kcal': 35, 'nf-protein': 2.4, 'nf-carbs': 7, 'nf-fibre': 3.3, 'nf-sodium': 33 } },
-  { id: 'food-banana', name: 'Banana', imageUri: null,
-    per100g: { 'nf-kcal': 89, 'nf-protein': 1.1, 'nf-carbs': 23, 'nf-fat': 0.3, 'nf-fibre': 2.6, 'nf-sugar': 12 } },
-  { id: 'food-whey', name: 'Whey protein', imageUri: null,
-    per100g: { 'nf-kcal': 400, 'nf-protein': 80, 'nf-sugar': 4 } },
-  { id: 'food-salmon', name: 'Salmon fillet', imageUri: null,
-    per100g: { 'nf-kcal': 208, 'nf-protein': 20, 'nf-fat': 13, 'nf-sodium': 59 } },
-  { id: 'food-beef', name: 'Beef mince, 5%', imageUri: null,
-    per100g: { 'nf-kcal': 137, 'nf-protein': 21, 'nf-fat': 5, 'nf-sodium': 66 } },
-  { id: 'food-tuna', name: 'Tuna, tinned', imageUri: null,
-    per100g: { 'nf-kcal': 116, 'nf-protein': 26, 'nf-fat': 1, 'nf-sodium': 337 } },
-  { id: 'food-pasta', name: 'Pasta, cooked', imageUri: null,
-    per100g: { 'nf-kcal': 158, 'nf-protein': 5.8, 'nf-carbs': 31, 'nf-fibre': 1.8 } },
-  { id: 'food-potato', name: 'Potato, boiled', imageUri: null,
-    per100g: { 'nf-kcal': 87, 'nf-protein': 2, 'nf-carbs': 20, 'nf-fibre': 1.8 } },
-  { id: 'food-bread', name: 'Wholemeal bread', imageUri: null,
-    per100g: { 'nf-kcal': 247, 'nf-protein': 13, 'nf-carbs': 41, 'nf-fat': 3.4, 'nf-fibre': 7, 'nf-sodium': 455 } },
-  { id: 'food-lentils', name: 'Lentils, cooked', imageUri: null,
-    per100g: { 'nf-kcal': 116, 'nf-protein': 9, 'nf-carbs': 20, 'nf-fibre': 8 } },
-  { id: 'food-almonds', name: 'Almonds', imageUri: null,
-    per100g: { 'nf-kcal': 579, 'nf-protein': 21, 'nf-carbs': 22, 'nf-fat': 50, 'nf-fibre': 12.5 } },
-  { id: 'food-avocado', name: 'Avocado', imageUri: null,
-    per100g: { 'nf-kcal': 160, 'nf-protein': 2, 'nf-carbs': 9, 'nf-fat': 15, 'nf-fibre': 7 } },
-  { id: 'food-olive-oil', name: 'Olive oil', imageUri: null,
-    per100g: { 'nf-kcal': 884, 'nf-fat': 100 } },
-  { id: 'food-milk', name: 'Semi-skimmed milk', imageUri: null,
-    per100g: { 'nf-kcal': 47, 'nf-protein': 3.4, 'nf-carbs': 4.8, 'nf-fat': 1.7, 'nf-sugar': 4.8 } },
-  { id: 'food-cottage', name: 'Cottage cheese', imageUri: null,
-    per100g: { 'nf-kcal': 98, 'nf-protein': 11, 'nf-carbs': 3.4, 'nf-fat': 4.3, 'nf-sodium': 364 } },
-  { id: 'food-apple', name: 'Apple', imageUri: null,
-    per100g: { 'nf-kcal': 52, 'nf-carbs': 14, 'nf-fibre': 2.4, 'nf-sugar': 10 } },
-  { id: 'food-spinach', name: 'Spinach', imageUri: null,
-    per100g: { 'nf-kcal': 23, 'nf-protein': 2.9, 'nf-carbs': 3.6, 'nf-fibre': 2.2, 'nf-sodium': 79 } },
-  { id: 'food-peanut-butter', name: 'Peanut butter', imageUri: null,
-    per100g: { 'nf-kcal': 588, 'nf-protein': 25, 'nf-carbs': 20, 'nf-fat': 50, 'nf-fibre': 6, 'nf-sodium': 429 } },
-];
 
 /* ------------------------------------------------------------------ todos */
 
@@ -139,208 +53,6 @@ export const todayTodos: TodoItem[] = [
 ];
 
 /* -------------------------------------------------------------- nutrition */
-
-export const nutritionFields: NutritionField[] = [
-  { ...entity('nf-kcal'), name: 'Kcal', unit: 'kcal', color: '#d98fa8', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 2400, sortOrder: 0, archivedAt: null },
-  { ...entity('nf-protein'), name: 'Protein', unit: 'g', color: '#7ab8b0', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 160, sortOrder: 1, archivedAt: null },
-  { ...entity('nf-carbs'), name: 'Carbs', unit: 'g', color: '#d9b784', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 240, sortOrder: 2, archivedAt: null },
-  { ...entity('nf-fat'), name: 'Fat', unit: 'g', color: '#7a9fd9', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 70, sortOrder: 3, archivedAt: null },
-  { ...entity('nf-fibre'), name: 'Fibre', unit: 'g', color: '#86c08e', showOnGraph: true, showTargetOnGraph: false, dailyTarget: 35, sortOrder: 4, archivedAt: null },
-  { ...entity('nf-sugar'), name: 'Sugar', unit: 'g', color: '#b58fd9', showOnGraph: true, showTargetOnGraph: false, dailyTarget: 50, sortOrder: 5, archivedAt: null },
-  { ...entity('nf-water'), name: 'Water', unit: 'L', color: '#7ac4d9', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 3, sortOrder: 6, archivedAt: null },
-  { ...entity('nf-sodium'), name: 'Sodium', unit: 'mg', color: '#d99a7a', showOnGraph: true, showTargetOnGraph: true, dailyTarget: 2300, sortOrder: 7, archivedAt: null },
-];
-
-/**
- * Saved meals — recipes, not totals.
- *
- * A saved meal is foods and weights. Its numbers are computed from the food
- * library every time it is used, so correcting Oats corrects every breakfast
- * that contains oats. Storing the totals here instead would freeze whatever
- * was true the day the recipe was written.
- */
-export const savedMeals: SavedMeal[] = [
-  {
-    id: 'sm-breakfast',
-    name: 'Usual breakfast',
-    items: [
-      { foodId: 'food-eggs', grams: 150 },
-      { foodId: 'food-yoghurt', grams: 200 },
-      { foodId: 'food-oats', grams: 60 },
-    ],
-  },
-  {
-    id: 'sm-chicken-rice',
-    name: 'Chicken, rice, broccoli',
-    items: [
-      { foodId: 'food-chicken', grams: 200 },
-      { foodId: 'food-rice', grams: 250 },
-      { foodId: 'food-broccoli', grams: 150 },
-    ],
-  },
-  {
-    id: 'sm-shake',
-    name: 'Shake and a banana',
-    items: [
-      { foodId: 'food-whey', grams: 35 },
-      { foodId: 'food-banana', grams: 120 },
-    ],
-  },
-  {
-    id: 'sm-oats',
-    name: 'Overnight oats',
-    items: [
-      { foodId: 'food-oats', grams: 80 },
-      { foodId: 'food-yoghurt', grams: 150 },
-      { foodId: 'food-banana', grams: 100 },
-    ],
-  },
-  {
-    id: 'sm-omelette',
-    name: 'Omelette and rice',
-    items: [
-      { foodId: 'food-eggs', grams: 180 },
-      { foodId: 'food-rice', grams: 200 },
-    ],
-  },
-  {
-    id: 'sm-chicken-broccoli',
-    name: 'Chicken and broccoli',
-    items: [
-      { foodId: 'food-chicken', grams: 250 },
-      { foodId: 'food-broccoli', grams: 200 },
-    ],
-  },
-  {
-    id: 'sm-recovery',
-    name: 'Post-workout',
-    items: [
-      { foodId: 'food-whey', grams: 40 },
-      { foodId: 'food-oats', grams: 50 },
-      { foodId: 'food-banana', grams: 130 },
-    ],
-  },
-  {
-    id: 'sm-salmon',
-    name: 'Salmon and potato',
-    items: [
-      { foodId: 'food-salmon', grams: 180 },
-      { foodId: 'food-potato', grams: 300 },
-      { foodId: 'food-spinach', grams: 120 },
-    ],
-  },
-  {
-    id: 'sm-bolognese',
-    name: 'Beef pasta',
-    items: [
-      { foodId: 'food-beef', grams: 200 },
-      { foodId: 'food-pasta', grams: 300 },
-      { foodId: 'food-olive-oil', grams: 10 },
-    ],
-  },
-  {
-    id: 'sm-tuna-toast',
-    name: 'Tuna on toast',
-    items: [
-      { foodId: 'food-tuna', grams: 120 },
-      { foodId: 'food-bread', grams: 80 },
-      { foodId: 'food-avocado', grams: 60 },
-    ],
-  },
-  {
-    id: 'sm-lentil-bowl',
-    name: 'Lentil bowl',
-    items: [
-      { foodId: 'food-lentils', grams: 250 },
-      { foodId: 'food-spinach', grams: 100 },
-      { foodId: 'food-olive-oil', grams: 12 },
-    ],
-  },
-  {
-    id: 'sm-snack',
-    name: 'Evening snack',
-    items: [
-      { foodId: 'food-cottage', grams: 200 },
-      { foodId: 'food-almonds', grams: 25 },
-      { foodId: 'food-apple', grams: 150 },
-    ],
-  },
-  {
-    id: 'sm-pb-toast',
-    name: 'Peanut butter toast',
-    items: [
-      { foodId: 'food-bread', grams: 70 },
-      { foodId: 'food-peanut-butter', grams: 30 },
-      { foodId: 'food-milk', grams: 250 },
-    ],
-  },
-];
-
-/**
- * Today's meals.
- *
- * Totals are summed from these rather than stored separately, so the number on
- * the Today screen can never disagree with the meals behind it. Each one keeps
- * the items it was built from, so reopening it shows the plate again — a copy
- * of the recipe, not a reference to it, so editing the recipe later cannot
- * rewrite a day already logged.
- */
-export const todayMeals: Meal[] = [
-  {
-    id: 'meal-1',
-    name: 'Usual breakfast',
-    description: 'Eggs, Greek yoghurt and oats',
-    values: { 'nf-kcal': 583.9, 'nf-protein': 49.7, 'nf-carbs': 48.4, 'nf-fat': 21.5, 'nf-fibre': 6.4, 'nf-sugar': 7.2, 'nf-sodium': 258 },
-    items: [
-      { foodId: 'food-eggs', grams: 150 },
-      { foodId: 'food-yoghurt', grams: 200 },
-      { foodId: 'food-oats', grams: 60 },
-    ],
-  },
-  {
-    id: 'meal-2',
-    name: 'Chicken, rice, broccoli',
-    description: 'The usual lunch',
-    values: { 'nf-kcal': 707.5, 'nf-protein': 72.4, 'nf-carbs': 80.5, 'nf-fat': 7.2, 'nf-fibre': 5, 'nf-sodium': 50 },
-    items: [
-      { foodId: 'food-chicken', grams: 200 },
-      { foodId: 'food-rice', grams: 250 },
-      { foodId: 'food-broccoli', grams: 150 },
-    ],
-  },
-  {
-    id: 'meal-3',
-    name: 'Shake and a banana',
-    description: 'Straight after training',
-    values: { 'nf-kcal': 246.8, 'nf-protein': 29.3, 'nf-carbs': 27.6, 'nf-fat': 0.4, 'nf-fibre': 3.1, 'nf-sugar': 15.8 },
-    items: [
-      { foodId: 'food-whey', grams: 35 },
-      { foodId: 'food-banana', grams: 120 },
-    ],
-  },
-  {
-    id: 'meal-4',
-    name: 'Salmon and potato',
-    description: 'Dinner, with spinach',
-    values: { 'nf-kcal': 663.0, 'nf-protein': 42.5, 'nf-carbs': 64.3, 'nf-fat': 23.4, 'nf-fibre': 8.0, 'nf-sodium': 201 },
-    items: [
-      { foodId: 'food-salmon', grams: 180 },
-      { foodId: 'food-potato', grams: 300 },
-      { foodId: 'food-spinach', grams: 120 },
-    ],
-  },
-  {
-    id: 'meal-5',
-    name: 'Evening snack',
-    description: 'Cottage cheese, almonds and an apple',
-    values: { 'nf-kcal': 419.8, 'nf-protein': 27.3, 'nf-carbs': 33.4, 'nf-fat': 21.1, 'nf-fibre': 6.7, 'nf-sugar': 15, 'nf-sodium': 728 },
-    items: [
-      { foodId: 'food-cottage', grams: 200 },
-      { foodId: 'food-almonds', grams: 25 },
-      { foodId: 'food-apple', grams: 150 },
-    ],
-  },
-];
 
 /* -------------------------------------------------------------------- gym */
 
@@ -438,30 +150,6 @@ export const workoutTemplates: WorkoutTemplate[] = [
 ];
 
 /**
- * Today's workout: three exercises logged, three still to do.
- *
- * Sets are draft strings because that is what the editor works with — the same
- * shape the user's own typing produces.
- */
-export const todayWorkoutEntries: WorkoutEntry[] = [
-  { exerciseId: 'ex-bench', done: false, note: 'Paused reps, felt solid', sets: [
-    { reps: '8', weightKg: '75' }, { reps: '8', weightKg: '75' },
-    { reps: '6', weightKg: '77.5' }, { reps: '6', weightKg: '77.5' },
-  ] },
-  { exerciseId: 'ex-incline', done: false, note: '', sets: [
-    { reps: '10', weightKg: '26' }, { reps: '9', weightKg: '26' },
-    { reps: '8', weightKg: '26' },
-  ] },
-  { exerciseId: 'ex-fly', done: false, note: '', sets: [
-    { reps: '12', weightKg: '15' }, { reps: '12', weightKg: '15' },
-    { reps: '10', weightKg: '15' },
-  ] },
-  { exerciseId: 'ex-dips', done: false, note: '', sets: [] },
-  { exerciseId: 'ex-ohp', done: false, note: '', sets: [] },
-  { exerciseId: 'ex-lateral', done: false, note: '', sets: [] },
-];
-
-/**
  * Sessions already finished.
  *
  * Sample history until persistence lands, so the workout log has something to
@@ -506,11 +194,6 @@ export const cardioTypes: CardioType[] = [
   { ...entity('ct-running'), name: 'Running', description: null, isDefault: true, weeklyDistanceGoalM: 15000, weeklySessionGoal: null, sortOrder: 1, archivedAt: null },
 ];
 
-export const cardioMonthlyTotals: Record<string, { sessions: number; distanceM: number }> = {
-  'ct-walking': { sessions: 9, distanceM: 31400 },
-  'ct-running': { sessions: 6, distanceM: 28900 },
-};
-
 export const cardioSessions: CardioSession[] = [
   { ...entity('cs-1'), cardioTypeId: 'ct-running', sessionDate: '2026-08-17', status: 'completed', startedAt: '2026-08-17T06:12:00.000Z', endedAt: '2026-08-17T06:44:00.000Z', title: 'Morning run', durationSeconds: 1920, distanceM: 5100, calories: 348, notes: null, targetDistanceM: null, targetDurationSeconds: null, targetCalories: null, targetPaceSPerKm: null },
   { ...entity('cs-2'), cardioTypeId: 'ct-running', sessionDate: '2026-08-14', status: 'completed', startedAt: '2026-08-14T18:02:00.000Z', endedAt: '2026-08-14T18:30:00.000Z', title: 'Evening run', durationSeconds: 1680, distanceM: 4400, calories: 297, notes: null, targetDistanceM: null, targetDurationSeconds: null, targetCalories: null, targetPaceSPerKm: null },
@@ -528,46 +211,6 @@ export const cardioPresets = [
 ];
 
 /* ------------------------------------------------------------------- home */
-
-/** Hours per category per day for the current week, in category sort order. */
-export const weekHoursByCategory: Record<string, number[]> = {
-  'hc-sleep': [7.5, 8, 6.5, 7, 8.5, 9, 7.5],
-  'hc-dev': [5, 4, 6, 5.5, 3, 2, 5],
-  'hc-french': [1.5, 2, 1, 1.5, 2, 1, 1.5],
-  'hc-design': [2, 1.5, 2.5, 2, 1, 3, 2],
-};
-
-/**
- * Gym volume per day, in kilograms — the unit sets are logged in.
- * `planned` marks a session that came from a saved template.
- */
-export const weekGymVolume = [
-  { day: 1, kg: 2400, planned: true },
-  { day: 2, kg: 0, planned: false },
-  { day: 3, kg: 3100, planned: true },
-  { day: 4, kg: 1200, planned: false },
-  { day: 5, kg: 3400, planned: true },
-  { day: 6, kg: 0, planned: false },
-  { day: 7, kg: 2300, planned: true },
-];
-
-/** Kilometres per day for the current week. */
-export const weekCardioKm = [4.2, 0, 5.1, 3.3, 0, 4.4, 4.2];
-
-export const weekLabel = 'Aug 12 – 18';
-
-/**
- * Last week's totals, so this week has something to be compared against.
- *
- * Sample data until history is persisted — the delta chips need a previous
- * value to mean anything, and inventing one here is more honest than hiding
- * the comparison until the database lands.
- */
-export const previousWeek = {
-  hours: 106.5,
-  gymKg: 10_800,
-  cardioKm: 17.4,
-};
 
 /* --------------------------------------------------------------- settings */
 

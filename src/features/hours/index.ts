@@ -1,6 +1,6 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useMemo } from 'react';
 
+import { useRows } from '@/db/live';
 import * as hours from '@/db/repositories/hours';
 import { todayKey } from '@/lib';
 import type { DateKey, HourCategory } from '@/types';
@@ -24,7 +24,7 @@ export type { HoursSnapshot } from '@/db/repositories/hours';
  *
  * **It reports failure in `error` and then stops updating `data`.** Reading
  * `data` alone makes a broken query look like an empty day. Everything here
- * goes through `useRows`, which rethrows — see the note on it below.
+ * goes through `useRows` in `db/live.ts`, which rethrows.
  *
  * **Its `deps` default to `[]`.** A query built from an argument — a date —
  * would subscribe once and then answer for that first date forever, returning
@@ -35,30 +35,6 @@ export type { HoursSnapshot } from '@/db/repositories/hours';
  * is enough here because every query below is single-table, but it is the
  * thing to remember before adding a join.
  */
-
-/**
- * `useLiveQuery`, with its failure made impossible to ignore.
- *
- * The hook reports a failed query in `error` and then **stops updating
- * `data`**, which is left holding the `[]` it was initialised with. So reading
- * `data` alone turns a broken query into an empty list — and an empty list is
- * exactly what a day with nothing logged looks like. The screen would render
- * "nothing logged yet" over a database that is fine, or broken, with no way to
- * tell which.
- *
- * A wrong number that reports nothing is the one outcome this app cannot have,
- * so the error is rethrown and the boundary in `app/_layout.tsx` says so. A
- * query failing here means the database is in a state the app does not
- * understand; there is no sensible partial reading of that.
- */
-function useRows<T extends Parameters<typeof useLiveQuery>[0]>(
-  query: T,
-  deps?: unknown[],
-): Awaited<T> {
-  const { data, error } = useLiveQuery(query, deps);
-  if (error) throw error;
-  return data;
-}
 
 /** Live categories, in sort order. Archived ones are hidden from entry screens. */
 export function useHourCategories(): HourCategory[] {

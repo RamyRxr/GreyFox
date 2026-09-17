@@ -6,22 +6,16 @@ import {
   exercises as seedExercises,
   measurementOptions as seedMeasurementOptions,
   muscleGroups as seedMuscleGroups,
-  nutritionFields as seedNutritionFields,
   settings as seedSettings,
-  foods as seedFoods,
-  savedMeals as seedSavedMeals,
-  todayMeals as seedMeals,
   workoutHistory as seedWorkoutHistory,
   todayTodos as seedTodos,
   workoutTemplates as seedTemplates,
 } from '@/mocks';
 import { todayKey } from '@/lib';
-import { categoryColors } from '@/theme';
 import type {
   CardioSession, CardioType, DateKey, DraftSet, Exercise,
-  DraftMedia, Food, Meal, MealItem, MeasurementKind, MeasurementOption, MuscleGroup,
-  NutritionField,
-  PinKind, SavedMeal, Settings, TodoItem, TodoQuadrant,
+  DraftMedia, MeasurementKind, MeasurementOption, MuscleGroup,
+  PinKind, Settings, TodoItem, TodoQuadrant,
   WorkoutEntry, WorkoutSession,
   WorkoutTemplate,
 } from '@/types';
@@ -31,10 +25,10 @@ export type { DraftSet, WorkoutEntry };
 /**
  * What is left of the stand-in for the database.
  *
- * **Hours have moved out.** They are rows in SQLite now, read and written
- * through `db/repositories/hours.ts`, and nothing about hours should be added
+ * **Hours and nutrition have moved out.** They are rows in SQLite now, read and
+ * written through `db/repositories/`, and nothing about either should be added
  * back here — a second copy of a domain is a second answer to every question
- * about it. Every other domain still lives in memory and still resets on
+ * about it. Todos, gym and cardio still live in memory and still reset on
  * restart, which is the behaviour each one loses as it follows.
  *
  * Screens must not import this. They call hooks in `src/features/*`, which is
@@ -44,16 +38,6 @@ export type { DraftSet, WorkoutEntry };
 interface AppData {
   /** date -> the tasks set for that day. */
   todos: Record<DateKey, TodoItem[]>;
-
-  nutritionFields: NutritionField[];
-  /** date -> the meals eaten. Nutrition totals are derived from these. */
-  meals: Record<DateKey, Meal[]>;
-
-  /** The ingredient library. Values per 100 g. */
-  foods: Food[];
-
-  /** Saved recipes: a name plus foods and weights. No totals stored. */
-  savedMeals: SavedMeal[];
 
   muscleGroups: MuscleGroup[];
   /** How a set can be measured. Seeded with three; the user may add more. */
@@ -111,62 +95,6 @@ interface AppData {
   moveTodo: (date: DateKey, id: string, direction: -1 | 1) => void;
   /** Reorders the whole day to this exact sequence of ids — used by dragging. */
   reorderTodos: (date: DateKey, ids: string[]) => void;
-
-  addFood: (
-    name: string, per100g: Record<string, number>, imageUri: string | null, note?: string,
-  ) => void;
-  updateFood: (
-    id: string, name: string, per100g: Record<string, number>,
-    imageUri: string | null, note?: string,
-  ) => void;
-  removeFood: (id: string) => void;
-  /**
-   * Puts a deleted food back exactly where it was.
-   *
-   * Deleting is instant and undoable rather than guarded by a confirm dialog:
-   * a prompt costs a tap on every deliberate delete to prevent an accidental
-   * one, and an undo costs nothing until you need it. Restoring by index
-   * matters — the list order is the order things were added, and a restored
-   * food reappearing at the bottom would read as a different food.
-   */
-  restoreFood: (food: Food, index: number) => void;
-
-  addSavedMeal: (name: string, items: MealItem[]) => void;
-  updateSavedMeal: (id: string, name: string, items: MealItem[]) => void;
-  removeSavedMeal: (id: string) => void;
-  /** The same undo, for a recipe. See `restoreFood`. */
-  restoreSavedMeal: (meal: SavedMeal, index: number) => void;
-
-  addMeal: (
-    date: DateKey, name: string, description: string,
-    values: Record<string, number>, items: MealItem[],
-  ) => void;
-  updateMeal: (
-    date: DateKey, id: string, name: string, description: string,
-    values: Record<string, number>, items: MealItem[],
-  ) => void;
-  removeMeal: (date: DateKey, id: string) => void;
-  /**
-   * Colour and target are optional so Settings can keep adding a bare field.
-   * The Today dialog collects all four; an omitted colour cycles the palette.
-   */
-  addNutritionField: (
-    name: string, unit: string, color?: string, dailyTarget?: number | null,
-  ) => string;
-  /** Partial so a rename from Today does not have to restate unit and target. */
-  updateNutritionField: (
-    id: string,
-    patch: Partial<Pick<NutritionField, 'name' | 'unit' | 'color' | 'dailyTarget'>>,
-  ) => void;
-  /** Whether the field is drawn on the Home chart. Mirrors hours categories. */
-  setNutritionFieldOnGraph: (id: string, showOnGraph: boolean) => void;
-  /** Whether this field's dashed target line is drawn. */
-  setNutritionFieldTargetOnGraph: (id: string, showTargetOnGraph: boolean) => void;
-  /** The master switches. See `setAllHourCategoriesOnGraph`. */
-  setAllNutritionFieldsOnGraph: (showOnGraph: boolean) => void;
-  setAllNutritionTargetsOnGraph: (showTargetOnGraph: boolean) => void;
-  archiveNutritionField: (id: string) => void;
-  restoreAllNutritionFields: () => void;
 
   addExercise: (input: {
     name: string; muscleGroupId: string; equipment: string;
@@ -248,22 +176,7 @@ interface AppData {
   }) => void;
   saveCardioSession: (session: CardioSession) => void;
 
-  /**
-   * Puts the nutrition fields back exactly as they were.
-   *
-   * Edit mode on `today` writes straight through — a typed value lands in the
-   * store on every keystroke, and archiving a field takes effect at once. That
-   * is the right behaviour for a logging app (nothing is ever lost to a
-   * forgotten Save), but it leaves no way back from a mistap. Discard restores
-   * a snapshot taken when edit mode opened.
-   *
-   * The hours half of this now lives in `db/repositories/hours.ts`, because
-   * hours are in SQLite and a snapshot of them is a snapshot of rows.
-   */
-  restoreNutritionSnapshot: (fields: NutritionField[]) => void;
-
   moveMuscleGroup: (id: string, direction: -1 | 1) => void;
-  restoreNutritionField: (id: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
 }
 
@@ -283,11 +196,6 @@ const TODAY = todayKey();
 
 export const useAppData = create<AppData>((set, get) => ({
   todos: { [TODAY]: seedTodos },
-
-  nutritionFields: seedNutritionFields,
-  meals: { [TODAY]: seedMeals },
-  foods: seedFoods,
-  savedMeals: seedSavedMeals,
 
   muscleGroups: seedMuscleGroups,
   measurementOptions: seedMeasurementOptions,
@@ -391,170 +299,6 @@ export const useAppData = create<AppData>((set, get) => ({
         ...state.todos,
         [date]: (state.todos[date] ?? []).filter((todo) => todo.id !== id),
       },
-    })),
-
-  addFood: (name, per100g, imageUri, note) =>
-    set((state) => ({
-      foods: [...state.foods, { id: nextId('food'), name, per100g, imageUri, note }],
-    })),
-
-  updateFood: (id, name, per100g, imageUri, note) =>
-    set((state) => ({
-      foods: state.foods.map((food) =>
-        food.id === id ? { ...food, name, per100g, imageUri, note } : food,
-      ),
-    })),
-
-  removeFood: (id) =>
-    set((state) => ({ foods: state.foods.filter((food) => food.id !== id) })),
-
-  restoreFood: (food, index) =>
-    set((state) => {
-      const next = [...state.foods];
-      next.splice(Math.min(index, next.length), 0, food);
-      return { foods: next };
-    }),
-
-  /**
-   * Saving a recipe stores foods and weights only.
-   *
-   * Its totals are never written down — they are recomputed from the food
-   * library each time it is used, so fixing a food's values fixes every recipe
-   * containing it instead of leaving stale numbers nobody can spot.
-   */
-  addSavedMeal: (name, items) =>
-    set((state) => ({
-      savedMeals: [...state.savedMeals, { id: nextId('sm'), name, items }],
-    })),
-
-  updateSavedMeal: (id, name, items) =>
-    set((state) => ({
-      savedMeals: state.savedMeals.map((saved) =>
-        saved.id === id ? { ...saved, name, items } : saved,
-      ),
-    })),
-
-  removeSavedMeal: (id) =>
-    set((state) => ({ savedMeals: state.savedMeals.filter((saved) => saved.id !== id) })),
-
-  restoreSavedMeal: (meal, index) =>
-    set((state) => {
-      const next = [...state.savedMeals];
-      next.splice(Math.min(index, next.length), 0, meal);
-      return { savedMeals: next };
-    }),
-
-  /**
-   * A logged meal keeps both its computed values and the items behind them.
-   *
-   * The items are a *copy*, not a reference to a recipe: a day already logged
-   * must not change because the recipe was edited afterwards. Keeping them is
-   * what lets the meal be reopened as a plate rather than as four numbers.
-   */
-  addMeal: (date, name, description, values, items) =>
-    set((state) => ({
-      meals: {
-        ...state.meals,
-        [date]: [
-          ...(state.meals[date] ?? []),
-          { id: nextId('meal'), name, description, values, items },
-        ],
-      },
-    })),
-
-  updateMeal: (date, id, name, description, values, items) =>
-    set((state) => ({
-      meals: {
-        ...state.meals,
-        [date]: (state.meals[date] ?? []).map((meal) =>
-          meal.id === id ? { ...meal, name, description, values, items } : meal,
-        ),
-      },
-    })),
-
-  removeMeal: (date, id) =>
-    set((state) => ({
-      meals: {
-        ...state.meals,
-        [date]: (state.meals[date] ?? []).filter((meal) => meal.id !== id),
-      },
-    })),
-
-  /*
-    Returns the new id.
-
-    The food form creates a value mid-edit and has to tick it on for the food
-    being typed. Without the id back it could only guess — "the last one in the
-    array" — which is wrong the moment anything else writes in between.
-  */
-  addNutritionField: (name, unit, color, dailyTarget = null) => {
-    const field = entity('nf');
-    set((state) => ({
-      nutritionFields: [
-        ...state.nutritionFields,
-        {
-          ...field,
-          name,
-          unit,
-          color: color ?? categoryColors[state.nutritionFields.length % categoryColors.length],
-          showOnGraph: true,
-          showTargetOnGraph: true,
-          dailyTarget,
-          sortOrder: state.nutritionFields.length,
-          archivedAt: null,
-        },
-      ],
-    }));
-    return field.id;
-  },
-
-  setNutritionFieldOnGraph: (id, showOnGraph) =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) =>
-        field.id === id ? { ...field, showOnGraph, updatedAt: stamp() } : field,
-      ),
-    })),
-
-  setNutritionFieldTargetOnGraph: (id, showTargetOnGraph) =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) =>
-        field.id === id ? { ...field, showTargetOnGraph, updatedAt: stamp() } : field,
-      ),
-    })),
-
-  setAllNutritionFieldsOnGraph: (showOnGraph) =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) => ({
-        ...field, showOnGraph, updatedAt: stamp(),
-      })),
-    })),
-
-  setAllNutritionTargetsOnGraph: (showTargetOnGraph) =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) => ({
-        ...field, showTargetOnGraph, updatedAt: stamp(),
-      })),
-    })),
-
-  updateNutritionField: (id, patch) =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) =>
-        field.id === id ? { ...field, ...patch, updatedAt: stamp() } : field,
-      ),
-    })),
-
-  archiveNutritionField: (id) =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) =>
-        field.id === id ? { ...field, archivedAt: stamp() } : field,
-      ),
-    })),
-
-  restoreAllNutritionFields: () =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) =>
-        field.archivedAt ? { ...field, archivedAt: null, updatedAt: stamp() } : field,
-      ),
     })),
 
   addExercise: (input) => {
@@ -923,15 +667,6 @@ export const useAppData = create<AppData>((set, get) => ({
         muscleGroups: ordered.map((group, position) => ({ ...group, sortOrder: position })),
       };
     }),
-
-  restoreNutritionSnapshot: (fields) => set(() => ({ nutritionFields: fields })),
-
-  restoreNutritionField: (id) =>
-    set((state) => ({
-      nutritionFields: state.nutritionFields.map((field) =>
-        field.id === id ? { ...field, archivedAt: null } : field,
-      ),
-    })),
 
   updateSettings: (patch) =>
     set((state) => ({ settings: { ...state.settings, ...patch } })),

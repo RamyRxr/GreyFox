@@ -18,7 +18,8 @@ import {
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
-  useFoodActions, useNutritionFields, useNutritionTotals, useSavedMealActions,
+  useFoodActions, useNutritionFields, useNutritionTotals, useReadNutritionSnapshot,
+  useRestoreNutritionSnapshot, useSavedMealActions,
   useSavedMeals, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useEditSession } from '@/features/editing';
@@ -28,7 +29,6 @@ import {
 } from '@/features/todos';
 import { isEntryComplete, useWorkout } from '@/features/gym';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
-import { useAppData } from '@/stores/app-data';
 import {
   HOURS_IN_DAY, fitsInDay, formatFullDate, freeTargetHours, parseNumber, todayKey,
 } from '@/lib';
@@ -99,14 +99,11 @@ export default function TodayScreen() {
   */
   const readHoursSnapshot = useReadHoursSnapshot();
   const restoreHours = useRestoreHoursSnapshot();
-  const restoreNutrition = useAppData((state) => state.restoreNutritionSnapshot);
+  const readNutritionSnapshot = useReadNutritionSnapshot();
+  const restoreNutrition = useRestoreNutritionSnapshot();
 
   const hoursEdit = useEditSession(readHoursSnapshot, restoreHours);
-
-  const nutritionEdit = useEditSession(
-    () => useAppData.getState().nutritionFields,
-    restoreNutrition,
-  );
+  const nutritionEdit = useEditSession(readNutritionSnapshot, restoreNutrition);
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
   const [mealsOpen, setMealsOpen] = useState(false);
 
@@ -612,10 +609,8 @@ export default function TodayScreen() {
       onAdd={(name, description, values, items) =>
         addMeal(date, name, description, values, items)
       }
-      onUpdate={(id, name, description, values, items) =>
-        updateMeal(date, id, name, description, values, items)
-      }
-      onRemove={(id) => removeMeal(date, id)}
+      onUpdate={updateMeal}
+      onRemove={removeMeal}
       onSaveRecipe={addSavedMeal}
       onAddFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
       onAddField={addField}

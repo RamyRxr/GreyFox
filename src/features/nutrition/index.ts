@@ -1,135 +1,206 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import { useAppData } from '@/stores/app-data';
+import { useRows } from '@/db/live';
+import * as nutrition from '@/db/repositories/nutrition';
 import { todayKey } from '@/lib';
+import { categoryColors } from '@/theme';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
-/** See the note in `features/hours` on why selectors never build anything. */
+/**
+ * The nutrition domain, as screens see it.
+ *
+ * Reads SQLite through `useLiveQuery` — see the note on `useRows` in
+ * `db/live.ts` for the three ways that hook is silent when it goes wrong.
+ *
+ * ## Why several hooks subscribe to more than one table
+ *
+ * A `Food` is a row in `foods` plus its rows in `food_nutrition`; a `Meal` is a
+ * row in `meals` plus its items and its values. `useLiveQuery` listens to one
+ * table only, so each of those gets its own subscription and the shape is
+ * assembled here. Editing a food's protein therefore refreshes the list, which
+ * a single joined query would not do.
+ */
 
+/* ----------------------------------------------------------------- fields */
+
+/** Live fields, in sort order. Archived ones are hidden from entry screens. */
 export function useNutritionFields(): NutritionField[] {
-  const fields = useAppData((state) => state.nutritionFields);
-  return useMemo(
-    () =>
-      fields
-        .filter((field) => !field.archivedAt && !field.deletedAt)
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-    [fields],
-  );
+  return useRows(nutrition.liveFieldsQuery());
 }
 
 /** Every field including archived — for Settings and for historical charts. */
 export function useAllNutritionFields(): NutritionField[] {
-  return useAppData((state) => state.nutritionFields);
+  return useRows(nutrition.allFieldsQuery());
 }
 
 export function useArchivedNutritionFields(): NutritionField[] {
-  const fields = useAppData((state) => state.nutritionFields);
-  return useMemo(() => fields.filter((field) => field.archivedAt), [fields]);
+  return useRows(nutrition.archivedFieldsQuery());
+}
+
+/* ------------------------------------------------------------------ foods */
+
+/** The saved food library, with each food's per-100 g values attached. */
+export function useFoods(): Food[] {
+  const rows = useRows(nutrition.foodsQuery());
+  const values = useRows(nutrition.foodNutritionQuery());
+  return useMemo(() => nutrition.assembleFoods(rows, values), [rows, values]);
+}
+
+export function useFoodActions() {
+  return useMemo(
+    () => ({
+      addFood: nutrition.addFood,
+      updateFood: nutrition.updateFood,
+      removeFood: nutrition.removeFood,
+      restoreFood: nutrition.restoreFood,
+    }),
+    [],
+  );
+}
+
+/* ------------------------------------------------------------ saved meals */
+
+/** The saved recipes: a name, and the foods and weights that make each up. */
+export function useSavedMeals(): SavedMeal[] {
+  const rows = useRows(nutrition.savedMealsQuery());
+  const items = useRows(nutrition.savedMealItemsQuery());
+  return useMemo(() => nutrition.assembleSavedMeals(rows, items), [rows, items]);
+}
+
+export function useSavedMealActions() {
+  return useMemo(
+    () => ({
+      addSavedMeal: nutrition.addSavedMeal,
+      updateSavedMeal: nutrition.updateSavedMeal,
+      removeSavedMeal: nutrition.removeSavedMeal,
+      restoreSavedMeal: nutrition.restoreSavedMeal,
+    }),
+    [],
+  );
+}
+
+/* ------------------------------------------------------------------ meals */
+
+/**
+ * Every logged day's meals: date -> meals.
+ *
+ * The raw map, for the Home tab's period rollups — the same reasoning as
+ * `useAllHourEntries`. A period decides for itself which dates it covers, so
+ * filtering here would mean rebuilding it on every render.
+ */
+export function useAllMeals(): Record<DateKey, Meal[]> {
+  const rows = useRows(nutrition.mealsQuery());
+  const items = useRows(nutrition.mealItemsQuery());
+  const values = useRows(nutrition.mealValuesQuery());
+  return useMemo(() => nutrition.assembleMeals(rows, items, values), [rows, items, values]);
 }
 
 export function useMeals(date: DateKey = todayKey()): Meal[] {
-  const meals = useAppData((state) => state.meals);
-  return useMemo(() => meals[date] ?? [], [meals, date]);
+  const byDate = useAllMeals();
+  return useMemo(() => byDate[date] ?? [], [byDate, date]);
 }
 
 /**
  * The day's totals, summed from its meals.
  *
  * Derived rather than stored, for the usual reason: a stored total goes stale
- * the first time a meal is corrected, and nothing reports it.
+ * the first time a meal is corrected, and nothing reports it. The values it
+ * sums *are* stored, because a hand-typed figure is an observation rather than
+ * a calculation — see the note on `meal_values` in the schema.
  */
 export function useNutritionTotals(date: DateKey = todayKey()): Record<string, number> {
-  const meals = useAppData((state) => state.meals);
+  const meals = useMeals(date);
   return useMemo(() => {
     const totals: Record<string, number> = {};
-    for (const meal of meals[date] ?? []) {
+    for (const meal of meals) {
       for (const [fieldId, value] of Object.entries(meal.values)) {
         totals[fieldId] = (totals[fieldId] ?? 0) + value;
       }
     }
     return totals;
-  }, [meals, date]);
-}
-
-/**
- * Every logged day's meals: date -> meals.
- *
- * The raw map, for the Home tab's period rollups — the same reasoning as
- * `useAllHourEntries`. Totals per field are derived by the caller, because a
- * period decides for itself which dates it covers.
- */
-export function useAllMeals(): Record<DateKey, Meal[]> {
-  return useAppData((state) => state.meals);
+  }, [meals]);
 }
 
 export function useMealActions() {
-  const addMeal = useAppData((state) => state.addMeal);
-  const updateMeal = useAppData((state) => state.updateMeal);
-  const removeMeal = useAppData((state) => state.removeMeal);
-  return { addMeal, updateMeal, removeMeal };
+  return useMemo(
+    () => ({
+      addMeal: nutrition.addMeal,
+      updateMeal: nutrition.updateMeal,
+      removeMeal: nutrition.removeMeal,
+    }),
+    [],
+  );
 }
 
-/** The saved recipes. */
-export function useSavedMeals(): SavedMeal[] {
-  return useAppData((state) => state.savedMeals);
-}
+/* ---------------------------------------------------------- field writes */
 
-export function useSavedMealActions() {
-  const addSavedMeal = useAppData((state) => state.addSavedMeal);
-  const updateSavedMeal = useAppData((state) => state.updateSavedMeal);
-  const removeSavedMeal = useAppData((state) => state.removeSavedMeal);
-  const restoreSavedMeal = useAppData((state) => state.restoreSavedMeal);
-  return { addSavedMeal, updateSavedMeal, removeSavedMeal, restoreSavedMeal };
-}
-
+/**
+ * Adds a field and returns its id.
+ *
+ * The id comes back because the food form creates a field mid-edit and has to
+ * tick it on for the food being typed. Without it the form could only guess —
+ * "the last one in the list" — which is wrong the moment anything else writes
+ * in between.
+ *
+ * Colour is optional because one caller adds a bare field: an omitted colour
+ * cycles the palette by position, which is what the in-memory store did.
+ */
 export function useAddNutritionField() {
-  return useAppData((state) => state.addNutritionField);
+  const fields = useAllNutritionFields();
+  return useCallback(
+    (name: string, unit: string, color?: string, dailyTarget: number | null = null) =>
+      nutrition.addNutritionField(
+        name,
+        unit,
+        color ?? categoryColors[fields.length % categoryColors.length],
+        dailyTarget,
+      ),
+    [fields.length],
+  );
 }
 
 export function useUpdateNutritionField() {
-  return useAppData((state) => state.updateNutritionField);
+  return nutrition.updateNutritionField;
 }
 
 export function useSetNutritionFieldOnGraph() {
-  return useAppData((state) => state.setNutritionFieldOnGraph);
+  return nutrition.setNutritionFieldOnGraph;
 }
 
 export function useSetNutritionFieldTargetOnGraph() {
-  return useAppData((state) => state.setNutritionFieldTargetOnGraph);
+  return nutrition.setNutritionFieldTargetOnGraph;
 }
 
 export function useSetAllNutritionFieldsOnGraph() {
-  return useAppData((state) => state.setAllNutritionFieldsOnGraph);
+  return nutrition.setAllNutritionFieldsOnGraph;
 }
 
 export function useSetAllNutritionTargetsOnGraph() {
-  return useAppData((state) => state.setAllNutritionTargetsOnGraph);
+  return nutrition.setAllNutritionTargetsOnGraph;
 }
 
 export function useArchiveNutritionField() {
-  return useAppData((state) => state.archiveNutritionField);
+  return nutrition.archiveNutritionField;
 }
 
 export function useRestoreAllNutritionFields() {
-  return useAppData((state) => state.restoreAllNutritionFields);
+  return nutrition.restoreAllNutritionFields;
 }
 
 export function useRestoreNutritionField() {
-  return useAppData((state) => state.restoreNutritionField);
+  return nutrition.restoreNutritionField;
 }
 
-/** The saved food library. */
-export function useFoods(): Food[] {
-  return useAppData((state) => state.foods);
+/** Reads the fields, for the Discard that edit mode on Today needs. */
+export function useReadNutritionSnapshot() {
+  return nutrition.readNutritionSnapshot;
 }
 
-export function useFoodActions() {
-  const addFood = useAppData((state) => state.addFood);
-  const updateFood = useAppData((state) => state.updateFood);
-  const removeFood = useAppData((state) => state.removeFood);
-  const restoreFood = useAppData((state) => state.restoreFood);
-  return { addFood, updateFood, removeFood, restoreFood };
+export function useRestoreNutritionSnapshot() {
+  return nutrition.restoreNutritionSnapshot;
 }
+
+/* ------------------------------------------------------------ arithmetic */
 
 /** Rounds to one decimal — the precision a kitchen scale actually gives. */
 const round1 = (value: number) => Math.round(value * 10) / 10;

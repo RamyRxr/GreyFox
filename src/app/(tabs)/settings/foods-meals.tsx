@@ -148,21 +148,27 @@ export default function FoodsMealsSettingsScreen() {
   */
   const [undo, setUndo] = useState<{ message: string; restore: () => void } | null>(null);
 
+  /*
+    Undo restores by id, not by array position.
+
+    The in-memory version had to remember where the food sat, because putting
+    it back at the bottom of the list would read as a different food. Rows have
+    no array position: the library is ordered by `created_at`, so clearing the
+    tombstone returns it to exactly where it was.
+  */
   const deleteFood = (food: Food) => {
-    const index = foods.indexOf(food);
     removeFood(food.id);
     setUndo({
       message: `${food.name} deleted`,
-      restore: () => restoreFood(food, index),
+      restore: () => restoreFood(food.id),
     });
   };
 
   const deleteMeal = (meal: SavedMeal) => {
-    const index = savedMeals.indexOf(meal);
     removeSavedMeal(meal.id);
     setUndo({
       message: `${meal.name} deleted`,
-      restore: () => restoreSavedMeal(meal, index),
+      restore: () => restoreSavedMeal(meal.id),
     });
   };
 

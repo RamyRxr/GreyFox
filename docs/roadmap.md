@@ -32,13 +32,13 @@ mean one phase now blocks five.
 | 2 | Drizzle schema, first migration, first-run seed | **done** |
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
 | 4 | Backup export / import | screen exists, does nothing |
-| 5 | Nutrition | UI done, on the mock store |
+| 5 | Nutrition | **done** — reads and writes SQLite |
 | 6 | Cardio | UI done · **GPS not started** |
 | 7 | Gym | UI done · **media not started** |
 | 8 | Settings | UI done throughout |
 | 9 | iOS pass, store submission | **open** |
 
-**34 screens · 78 components · 938 lines of mock store · 83 tests · 1 of 10 domains persisted.**
+**34 screens · 78 components · 709 lines of mock store · 84 tests · 2 of 10 domains persisted.**
 
 ---
 
@@ -57,10 +57,16 @@ through `useLiveQuery` and written through
 [`db/repositories/hours.ts`](../src/db/repositories/hours.ts). The hours half
 of `app-data.ts` is deleted rather than merely unused.
 
-**What remains** is the same move for nutrition, todos, meals, gym and cardio.
-The pattern is now proven rather than planned: a repository of queries and
-writes, a `features/*` module whose signatures do not change, and a screen that
-does not know anything happened.
+**Nutrition followed on 2026-09-17**, and it needed migration `0001` first —
+the schema had nowhere to keep the per-field values the meal entry sheet lets
+you type. Fields, foods, recipes and meals are all rows now. **No screen under
+`src/app/` imports the store any more**, which is the seam doing exactly what
+it was built for.
+
+**What remains** is the same move for todos, gym and cardio. The pattern is
+proven twice over: a repository of queries and writes, a `features/*` module
+whose signatures do not change, and a screen that does not know anything
+happened.
 
 **Confirmed on a device, 2026-09-17.** Values typed into the hours section on
 the Android emulator survived a full app close and reopen, intact and correct.

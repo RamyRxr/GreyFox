@@ -69,8 +69,8 @@ is not a clean bill of health for those files.**
 |---|---|---|
 | **Critical** | 0 | — |
 | **High** | 1 | F1 ~~L1, D1, H1, H3 fixed~~ |
-| **Medium** | 5 | L2, D2, F2, H2, X2 |
-| **Low** | 3 | F3, X1, cosmetics |
+| **Medium** | 4 | D2, F2, H2, X2 |
+| **Low** | 2 | F3, cosmetics |
 
 No live credentials, no injection paths, no runtime CVEs. The problems are
 structural, and most are the predictable cost of building the UI before the
@@ -113,7 +113,7 @@ which is which.
 the UI shows "no history yet" — the honest state, which the screens already
 handle. Delete the fake constants when gym moves to SQLite.
 
-### L2 — A screen reaching past the seam into the store · **Medium**
+### L2 — A screen reaching past the seam into the store · ~~**Medium**~~ **FIXED with the nutrition migration**
 
 **What.** `today/index.tsx` imports `useAppData` directly to get
 `restoreNutritionSnapshot`.
@@ -241,7 +241,7 @@ Checked for dynamic access before calling anything dead: no string-keyed
 lookups, no reflection, no route manifests. `expo-router` auto-registers files
 under `src/app/`, so nothing there is dead by default.
 
-### X1 — Six orphaned mock exports · **Low**
+### X1 — Six orphaned mock exports · ~~**Low**~~ **FIXED with the nutrition migration**
 
 **What.** Verified zero references outside `src/mocks/index.ts`: `todayHours`,
 `weekHoursByCategory`, `weekGymVolume`, `weekLabel`, `cardioMonthlyTotals`,
