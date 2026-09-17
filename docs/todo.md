@@ -2,6 +2,10 @@
 
 One checklist for the whole project. Updated **2026-09-17**.
 
+Want the short road instead? [`todo-release.md`](todo-release.md) drops cardio
+and GPS and lists only what stands between the four tabs you use and an app on
+your phone.
+
 The other documents each answer a narrower question: [`roadmap.md`](roadmap.md)
 explains *why* each remaining step comes when it does,
 [`problems-to-fix.md`](problems-to-fix.md) is the code audit, and
