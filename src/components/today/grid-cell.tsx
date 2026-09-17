@@ -4,14 +4,11 @@ import Animated, {
   FadeIn,
   FadeOut,
   LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
 } from 'react-native-reanimated';
-import { MinusCircleIcon, PlusIcon } from 'phosphor-react-native';
+import { PlusIcon } from 'phosphor-react-native';
 
 import { PressableScale } from '../ui/pressable-scale';
-import { colors, radius, spacing, springs, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 
 interface Props {
   label: string;

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
@@ -58,7 +58,7 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
   const resume = useRestTimer((state) => state.resume);
   const stop = useRestTimer((state) => state.stop);
 
-  const progress = useRef(new Animated.Value(1)).current;
+  const progress = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
     if (!active) {

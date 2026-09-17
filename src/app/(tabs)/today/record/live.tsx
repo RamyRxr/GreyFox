@@ -176,7 +176,7 @@ export default function RecordingScreen() {
 
       <Text style={styles.hint}>
         Distance is simulated at a steady pace until GPS is wired up. Finishing
-        saves the session to the activity's history.
+        saves the session to the activity&apos;s history.
       </Text>
     </Screen>
   );

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
 
 import { colors, motion, radius, spacing, typography } from '@/theme';
@@ -23,7 +23,7 @@ interface CardProps {
  * so nothing moves; the colour and a faint tint cross-fade instead.
  */
 export function Card({ children, dimmed, style }: CardProps) {
-  const focus = useRef(new Animated.Value(dimmed ? 1 : 0)).current;
+  const focus = useState(() => new Animated.Value(dimmed ? 1 : 0))[0];
 
   useEffect(() => {
     Animated.timing(focus, {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius } from '@/theme';
@@ -20,7 +20,7 @@ interface Props {
  */
 export function ProgressBar({ progress, color = colors.accent, height = 8 }: Props) {
   const clamped = Math.max(0, Math.min(1, progress));
-  const width = useRef(new Animated.Value(clamped)).current;
+  const width = useState(() => new Animated.Value(clamped))[0];
 
   useEffect(() => {
     Animated.timing(width, {

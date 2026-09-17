@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { FireIcon } from 'phosphor-react-native';
 
@@ -43,7 +43,7 @@ export function HeroStreak({ streak, caption }: Props) {
  * driven natively. One number ticking for under a second is not a cost.
  */
 function useCountUp(target: number): number {
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useState(() => new Animated.Value(0))[0];
   const [value, setValue] = useState(0);
 
   useEffect(() => {

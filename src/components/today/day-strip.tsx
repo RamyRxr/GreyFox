@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon, FireIcon,
@@ -8,7 +8,7 @@ import { SwipeDeck } from '../ui/swipe-deck';
 import { useWeek, type Day, type DayState } from '@/features/days';
 import { useSettings } from '@/features/settings';
 import { addDays, dayNumber, formatFullDate, todayKey, weekdayInitials } from '@/lib';
-import { colors, motion, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 interface Props {
@@ -148,7 +148,7 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
   const future = day.state === 'future';
 
   // An unlit today pulses gently — a "still time" cue that needs no notification.
-  const pulse = useRef(new Animated.Value(0)).current;
+  const pulse = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     if (!isToday || logged) return;
     const loop = Animated.loop(

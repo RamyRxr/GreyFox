@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
 import { PlusIcon } from 'phosphor-react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';

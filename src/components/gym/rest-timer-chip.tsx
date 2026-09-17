@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { TimerIcon, XIcon } from 'phosphor-react-native';
 
@@ -23,7 +23,7 @@ export function RestTimerChip() {
   const duration = useRestTimer((state) => state.duration);
   const stop = useRestTimer((state) => state.stop);
 
-  const enter = useRef(new Animated.Value(0)).current;
+  const enter = useState(() => new Animated.Value(0))[0];
   const visible = remaining !== null;
 
   useEffect(() => {

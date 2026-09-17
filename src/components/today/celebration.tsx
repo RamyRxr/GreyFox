@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LightningIcon } from 'phosphor-react-native';
 
@@ -26,8 +26,8 @@ interface Props {
  * next set — celebration should not cost a tap.
  */
 export function Celebration({ visible, title, value, detail, onDismiss }: Props) {
-  const burst = useRef(new Animated.Value(0)).current;
-  const lift = useRef(new Animated.Value(0)).current;
+  const burst = useState(() => new Animated.Value(0))[0];
+  const lift = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     if (!visible) return;

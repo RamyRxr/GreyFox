@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import { colors, motion, radius, typography } from '@/theme';
@@ -31,7 +31,7 @@ interface Props {
 export function StackedBar({ segments, total, caption }: Props) {
   const sum = segments.reduce((acc, segment) => acc + segment.value, 0);
   const denominator = total ?? sum;
-  const grow = useRef(new Animated.Value(0)).current;
+  const grow = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     Animated.timing(grow, {
