@@ -16,8 +16,10 @@ Each task says who it belongs to:
 
 ## 1 · Verify what has shipped — **you, and first**
 
-Seven commits went in without the app being opened. Nothing below is worth
-starting until this is done, because everything assumes it works.
+Eleven commits have gone in without the app being opened — every domain after
+nutrition, plus backup, media, the workout draft and an animation-pattern change
+across eight components. Nothing below is worth starting until this is done,
+because everything assumes it works.
 
 - [ ] `npx expo start`, then walk through:
   - [ ] **Today** — log hours, type a decimal like `7.5`, set a target, add a
@@ -29,6 +31,9 @@ starting until this is done, because everything assumes it works.
   - [ ] **Settings** — change week-start and confirm Home's week moves with it;
         export a backup and check the share sheet opens
   - [ ] Force-close and reopen. Everything should still be there.
+  - [ ] **Start a workout, log a set, force-close mid-session, reopen.** The
+        session should come back with the half-typed value still in the box.
+  - [ ] Check the splash: it should be dark, never a blue flash.
 - [ ] Tell me what breaks.
 
 Two things that will look wrong but are correct: the Gym tab shows **no
@@ -46,10 +51,10 @@ Ordered by how much they matter.
       launch. It keeps the half-typed text *as typed*, which persisting only
       completed sets would not.
 
-Everything else in the app now survives being killed. This is the one place
-data can still vanish: put the phone down between sets, Android reclaims the
-app, and the session is gone. It is the single most annoying thing that can
-happen on a gym floor, and it is in a tab you use daily.
+Why it mattered: everything else already survived being killed, so this was the
+last place data could vanish — put the phone down between sets, Android
+reclaims the app, and the session was gone. On a gym floor that is not a rare
+edge case, and it was in the tab used most.
 
 ### Form validation — **me**
 
@@ -85,9 +90,8 @@ where the real remaining distance is.
 - [x] Splash and Android adaptive-icon backgrounds are `#161826`. They were
       `#208AEF` and `#E6F4FE`, both Expo template blues.
 
-Both are Expo's template blues. Your app is `#161826`. Right now every launch
-flashes bright blue and then goes dark. Nobody would ship that, and it is a
-one-line fix each.
+Why it mattered: every launch flashed bright blue and then went dark. Invisible
+in `npx expo start`, obvious the first time you install a real build.
 
 ### Icon and splash art — **you**
 
