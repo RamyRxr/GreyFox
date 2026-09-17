@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -18,14 +18,14 @@ import { join } from 'node:path';
  * behaves as intended, and that the write sequence the repository performs
  * cannot produce two live rows for one pair.
  *
- * So this applies `drizzle/0000_*.sql` exactly as a device would and mirrors
- * the repository's statements against it. It is a real test of the schema and
+ * So this replays every file in `drizzle/` exactly as a device would and
+ * mirrors the repository's statements against the result. It is a real test of the schema and
  * of the algorithm; it is **not** a test that the repository file contains this
  * algorithm. If `setHourEntry` is changed, change it here too — the comment is
  * the link, because the type system cannot be.
  */
 
-const MIGRATION = join(__dirname, '..', '..', '..', 'drizzle', '0000_special_ultron.sql');
+const MIGRATIONS_DIR = join(__dirname, '..', '..', '..', 'drizzle');
 
 const CATEGORY = 'cat-dev';
 const DATE = '2026-09-16';
@@ -34,13 +34,26 @@ const STAMP = '2026-09-16T10:00:00.000Z';
 let db: DatabaseSync;
 let nextId = 0;
 
+/**
+ * Replays every migration in order, the way a device does on launch.
+ *
+ * Reading the directory rather than naming one file is deliberate: a migration
+ * added later but never replayed here would leave this suite testing a schema
+ * that no longer ships. Sorting by filename is what Drizzle's own journal does
+ * — the numeric prefix is the order.
+ */
 function freshDatabase(): DatabaseSync {
   const database = new DatabaseSync(':memory:');
-  const statements = readFileSync(MIGRATION, 'utf8')
-    .split('--> statement-breakpoint')
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-  for (const statement of statements) database.exec(statement);
+  const files = readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+  for (const file of files) {
+    const statements = readFileSync(join(MIGRATIONS_DIR, file), 'utf8')
+      .split('--> statement-breakpoint')
+      .map((statement) => statement.trim())
+      .filter(Boolean);
+    for (const statement of statements) database.exec(statement);
+  }
 
   database
     .prepare(
@@ -97,12 +110,35 @@ beforeEach(() => {
 
 afterEach(() => db.close());
 
-describe('the shipped migration', () => {
-  it('creates all 25 tables', () => {
-    const tables = db
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
-      .all() as { name: string }[];
-    expect(tables).toHaveLength(25);
+describe('the shipped migrations', () => {
+  it('replay in order into the full schema', () => {
+    const tables = (
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        .all() as { name: string }[]
+    ).map((row) => row.name);
+
+    // 25 from 0000, plus meal_values from 0001.
+    expect(tables).toHaveLength(26);
+    expect(tables).toContain('meal_values');
+  });
+
+  /*
+    0001 must be additive. A migration that dropped or rewrote a table from
+    0000 would take real days with it on any phone that had already run it,
+    and there is no reset — the file is inside app storage on a device you
+    cannot reach.
+  */
+  it('leave the tables 0000 created intact', () => {
+    const tables = (
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        .all() as { name: string }[]
+    ).map((row) => row.name);
+
+    for (const name of ['hour_entries', 'hour_categories', 'meals', 'meal_items', 'settings']) {
+      expect(tables).toContain(name);
+    }
   });
 });
 

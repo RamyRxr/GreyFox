@@ -523,6 +523,44 @@ Everything is read by date range — Home rolls up a week, a month, or a year �
 
 ---
 
+## `meal_values` — added in migration `0001`
+
+```
+meal_values
+id, created_at, updated_at, deleted_at
+meal_id       TEXT      NOT NULL  -> meals.id
+field_id      TEXT      NOT NULL  -> nutrition_fields.id
+value         REAL      NOT NULL
+
+UNIQUE (meal_id, field_id) WHERE deleted_at IS NULL
+```
+
+**Why this exists, and why it is not a stored derived value.** The note on
+`meals` says a meal stores its items and never its totals. That was written
+before the meal entry sheet, which does something different in kind: the figure
+computed from a meal's foods is a *suggestion*, and a hand-typed one replaces
+it. The sheet's own comment is the reasoning — "a portion is rarely exactly what
+the label says, and a form that overrides your correction is worse than one that
+never helped."
+
+So these rows are an observation, not a calculation, and nothing else in the
+database can reproduce them:
+
+- a meal eaten out has values and **no items at all**
+- a correction (210 kcal on the label, 235 as weighed) has to survive
+- a value logged under a field since archived stays readable, because the day it
+  belongs to already happened
+
+Trap 3 still holds. What it forbids is storing a number that can be recomputed
+from other rows and will therefore go stale; none of these can be.
+
+A row per value rather than a JSON column on `meals`, for the same reason as
+`food_nutrition`: the fields are user-defined, and a period rollup is then one
+`sum(value) ... group by field_id` instead of parsing every meal of the year in
+JavaScript.
+
+---
+
 ## First-run seed
 
 A fresh install must be usable immediately. Guarded by `settings.seeded_at`.

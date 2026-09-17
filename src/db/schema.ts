@@ -251,6 +251,41 @@ export const mealItems = sqliteTable('meal_items', {
   grams: real('grams').notNull(),
 });
 
+/**
+ * What a meal actually contained, per field — as recorded, not as calculated.
+ *
+ * **This is not a stored derived value, which is why it does not break trap 3.**
+ * The note on `meals` above says a meal stores its items and never its totals,
+ * and that was written before the entry sheet existed. What the sheet does is
+ * different in kind: the computed figure is a *suggestion*, and a typed one
+ * replaces it. Its own comment puts it best — "a portion is rarely exactly what
+ * the label says, and a form that overrides your correction is worse than one
+ * that never helped."
+ *
+ * So these rows are an observation the user made, and nothing else in the
+ * database can reproduce them:
+ *
+ * - a meal eaten out has values and **no items at all**; deriving from items
+ *   would make it impossible to log
+ * - a corrected figure (210 kcal on the label, 235 as weighed) must survive,
+ *   and re-deriving would silently discard it
+ * - a value logged under a field since archived stays readable, because the
+ *   day it belongs to already happened
+ *
+ * A row per value rather than a JSON column on `meals`, for the same reason as
+ * `food_nutrition`: the fields are user-defined, and a period rollup is then
+ * one `sum(value) ... group by field_id` instead of parsing every meal of the
+ * year in JavaScript.
+ */
+export const mealValues = sqliteTable('meal_values', {
+  ...entity,
+  mealId: text('meal_id').notNull().references(() => meals.id),
+  fieldId: text('field_id').notNull().references(() => nutritionFields.id),
+  value: real('value').notNull(),
+}, (t) => [
+  uniqueIndex('ux_meal_values_meal_field').on(t.mealId, t.fieldId).where(live),
+]);
+
 /* --------------------------------------------------------------------- gym */
 
 export const muscleGroups = sqliteTable('muscle_groups', {
