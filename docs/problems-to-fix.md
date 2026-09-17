@@ -70,7 +70,7 @@ is not a clean bill of health for those files.**
 | **Critical** | 0 | — |
 | **High** | 1 | F1 ~~L1, D1, H1, H3 fixed~~ |
 | **Medium** | 1 | F2 |
-| **Low** | 2 | F3, cosmetics |
+| **Low** | 1 | cosmetics |
 
 No live credentials, no injection paths, no runtime CVEs. The problems are
 structural, and most are the predictable cost of building the UI before the
@@ -222,7 +222,7 @@ nobody opens casually — and it renders the most-used control in the app.
 
 **Fix.** Worth splitting after F1, not before. F1 is where the churn is.
 
-### F3 — `app-data.ts` at 938 lines · **Low**
+### F3 — `app-data.ts` at 938 lines · ~~**Low**~~ **RESOLVED — the file is deleted**
 
 **Where.** [`src/stores/app-data.ts`](../src/stores/app-data.ts)
 
@@ -231,7 +231,8 @@ piece out of. It is already shrinking — hours removed 178 lines — so this
 resolves itself *if* the migrations continue. Worth stating the target
 explicitly: it should shrink to zero and be deleted, not stabilise at 500 lines.
 
-**Fix.** No action now. Track it.
+**Fix.** Resolved by finishing the migrations. It shrank to nothing and was
+deleted with `src/mocks/`, which is what the roadmap defined as done.
 
 ---
 
