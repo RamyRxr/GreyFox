@@ -32,7 +32,7 @@ mean one phase now blocks five.
 | 2 | Drizzle schema, first migration, first-run seed | **done** |
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
 | 4 | Backup export / import | screen exists, does nothing |
-| 5 | Nutrition | **done** — reads and writes SQLite |
+| 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
 | 6 | Cardio | UI done · **GPS not started** |
 | 7 | Gym | UI done · **media not started** |
 | 8 | Settings | UI done throughout |
