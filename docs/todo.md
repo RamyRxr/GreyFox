@@ -22,7 +22,7 @@ have never run on a device — those are called out rather than ticked quietly.
 
 | | |
 |---|---|
-| Usable as a tracker today | **Yes** — every domain persists, and it can be backed up |
+| Usable as a tracker today | **Yes** — every domain persists, nothing is lost to a kill, and it can be backed up |
 | Feature-complete per [`idea.md`](../idea.md) | **No** — GPS route tracking does not exist |
 | Shippable | **No** — no icon, no build, never installed as a real app |
 
@@ -90,6 +90,14 @@ The largest single feature left has not been started.
 - [x] **Only the filename** stored; the path is rebuilt at render time *(trap 5)*
 - [x] Removing an attachment deletes the file with it
 
+### The last data gap, closed
+
+- [x] **An in-progress workout survives the app being killed.** Parked in
+      `workout_draft` on every change, restored at launch behind the same gate
+      as migrations. Keeps half-typed text as typed.
+- [x] Migration **`0003`** — `workout_draft`, the one JSON column in the schema
+      and the one place it is the right answer
+
 ### Code health
 
 - [x] Full audit written up in [`problems-to-fix.md`](problems-to-fix.md)
@@ -128,13 +136,7 @@ is an empty table waiting for it.
 - [ ] **Phone-only:** tune the accuracy filter against real GPS drift
 - [ ] **Phone-only:** confirm a recording survives Samsung killing background processes
 
-### Data gap worth closing
 
-- [ ] **An in-progress workout is lost if the app is killed.** It is held in
-      memory because it is half-typed text, and everything else now persists —
-      so this is the one place data can still vanish. The fix is writing
-      completed sets as they are entered while the row being typed stays in
-      memory.
 
 ### Code health — safe to defer, blocks nothing
 
@@ -142,11 +144,12 @@ is an empty table waiting for it.
       most-edited file in the repo). The audit's only behaviour-risky item;
       worth doing right after a device check, not before
 - [ ] **F2** — split `GridCell` (306 lines)
-- [ ] Reduce the 57 pre-existing lint problems, mostly unused animation imports
+- [x] Lint: 57 problems down to 8, all remaining ones deliberate and commented
 
 ### Shipping
 
-- [ ] App icon and splash screen — a design decision
+- [x] Splash and adaptive-icon backgrounds corrected to `#161826`
+- [ ] App icon and splash art — a design decision
 - [ ] `eas build -p android --profile preview` — the first real installable APK
 - [ ] Install on the Galaxy S25 and use it daily. **That is the bar `docs/principles.md` sets**
 - [ ] README with screenshots and a demo video *(the HQP standard, native version)*

@@ -40,10 +40,11 @@ history** until you finish a session, and the food library starts **empty**.
 
 Ordered by how much they matter.
 
-### Gym loses an in-progress workout — **me**
+### ~~Gym loses an in-progress workout~~ — **done**
 
-- [ ] Persist completed sets as they are entered, keeping only the row being
-      typed in memory
+- [x] The session is parked in `workout_draft` on every change and restored at
+      launch. It keeps the half-typed text *as typed*, which persisting only
+      completed sets would not.
 
 Everything else in the app now survives being killed. This is the one place
 data can still vanish: put the phone down between sets, Android reclaims the
@@ -79,10 +80,10 @@ Small, and it makes Home feel finished rather than read-only.
 This is the part that turns a project into something on your phone, and it is
 where the real remaining distance is.
 
-### The launch screen is the wrong colour — **me, 2 minutes**
+### ~~The launch screen is the wrong colour~~ — **done**
 
-- [ ] `app.json` splash `backgroundColor` is `#208AEF`, and the Android
-      adaptive-icon background is `#E6F4FE`
+- [x] Splash and Android adaptive-icon backgrounds are `#161826`. They were
+      `#208AEF` and `#E6F4FE`, both Expo template blues.
 
 Both are Expo's template blues. Your app is `#161826`. Right now every launch
 flashes bright blue and then goes dark. Nobody would ship that, and it is a
@@ -120,7 +121,9 @@ those files.
 - [ ] **F1** — split `TodayScreen`, 595 lines and the most-edited file in the
       repo. Do it *after* a device check, never before
 - [ ] **F2** — split `GridCell`, 306 lines
-- [ ] Clear the 57 pre-existing lint problems, mostly unused animation imports
+- [x] Lint down from 57 problems to 8. The eight that remain are deliberate
+      `set-state-in-effect` patterns in a text field and four dialogs, each
+      already carrying a comment explaining the bug it prevents
 
 ---
 
@@ -128,14 +131,12 @@ those files.
 
 1. **Verify** — you, one session
 2. **Fix whatever that finds** — me
-3. **Splash colours** — me, minutes
-4. **Icon decision** — you
-5. **`eas build`** — you
-6. **Use it for a week** — you
+3. **Icon decision** — you
+4. **`eas build`** — you
+5. **Use it for a week** — you
 
-Steps 1 to 5 are small. Step 6 is the one that tells you whether this is
-finished, because it is the only test that uses the app the way it was meant to
-be used.
+Everything on my side of this list that can be done without the app running is
+done. What is left needs either your decision or a device.
 
-The gym-workout persistence gap is the one item I would not ship without, and
-it is the first thing I can start on whenever you want.
+Step 5 is the one that tells you whether this is finished, because it is the
+only test that uses the app the way it was meant to be used.
