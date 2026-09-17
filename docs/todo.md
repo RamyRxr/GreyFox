@@ -23,12 +23,12 @@ have never run on a device — those are called out rather than ticked quietly.
 | | |
 |---|---|
 | Usable as a tracker today | **Yes** — every domain persists, nothing is lost to a kill, and it can be backed up |
-| Feature-complete per [`idea.md`](../idea.md) | **No** — GPS route tracking does not exist |
+| Feature-complete for **v1** | Close — see the short list below |
+| Feature-complete per [`idea.md`](../idea.md) | **No** — GPS route tracking is v2 |
 | Shippable | **No** — no icon, no build, never installed as a real app |
 
-The data layer is finished. That was the thing blocking everything else, and it
-is genuinely done — but it is the *middle* of the project rather than the end.
-The largest single feature left has not been started.
+The data layer is finished, and GPS is deliberately held back to v2. What is
+left for a first release is short, and most of it is not code.
 
 ---
 
@@ -119,25 +119,6 @@ The largest single feature left has not been started.
       - Expect the Gym tab to show no history until you finish a session, and
         the food library to start empty. Both are correct.
 
-### The largest remaining feature — GPS cardio
-
-Nothing here exists. The recording screen is a shell, and `cardio_track_points`
-is an empty table waiting for it.
-
-- [ ] `expo-location`, foreground and background position
-- [ ] Android background permission **and** a foreground-service notification
-- [ ] A maps library — confirm `react-native-maps` vs `expo-maps` at the time
-- [ ] Google Maps API key as an **EAS secret**, restricted by package name + SHA-1
-- [ ] **A custom development build.** The day this starts, Expo Go stops working
-      and the daily loop changes
-- [ ] Live route drawn while recording, and kept on the saved session
-- [ ] Distance accumulation with an accuracy filter and jitter rejection
-- [ ] Tests for that accumulation — it is silent when wrong
-- [ ] **Phone-only:** tune the accuracy filter against real GPS drift
-- [ ] **Phone-only:** confirm a recording survives Samsung killing background processes
-
-
-
 ### Unfinished in the four main tabs
 
 These were in the UI pass and never landed. None blocks daily use.
@@ -169,6 +150,40 @@ These were in the UI pass and never landed. None blocks daily use.
 - [ ] iOS pass
 - [ ] Apple Developer account — **$99/year**, not before there is something worth installing
 - [ ] Play Store — $25 one-off
+
+---
+
+## v2 — after the first release
+
+**Scoped out 2026-09-17.** Cardio keeps working as a data screen: types,
+sessions, distances and durations all persist and chart. What it does not do is
+*record* a run — no live tracking, no map, no route.
+
+That is a deliberate cut, not an oversight. GPS is the only feature needing
+background execution, runtime permissions, a Maps key and a custom development
+build, and it is the one piece that changes how the app is developed day to
+day. Holding it back is what makes a first release reachable.
+
+### GPS route tracking
+
+Nothing here exists. The recording screen is a shell, and `cardio_track_points`
+is an empty table waiting for it.
+
+- [ ] `expo-location`, foreground and background position
+- [ ] Android background permission **and** a foreground-service notification
+- [ ] A maps library — confirm `react-native-maps` vs `expo-maps` at the time
+- [ ] Google Maps API key as an **EAS secret**, restricted by package name + SHA-1
+- [ ] **A custom development build.** The day this starts, Expo Go stops working
+      and the daily loop changes
+- [ ] Live route drawn while recording, and kept on the saved session
+- [ ] Distance accumulation with an accuracy filter and jitter rejection
+- [ ] Tests for that accumulation — it is silent when wrong
+- [ ] **Phone-only:** tune the accuracy filter against real GPS drift
+- [ ] **Phone-only:** confirm a recording survives Samsung killing background processes
+
+
+
+---
 
 ### Deliberately not in v1
 

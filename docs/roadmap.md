@@ -33,7 +33,7 @@ mean one phase now blocks five.
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
 | 4 | Backup export / import | **done** — export and restore, not yet device-tested |
 | 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
-| 6 | Cardio | **data done** — SQLite · **GPS not started** |
+| 6 | Cardio | **data done** — SQLite · GPS deferred to **v2** |
 | 7 | Gym | **done** — SQLite · media stored permanently |
 | 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
@@ -167,11 +167,16 @@ trap #5 in `docs/principles.md` and it is unsolved.
 
 ---
 
-## 4 · GPS cardio — the largest remaining feature
+## 4 · GPS cardio — **deferred to v2** (2026-09-17)
 
-**What.** `expo-location`, a maps library, background tracking with an Android
-foreground-service notification, and a Google Maps key injected as an EAS
-secret — never committed, restricted by package name and SHA-1.
+**Held back deliberately so a first release is reachable.** Cardio ships as a
+data screen — types, sessions, distances and durations all persist and chart.
+What it will not do in v1 is record a run.
+
+**What it needs when it comes back.** `expo-location`, a maps library,
+background tracking with an Android foreground-service notification, and a
+Google Maps key injected as an EAS secret — never committed, restricted by
+package name and SHA-1.
 
 **Why it changes how the app is developed.** It is the only feature needing
 background execution and runtime permissions, and those modules are not in Expo
