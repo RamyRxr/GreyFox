@@ -1,0 +1,53 @@
+Copyright (c) 2026 Ramy (RamyRxr). All rights reserved.
+
+
+GreyFox — Proprietary Software License
+======================================
+
+This software, its source code, its design assets and its documentation
+(together, "the Software") are the property of the copyright holder and are
+protected by copyright law.
+
+No license is granted
+---------------------
+
+No permission is granted to any person to use, copy, modify, merge, publish,
+distribute, sublicense, sell, or create derivative works from the Software, in
+whole or in part, in source or binary form, without the prior written
+permission of the copyright holder.
+
+Having access to this repository — whether it was shared with you, you were
+granted read access, or you obtained it any other way — does not grant you any
+license to its contents. Reading the code for the purpose of evaluating the
+author's work is permitted; doing anything else with it is not.
+
+Installing and using a copy of the application obtained from an official
+distribution channel, for your own personal use, is permitted. That permission
+extends to the application only, not to its source code.
+
+Third-party components
+----------------------
+
+The Software depends on third-party open-source packages, each of which
+remains under its own license and is not covered by this one. Those licenses
+grant rights in that third-party code only; none of them grant any rights in
+the Software itself.
+
+Any distributed build of this application must reproduce the attribution
+notices those licenses require.
+
+No warranty
+-----------
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Permission requests
+-------------------
+
+To request a license to use any part of the Software, contact the copyright
+holder at https://github.com/RamyRxr.

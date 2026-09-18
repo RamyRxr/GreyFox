@@ -157,4 +157,8 @@ Screenshots and a demo video land with the first release build.
 
 ## License
 
-MIT
+**Proprietary — all rights reserved.** See [`LICENSE`](LICENSE).
+
+The source is readable by anyone this repository is shared with, and you are
+welcome to read it. It is not licensed for use, modification or
+redistribution. Third-party dependencies remain under their own licenses.

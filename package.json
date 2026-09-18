@@ -2,6 +2,7 @@
   "name": "greyfox",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "license": "UNLICENSED",
   "dependencies": {
     "@expo/ui": "~57.0.14",
     "drizzle-orm": "^0.45.2",
