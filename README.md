@@ -6,8 +6,23 @@ Built with React Native and Expo, for iOS and Android. **All data stays on the d
 
 **Download:** _not released yet_
 
-> ⚠️ Early development. Nothing is built yet beyond project setup and planning.
-> Product scope lives in [`idea.md`](idea.md); the database schema in [`docs/data-model.md`](docs/data-model.md); app architecture in [`docs/architecture.md`](docs/architecture.md); build order and conventions in [`docs/principles.md`](docs/principles.md).
+---
+
+## Status
+
+The app is built and running on an Android emulator. All ten data domains read
+and write SQLite; nothing is mocked.
+
+| | |
+|---|---|
+| Screens | 24 |
+| Database | 28 tables, 5 migrations |
+| Tests | 7 suites over the pure logic |
+| Persisted | 10 of 10 domains |
+| Not yet done | GPS route recording (v2), iOS pass, store release |
+
+New to the codebase? **[`docs/explanation.md`](docs/explanation.md) explains
+the whole thing** — what it does, how it is built, and why each tool is in it.
 
 ---
 
@@ -15,13 +30,13 @@ Built with React Native and Expo, for iOS and Android. **All data stays on the d
 
 Five tabs, four data domains.
 
-- **Today** — log the current day: hours per category (Dev, Sleep, French, Gym…) and nutrition values (kcal, protein, carbs, fat). Both lists are fully user-defined — add, rename, or archive them any time.
-- **Gym** — a personal exercise library organized by muscle group, with as many photos and videos per exercise as you want. Workout day templates ("Push Day") and set-by-set logging of reps and weight, with history per exercise.
-- **Home** — line graphs of hours by Week, Month, or Year, each category in its own color, with goal lines and a per-day breakdown. Nutrition is tracked here too, separately from hours.
-- **Cardio** — walking, running, and any custom activity type. Start a session and the phone tracks time, distance, speed and route by GPS, drawing the route on a map as you go and keeping it afterward. Pace is derived, never stored.
-- **Settings** — colors, goals, which categories appear on the graph, templates, and backup export/import.
+- **Today** — the write surface, for any day. Hours per category (Dev, Sleep, French, Gym…), nutrition values (kcal, protein, carbs, fat), meals built from a food library, a workout, and the day's task list. Both the categories and the nutrition fields are fully user-defined — add, rename, or archive them any time.
+- **Gym** — a personal exercise library organised by muscle group, with as many photos and videos per exercise as you want. Workout day templates ("Push Day"), set-by-set logging of reps and weight, a rest timer that keeps running across tabs, and history per exercise.
+- **Home** — read-only trends. Hours, nutrition, gym and cardio each with their own Week / Month / Year view, goal lines, deltas against the previous period, and a tap-through to any single day.
+- **Cardio** — walking, running, and any custom activity type, with sessions, distances, durations and weekly goals. Pace is always derived, never stored.
+- **Settings** — colours, targets, graph visibility, templates, muscle-group order, the food and meal libraries, and backup.
 
-A fresh install seeds a sensible default setup — starter hour categories, the four standard nutrition fields, and Walking/Running — so it's usable before you configure anything.
+A fresh install seeds a sensible default setup — three starter hour categories, the four standard nutrition fields, seven muscle groups, and Walking/Running — so it is usable before you configure anything. It seeds no exercises and no targets, because those are yours.
 
 ---
 
@@ -29,36 +44,74 @@ A fresh install seeds a sensible default setup — starter hour categories, the 
 
 | Layer | Stack |
 |---|---|
-| Framework | React Native via Expo |
-| Language | TypeScript |
-| Navigation | expo-router |
+| Framework | Expo SDK 57 · React Native 0.86 |
+| Language | TypeScript, `strict` |
+| Navigation | expo-router (file-based) |
 | Database | SQLite on-device (`expo-sqlite`) |
-| ORM & migrations | Drizzle ORM |
-| Charts | react-native-gifted-charts |
-| Location & maps | expo-location, react-native-maps |
+| ORM & migrations | Drizzle ORM + drizzle-kit |
+| Reactivity | Drizzle `useLiveQuery` — no server-cache layer |
+| Client state | Zustand (rest timer, workout in progress) |
+| Charts | react-native-gifted-charts, on react-native-svg |
+| Animation | react-native-reanimated |
 | Icons | Phosphor |
 | Styling | StyleSheet + a theme token file |
-| Media | expo-image-picker, expo-file-system, expo-image, expo-video |
-| Testing | Jest (`jest-expo`) + React Native Testing Library |
+| Media | expo-image-picker → expo-file-system → expo-image |
+| Backup | SQLite `VACUUM INTO` + expo-sharing |
+| IDs | expo-crypto `randomUUID()` |
+| Testing | Jest (`jest-expo`) |
 | Builds | EAS Build |
 
 **Why local-first:** the app is single-user by design, and every screen is "read and write my own data." A server would add hosting, auth, and a network dependency without adding a single feature. It also means workout logging works in a gym basement with no signal.
+
+**Why no server-cache library:** with no network there is nothing to cache. `useLiveQuery` re-runs its query whenever the underlying table changes, so writing on one screen updates every other one with no invalidation code. A second cache beside it would be a second source of truth for the same number.
 
 ---
 
 ## Setup
 
-_Setup instructions will land here once the app is scaffolded._
+**Prerequisites**
+
+- Node 20 or newer
+- Android Studio with an emulator, or a device with USB debugging
+- JDK 17
+
+**Run it**
+
+```bash
+git clone https://github.com/RamyRxr/GreyFox.git
+cd GreyFox
+npm install
+npm run android      # builds the native app and installs it
+```
+
+The first run takes a while — it generates the native `android/` project and
+compiles it. After that, `npm start` is enough; the installed app connects to
+Metro and fast refresh works as normal.
+
+`android/` and `ios/` are build output, generated by prebuild and gitignored.
+Never edit them by hand; change `app.json` instead.
+
+**Scripts**
+
+| Command | What it does |
+|---|---|
+| `npm start` | Start the Metro bundler |
+| `npm run android` | Build and install the native app |
+| `npm run lint` | ESLint via `expo lint` |
+| `npm test` | Jest |
+| `npx tsc --noEmit` | Typecheck |
+| `npx drizzle-kit generate` | Generate a migration after editing the schema |
 
 ### Environment variables
 
-There is no server, no account, and no connection string. The one secret the project needs is a **Google Maps Android API key**, used to render the cardio route map:
+**None are required.** There is no server, no account, and no connection
+string, so there is nothing to configure to run the app.
 
-```
-EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY=
-```
-
-It is injected at build time from a local `.env` (gitignored) or an EAS secret — never typed into `app.json`, never committed. Restrict the key by package name and SHA-1 fingerprint in Google Cloud so that a leaked copy is not usable anywhere else.
+One secret will be needed when GPS route recording lands in v2: a **Google Maps
+Android API key**, injected at build time from a gitignored `.env` or an EAS
+secret — never typed into `app.json`, never committed, and restricted by
+package name and SHA-1 fingerprint in Google Cloud so a leaked copy is not
+usable anywhere else.
 
 ---
 
@@ -66,20 +119,39 @@ It is injected at build time from a local `.env` (gitignored) or an EAS secret �
 
 The SQLite database and all exercise media live in the app's private storage on your device.
 
-- **Backup:** Settings → Export writes a zip of the database and media, then hands it to the share sheet — save it to iCloud Drive, Google Drive, or anywhere else.
-- **Restore / move phones:** Settings → Import reads that zip back in.
+- **Backup:** Settings → Backup → Export writes a consistent copy of the database and hands it to the share sheet — save it to Google Drive, iCloud Drive, or anywhere else.
+- **Restore / move phones:** Import picks a file, opens it read-only to confirm it really is a GreyFox backup, tells you how many entries, meals, workouts and sessions are in it, and only then replaces the live database. **The app must be restarted afterwards** — every open screen is holding queries against a file that has just been swapped.
 - **Uninstalling the app deletes everything.** Export first.
 
 There is no cloud copy. Nothing is uploaded anywhere, by anyone, ever — which is the point, and also why the export matters.
 
 ---
 
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [`docs/explanation.md`](docs/explanation.md) | **Start here.** The whole app: product, architecture, data flow, tooling. |
+| [`docs/architecture.md`](docs/architecture.md) | The layers, and the reasoning behind them. |
+| [`docs/data-model.md`](docs/data-model.md) | Every table and column, and which screen demanded it. |
+| [`docs/screens.md`](docs/screens.md) | Every screen by name, with its route. |
+| [`docs/design-system.md`](docs/design-system.md) | Tokens, headers, and the visual rules. |
+| [`docs/roadmap.md`](docs/roadmap.md) | What is done, what is left, and why each step comes when it does. |
+| [`idea.md`](idea.md) | The original product scope. Right about the product, out of date about the stack. |
+
+---
+
 ## Known limitations
 
-- **No cloud sync.** One phone, one database. The schema is built so sync *could* be added later without a rewrite, but v1 doesn't have it.
+- **No GPS route recording yet.** Cardio records duration, distance and targets, and charts them — but the phone does not yet track a route. That needs background location, a maps library and a custom development build, and it is deferred to v2 so a first release is reachable.
+- **Android only, so far.** The same code builds for iOS; it has not been run there yet.
+- **No cloud sync.** One phone, one database. The schema is built so sync *could* be added later without a rewrite — UUID keys, `updated_at` and soft deletes on every table — but v1 does not have it.
 - **Metric only.** Kilograms, grams, metres, kilometres, min/km. No imperial units.
-- **No heart rate.** Cardio tracking uses the phone alone, and a phone cannot read your pulse — so there is no BPM anywhere. That needs a watch.
+- **Dark theme only.** One palette, deliberately.
+- **No heart rate.** A phone cannot read your pulse; that needs a watch.
 - **iOS requires an Apple Developer account** ($99/year) for any install that lasts longer than 7 days. Android has no such restriction.
+
+Screenshots and a demo video land with the first release build.
 
 ---
 
