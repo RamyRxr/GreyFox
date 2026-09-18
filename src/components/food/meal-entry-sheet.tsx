@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BookmarkSimpleIcon, PlusIcon, XIcon } from 'phosphor-react-native';
+import {
+  BookmarkSimpleIcon, ForkKnifeIcon, PlusIcon, SparkleIcon, XIcon,
+} from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
 import { NUTRITION_UNITS } from '../ui/add-field-dialog';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
+import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
 import { parseNumber } from '@/lib';
 import { totalsForItems } from '@/features/nutrition';
@@ -172,36 +175,45 @@ export function MealEntrySheet({
             keyboardDismissMode="none"
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.panel}>
-              <Text style={styles.label}>NAME</Text>
-              <View style={styles.inputBox}>
-                <TextField
-                  style={styles.input}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Usual breakfast"
-                  placeholderTextColor={colors.textFaint}
-                  accessibilityLabel="Meal name"
-                />
-              </View>
+            {/*
+              A title and a subtitle, not two form fields.
 
-              <Text style={styles.label}>DESCRIPTION</Text>
-              <View style={styles.inputBox}>
-                <TextField
-                  style={[styles.input, styles.multiline]}
-                  value={description}
-                  onChangeText={setDescription}
-                  placeholder="Eggs, Greek yoghurt, oats"
-                  placeholderTextColor={colors.textFaint}
-                  multiline
-                  accessibilityLabel="What was in it"
-                />
-              </View>
+              These used to be labelled boxes stacked in a panel, which made
+              naming a meal feel like filling in a record. It is not — it is
+              writing a heading. So the name takes the weight it will be read
+              at in the list, the description sits under it in the voice of a
+              caption, and neither is boxed: a border around a title says
+              "enter data here" when the placeholder has already said it.
+
+              The name is also optional. Leave it and the foods name it
+              themselves, which is nearly always what you would have typed.
+            */}
+            <View style={styles.titleBlock}>
+              <TextField
+                style={styles.titleInput}
+                value={name}
+                onChangeText={setName}
+                placeholder="Usual breakfast"
+                placeholderTextColor={colors.textFaint}
+                accessibilityLabel="Meal name"
+              />
+              <TextField
+                style={styles.subtitleInput}
+                value={description}
+                onChangeText={setDescription}
+                placeholder="Add a note — what was in it, where it was from"
+                placeholderTextColor={colors.textFaint}
+                multiline
+                accessibilityLabel="What was in it"
+              />
             </View>
 
             {savedMeals.length > 0 ? (
-              <View style={styles.panel}>
-                <Text style={styles.label}>SAVED MEALS</Text>
+              <View style={styles.section}>
+                <SectionDivider
+                  label="Start from a recipe"
+                  icon={<SparkleIcon size={13} color={colors.textSecondary} />}
+                />
                 <View style={styles.savedRow}>
                   {savedMeals.map((saved) => (
                     <Pressable
@@ -229,22 +241,28 @@ export function MealEntrySheet({
               from `onAddFood` alone, so an empty library simply shows the way
               out of being empty.
             */}
-            <View style={styles.panel}>
+            <View style={styles.section}>
+              <SectionDivider
+                label="What is in it"
+                icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+              />
               <PortionEditor
                 foods={foods}
                 fields={fields}
                 portions={portions}
                 onChange={setPortions}
                 totals={portionTotals}
-                label="WHAT IS IN IT"
                 onAddFood={onAddFood}
                 showTotals={false}
               />
             </View>
 
-            <View style={styles.panel}>
+            <View style={styles.section}>
               <View style={styles.labelRow}>
-                <Text style={styles.label}>VALUES</Text>
+                <SectionDivider
+                  label="What it comes to"
+                  icon={<SparkleIcon size={13} color={colors.textSecondary} />}
+                />
                 {addingField ? null : (
                   <Pressable
                     style={styles.newValue}
@@ -431,6 +449,26 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  /*
+    The title block. No borders, because a border around a heading tells you to
+    enter data into something the placeholder has already explained.
+  */
+  titleBlock: { gap: 2, paddingHorizontal: spacing.xs },
+  titleInput: {
+    ...typography.row,
+    fontSize: 19,
+    fontWeight: '600',
+    color: colors.text,
+    paddingVertical: spacing.xs,
+  },
+  subtitleInput: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    lineHeight: 18,
+    paddingVertical: 2,
+  },
+  /* A chapter break and its contents — the panel's replacement. */
+  section: { gap: spacing.sm },
   panel: {
     gap: spacing.sm,
     padding: spacing.lg,
