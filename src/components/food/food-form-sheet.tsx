@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import Animated from 'react-native-reanimated';
 import {
-  ForkKnifeIcon, ImageIcon, PlusIcon, ScalesIcon, XIcon,
+  CaretDownIcon, CheckIcon, ForkKnifeIcon, ImageIcon, PlusIcon, ScalesIcon, XIcon,
 } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
@@ -11,7 +12,7 @@ import { Field } from '../ui/field';
 import { NUTRITION_UNITS } from '../ui/add-field-dialog';
 import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
-import { UnitInput } from '../ui/unit-input';
+import { PANEL_MOTION } from '../layout/card-motion';
 import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
 import { categoryColors, colors, radius, spacing, typography } from '@/theme';
@@ -96,7 +97,8 @@ export function FoodFormSheet({
   const [addingField, setAddingField] = useState(false);
   const [fieldName, setFieldName] = useState('');
   const [fieldUnit, setFieldUnit] = useState<string>('g');
-  const [fieldTarget, setFieldTarget] = useState('');
+  /** Whether the unit list is open. It is a select, not a row of buttons. */
+  const [unitsOpen, setUnitsOpen] = useState(false);
   // Typed as string, not inferred: `categoryColors` is a const tuple.
   const [fieldColor, setFieldColor] = useState<string>(categoryColors[0]);
 
@@ -127,11 +129,20 @@ export function FoodFormSheet({
     // type a number into it, and leaving the new chip switched off gave it
     // nowhere to be typed — the one value excluded by default was the one
     // just asked for.
-    const id = onAddField(trimmed, fieldUnit, fieldColor, parseNumber(fieldTarget));
+    /*
+      No daily target from here.
+
+      This form used to ask for one, in a box beside the name that looked
+      exactly like the per-100 g boxes below it — so the commonest mistake was
+      typing the food's protein into the *goal* for protein. A goal is a fact
+      about your week, not about a chicken breast. Settings → Nutrition owns
+      it, and so does the target box on the Today cell.
+    */
+    const id = onAddField(trimmed, fieldUnit, fieldColor, null);
     setCarried((current) => (current.includes(id) ? current : [...current, id]));
     setFieldName('');
     setFieldUnit('g');
-    setFieldTarget('');
+    setUnitsOpen(false);
     setFieldColor(categoryColors[0]);
     setAddingField(false);
   };
@@ -272,7 +283,7 @@ export function FoodFormSheet({
             onPress={() => setAddingField(true)}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel="Add a new value"
+            accessibilityLabel="Add a new nutrition value"
           >
             <PlusIcon size={14} color={colors.accent} weight="bold" />
           </Pressable>
@@ -280,25 +291,31 @@ export function FoodFormSheet({
       </View>
 
       {addingField ? (
-        <View style={styles.newField}>
+        <Animated.View
+          entering={PANEL_MOTION.entering}
+          exiting={PANEL_MOTION.exiting}
+          style={styles.newField}
+        >
           <View style={styles.newFieldHead}>
-            <Text style={styles.newFieldTitle}>NEW VALUE</Text>
+            <Text style={styles.newFieldTitle}>NEW NUTRITION</Text>
             <Pressable
               onPress={() => setAddingField(false)}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Cancel new value"
+              accessibilityLabel="Cancel new nutrition"
             >
               <XIcon size={14} color={colors.textMuted} />
             </Pressable>
           </View>
 
           {/*
-            Name and target on one line, both at 42pt.
+            A name and the unit it is measured in. Nothing else.
 
-            They were full-height fields — 54pt each, the size a field gets
-            when it owns its line — stacked inside a panel inside a card. Three
-            nested surfaces of chrome around two short answers.
+            The second box on this line used to be a daily *target*, sitting a
+            few points above the per-100 g boxes and looking exactly like them
+            — so the commonest mistake was typing the food's protein into the
+            goal for protein. A goal is a fact about your week, not about a
+            chicken breast, and this form has no business asking for one.
           */}
           <View style={styles.newFieldRow}>
             <View style={styles.newNameBox}>
@@ -308,61 +325,74 @@ export function FoodFormSheet({
                 onChangeText={setFieldName}
                 placeholder="Sodium, Fibre…"
                 placeholderTextColor={colors.textFaint}
-                accessibilityLabel="New value name"
+                accessibilityLabel="New nutrition name"
               />
             </View>
-            <UnitInput
-              value={fieldTarget}
-              onChangeText={setFieldTarget}
-              unit={fieldUnit}
-              digits={fieldUnit === 'kcal' ? 4 : 3}
-              accessibilityLabel="Daily target for the new value"
-            />
+
+            {/*
+              A select, not four buttons.
+
+              The four units were laid out permanently, which gave the least
+              consequential answer on the form a row of its own and made "g" —
+              one character, and the answer nine times out of ten — as loud as
+              the name. Closed list still: Today groups values by unit to
+              decide which bars to draw, so a typo of "gr" for "g" would
+              silently split one value across two bars that each look whole.
+            */}
+            <Pressable
+              style={[styles.select, unitsOpen && styles.selectOn]}
+              onPress={() => setUnitsOpen((current) => !current)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: unitsOpen }}
+              accessibilityLabel={`Measured in ${fieldUnit}. Tap to change.`}
+            >
+              <Text style={styles.selectValue}>{fieldUnit}</Text>
+              <CaretDownIcon size={11} color={colors.accent} />
+            </Pressable>
           </View>
 
-          {/*
-            Pills sized to the word, not four boxes sharing the width.
-
-            "g" is one character and was given a quarter of the row, which made
-            the unit picker the heaviest thing on the form and the least
-            important. A closed list still, though — Today groups fields by
-            unit to decide which bars to draw, so a typo of "gr" for "g" would
-            silently split one value across two bars that each look whole.
-          */}
-          <View style={styles.units}>
-            {NUTRITION_UNITS.map((option) => {
-              const selected = option === fieldUnit;
-              return (
-                <Pressable
-                  key={option}
-                  style={[styles.unitChip, selected && styles.unitChipOn]}
-                  onPress={() => setFieldUnit(option)}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`Measure in ${option}`}
-                >
-                  <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
-                    {option}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          {unitsOpen ? (
+            <Animated.View
+              entering={PANEL_MOTION.entering}
+              exiting={PANEL_MOTION.exiting}
+              style={styles.options}
+            >
+              {NUTRITION_UNITS.map((option) => {
+                const selected = option === fieldUnit;
+                return (
+                  <Pressable
+                    key={option}
+                    style={[styles.option, selected && styles.optionOn]}
+                    onPress={() => { setFieldUnit(option); setUnitsOpen(false); }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Measure in ${option}`}
+                  >
+                    <Text style={[styles.optionLabel, selected && styles.optionLabelOn]}>
+                      {option}
+                    </Text>
+                    {selected ? (
+                      <CheckIcon size={11} color={colors.accent} weight="bold" />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </Animated.View>
+          ) : null}
 
           <ColorHoneycomb value={fieldColor} onChange={setFieldColor} />
 
           <Text style={styles.newFieldHint}>
-            Leave the target blank for no goal. The colour is what identifies it
-            on Today and on the chart.
+            The colour is what identifies it on Today and on the chart. Its
+            daily goal, if it gets one, is set in Settings.
           </Text>
 
           <Button
-            label="Create value"
+            label="Create nutrition"
             onPress={commitField}
             style={fieldName.trim().length === 0 ? styles.disabled : undefined}
           />
-        </View>
+        </Animated.View>
       ) : null}
 
       <SectionDivider
@@ -499,23 +529,48 @@ const styles = StyleSheet.create({
     color: colors.textFaint,
     lineHeight: 15,
   },
-  units: { flexDirection: 'row', gap: 6 },
-  unitChip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
+  /* The closed select: the answer, and the fact that there are others. */
+  select: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    width: 78,
+    height: 42,
+    borderRadius: radius.sm,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  unitChipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
-  unitLabel: {
+  selectOn: { borderColor: colors.accent },
+  selectValue: {
     ...typography.label,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
+    color: colors.accent,
+  },
+  /* The open list. One line each, so it reads down rather than across. */
+  options: {
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.accent + '55',
+    overflow: 'hidden',
+  },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+  },
+  optionOn: { backgroundColor: colors.accentMuted },
+  optionLabel: {
+    ...typography.label,
+    fontSize: 14,
     color: colors.textSecondary,
   },
-  unitLabelOn: { color: colors.accent },
+  optionLabelOn: { color: colors.accent, fontWeight: '600' },
   /*
     Centred, so a last row of two sits under the middle of the grid rather
     than hugging the left edge with a hole beside it.

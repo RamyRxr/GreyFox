@@ -19,3 +19,32 @@ export const CARD_MOTION = {
   entering: FadeIn.duration(200),
   exiting: FadeOut.duration(140),
 };
+
+/**
+ * How a window resizes when what is in it grows or shrinks.
+ *
+ * A window's height is its contents' height, so opening a disclosure inside
+ * one used to make the whole thing jump to a new size between two frames —
+ * which reads as the window being replaced rather than as it growing. A spring
+ * on the layout keeps the edges connected to what caused them to move.
+ *
+ * Softer and slower than `CARD_MOTION`: this moves the frame of everything on
+ * screen, and the same spring that feels lively on a card feels nervous on a
+ * whole window.
+ */
+export const WINDOW_MOTION = {
+  layout: LinearTransition.springify().damping(22).stiffness(240).mass(0.9),
+};
+
+/**
+ * How a panel that unfolds inside a form arrives and leaves.
+ *
+ * Plain fades, with the size change carried by the window's own layout spring
+ * above — a panel that also slides is two motions describing one event, and
+ * they never quite agree.
+ */
+export const PANEL_MOTION = {
+  layout: LinearTransition.springify().damping(20).stiffness(320),
+  entering: FadeIn.duration(200),
+  exiting: FadeOut.duration(130),
+};

@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { XIcon } from 'phosphor-react-native';
 
+import { WINDOW_MOTION } from './card-motion';
 import { colors, radius, spacing, typography } from '@/theme';
 
 interface Props {
@@ -57,7 +59,13 @@ export function WindowFrame({
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.window}>
+        {/*
+          Animated, so the window *grows* when a section unfolds inside it
+          rather than being replaced by a taller one between two frames. The
+          contents are laid out at their final size straight away and clipped
+          by `overflow: hidden` until the frame catches up.
+        */}
+        <Animated.View style={styles.window} layout={WINDOW_MOTION.layout}>
           <View style={styles.head}>
             <View style={styles.headText}>
               <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -94,7 +102,7 @@ export function WindowFrame({
           </ScrollView>
 
           {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
