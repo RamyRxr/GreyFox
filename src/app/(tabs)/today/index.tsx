@@ -17,10 +17,10 @@ import {
   useReadHoursSnapshot, useRestoreHoursSnapshot, useSetHourEntry, useUpdateHourCategory,
 } from '@/features/hours';
 import {
-  useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
+  useAddNutritionField, useFoods, useMealActions, useMeals,
   useFoodActions, useNutritionFields, useNutritionTotals,
   useReadNutritionSnapshot,
-  useRestoreNutritionSnapshot, useSavedMealActions,
+  useRestoreNutritionSnapshot, useSavedMealActions, useSetNutritionFieldOnToday,
   useSavedMeals, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useEditSession } from '@/features/editing';
@@ -80,7 +80,7 @@ export default function TodayScreen() {
   const { addSavedMeal } = useSavedMealActions();
   const addField = useAddNutritionField();
   const updateField = useUpdateNutritionField();
-  const archiveField = useArchiveNutritionField();
+  const setFieldOnToday = useSetNutritionFieldOnToday();
 
   const todos = useTodos(date);
   const addTodo = useAddTodo();
@@ -252,7 +252,19 @@ export default function TodayScreen() {
       unit: 'h',
     }));
 
-  const nutritionRings: ActivityRing[] = fields
+  /*
+    What the panel shows, and what it shows while it is being edited.
+
+    A value can be switched off without being archived — see `showOnToday`. So
+    the panel reads the ones that are on, and edit mode brings the rest back at
+    low opacity to be switched on again. Everything here follows that same
+    list: a ring for a value whose cell is hidden would be a goal for something
+    the screen is not reporting.
+  */
+  const shownFields = fields.filter((field) => field.showOnToday);
+  const gridFields = nutritionEdit.editing ? fields : shownFields;
+
+  const nutritionRings: ActivityRing[] = shownFields
     .filter((field) => (field.dailyTarget ?? 0) > 0)
     .map((field) => ({
       id: field.id,
@@ -265,7 +277,7 @@ export default function TodayScreen() {
 
   const unitBars = useMemo(() => {
     const groups = new Map<string, NutritionField[]>();
-    for (const field of fields) {
+    for (const field of shownFields) {
       if (field.unit === 'kcal') continue;
       const group = groups.get(field.unit);
       if (group) group.push(field);
@@ -286,7 +298,7 @@ export default function TodayScreen() {
       })
       // Nothing eaten in that unit yet means an empty track and a "0 g" caption.
       .filter((bar) => bar.total > 0);
-  }, [fields, nutritionTotals]);
+  }, [shownFields, nutritionTotals]);
 
   return (
     <>
@@ -495,7 +507,7 @@ export default function TodayScreen() {
           160" is the whole point of having set one.
         */}
         <Grid editing={nutritionEdit.editing} wide>
-          {fields.map((field) => (
+          {gridFields.map((field) => (
             <GridCell
               key={field.id}
               label={field.name}
@@ -504,7 +516,8 @@ export default function TodayScreen() {
               // field's name, and repeating it says nothing twice.
               unit={field.unit === 'kcal' ? undefined : field.unit}
               editing={nutritionEdit.editing}
-              onRemove={() => archiveField(field.id)}
+              hidden={!field.showOnToday}
+              onToggleHidden={() => setFieldOnToday(field.id, !field.showOnToday)}
               onChangeLabel={(text) => updateField(field.id, { name: text })}
               targetText={
                 fieldTargetDrafts[field.id] ??
@@ -527,6 +540,16 @@ export default function TodayScreen() {
             <AddCell label="Add field" onPress={() => setDialog('field')} />
           ) : null}
         </Grid>
+
+        {/*
+          Every value switched off leaves an empty grid, which looks broken
+          rather than tidy. The way back is edit mode, so the note says so.
+        */}
+        {!nutritionEdit.editing && fields.length > 0 && shownFields.length === 0 ? (
+          <Text style={styles.allHidden}>
+            Every value is hidden. Open edit to bring one back.
+          </Text>
+        ) : null}
 
         <Pressable
           style={styles.mealsButton}
@@ -687,6 +710,14 @@ const styles = StyleSheet.create({
     borderColor: colors.accent + '44',
   },
   mealsLabel: { ...typography.label, color: colors.accent, fontWeight: '500' },
+  allHidden: {
+    ...typography.caption,
+    fontSize: 12.5,
+    color: colors.textFaint,
+    textAlign: 'center',
+    paddingHorizontal: 11,
+    paddingBottom: spacing.sm,
+  },
   /* 2pt of headroom put the bar almost against the chart above it. */
   /*
     Air on both sides of the bar.

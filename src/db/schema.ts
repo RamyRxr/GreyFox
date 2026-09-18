@@ -149,6 +149,18 @@ export const nutritionFields = sqliteTable('nutrition_fields', {
   color: text('color').notNull(),
   showOnGraph: integer('show_on_graph', { mode: 'boolean' }).notNull(),
   showTargetOnGraph: integer('show_target_on_graph', { mode: 'boolean' }).notNull(),
+  /**
+   * Whether this value has a cell on the Today panel.
+   *
+   * Separate from `archivedAt`, which hides a value from *everywhere* — the
+   * food form, the pickers, every screen that offers one. This hides a cell
+   * from one grid and nothing else: a value you record but do not want to
+   * read every day is still a value you record.
+   *
+   * Defaulted `true` because that is what every existing row meant before the
+   * column existed, and a value added later is added to be looked at.
+   */
+  showOnToday: integer('show_on_today', { mode: 'boolean' }).notNull().default(true),
   dailyTarget: real('daily_target'),
   sortOrder: integer('sort_order').notNull(),
   archivedAt: text('archived_at'),

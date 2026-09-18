@@ -239,6 +239,7 @@ export function addNutritionField(
       color,
       showOnGraph: true,
       showTargetOnGraph: true,
+      showOnToday: true,
       dailyTarget,
       sortOrder,
       archivedAt: null,
@@ -261,6 +262,20 @@ export function updateNutritionField(
 export function setNutritionFieldOnGraph(id: string, showOnGraph: boolean): void {
   db.update(nutritionFields)
     .set({ showOnGraph, updatedAt: stamp() })
+    .where(eq(nutritionFields.id, id))
+    .run();
+}
+
+/**
+ * Shows or hides this value's cell on the Today panel.
+ *
+ * Deliberately not `archiveNutritionField`. Archiving retires a value from
+ * every screen in the app; this is one grid deciding what it puts in front of
+ * you, and the value goes on being recorded either way.
+ */
+export function setNutritionFieldOnToday(id: string, showOnToday: boolean): void {
+  db.update(nutritionFields)
+    .set({ showOnToday, updatedAt: stamp() })
     .where(eq(nutritionFields.id, id))
     .run();
 }

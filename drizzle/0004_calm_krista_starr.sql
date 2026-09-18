@@ -1,0 +1,1 @@
+ALTER TABLE `nutrition_fields` ADD `show_on_today` integer DEFAULT true NOT NULL;

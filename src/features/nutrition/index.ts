@@ -204,6 +204,11 @@ export function useSetNutritionFieldOnGraph() {
   return guard(nutrition.setNutritionFieldOnGraph);
 }
 
+/** Shows or hides a value's cell on the Today panel. See the repository note. */
+export function useSetNutritionFieldOnToday() {
+  return guard(nutrition.setNutritionFieldOnToday);
+}
+
 export function useSetNutritionFieldTargetOnGraph() {
   return guard(nutrition.setNutritionFieldTargetOnGraph);
 }

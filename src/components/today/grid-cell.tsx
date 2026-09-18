@@ -5,7 +5,7 @@ import Animated, {
   FadeOut,
   LinearTransition,
 } from 'react-native-reanimated';
-import { PlusIcon } from 'phosphor-react-native';
+import { EyeIcon, EyeSlashIcon, PlusIcon } from 'phosphor-react-native';
 
 import { PressableScale } from '../ui/pressable-scale';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -30,6 +30,21 @@ interface Props {
   color?: string;
   editing?: boolean;
   onRemove?: () => void;
+  /**
+   * Drawn faded: this cell is switched off and will not be here once edit mode
+   * closes. Only meaningful alongside `onToggleHidden`.
+   */
+  hidden?: boolean;
+  /**
+   * Shows or hides this cell, from the badge on its corner.
+   *
+   * Nutrition uses this where hours uses `onRemove`. The two are not the same
+   * act: archiving a value retires it from every screen in the app, and
+   * offering that as an × on the corner of a cell made "I do not want to look
+   * at this every day" and "I am done recording this" the same gesture. A grid
+   * deciding what it shows is not a change to the data at all.
+   */
+  onToggleHidden?: () => void;
   /**
    * Render the value as a tappable summary rather than an input.
    *
@@ -99,7 +114,8 @@ interface Props {
  * discarded every tap.
  */
 export function GridCell({
-  label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
+  label, value, onChangeValue, unit, color, editing, onRemove, hidden, onToggleHidden,
+  readOnly, onPress,
   target, targetText, onChangeTarget, targetRejected, onChangeLabel, onPickUnit, wide,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
@@ -383,10 +399,17 @@ export function GridCell({
         wide && styles.cellWrapWide,
       ]}
     >
-      <View style={[styles.cell, styles.cellReading, color ? { borderColor: color } : null]}>
+      <View
+        style={[
+          styles.cell,
+          styles.cellReading,
+          color ? { borderColor: color } : null,
+          hidden && styles.cellHidden,
+        ]}
+      >
         {body}
       </View>
-      {editing && (
+      {editing && onRemove ? (
         <Pressable
           style={styles.removeButtonEdit}
           onPress={onRemove}
@@ -398,7 +421,27 @@ export function GridCell({
             <Text style={styles.removeButtonEditText}>×</Text>
           </View>
         </Pressable>
-      )}
+      ) : null}
+      {editing && onToggleHidden ? (
+        <Pressable
+          style={styles.removeButtonEdit}
+          onPress={onToggleHidden}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityState={{ selected: !hidden }}
+          accessibilityLabel={
+            hidden ? `Show ${label} on Today` : `Hide ${label} from Today`
+          }
+        >
+          <View style={[styles.eyeCircle, hidden && styles.eyeCircleOff]}>
+            {hidden ? (
+              <EyeSlashIcon size={10} color={colors.textMuted} weight="bold" />
+            ) : (
+              <EyeIcon size={10} color={colors.onAccent} weight="bold" />
+            )}
+          </View>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }
@@ -706,7 +749,25 @@ const styles = StyleSheet.create({
     opacity: 0.9,
     fontVariant: ['tabular-nums'],
   },
+  /* Switched off: still legible, plainly not part of the reading. */
+  cellHidden: { opacity: 0.35 },
   removeButtonEdit: { position: 'absolute', top: -4, right: -4, zIndex: 10 },
+  /*
+    The same corner as the remove badge, saying the opposite thing.
+
+    Filled while the cell is on and hollow while it is off, so the badge itself
+    reads as the switch rather than as a second × in a different colour.
+  */
+  eyeCircle: {
+    width: 18, height: 18, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
+  eyeCircleOff: {
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
   removeButtonCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.warm, alignItems: 'center', justifyContent: 'center' },
   removeButtonEditText: { fontSize: 14, color: 'white', fontWeight: '600', marginTop: -1 },
   valueEditingSmall: { paddingVertical: 2 },

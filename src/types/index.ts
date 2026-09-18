@@ -61,6 +61,14 @@ export interface NutritionField extends Entity {
   showOnGraph: boolean;
   /** Whether its dashed target line is drawn. See `HourCategory`. */
   showTargetOnGraph: boolean;
+  /**
+   * Whether this value has a cell on the Today panel.
+   *
+   * Not the same question as archiving. Archiving hides a value everywhere and
+   * is how you retire one; this hides a cell from one grid, so a value you
+   * record without wanting to read it daily stays out of the way.
+   */
+  showOnToday: boolean;
   dailyTarget: number | null;
   sortOrder: number;
   archivedAt: Timestamp | null;
