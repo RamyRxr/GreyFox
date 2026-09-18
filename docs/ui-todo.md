@@ -452,3 +452,53 @@ beside the table it drives, so the day total and a meal's summary share one
 rule for what shows. A day is measured in whatever the foods eaten on it carry,
 which is not the same set from one day to the next — so which values you want
 in front of you is a decision there as well.
+
+## 13 · Hiding is not deleting
+
+### 13.1 · The × on a nutrition cell is gone — **done**
+
+Edit mode on Today put an × on the corner of every nutrition cell, and it
+**archived** the value: retired it from the food form, from every picker, from
+every screen that offers one. That made "I do not want to look at this every
+day" and "I am done recording this" the same gesture, on a badge that reads as
+delete.
+
+The badge is an **eye** now, and it toggles one thing: whether this value has a
+cell on the Today panel. Edit mode shows every value, the switched-off ones at
+low opacity, and tapping the badge brings one back — the same idea as the
+pencil on the values card, with the grid keeping its own shape.
+
+Archiving still exists, in Settings → Nutrition, which is where retiring a
+value belongs.
+
+**Migration `0004`** adds `nutrition_fields.show_on_today`, defaulted true —
+what every existing row meant before the column existed. It is a real column
+rather than window state because the Today panel is the screen you open twenty
+times a day: a preference that resets on every visit is not a preference.
+
+The whole panel follows it, not only the cells. A ring for a value whose cell
+is hidden would be a goal for something the screen is not reporting.
+
+### 13.2 · The food form stops asking for a daily target — **done**
+
+"New value" is **"New nutrition"**, and the box beside its name is gone.
+
+That box was the value's *daily target*, sitting a few points above the
+per-100 g boxes and looking exactly like them — so the commonest mistake was
+typing the food's protein into the goal for protein. A goal is a fact about
+your week, not about a chicken breast. Settings → Nutrition owns it, and so
+does the target box on the Today cell.
+
+In its place is the unit, as a **select**: the answer, a caret, and the four
+options on demand. They used to sit open permanently, which gave the least
+consequential question on the form a row of its own and made "g" — one
+character, and the answer nine times out of ten — as loud as the name.
+
+### 13.3 · Windows grow instead of jumping — **done**
+
+A window's height is its contents' height, so opening a section inside one
+jumped it to a new size between two frames, which reads as the window being
+replaced rather than as it growing. `WINDOW_MOTION` puts a spring on the
+window's layout and `PANEL_MOTION` fades the section in and out; the size
+change is carried by the window alone, because a panel that also slides is two
+motions describing one event and they never quite agree.
