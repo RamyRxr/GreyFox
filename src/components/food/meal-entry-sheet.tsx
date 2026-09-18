@@ -66,16 +66,6 @@ export function MealEntrySheet({
 
   const [addingField, setAddingField] = useState(false);
 
-  /*
-    Only the values this meal's foods actually carry.
-
-    Listing every field in the app put a column of dashes under a meal of oats
-    for sodium, water and everything else it has nothing to say about. A field
-    appears when something in the meal contributes to it — which is also what
-    makes "New value" meaningful: it adds a field to the library, and the
-    moment a food carries it, it shows up here on its own.
-  */
-  const shown = fields.filter((field) => (portionTotals[field.id] ?? 0) > 0);
   const [fieldName, setFieldName] = useState('');
   const [fieldUnit, setFieldUnit] = useState<string>('g');
   const [fieldTarget, setFieldTarget] = useState('');
@@ -100,6 +90,16 @@ export function MealEntrySheet({
 
   const items = toItems(portions);
   const portionTotals = totalsForItems(items, foods);
+  /*
+    Only the values this meal's foods actually carry.
+
+    Listing every field in the app put a column of dashes under a meal of oats
+    for sodium, water and everything else it has nothing to say about. A field
+    appears when something in the meal contributes to it — which is also what
+    makes "New value" meaningful: it adds a field to the library, and the
+    moment a food carries it, it shows up here on its own.
+  */
+  const shown = fields.filter((field) => (portionTotals[field.id] ?? 0) > 0);
 
   const commitField = () => {
     const trimmed = fieldName.trim();
