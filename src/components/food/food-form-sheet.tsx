@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { ImageIcon, PlusIcon, XIcon } from 'phosphor-react-native';
+import {
+  ForkKnifeIcon, ImageIcon, PlusIcon, ScalesIcon, XIcon,
+} from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
-import { TextField } from '../ui/text-field';
 import { ColorHoneycomb } from '../ui/color-honeycomb';
+import { LineField } from '../ui/line-field';
 import { NUTRITION_UNITS } from '../ui/add-field-dialog';
-import { SheetFrame } from '../layout/sheet-frame';
+import { SectionDivider } from '../layout/section-divider';
+import { TextField } from '../ui/text-field';
+import { UnitInput } from '../ui/unit-input';
+import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
-import { categoryColors, colors, layout, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
 interface Props {
@@ -38,11 +43,18 @@ interface Props {
 /**
  * Add or edit a food — its name, a photo, and its values per 100 g.
  *
- * **The values are a list, not a grid.** They were a two-column grid of boxes,
- * each nearly half the screen wide to hold three digits, with the field name
- * shouted in caps above it. One row per value — name on the left, a box just
- * wide enough for a number on the right — is shorter, reads down the way a
- * label does, and leaves the numbers in a single column the eye can scan.
+ * **A window, and chapter breaks rather than panels.** It was a full-screen
+ * sheet of three raised boxes, which made filling in one food feel like being
+ * sent somewhere to complete a record. It is three short questions; it opens
+ * over what you were doing, at the same width as every other window, and the
+ * sections are separated by rules instead of walls.
+ *
+ * **The values are a grid, not a list of boxed rows.** One row per value —
+ * dot, name, a bordered box, a stranded unit — stacked a box inside a card
+ * inside a panel, and eight of them ran off the bottom of the screen. The grid
+ * is the same shape the day total and a meal's summary use: the name, a rule
+ * in the value's colour, then the figure. The only difference here is that the
+ * figure is typed rather than read.
  *
  * **A missing value can be created from here.** Typing in a food is exactly
  * when you discover the label lists something you never set up, and being sent
@@ -78,6 +90,8 @@ export function FoodFormSheet({
         )
       : {},
   );
+  /** Which cell has the caret, so its border can say so. */
+  const [focused, setFocused] = useState<string | null>(null);
 
   const [addingField, setAddingField] = useState(false);
   const [fieldName, setFieldName] = useState('');
@@ -154,51 +168,35 @@ export function FoodFormSheet({
   };
 
   return (
-    <SheetFrame
+    <WindowFrame
       visible={visible}
       title={food ? 'Edit food' : 'New food'}
-      subtitle="Values per 100 g"
+      subtitle="A name, a photo if you want one, and what is on the label"
       onClose={onClose}
       footer={
         <>
           <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
-          <Button label={food ? 'Save' : 'Add food'} onPress={save} style={styles.action} />
+          <Button label={food ? 'Save changes' : 'Add food'} onPress={save} style={styles.action} />
         </>
       }
     >
-      {/*
-        Each part of the form sits on its own raised surface, the way every
-        other screen in the app groups things. Laid straight onto the
-        background with a 7pt gap between them, the photo, the name and the
-        values read as one undifferentiated column of controls rather than as
-        three questions being asked in turn.
-      */}
-      <View style={styles.panel}>
-        <Text style={styles.section}>WHAT IS IT CALLED?</Text>
+      <View style={styles.head}>
+        <LineField
+          label="What is it called"
+          size="title"
+          value={name}
+          onChangeText={setName}
+          placeholder="Chicken breast"
+          accessibilityLabel="Food name"
+        />
+
         {/*
-          The name gets its own line, full width.
+          The photo beside the note, not beside the name.
 
-          It shared one with the photo picker, which left the field a stub —
+          It shared a line with the name once, which left the field a stub —
           the longest thing a food is called competing for space with a 52pt
-          square. The picker sits beside the optional note instead, where
-          neither needs the room.
+          square. Neither of these two needs the room.
         */}
-        <View style={styles.nameBox}>
-          <TextField
-            style={styles.nameInput}
-            value={name}
-            onChangeText={setName}
-            placeholder="Chicken breast"
-            placeholderTextColor={colors.textFaint}
-            accessibilityLabel="Food name"
-          />
-        </View>
-
-        <View style={styles.labelRow}>
-          <Text style={styles.section}>PHOTO AND NOTE</Text>
-          <Text style={styles.optional}>optional</Text>
-        </View>
-
         <View style={styles.identity}>
           <Pressable
             style={styles.imagePicker}
@@ -216,21 +214,31 @@ export function FoodFormSheet({
             )}
           </Pressable>
 
-          <View style={styles.noteBox}>
-            <TextField
-              style={styles.noteInput}
+          <View style={styles.grow}>
+            <LineField
+              label="Note — optional"
               value={note}
               onChangeText={setNote}
               placeholder="Brand, shop, how it is cooked…"
-              placeholderTextColor={colors.textFaint}
               accessibilityLabel="Note about this food"
             />
           </View>
         </View>
       </View>
 
-      <View style={styles.panel}>
-        <Text style={styles.section}>WHICH VALUES DOES IT CARRY?</Text>
+      <SectionDivider
+        label="Which values it carries"
+        icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
+        value={carried.length > 0 ? String(carried.length) : undefined}
+      />
+
+      {/*
+        A rule in the value's colour under each chip, rather than a dot beside
+        the name. The dot was a 6pt circle doing the identifying, set against a
+        filled pill that already had a background — two roundels in one chip.
+        An underline carries the same colour at the width of the word it
+        belongs to, and it is the shape the value wears everywhere else.
+      */}
       <View style={styles.chips}>
         {fields.map((field) => {
           const on = carried.includes(field.id);
@@ -243,166 +251,179 @@ export function FoodFormSheet({
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${field.name}${on ? ', carried' : ', not carried'}`}
             >
-              <View
-                style={[
-                  styles.chipDot,
-                  { backgroundColor: on ? field.color : colors.divider },
-                ]}
-              />
               <Text style={[styles.chipLabel, on && styles.chipLabelOn]}>
                 {field.name}
               </Text>
+              <View
+                style={[
+                  styles.chipRule,
+                  { backgroundColor: on ? field.color : colors.divider },
+                ]}
+              />
             </Pressable>
           );
         })}
 
         {addingField ? null : (
           <Pressable
-            style={[styles.chip, styles.chipNew]}
+            style={styles.addValue}
             onPress={() => setAddingField(true)}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Add a new value"
           >
-            <PlusIcon size={11} color={colors.accent} />
-            <Text style={[styles.chipLabel, styles.chipLabelOn]}>New value</Text>
+            <PlusIcon size={14} color={colors.accent} weight="bold" />
           </Pressable>
         )}
       </View>
 
-        {addingField ? (
-          <View style={styles.newField}>
-            <View style={styles.newFieldHead}>
-              <Text style={styles.newFieldTitle}>New value</Text>
-              <Pressable
-                onPress={() => setAddingField(false)}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel new value"
-              >
-                <XIcon size={14} color={colors.textMuted} />
-              </Pressable>
+      {addingField ? (
+        <View style={styles.newField}>
+          <View style={styles.newFieldHead}>
+            <Text style={styles.newFieldTitle}>NEW VALUE</Text>
+            <Pressable
+              onPress={() => setAddingField(false)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel new value"
+            >
+              <XIcon size={14} color={colors.textMuted} />
+            </Pressable>
+          </View>
+
+          {/*
+            Name and target on one line, both at 42pt.
+
+            They were full-height fields — 54pt each, the size a field gets
+            when it owns its line — stacked inside a panel inside a card. Three
+            nested surfaces of chrome around two short answers.
+          */}
+          <View style={styles.newFieldRow}>
+            <View style={styles.newNameBox}>
+              <TextField
+                style={styles.newNameInput}
+                value={fieldName}
+                onChangeText={setFieldName}
+                placeholder="Sodium, Fibre…"
+                placeholderTextColor={colors.textFaint}
+                accessibilityLabel="New value name"
+              />
             </View>
-
-            {/*
-              Name and target on one line — the same shape the Nutrition
-              settings editor uses, so the two places that create a value do
-              not look like two different features.
-            */}
-            <View style={styles.newFieldRow}>
-              <View style={[styles.inputBox, styles.grow]}>
-                <TextField
-                  style={styles.input}
-                  value={fieldName}
-                  onChangeText={setFieldName}
-                  placeholder="Sodium, Fibre…"
-                  placeholderTextColor={colors.textFaint}
-                  accessibilityLabel="New value name"
-                />
-              </View>
-              <View style={[styles.inputBox, styles.newTargetBox]}>
-                <TextField
-                  style={styles.newTargetInput}
-                  value={fieldTarget}
-                  onChangeText={setFieldTarget}
-                  placeholder="—"
-                  placeholderTextColor={colors.textFaint}
-                  keyboardType="decimal-pad"
-                  accessibilityLabel="Daily target for the new value"
-                />
-                <Text style={styles.newTargetUnit}>{fieldUnit}</Text>
-              </View>
-            </View>
-
-            <View style={styles.units}>
-              {NUTRITION_UNITS.map((option) => {
-                const selected = option === fieldUnit;
-                return (
-                  <Pressable
-                    key={option}
-                    style={[styles.unitChip, selected && styles.unitChipOn]}
-                    onPress={() => setFieldUnit(option)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={`Measure in ${option}`}
-                  >
-                    <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
-                      {option}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Text style={styles.newFieldHint}>
-              Leave the target blank for no goal. The colour is what identifies
-              it on Today and on the chart.
-            </Text>
-
-            <ColorHoneycomb value={fieldColor} onChange={setFieldColor} />
-
-            <Button
-              label="Create value"
-              onPress={commitField}
-              style={fieldName.trim().length === 0 ? styles.disabled : undefined}
+            <UnitInput
+              value={fieldTarget}
+              onChangeText={setFieldTarget}
+              unit={fieldUnit}
+              digits={fieldUnit === 'kcal' ? 4 : 3}
+              accessibilityLabel="Daily target for the new value"
             />
           </View>
-        ) : null}
-      </View>
+
+          {/*
+            Pills sized to the word, not four boxes sharing the width.
+
+            "g" is one character and was given a quarter of the row, which made
+            the unit picker the heaviest thing on the form and the least
+            important. A closed list still, though — Today groups fields by
+            unit to decide which bars to draw, so a typo of "gr" for "g" would
+            silently split one value across two bars that each look whole.
+          */}
+          <View style={styles.units}>
+            {NUTRITION_UNITS.map((option) => {
+              const selected = option === fieldUnit;
+              return (
+                <Pressable
+                  key={option}
+                  style={[styles.unitChip, selected && styles.unitChipOn]}
+                  onPress={() => setFieldUnit(option)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`Measure in ${option}`}
+                >
+                  <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
+                    {option}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <ColorHoneycomb value={fieldColor} onChange={setFieldColor} />
+
+          <Text style={styles.newFieldHint}>
+            Leave the target blank for no goal. The colour is what identifies it
+            on Today and on the chart.
+          </Text>
+
+          <Button
+            label="Create value"
+            onPress={commitField}
+            style={fieldName.trim().length === 0 ? styles.disabled : undefined}
+          />
+        </View>
+      ) : null}
+
+      <SectionDivider
+        label="Per 100 g"
+        icon={<ScalesIcon size={13} color={colors.textSecondary} />}
+        caption="As written on the label. Every portion is scaled from these."
+      />
 
       {carried.length === 0 ? (
         <Text style={styles.warning}>
-          Pick at least one value, or this food adds nothing to a meal.
+          Pick at least one value above, or this food adds nothing to a meal.
         </Text>
       ) : (
-        <View style={styles.card}>
+        /*
+          The day total's shape, with the figure typed instead of read.
+
+          Name, a rule in the value's colour, then the number. Three across, so
+          eight values are three lines rather than eight — and the cell itself
+          is the input, which is what removes the box-inside-a-card-inside-a-
+          panel the old rows were built from.
+        */
+        <View style={styles.grid}>
           {fields
             .filter((field) => carried.includes(field.id))
-            .map((field, index) => (
-              <View key={field.id} style={[styles.valueRow, index > 0 && styles.divided]}>
-                <View style={[styles.dot, { backgroundColor: field.color }]} />
-                <Text style={styles.valueName} numberOfLines={1}>{field.name}</Text>
-                <View style={styles.valueBox}>
+            .map((field) => (
+              <View
+                key={field.id}
+                style={[styles.cell, focused === field.id && styles.cellOn]}
+              >
+                <Text style={styles.cellName} numberOfLines={1}>{field.name}</Text>
+                <View style={[styles.cellRule, { backgroundColor: field.color }]} />
+                <View style={styles.cellValue}>
                   <TextField
-                    style={styles.valueInput}
+                    style={styles.cellInput}
                     value={values[field.id] ?? ''}
                     onChangeText={(text) =>
                       setValues((current) => ({ ...current, [field.id]: text }))
                     }
+                    onFocus={() => setFocused(field.id)}
+                    onBlur={() => setFocused((current) =>
+                      current === field.id ? null : current,
+                    )}
                     keyboardType="decimal-pad"
                     placeholder="—"
                     placeholderTextColor={colors.textFaint}
                     selectTextOnFocus
                     accessibilityLabel={`${field.name} per 100 grams`}
                   />
+                  <Text style={styles.cellUnit}>{field.unit}</Text>
                 </View>
-                <Text style={styles.valueUnit}>{field.unit}</Text>
               </View>
             ))}
         </View>
       )}
-
-      <Text style={styles.note}>Per 100 g, as written on the label.</Text>
-    </SheetFrame>
+    </WindowFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  /*
-    One raised surface per question.
-
-    Radius follows the concentric rule — a 10pt inner box inside a 14pt panel
-    with 14pt of padding reads as nested rather than as two rectangles that
-    happen to overlap.
-  */
-  panel: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-  },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  head: { gap: spacing.md },
+  identity: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  grow: { flex: 1 },
+  /* Unchanged: a dashed square that becomes the photo it is holding. */
   imagePicker: {
     width: 52, height: 52, borderRadius: radius.md,
     alignItems: 'center', justifyContent: 'center',
@@ -415,63 +436,33 @@ const styles = StyleSheet.create({
   },
   imageHint: { ...typography.caption, fontSize: 12, color: colors.accent },
   preview: { width: '100%', height: '100%' },
-  nameBox: {
-    flex: 1,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  /* One height for every field on the form. See `layout.fieldHeight`. */
-  nameInput: {
-    ...typography.row,
-    fontSize: 16,
-    color: colors.text,
-    height: layout.fieldHeight,
-  },
-  noteBox: {
-    flex: 1,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  noteInput: {
-    ...typography.row,
-    fontSize: 15.5,
-    color: colors.text,
-    height: layout.fieldHeight,
-  },
-  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  optional: { ...typography.caption, fontSize: 12, color: colors.textFaint, fontStyle: 'italic' },
-  section: {
-    ...typography.caption,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    color: colors.textMuted,
-    paddingLeft: 1,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    // 38pt tall once the label's line box is counted — the most a chip row
-    // can give and still fit four across on a narrow phone.
-    paddingVertical: 10,
-    paddingHorizontal: 13,
-    borderRadius: radius.pill,
+    gap: 5,
+    paddingTop: 8,
+    paddingBottom: 6,
+    paddingHorizontal: 12,
+    borderRadius: radius.sm,
     backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
   },
   chipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '55' },
-  chipNew: { borderStyle: 'dashed', borderColor: colors.accent + '55' },
-  chipDot: { width: 6, height: 6, borderRadius: 3 },
   chipLabel: { fontSize: 12.5, fontWeight: '500', color: colors.textSecondary },
   chipLabelOn: { color: colors.accent },
+  /* The colour, at the width of the word it belongs to. */
+  chipRule: { alignSelf: 'stretch', height: 2, borderRadius: 1 },
+  addValue: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '66',
+  },
   newField: {
     gap: spacing.sm,
     padding: spacing.md,
@@ -481,99 +472,84 @@ const styles = StyleSheet.create({
     borderColor: colors.accent + '55',
   },
   newFieldHead: { flexDirection: 'row', alignItems: 'center' },
-  newFieldRow: { flexDirection: 'row', gap: spacing.sm },
-  grow: { flex: 1 },
-  newTargetBox: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  newTargetInput: {
+  newFieldTitle: {
     flex: 1,
-    ...typography.value,
-    fontSize: 15.5,
-    color: colors.text,
-    height: layout.fieldHeight,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
+    ...typography.cardLabel,
+    fontSize: 11,
+    letterSpacing: 1,
+    color: colors.accent,
   },
-  newTargetUnit: { ...typography.caption, fontSize: 12, color: colors.accent },
-  newFieldHint: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textFaint,
-    lineHeight: 15,
-  },
-  newFieldTitle: { flex: 1, ...typography.cardLabel, color: colors.accent },
-  inputBox: {
+  newFieldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  newNameBox: {
+    flex: 1,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  input: {
-    ...typography.row,
-    fontSize: 15.5,
-    color: colors.text,
-    height: layout.fieldHeight,
+  /* 42, matching UnitInput beside it — not the 54 a field owning its line gets. */
+  newNameInput: { ...typography.row, fontSize: 14.5, color: colors.text, height: 42 },
+  newFieldHint: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textFaint,
+    lineHeight: 15,
   },
   units: { flexDirection: 'row', gap: 6 },
   unitChip: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  unitChipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
-  unitLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
-  unitLabelOn: { color: colors.accent },
-  card: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    overflow: 'hidden',
-  },
-  valueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
-  dot: { width: 9, height: 9, borderRadius: 5 },
-  valueName: { flex: 1, ...typography.row, color: colors.text },
-  /* Wide enough for four digits and no wider — it holds a number, not a name. */
-  valueBox: {
-    width: 74,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  valueInput: {
+  unitChipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
+  unitLabel: {
+    ...typography.label,
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  unitLabelOn: { color: colors.accent },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  /*
+    Three across. A fixed share rather than `flexGrow`, so a last row of one
+    does not stretch into a cell three times the width of the ones above it.
+  */
+  cell: {
+    width: '31.5%',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  /* The caret is in this one. */
+  cellOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  cellName: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  cellRule: { width: 22, height: 2, borderRadius: 1 },
+  cellValue: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
+  cellInput: {
+    minWidth: 34,
     ...typography.value,
-    fontSize: 15.5,
+    fontSize: 16,
+    fontWeight: '600',
     color: colors.text,
-    height: 46,
-    textAlign: 'center',
+    height: 30,
+    textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
-  valueUnit: { ...typography.caption, color: colors.textMuted, width: 30 },
+  cellUnit: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   warning: {
     ...typography.caption,
     color: colors.warm,
     textAlign: 'center',
     paddingVertical: spacing.md,
-  },
-  note: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textFaint,
-    textAlign: 'center',
-    paddingTop: spacing.sm,
   },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },

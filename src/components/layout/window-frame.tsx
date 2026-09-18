@@ -13,18 +13,14 @@ interface Props {
   subtitle?: string;
   onClose: () => void;
   /**
-   * How much of the screen the window takes.
+   * Controls in the head, before the close button.
    *
-   * `medium` is a form: as tall as what is in it, floating in the middle.
-   * `max` is a place you stay in for a while — it fills the screen but for a
-   * margin, so what is behind it is still visible as context rather than as
-   * something you might tap.
-   *
-   * **Width does not vary with it.** Both sizes are the same width, because a
-   * window that changes shape depending on what is in it reads as a different
-   * window every time. See `backdrop`.
+   * For things done *to* what the window is about — save it as a recipe,
+   * delete it — as opposed to the footer, which is how you leave. They were
+   * buttons at the bottom of the body, where they sat between the last section
+   * and the footer and read as two more form controls.
    */
-  size?: 'medium' | 'max';
+  actions?: ReactNode;
   /** Pinned below the body — Save and Cancel, which must not scroll away. */
   footer?: ReactNode;
   children: ReactNode;
@@ -47,10 +43,8 @@ interface Props {
  * these, and a mistimed tap should not throw it away. The X does that.
  */
 export function WindowFrame({
-  visible, title, subtitle, onClose, size = 'medium', footer, children,
+  visible, title, subtitle, onClose, actions, footer, children,
 }: Props) {
-  const max = size === 'max';
-
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       {/*
@@ -60,10 +54,10 @@ export function WindowFrame({
         which collapses the window the moment a field takes focus.
       */}
       <KeyboardAvoidingView
-        style={[styles.backdrop, max && styles.backdropMax]}
+        style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={[styles.window, max && styles.windowMax]}>
+        <View style={styles.window}>
           <View style={styles.head}>
             <View style={styles.headText}>
               <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -71,6 +65,7 @@ export function WindowFrame({
                 <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text>
               ) : null}
             </View>
+            {actions}
             <Pressable
               onPress={onClose}
               hitSlop={12}
@@ -83,7 +78,7 @@ export function WindowFrame({
           </View>
 
           <ScrollView
-            style={[styles.body, max && styles.bodyMax]}
+            style={styles.body}
             contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="handled"
             /*
@@ -111,17 +106,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
     /*
-      The horizontal padding is the same at both sizes, on purpose.
+      One padding, and therefore one width.
 
       On a phone the window is narrower than its 460 cap, so this padding *is*
-      the width — and varying it by size would give every window a different
-      one. Only the vertical margin changes: a form floats, a place fills.
+      the width. Varying it per window is how three windows on one screen ended
+      up three different widths.
     */
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.xxl,
   },
-  backdropMax: { paddingVertical: spacing.lg },
   window: {
+    // Never taller than the screen it floats on; shorter whenever it can be.
     maxHeight: '100%',
     // Capped so a form does not stretch across a tablet.
     maxWidth: 460,
@@ -133,8 +128,6 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
     overflow: 'hidden',
   },
-  /* Fills the padded area rather than hugging its contents. */
-  windowMax: { flex: 1 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,9 +146,15 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  /* Hugs its contents at medium; fills the window at max. */
+  /*
+    Hugs its contents, and shrinks to fit when there are more of them than the
+    window's cap allows.
+
+    This is what makes a window with two meals in it two meals tall. The `max`
+    size that used to exist filled the screen whatever it held, which left an
+    empty day's window mostly empty — a lot of nothing, framed.
+  */
   body: { flexGrow: 0 },
-  bodyMax: { flex: 1, flexGrow: 1 },
   bodyContent: { padding: spacing.lg, gap: spacing.md },
   footer: {
     flexDirection: 'row',

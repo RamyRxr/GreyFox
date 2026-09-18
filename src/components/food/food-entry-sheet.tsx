@@ -5,6 +5,7 @@ import { ForkKnifeIcon, PlusIcon, ScalesIcon, SparkleIcon } from 'phosphor-react
 import { Button } from '../ui/button';
 import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
+import { ValueTable } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
 import { totalsForItems } from '@/features/nutrition';
@@ -70,7 +71,15 @@ export function FoodEntrySheet({
   const totals = food && weight !== null
     ? totalsForItems([{ foodId: food.id, grams: weight }], foods)
     : {};
-  const shown = fields.filter((field) => (totals[field.id] ?? 0) > 0);
+  /*
+    The values this food carries, or all of them reading dashes.
+
+    A food with nothing on it yet still gets a table: it says what it *will* be
+    measured in, and a card that appears out of nowhere on the first keystroke
+    is a worse surprise than one that was always there.
+  */
+  const carried = fields.filter((field) => (totals[field.id] ?? 0) > 0);
+  const tableFields = carried.length > 0 ? carried : fields;
 
   const canSave = food !== null && weight !== null && weight > 0;
 
@@ -132,14 +141,15 @@ export function FoodEntrySheet({
             );
           })}
 
+          {/* A plus, not a chip saying "New food" — see `PortionEditor`. */}
           <Pressable
-            style={[styles.chip, styles.chipNew]}
+            style={styles.addFood}
             onPress={onAddFood}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Add a new food"
           >
-            <PlusIcon size={11} color={colors.accent} />
-            <Text style={[styles.chipLabel, styles.chipLabelOn]}>New food</Text>
+            <PlusIcon size={14} color={colors.accent} weight="bold" />
           </Pressable>
         </View>
       </View>
@@ -183,25 +193,14 @@ export function FoodEntrySheet({
               scale. One shape for one kind of number, so a figure read here
               and the same figure read there are recognisably the same thing.
             */}
-            {shown.length > 0 ? (
-              <View style={styles.totalsCard}>
-                {shown.map((field) => (
-                  <View key={field.id} style={styles.totalsColumn}>
-                    <Text style={styles.totalsValue}>
-                      {Math.round((totals[field.id] ?? 0) * 10) / 10}
-                    </Text>
-                    <View style={[styles.totalsRule, { backgroundColor: field.color }]} />
-                    <Text style={styles.totalsName} numberOfLines={1}>{field.name}</Text>
-                  </View>
-                ))}
-              </View>
-            ) : (
+            <ValueTable fields={tableFields} values={totals} />
+            {carried.length === 0 ? (
               <Text style={styles.totalsEmpty}>
                 {weight === null
                   ? 'Type a weight and its values appear here.'
                   : 'This food has no values on it yet. Edit it in Settings to add some.'}
               </Text>
-            )}
+            ) : null}
           </View>
         </>
       ) : (
@@ -215,7 +214,7 @@ export function FoodEntrySheet({
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -227,7 +226,16 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  chipNew: { borderStyle: 'dashed', borderColor: colors.accent + '66' },
+  addFood: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '66',
+  },
   chipLabel: { fontSize: 12.5, color: colors.textSecondary },
   chipLabelOn: { color: colors.accent },
   weightCard: {
@@ -265,21 +273,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   gramsUnit: { ...typography.caption, color: colors.textMuted },
-  totalsCard: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.lg,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  totalsColumn: { gap: 4, minWidth: 54 },
-  totalsValue: { ...typography.row, color: colors.text, fontWeight: '600' },
-  totalsRule: { height: 2, borderRadius: 1 },
-  totalsName: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
   totalsEmpty: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 17 },
   hint: {
     ...typography.caption,

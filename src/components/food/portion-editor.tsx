@@ -107,15 +107,23 @@ export function PortionEditor({
           );
         })}
 
+        {/*
+          A plus, not a chip that says "New food".
+
+          It sits at the end of a row of foods, all of which are chips that
+          say a name — so a chip saying "New food" read as a food called New
+          Food. A round + at the end of a list is the one shape that cannot be
+          mistaken for a member of it.
+        */}
         {onAddFood ? (
           <Pressable
-            style={[styles.chip, styles.chipNew]}
+            style={styles.addFood}
             onPress={onAddFood}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel="Add a new food"
           >
-            <PlusIcon size={11} color={colors.accent} />
-            <Text style={[styles.chipLabel, { color: colors.accent }]}>New food</Text>
+            <PlusIcon size={14} color={colors.accent} weight="bold" />
           </Pressable>
         ) : null}
       </View>
@@ -203,7 +211,7 @@ export function PortionEditor({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
   label: { ...typography.caption, fontSize: 12, letterSpacing: 0.6, color: colors.textMuted },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -215,7 +223,16 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  chipNew: { borderStyle: 'dashed', borderColor: colors.accent + '66' },
+  addFood: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '66',
+  },
   chipLabel: { fontSize: 12.5, color: colors.textSecondary },
   contribution: {
     flexDirection: 'row',

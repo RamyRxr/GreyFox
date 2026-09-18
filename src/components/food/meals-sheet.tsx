@@ -9,6 +9,7 @@ import { FoodEntrySheet } from './food-entry-sheet';
 import { FoodFormSheet } from './food-form-sheet';
 import { MealEntrySheet } from './meal-entry-sheet';
 import { SectionDivider } from '../layout/section-divider';
+import { ValueTable } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { usePinFirst } from '@/features/pins';
 import { formatFieldValue, formatFullDate, todayKey } from '@/lib';
@@ -149,46 +150,46 @@ export function MealsSheet({
     */}
     <WindowFrame
       visible={visible && !busy}
-      size="max"
       title={isToday ? "Today's Meals & Foods" : 'Meals & Foods'}
       subtitle={
         isToday
-          ? 'Log what you eat and the day adds itself up — eating better starts with knowing what you actually ate.'
-          : `${formatFullDate(date)} — log what you ate and the day adds itself up.`
+          ? 'Eating better starts with knowing what you actually ate.'
+          : formatFullDate(date)
       }
       onClose={onClose}
+      /*
+        Pinned, not scrolled to.
+
+        They were the last thing in the body, so on a day with six meals in it
+        the way to add a seventh was below all six. The two ways in do not move
+        with the list they add to.
+      */
+      footer={
+        <>
+          <Pressable style={styles.add} onPress={beginAdd} accessibilityRole="button">
+            <PlusIcon size={14} color={colors.accent} />
+            <Text style={styles.addLabel}>Add a meal</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.add}
+            onPress={() =>
+              setFoodEntry((current) => ({ open: true, opens: current.opens + 1 }))
+            }
+            accessibilityRole="button"
+          >
+            <PlusIcon size={14} color={colors.accent} />
+            <Text style={styles.addLabel}>Add a food</Text>
+          </Pressable>
+        </>
+      }
     >
       <SectionDivider
         label="Day total"
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
       />
 
-      {/*
-        A table: the names across the top, each day's sum underneath its own
-        name, separated by a rule in that value's colour.
-
-        Boxed chips put a border around every figure, which made eight values
-        read as eight separate things rather than as one day's reading. A
-        shared header line is what says "these are columns of the same table" —
-        and putting the colour in the rule keeps the tie back to the same
-        value's cell on Today without spending a border on it.
-
-        Four to a row rather than one long line: at eight values a single row
-        gives each column about a dozen points, which is narrower than the word
-        "Protein".
-      */}
-      <View style={styles.totals}>
-        {fields.map((field) => (
-          <View key={field.id} style={styles.totalColumn}>
-            <Text style={styles.totalName} numberOfLines={1}>{field.name}</Text>
-            <View style={[styles.totalRule, { backgroundColor: field.color }]} />
-            <Text style={styles.totalValue} numberOfLines={1}>
-              {Math.round(totals[field.id] ?? 0).toLocaleString()}
-              <Text style={styles.totalUnit}> {field.unit}</Text>
-            </Text>
-          </View>
-        ))}
-      </View>
+      <ValueTable fields={fields} values={totals} />
 
       <SectionDivider
         label="Logged"
@@ -213,21 +214,6 @@ export function MealsSheet({
         ))
       )}
 
-      <View style={styles.addRow}>
-        <Pressable style={styles.addButton} onPress={beginAdd} accessibilityRole="button">
-          <PlusIcon size={14} color={colors.accent} />
-          <Text style={styles.addLabel}>Add a meal</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.addButton}
-          onPress={() => setFoodEntry((current) => ({ open: true, opens: current.opens + 1 }))}
-          accessibilityRole="button"
-        >
-          <PlusIcon size={14} color={colors.accent} />
-          <Text style={styles.addLabel}>Add a food</Text>
-        </Pressable>
-      </View>
     </WindowFrame>
 
     <MealEntrySheet
@@ -262,7 +248,6 @@ export function MealsSheet({
           : undefined
       }
       onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
-      onAddField={onAddField}
     />
 
     <FoodEntrySheet
@@ -382,41 +367,6 @@ function LoggedMeal({
 }
 
 const styles = StyleSheet.create({
-  totals: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-  },
-  /* Four to a row. `flexBasis` decides the count; `flexGrow` fills a short row. */
-  totalColumn: { flexGrow: 1, flexBasis: '25%', alignItems: 'center', gap: 4 },
-  /*
-    The name, at a size it can be read at.
-
-    It was 12pt in `textMuted`, which is the size and the colour of a footnote
-    — and the name is what makes the number mean anything. Protein and carbs
-    are different facts; a column of unreadable labels turns the whole table
-    into four numbers you have to remember the order of.
-  */
-  totalName: { ...typography.caption, fontSize: 13.5, color: colors.textSecondary },
-  totalRule: { width: 22, height: 2, borderRadius: 1 },
-  totalValue: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  totalUnit: {
-    ...typography.caption,
-    fontSize: 13,
-    fontWeight: '400',
-    color: colors.textSecondary,
-  },
   meal: {
     gap: 6,
     paddingVertical: spacing.md,
@@ -460,18 +410,24 @@ const styles = StyleSheet.create({
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  addRow: { flexDirection: 'row', gap: spacing.sm },
-  addButton: {
+  /*
+    Filled rather than dashed, now that they live in the footer.
+
+    A dashed border says "an empty slot you could fill" — right for a button
+    sitting at the end of a list, wrong for the two permanent controls of a
+    window. This is the same treatment the Add meal button wears on Today.
+  */
+  add: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentMuted,
     borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.divider,
+    borderColor: colors.accent + '44',
   },
   addLabel: { ...typography.label, fontSize: 13, color: colors.accent },
 });
