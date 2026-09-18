@@ -33,10 +33,7 @@ export { UndoBar } from './ui/undo-bar';
 export { EditSeriesDialog } from './ui/edit-series-dialog';
 export { TextField } from './ui/text-field';
 export { chartPointer, type PointerSeries } from './charts/chart-pointer';
-export { ActivityRings, type Ring as ActivityRing } from './charts/activity-rings';
-export { HoursPie } from './charts/hours-pie';
-export { ProgressBars } from './charts/progress-bars';
-export { ProgressDeck } from './charts/progress-deck';
+export { ProgressBars, type Ring as ActivityRing } from './charts/progress-bars';
 export { SearchField } from './ui/search-field';
 
 // Added in the polish pass.

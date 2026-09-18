@@ -321,7 +321,6 @@ export default function GymSettingsScreen() {
                 value={String(restSeconds)}
                 onChangeText={setRest}
                 keyboardType="number-pad"
-                selectTextOnFocus
                 accessibilityLabel="Default rest in seconds"
               />
               <Text style={styles.restUnit}>seconds</Text>

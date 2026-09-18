@@ -235,7 +235,6 @@ function Stepper({
           placeholderTextColor={colors.textFaint}
           onChangeText={(text) => onChange(clamp(parseNumber(text) ?? 0))}
           keyboardType="number-pad"
-          selectTextOnFocus
           accessibilityLabel={label}
         />
         <Text style={styles.valueUnit}>{unit}</Text>

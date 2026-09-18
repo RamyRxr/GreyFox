@@ -502,3 +502,65 @@ replaced rather than as it growing. `WINDOW_MOTION` puts a spring on the
 window's layout and `PANEL_MOTION` fades the section in and out; the size
 change is carried by the window alone, because a panel that also slides is two
 motions describing one event and they never quite agree.
+
+## 14 · The bug that ate digits, and one chart instead of three
+
+### 14.1 · `selectTextOnFocus` is gone from the whole app — **done**
+
+Typing `23` into a value produced `3`. Typing `123` produced `23`.
+
+It was on every numeric field, for the obvious convenience: tap a weight, type
+the new one, done. On Android it maps to `setSelectAllOnFocus`, which
+re-selects the contents whenever the native text is set **while the field has
+focus** — and a controlled field sets its text on every keystroke. So the `2`
+landed, the parent re-rendered, the `2` was selected, and the `3` replaced it.
+
+Fields that re-render their parent on focus had it worst — which is how it
+survived this long. The food form's new value cells highlight while they hold
+the caret, and that one extra render per focus is what made it reproducible
+every time instead of occasionally.
+
+Removed from all eleven call sites, with the reasoning written into
+`TextField`'s own doc so it does not get added back a field at a time.
+
+### 14.2 · One chart on Today, not three — **done**
+
+`ProgressDeck` is deleted, and with it `ActivityRings` and `HoursPie`.
+
+The deck paged between rings, these bars and — for hours — a pie. The two round
+ones were the better looking and the worse at the only question the panel asks:
+*which am I furthest behind on*. Concentric arcs have different circumferences,
+so two rings at the same fraction look nothing alike and cannot be compared by
+eye. Every bar starts in the same place and is the same length.
+
+`Ring` moved into `progress-bars.tsx`, since the shape outlived the chart that
+named it.
+
+### 14.3 · Fourteen ticks, and a label that starts where the bar does — **done**
+
+Sixteen ticks ran the track to the edges of the panel. It is fourteen now at
+the **same tick size**, which is the same thing as giving the bar a margin —
+and that is literally where the margin lives, as 32pt of padding on the row.
+The label above carries the same padding, so a name starts where its track
+starts instead of at the panel's edge.
+
+### 14.4 · The chart keeps its place when there is no chart — **done**
+
+With no targets set, the chart returned `null` and the grid of cells sat
+against the top border of the panel, which reads as a layout fault rather than
+as an empty state.
+
+The stage now reserves three bars' worth of height whatever is in it:
+
+- nothing → an icon and a line saying what would put a chart here
+- one target → one bar, centred in the room rather than pinned to its top
+- two → both, centred as a pair
+- three → exactly full
+- four or more → the panel grows, and the reservation stops mattering
+
+### 14.5 · One food, one line — **done**
+
+"What food did you eat" laid the name and the weight box against opposite edges
+of the card. That is the layout for a *list* of rows — it lines names up so
+they can be scanned — and there is only ever one row here, so all it bought was
+a gap down the middle of the only thing on the card. `Chicken : 120 g`, centred.

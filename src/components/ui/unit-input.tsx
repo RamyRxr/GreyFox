@@ -59,7 +59,6 @@ export function UnitInput({
         keyboardType="decimal-pad"
         placeholder={placeholder}
         placeholderTextColor={colors.textFaint}
-        selectTextOnFocus
         accessibilityLabel={accessibilityLabel}
       />
       <Text style={[styles.unit, invalid && styles.unitInvalid]}>{unit}</Text>

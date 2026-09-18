@@ -26,6 +26,24 @@ type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
  * The effect re-syncs when the *parent* changes the value from elsewhere —
  * loading a saved meal into the composer, discarding an edit — which is the
  * one case local state cannot know about on its own.
+ *
+ * ## No `selectTextOnFocus`, anywhere in this app
+ *
+ * It was on every numeric field here, for the obvious convenience: tap a
+ * weight, type the new one, done. On Android it maps to `setSelectAllOnFocus`,
+ * which re-selects the contents whenever the native text is set while the
+ * field has focus — and a controlled field sets its text on every keystroke.
+ *
+ * So typing `23` produced `3`: the `2` landed, the parent re-rendered, the
+ * `2` was selected, and the `3` replaced it. Every field that re-rendered its
+ * parent on focus — a cell that highlights while it has the caret, say — had
+ * it worst, which is how it survived this long: the fields that were tested
+ * did not re-render fast enough to show it.
+ *
+ * There is no version of select-on-focus worth a field that silently eats
+ * digits. If tap-to-replace is wanted back, it belongs in this component as an
+ * explicit selection set once on focus and cleared immediately, not as a flag
+ * on the platform's own behaviour.
  */
 export function TextField({ value, onChangeText, style, ...rest }: Props) {
   const [text, setText] = useState(value);

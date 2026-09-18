@@ -185,7 +185,6 @@ export function PortionEditor({
                 value={portion.grams}
                 onChangeText={(text) => setGrams(portion.foodId, text)}
                 keyboardType="decimal-pad"
-                selectTextOnFocus
                 accessibilityLabel={`${food.name} weight in grams`}
               />
               <Text style={styles.gramsUnit}>g</Text>

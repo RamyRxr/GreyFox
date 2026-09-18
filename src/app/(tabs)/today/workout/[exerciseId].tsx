@@ -526,7 +526,6 @@ function NumberBox({
           onChangeText={onChangeText}
           keyboardType="decimal-pad"
           returnKeyType="done"
-          selectTextOnFocus
           accessibilityLabel={accessibilityLabel}
         />
       </View>

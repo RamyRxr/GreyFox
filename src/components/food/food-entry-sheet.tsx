@@ -167,15 +167,24 @@ export function FoodEntrySheet({
               label="How much of it"
               icon={<ScalesIcon size={13} color={colors.textSecondary} />}
             />
+            {/*
+              Centred as one phrase — "Chicken : 120 g" — rather than pinned to
+              opposite edges of the card.
+
+              The name was flexed to fill and the box pushed to the right, which
+              is the layout for a *list* of rows: it lines several names up so
+              they can be scanned. There is only ever one row here, so all that
+              alignment bought was a gap in the middle of the only thing on the
+              card.
+            */}
             <View style={styles.weightCard}>
-              <Text style={styles.weightName} numberOfLines={1}>{food.name}</Text>
+              <Text style={styles.weightName} numberOfLines={1}>{food.name} :</Text>
               <View style={styles.gramsBox}>
                 <TextField
                   style={styles.gramsInput}
                   value={grams}
                   onChangeText={setGrams}
                   keyboardType="decimal-pad"
-                  selectTextOnFocus
                   accessibilityLabel={`${food.name} weight in grams`}
                 />
                 <Text style={styles.gramsUnit}>g</Text>
@@ -241,6 +250,7 @@ const styles = StyleSheet.create({
   weightCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
@@ -249,7 +259,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  weightName: { flex: 1, ...typography.row, fontWeight: '500', color: colors.text },
+  /* Shrinks if the name is long; never grows to push the box off centre. */
+  weightName: { flexShrink: 1, ...typography.row, fontWeight: '500', color: colors.text },
   /* 40pt tall: a real target, rather than something to aim at. */
   gramsBox: {
     flexDirection: 'row',

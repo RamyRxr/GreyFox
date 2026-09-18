@@ -8,7 +8,7 @@ import {
 import {
   AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
   Grid, GridCell,
-  HeroStreak, MealsSheet, PanelCard, ProgressDeck, Screen, ScreenHeader,
+  HeroStreak, MealsSheet, PanelCard, ProgressBars, Screen, ScreenHeader,
   SectionDivider, StackedBar,
   TodoCard, UnitPicker, type ActivityRing, type Segment,
 } from '@/components';
@@ -377,25 +377,19 @@ export default function TodayScreen() {
         onSettings={() => router.push('/(tabs)/settings/home')}
       >
         {/*
-          Rings first, then the bar, then the grid — the same order Nutrition
-          reads in, so the two panels are scanned the same way.
+          One chart, not three swiped between.
 
-          The rings answer "am I hitting my targets", one race per category
-          that has one. The bar answers "where did the day go", which is a
-          different question about the same numbers: it divides one whole
-          rather than racing several independent goals.
+          It was a deck: rings, then these bars, then a pie of the day. The two
+          round ones were the better looking and the worse at the only question
+          this panel asks — which am I furthest behind on — because concentric
+          arcs have different circumferences, so two at the same fraction look
+          nothing alike. Every bar here starts in the same place and is the
+          same length.
         */}
-        {/*
-          Hours passes slices as well, so its deck carries the pie. A day is
-          exactly 24 hours, so the parts sum to a real whole and the hours
-          nobody claimed are worth drawing; nutrition has no such ceiling and
-          gets two views rather than three.
-        */}
-        <ProgressDeck
+        <ProgressBars
           rings={hourRings}
           title="Your progress in each category"
-          slices={hourSegments}
-          sliceTotal={HOURS_IN_DAY}
+          empty="Add a category with a daily target and its progress shows here."
         />
 
         {/*
@@ -481,15 +475,21 @@ export default function TodayScreen() {
         onSettings={() => router.push('/(tabs)/settings/nutrition')}
       >
         {/*
-          A ring per goal, not a bar.
+          One bar per goal — the same chart Hours draws, for the same reason.
 
-          The bar could only ever describe one thing — kcal against its target
-          — and nutrition is several goals at once. They are not parts of a
-          whole either: 40 g of protein is not a slice of 2,400 kcal, so a bar
-          divided between them was the wrong shape for the data. Rings are
-          several independent races, each to its own finish.
+          Note what this is *not*: a single bar divided between the values. 40 g
+          of protein is not a slice of 2,400 kcal, so there is no whole here to
+          divide. These are several independent races, drawn one under another
+          so they can be compared, each to its own finish line.
+
+          The stacked bars further down are the other thing, and only appear
+          where a whole genuinely exists — several values sharing one unit.
         */}
-        <ProgressDeck rings={nutritionRings} title="Your progress in each value" />
+        <ProgressBars
+          rings={nutritionRings}
+          title="Your progress in each value"
+          empty="Add a value with a daily target and its progress shows here."
+        />
 
         {unitBars.map((bar) => (
           <View key={bar.unit} style={styles.barWrap}>

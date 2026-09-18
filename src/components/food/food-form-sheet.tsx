@@ -438,7 +438,6 @@ export function FoodFormSheet({
                     keyboardType="decimal-pad"
                     placeholder="—"
                     placeholderTextColor={colors.textFaint}
-                    selectTextOnFocus
                     accessibilityLabel={`${field.name} per 100 grams`}
                   />
                   <Text style={styles.cellUnit}>{field.unit}</Text>

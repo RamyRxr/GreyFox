@@ -208,7 +208,6 @@ export function GridCell({
               placeholderTextColor={colors.textFaint}
               keyboardType="decimal-pad"
               returnKeyType="done"
-              selectTextOnFocus
               accessibilityLabel={`${label} daily target${unit ? ` in ${unit}` : ''}`}
             />
           </View>
@@ -246,7 +245,6 @@ export function GridCell({
             placeholderTextColor={colors.textFaint}
             keyboardType="decimal-pad"
             returnKeyType="done"
-            selectTextOnFocus
             accessibilityLabel={`${label} daily target in hours`}
           />
           <Text style={styles.targetUnit}>h</Text>
@@ -293,7 +291,6 @@ export function GridCell({
                 placeholderTextColor={colors.textFaint}
                 keyboardType="decimal-pad"
                 returnKeyType="done"
-                selectTextOnFocus
                 accessibilityLabel={label}
               />
             )}
@@ -335,7 +332,6 @@ export function GridCell({
               placeholderTextColor={colors.textFaint}
               keyboardType="decimal-pad"
               returnKeyType="done"
-              selectTextOnFocus
               accessibilityLabel={label}
             />
           )}
