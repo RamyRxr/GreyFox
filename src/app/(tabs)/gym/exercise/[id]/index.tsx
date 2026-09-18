@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 
-import { ExerciseDetailSheet, SessionDetailSheet } from '@/components';
+import { ExerciseDetailSheet, ExerciseFormHost, SessionDetailSheet } from '@/components';
 import {
   measurementBasis, useExercise, useExerciseHistory, useExerciseMedia,
   useMeasurementOptions, useMediaActions, useMuscleGroups,
@@ -30,6 +30,7 @@ export default function ExerciseDetailScreen() {
   const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
   const settings = useSettings();
 
+  const [editOpens, setEditOpens] = useState(0);
   const [openDate, setOpenDate] = useState<string | null>(null);
   const session = history.find((entry) => entry.date === openDate) ?? null;
 
@@ -51,10 +52,24 @@ export default function ExerciseDetailScreen() {
         history={history}
         restSeconds={settings.restTimerSeconds}
         onClose={() => router.back()}
-        onEdit={() => router.push(`/gym/exercise/${id}/edit`)}
+        onEdit={() => setEditOpens((n) => n + 1)}
         onAddMedia={(kind, uri) => id && addExerciseMedia(id, kind, uri)}
         onRemoveMedia={removeExerciseMedia}
         onOpenSession={setOpenDate}
+      />
+
+      {/*
+        Editing is a window over this page rather than a route of its own.
+
+        `editOpens` doubles as the remount key and the open flag: zero means it
+        has never been opened, and every press past that both shows the form and
+        gives it a fresh draft.
+      */}
+      <ExerciseFormHost
+        key={`exercise-form-${editOpens}`}
+        visible={editOpens > 0}
+        exerciseId={id ?? null}
+        onClose={() => setEditOpens(0)}
       />
 
       {/* A window over the page, the same as it is over the Settings sheet. */}

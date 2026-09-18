@@ -4,8 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, DetailHero, EmptyState, PanelCard, PinButton, PinnedGroups, Screen,
-  ScreenHeader, SectionDivider,
+  AddButton, DetailHero, EmptyState, ExerciseFormHost, PanelCard, PinButton,
+  PinnedGroups, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
   useBestWeights, useExercisesByGroup, useGymActions, useMuscleGroups,
@@ -28,6 +28,20 @@ export default function ExerciseListScreen() {
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const [editing, setEditing] = useState(false);
+
+  /*
+    Adding and editing both happen in a window now, rather than pushing a route
+    that was itself only a full-screen wrapper around this same form.
+
+    `opens` remounts it per open so a draft abandoned last time does not
+    reappear, and `exerciseId` is what decides create from edit.
+  */
+  const [form, setForm] = useState<{
+    open: boolean; exerciseId: string | null; opens: number;
+  }>({ open: false, exerciseId: null, opens: 0 });
+
+  const openForm = (exerciseId: string | null) =>
+    setForm((current) => ({ open: true, exerciseId, opens: current.opens + 1 }));
 
   const group = useMuscleGroups().find((item) => item.id === groupId);
   const list = useExercisesByGroup(groupId ?? '');
@@ -96,7 +110,7 @@ export default function ExerciseListScreen() {
                     onPress={() => togglePin('exercise', exercise.id)}
                   />
                   <Pressable
-                    onPress={() => router.push(`/gym/exercise/${exercise.id}/edit`)}
+                    onPress={() => openForm(exercise.id)}
                     hitSlop={10}
                     style={styles.action}
                     accessibilityRole="button"
@@ -128,7 +142,15 @@ export default function ExerciseListScreen() {
         )}
       </PanelCard>
 
-      <AddButton label="Add exercise" onPress={() => router.push('/gym/exercise/new')} />
+      <AddButton label="Add exercise" onPress={() => openForm(null)} />
+
+      <ExerciseFormHost
+        key={`exercise-form-${form.opens}`}
+        visible={form.open}
+        exerciseId={form.exerciseId}
+        initialGroupId={groupId}
+        onClose={() => setForm((current) => ({ ...current, open: false }))}
+      />
 
       {editing ? (
         <Text style={styles.note}>

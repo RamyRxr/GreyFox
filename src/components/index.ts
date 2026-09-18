@@ -75,6 +75,7 @@ export { MuscleGroupGrid } from './gym/muscle-group-grid';
 export { TemplateDetailSheet } from './gym/template-detail-sheet';
 export { TemplateFormSheet } from './gym/template-form-sheet';
 export { ExerciseDetailSheet } from './gym/exercise-detail-sheet';
+export { ExerciseFormHost } from './gym/exercise-form-host';
 export { ExerciseFormSheet, type ExerciseFormValues } from './gym/exercise-form-sheet';
 export { SessionDetailSheet } from './gym/session-detail-sheet';
 export { MediaManager } from './gym/media-manager';

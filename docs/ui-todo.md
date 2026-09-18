@@ -189,41 +189,32 @@ Current layout is a name box, a description box, a chip row, and a flat
 - ~~**8.5 — Split layout**~~ **done** — `SectionDivider` chapter breaks replace
   the three boxed panels, matching `template-form-sheet` and Gym settings
 
-## 9 · Everything that adds something should be a window
+## 9 · Everything that adds something should be a window — **done**
 
-The app has pages for *viewing* and windows for *doing*, except where it does
-not. These are still routes and should be sheets:
+Adding and editing an exercise were routes. Both were only a full-screen
+wrapper around `ExerciseFormSheet`, which already existed.
 
-- `gym/exercise/new` and `gym/exercise/[id]/edit` — `ExerciseFormSheet` already
-  exists and both pages duplicate it
-- Add food, add meal, create template, pick exercise — audit each
-- The meal screen reached from Today's nutrition section
+**Solved by making the form wire itself.** `ExerciseFormHost` takes three props
+— is it open, which exercise, and which group to preselect — and pulls the
+other twelve from `features/gym` internally. Three screens now open the form
+without importing eight hooks each.
 
-**Most of the components already exist** (`exercise-form-sheet`,
-`food-form-sheet`, `meal-form-sheet`, `exercise-picker`). This is mostly
-routing, not new UI — but it is **not** a small change, and here is the real
-shape of it.
+That was the actual obstacle. The sheet needed groups, measurement kinds,
+media and four callbacks, so every screen wanting it repeated the same wiring:
+three copies to drift, three to update when the form grows a field.
 
-### What actually has to move
-
-`gym/exercise/[id]/index.tsx` **stays a page**. It is for *seeing* an exercise,
-and the rule is pages for viewing, windows for doing. Only these two go:
-
-| Route | Opened from |
+| Was | Now |
 |---|---|
-| `gym/exercise/new` | `gym/index.tsx:204`, `gym/group/[groupId].tsx:131` |
-| `gym/exercise/[id]/edit` | `gym/group/[groupId].tsx:99` |
+| `gym/exercise/new` | `ExerciseFormHost` on the Gym tab and on a group |
+| `gym/exercise/[id]/edit` | `ExerciseFormHost` on a group and on the detail page |
 
-### Why it is not a one-liner
+`gym/exercise/[id]` **stays a page** — it is for seeing an exercise, and the
+rule is pages for viewing, windows for doing.
 
-`ExerciseFormSheet` takes **twelve props** — groups, measurement options,
-media, `onAddGroup`, `onAddMeasurement`, `onAddMedia`, `onRemoveMedia`,
-`onSave`, plus open/close state and a remount key. Today `settings/gym.tsx` is
-the only screen that wires all of that, and it does so twice.
+Media is empty while creating, as it was before: a photo attaches to an
+exercise id, and a new exercise has none until it is saved.
 
-Converting means two more screens each grow that wiring, or the sheet and its
-wiring get lifted into something both can mount. The second is the right
-answer and is a real piece of design, not a find-and-replace.
+### Still routes, and deliberately
 
-**Do this as its own focused run.** A half-converted version leaves the Gym tab
-with dangling routes and an Add button that does nothing.
+`today/workout`, `today/record`, `gym/history` and the settings screens are
+places you *go*, not things you *do*. They keep their own back stack.

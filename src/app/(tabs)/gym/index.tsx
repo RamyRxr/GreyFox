@@ -7,7 +7,8 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  CategoryPicker, NameDialog, Screen, ScreenHeader, SectionDivider, Sparkline,
+  CategoryPicker, ExerciseFormHost, NameDialog, Screen, ScreenHeader, SectionDivider,
+  Sparkline,
 } from '@/components';
 import {
   useAddMuscleGroup, useBestWeights, useExerciseCounts, useExercises, useMuscleGroups,
@@ -42,6 +43,16 @@ export default function MuscleGroupsScreen() {
   const streak = useStreak();
 
   const [pickingCategory, setPickingCategory] = useState(false);
+
+  /*
+    Creating an exercise is a window, not a page.
+
+    `opens` remounts the form each time it is opened, so a draft abandoned last
+    time does not reappear — the same key trick the Settings sheets use.
+  */
+  const [exerciseForm, setExerciseForm] = useState<{
+    open: boolean; groupId?: string; opens: number;
+  }>({ open: false, opens: 0 });
   const [addingCategory, setAddingCategory] = useState(false);
 
   const recent = exercises.slice(0, 3);
@@ -201,8 +212,16 @@ export default function MuscleGroupsScreen() {
         onAddGroup={addMuscleGroup}
         onPick={(groupId) => {
           setPickingCategory(false);
-          router.push({ pathname: '/gym/exercise/new', params: { groupId } });
+          setExerciseForm({ open: true, groupId, opens: exerciseForm.opens + 1 });
         }}
+      />
+
+      <ExerciseFormHost
+        key={`exercise-form-${exerciseForm.opens}`}
+        visible={exerciseForm.open}
+        exerciseId={null}
+        initialGroupId={exerciseForm.groupId}
+        onClose={() => setExerciseForm((current) => ({ ...current, open: false }))}
       />
 
       <NameDialog

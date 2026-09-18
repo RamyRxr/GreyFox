@@ -1,0 +1,73 @@
+import { ExerciseFormSheet } from './exercise-form-sheet';
+import {
+  useAddMeasurementOption, useAddMuscleGroup, useExercise, useExerciseMedia,
+  useGymActions, useMeasurementOptions, useMediaActions, useMuscleGroups,
+} from '@/features/gym';
+
+interface Props {
+  visible: boolean;
+  /** The exercise being edited, or `null` to create a new one. */
+  exerciseId: string | null;
+  /** Pre-selects a muscle group when creating. Ignored when editing. */
+  initialGroupId?: string;
+  onClose: () => void;
+}
+
+/**
+ * The exercise form, wired to itself.
+ *
+ * `ExerciseFormSheet` needs twelve props — groups, measurement kinds, media,
+ * four callbacks, and the actions behind them. Every one of those comes from
+ * `features/gym`, so a screen wanting the form had to import eight hooks and
+ * repeat the same wiring. Three screens did, which is three places for it to
+ * drift and three to update when the form grows a field.
+ *
+ * So the wiring lives here once, and a caller passes only what actually
+ * varies: which exercise, and whether the form is open.
+ *
+ * ## Why media is empty while creating
+ *
+ * A photo is attached to an exercise **id**, and a new exercise does not have
+ * one until it is saved. Rather than invent a holding area for files belonging
+ * to something that may never exist, the form simply has no media section
+ * until the exercise does — the same behaviour the route it replaces had.
+ *
+ * ## Resetting between opens
+ *
+ * The sheet keeps its own draft state, so reopening it for a different
+ * exercise must remount it. Callers pass a changing `key`, which is also how
+ * the sheets in Settings are handled.
+ */
+export function ExerciseFormHost({ visible, exerciseId, initialGroupId, onClose }: Props) {
+  const exercise = useExercise(exerciseId ?? undefined);
+  const groups = useMuscleGroups();
+  const measurementOptions = useMeasurementOptions();
+  const addGroup = useAddMuscleGroup();
+  const addMeasurement = useAddMeasurementOption();
+  const media = useExerciseMedia(exerciseId ?? undefined);
+  const { addExercise, updateExercise } = useGymActions();
+  const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
+
+  return (
+    <ExerciseFormSheet
+      visible={visible}
+      exercise={exerciseId ? exercise ?? null : null}
+      groups={groups}
+      onAddGroup={addGroup}
+      measurementOptions={measurementOptions}
+      onAddMeasurement={addMeasurement}
+      initialGroupId={initialGroupId}
+      media={exerciseId ? media : []}
+      onAddMedia={(kind, uri) => {
+        if (exerciseId) addExerciseMedia(exerciseId, kind, uri);
+      }}
+      onRemoveMedia={removeExerciseMedia}
+      onClose={onClose}
+      onSave={(values) => {
+        if (exerciseId) updateExercise(exerciseId, values);
+        else addExercise(values);
+        onClose();
+      }}
+    />
+  );
+}
