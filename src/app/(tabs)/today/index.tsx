@@ -8,9 +8,9 @@ import {
 import {
   AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
   Grid, GridCell,
-  HeroStreak, MealsSheet, NUTRITION_UNITS, PanelCard, ProgressDeck, Screen, ScreenHeader,
+  HeroStreak, MealsSheet, PanelCard, ProgressDeck, Screen, ScreenHeader,
   SectionDivider, StackedBar,
-  TodoCard, type ActivityRing, type Segment,
+  TodoCard, UnitPicker, type ActivityRing, type Segment,
 } from '@/components';
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
@@ -18,7 +18,7 @@ import {
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
-  useAddNutritionEntry, useFoodActions, useNutritionFields, useNutritionTotals,
+  useFoodActions, useNutritionFields, useNutritionTotals,
   useReadNutritionSnapshot,
   useRestoreNutritionSnapshot, useSavedMealActions,
   useSavedMeals, useUpdateNutritionField,
@@ -79,7 +79,6 @@ export default function TodayScreen() {
   const savedMeals = useSavedMeals();
   const { addSavedMeal } = useSavedMealActions();
   const addField = useAddNutritionField();
-  const addNutritionEntry = useAddNutritionEntry();
   const updateField = useUpdateNutritionField();
   const archiveField = useArchiveNutritionField();
 
@@ -108,6 +107,14 @@ export default function TodayScreen() {
   const nutritionEdit = useEditSession(readNutritionSnapshot, restoreNutrition);
   const [dialog, setDialog] = useState<'category' | 'field' | null>(null);
   const [mealsOpen, setMealsOpen] = useState(false);
+  /*
+    Which field's unit is being chosen, or null.
+
+    The whole field rather than its id: the picker names what it is about in
+    its subtitle, and looking that back up from an id on every render is work
+    to arrive at something we already had in hand when the chip was tapped.
+  */
+  const [unitPicker, setUnitPicker] = useState<NutritionField | null>(null);
 
   const activeDays = week.filter((day) => day.state === 'completed').length;
   const doneExercises = workout.entries.filter(isEntryComplete).length;
@@ -203,17 +210,6 @@ export default function TodayScreen() {
     finish();
   };
 
-  /**
-   * Steps a field through the unit list, one tap at a time.
-   *
-   * A four-item list does not need a picker, and a cell a third of the screen
-   * wide has nowhere to put one. Tapping cycles kcal → g → mg → L → kcal.
-   */
-  const cycleFieldUnit = (fieldId: string, current: string) => {
-    const index = NUTRITION_UNITS.indexOf(current as (typeof NUTRITION_UNITS)[number]);
-    const next = NUTRITION_UNITS[(index + 1) % NUTRITION_UNITS.length];
-    updateField(fieldId, { unit: next });
-  };
 
   /*
     Nutrition is measured in several units at once, and grams added to litres
@@ -515,7 +511,7 @@ export default function TodayScreen() {
                 (field.dailyTarget === null ? '' : String(field.dailyTarget))
               }
               onChangeTarget={(text) => editFieldTarget(field.id, text)}
-              onCycleUnit={() => cycleFieldUnit(field.id, field.unit)}
+              onPickUnit={() => setUnitPicker(field)}
               wide
               readOnly
               onPress={() => setMealsOpen(true)}
@@ -610,11 +606,18 @@ export default function TodayScreen() {
       onClose={() => setMealsOpen(false)}
       onAdd={(name, description, items) => { addMeal(date, name, description, items); }}
       onUpdate={updateMeal}
-      onAddValue={(fieldId, amount) => addNutritionEntry(fieldId, date, amount)}
       onRemove={removeMeal}
       onSaveRecipe={addSavedMeal}
       onAddFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
       onAddField={addField}
+    />
+
+    <UnitPicker
+      visible={unitPicker !== null}
+      label={unitPicker?.name}
+      value={unitPicker?.unit ?? 'g'}
+      onPick={(unit) => { if (unitPicker) updateField(unitPicker.id, { unit }); }}
+      onClose={() => setUnitPicker(null)}
     />
 
     <AddCategoryDialog

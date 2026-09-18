@@ -13,6 +13,7 @@ import {
   useSavedMealActions, useSavedMeals,
 } from '@/features/nutrition';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
+import { formatFieldValue } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -57,21 +58,6 @@ const CARD_MOTION = {
   entering: FadeIn.duration(200),
   exiting: FadeOut.duration(140),
 };
-
-/**
- * One value as it reads on a card: `56 kcal`, `32g P`, `70g C`.
- *
- * Energy keeps its unit spelled out because "kcal" *is* the reading — there is
- * no ambiguity to resolve. Everything else is a bare number in grams or
- * millilitres, where the unit alone says nothing about which of four values
- * you are looking at, so the field's initial does the identifying and the
- * colour dot beside it confirms it.
- */
-function readValue(field: NutritionField, value: number): string {
-  const rounded = Math.round(value);
-  if (field.unit === 'kcal') return `${rounded} kcal`;
-  return `${rounded}${field.unit} ${field.name.charAt(0).toUpperCase()}`;
-}
 
 /** How many portions a meal card spells out underneath. */
 const DETAILED_PORTIONS = 2;
@@ -466,7 +452,7 @@ function FoodCard({
               <View key={field.id} style={styles.pill}>
                 <View style={[styles.pillDot, { backgroundColor: field.color }]} />
                 <Text style={styles.pillText} numberOfLines={1}>
-                  {readValue(field, food.per100g[field.id])}
+                  {formatFieldValue(field, food.per100g[field.id])}
                 </Text>
               </View>
             ))}
@@ -534,7 +520,7 @@ function MealCard({
               <View key={field.id} style={styles.pill}>
                 <View style={[styles.pillDot, { backgroundColor: field.color }]} />
                 <Text style={styles.pillText} numberOfLines={1}>
-                  {readValue(field, totals[field.id])}
+                  {formatFieldValue(field, totals[field.id])}
                 </Text>
               </View>
             ))}

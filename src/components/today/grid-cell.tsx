@@ -66,13 +66,18 @@ interface Props {
   /** Edits the category name in edit mode. */
   onChangeLabel?: (text: string) => void;
   /**
-   * Cycles the unit, in edit mode, when the unit chip is tapped.
+   * Opens the unit picker, in edit mode, when the unit chip is tapped.
    *
    * Only nutrition passes this. Given it, the edit row splits into a wide
    * target box and a narrow unit chip; without it the cell keeps the single
    * box hours has always used.
+   *
+   * The chip asks; it does not decide. It used to *cycle* the unit on each
+   * tap, which made every choice a guess about how many taps away it was, with
+   * no way back if you overshot — and each tap wrote, so getting from kcal to
+   * L stored two units you never wanted on the way. See `UnitPicker`.
    */
-  onCycleUnit?: () => void;
+  onPickUnit?: () => void;
   /**
    * Widens the cell and lets the value box fill it.
    *
@@ -95,7 +100,7 @@ interface Props {
  */
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, readOnly, onPress,
-  target, targetText, onChangeTarget, targetRejected, onChangeLabel, onCycleUnit, wide,
+  target, targetText, onChangeTarget, targetRejected, onChangeLabel, onPickUnit, wide,
 }: Props) {
   const [inputValue, setInputValue] = useState(value);
 
@@ -167,7 +172,7 @@ export function GridCell({
         cell in normal mode, so repeating that field here would be two inputs
         for one number and a cell too tall for three columns.
       */}
-      {editingTarget && onCycleUnit ? (
+      {editingTarget && onPickUnit ? (
         /*
           Nutrition's edit row: two thirds target, one third unit. The target
           is the number being typed and needs the room; the unit is three
@@ -194,9 +199,9 @@ export function GridCell({
 
           <Pressable
             style={[styles.valueBox, styles.targetBox, styles.unitChip]}
-            onPress={onCycleUnit}
+            onPress={onPickUnit}
             accessibilityRole="button"
-            accessibilityLabel={`${label} unit, currently ${unit ?? 'kcal'}. Tap to change.`}
+            accessibilityLabel={`${label} unit, currently ${unit ?? 'kcal'}. Tap to choose another.`}
           >
             <Text style={styles.unitChipLabel} numberOfLines={1}>{unit ?? 'kcal'}</Text>
           </Pressable>
