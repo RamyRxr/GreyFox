@@ -296,3 +296,92 @@ destructive action in the app: everywhere else deletes on the tap and offers an
 `UndoBar`, which is the better trade, but this button closes the window it is
 in — there would be nothing left on screen to hang the undo on, and a logged
 meal has no restore behind it the way an archived food does.
+
+## 11 · Nutrition, third pass — affordances
+
+Everything here came from using the second pass. The theme is the same in each
+case: a control that does not look like what it is.
+
+### 11.1 · A field that looks like a field — **done**
+
+`LineField` (`components/ui/line-field.tsx`). The meal window's name and note
+were bare text on the background — no label, no border, only a placeholder — on
+the reasoning that a box around a heading tells you to enter data into
+something the placeholder has already explained.
+
+Wrong in use: with nothing to distinguish them from a caption, they read as a
+heading and a subtitle and never got tapped. A field that is not recognisable
+as a field is not a field.
+
+A name above, a surface under, and a rule along the bottom that turns accent
+while it has focus — three signals, and still far lighter than a full box.
+
+### 11.2 · One table for one kind of number — **done**
+
+`ValueTable` (`components/food/value-table.tsx`). The day total, what a meal
+comes to and what a portion comes to were the same table written three times,
+and had already drifted: two put the value *above* the name and left the
+columns ragged against the left edge. Same figure, three readings.
+
+### 11.3 · The windows — **done**
+
+- `WindowFrame` loses its `max` size. Every window now hugs its contents and
+  caps at the screen, so a day with two meals on it is a window two meals tall
+  rather than a screenful of nothing
+- **Add a meal / Add a food are pinned in the footer.** They were the last
+  thing in the body, so on a busy day the way to add a seventh meal was below
+  the other six
+- `WindowFrame` gains an `actions` slot in the head. Save-as-recipe and Delete
+  moved there from the bottom of the meal window's body, where they sat between
+  the last section and the footer and read as two more form controls
+- The meal window's footer reads **Save changes** when it is editing one
+
+### 11.4 · What it comes to, and what you choose to see — **done**
+
+- The card is `ValueTable` now, so it is the day total exactly
+- It is always there, reading dashes before anything is picked. A card that
+  appears out of nowhere on the first food is a worse surprise than one that
+  was always there
+- **"New value" is gone from this window** and the pencil on the card's corner
+  replaces it. Editing shows every value you have ever defined, the ones this
+  meal has nothing to say about at low opacity; tapping one adds it to the
+  reading and its figure comes from whichever foods carry it
+- Which values are shown is stored as the *exceptions* — `hidden` and `extra` —
+  so the default keeps working as the weights change underneath it. It is
+  window state, not a column: this is a way of looking at a meal, not a fact
+  about one
+
+### 11.5 · Recipes are ingredients, not templates — **done**
+
+Choosing a saved meal used to **replace** everything already picked, which made
+"toast and the usual shake" impossible to log as one meal. They are toggle
+chips now and a recipe *adds* its weights: two recipes that both contain rice
+give one line of rice at the combined weight, and unpicking one subtracts
+exactly what it added.
+
+The head's bookmark icon writes the current meal to the library, so it appears
+in that row immediately.
+
+### 11.6 · The food window — **done**
+
+- A window at the shared width, chapter breaks instead of three raised panels
+- Name and note become `LineField`s. The photo button is unchanged
+- Carried-value chips trade their dot for a rule in the value's colour, at the
+  width of the word — the dot was a second roundel inside a pill that already
+  had a background
+- **The per-100 g inputs are a grid.** One row per value — dot, name, a
+  bordered box, a stranded unit — was a box inside a card inside a panel, and
+  eight of them ran off the bottom of the screen. Three across, in the day
+  total's shape: name, coloured rule, figure. The cell *is* the input, and its
+  border goes accent while it has the caret
+- The new-value form's name and target drop from 54pt to 42pt, and the four
+  unit boxes become pills sized to the word. "g" is one character and had a
+  quarter of the row
+- The target box is now `UnitInput`, which its own doc had been asking for:
+  "the food form still carries the older shape; it is the obvious next call
+  site whenever that screen is revisited"
+
+### 11.7 · "New food" is a plus — **done**
+
+At the end of a row of chips that each say the name of a food, a chip saying
+"New food" reads as a food called New Food.
