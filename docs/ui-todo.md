@@ -385,3 +385,70 @@ in that row immediately.
 
 At the end of a row of chips that each say the name of a food, a chip saying
 "New food" reads as a food called New Food.
+
+## 12 · Nutrition, fourth pass — the card takes the shape of its contents
+
+### 12.1 · The underline loses; the box wins — **done**
+
+`LineField` is gone and `Field` (`components/ui/field.tsx`) absorbed it.
+
+Three versions of the same two inputs in as many passes: bare text, then a rule
+along the bottom, now a closed box. The underline failed for the same reason
+the bare text did — a line under a word reads as a divider between two pieces
+of text as readily as it reads as a field, so the name and the note still
+looked like a title and a caption.
+
+A closed box is the shape people have been taught means "type here", and there
+is no clever version of that worth the ambiguity. The border and the label go
+accent together on focus; that is the only moving part.
+
+**`Field` was already the app's labelled input** — used by the gym and cardio
+forms — so the new behaviour went there rather than beside it. Those three
+screens get it for free: a real focus state, `TextField`'s local text state
+instead of a fully controlled input, and a 44pt field where they had 32.
+
+### 12.2 · The photo belongs beside the name — **done**
+
+It had a row of its own next to the note, which gave the least important thing
+on the form its own line. A food is recognised by its name and its picture
+together. The square is the one fixed-width thing on the form, so it takes the
+end of the line and the name takes the rest.
+
+### 12.3 · The per-100 g grid, tighter — **done**
+
+Three across with 8pt of padding gave "31 g" a 135pt cell to sit in the middle
+of: a grid mostly made of the space around its numbers. Four across now,
+matching the table it is the editable twin of, and centred so a last row of two
+sits under the middle rather than hugging the left edge.
+
+### 12.4 · A card shaped like what is in it — **done**
+
+Four values make a rectangle. A fifth used to open a second full-width row with
+three columns of nothing in it — a card two thirds empty, and the emptiness
+read as data missing rather than as a value having been added.
+
+The last row is now only as wide as it is full, centred under the one above:
+five values make a **T**, six a wider one, seven wider still, and eight square
+the card off again. Rows of four after that, so it generalises past eight
+without a special case.
+
+Two details that make it hold together:
+
+- **The padding lives on the column, not on the row.** A row with side padding
+  makes its columns narrower than the row above by a fixed amount, so a
+  half-width bottom row would no longer line up under the top one
+- **Only a partial row is centred.** A full second row keeps `alignSelf:
+  'stretch'`; centring one with no width of its own collapses it to the width
+  of its contents, which is how eight values would have failed to square up
+
+Columns are separated by dashed rules, drawn as a stack of small marks rather
+than as `borderStyle: 'dashed'` — React Native renders a dashed single edge as
+a solid line on Android, which is the platform this is built for.
+
+### 12.5 · Day total gets the pencil too — **done**
+
+`useVisibleValues` moved out of the meal window and into `value-table.tsx`
+beside the table it drives, so the day total and a meal's summary share one
+rule for what shows. A day is measured in whatever the foods eaten on it carry,
+which is not the same set from one day to the next — so which values you want
+in front of you is a decision there as well.

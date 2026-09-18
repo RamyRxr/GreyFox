@@ -7,7 +7,7 @@ import {
 
 import { Button } from '../ui/button';
 import { ColorHoneycomb } from '../ui/color-honeycomb';
-import { LineField } from '../ui/line-field';
+import { Field } from '../ui/field';
 import { NUTRITION_UNITS } from '../ui/add-field-dialog';
 import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
@@ -180,24 +180,28 @@ export function FoodFormSheet({
         </>
       }
     >
+      {/*
+        The photo beside the name, at the end of its line.
+
+        It had a line of its own next to the note, which gave the least
+        important thing on the form its own row. A food is recognised by its
+        name and its picture together — they belong on the same line, and the
+        square is the one thing here whose size is fixed, so it takes the end
+        of the row and the name takes the rest.
+      */}
       <View style={styles.head}>
-        <LineField
-          label="What is it called"
-          size="title"
-          value={name}
-          onChangeText={setName}
-          placeholder="Chicken breast"
-          accessibilityLabel="Food name"
-        />
-
-        {/*
-          The photo beside the note, not beside the name.
-
-          It shared a line with the name once, which left the field a stub —
-          the longest thing a food is called competing for space with a 52pt
-          square. Neither of these two needs the room.
-        */}
         <View style={styles.identity}>
+          <View style={styles.grow}>
+            <Field
+              label="What is it called"
+              size="title"
+              value={name}
+              onChangeText={setName}
+              placeholder="Chicken breast"
+              accessibilityLabel="Food name"
+            />
+          </View>
+
           <Pressable
             style={styles.imagePicker}
             onPress={pickImage}
@@ -208,22 +212,20 @@ export function FoodFormSheet({
               <Image source={{ uri: imageUri }} style={styles.preview} />
             ) : (
               <>
-                <ImageIcon size={18} color={colors.accent} />
+                <ImageIcon size={17} color={colors.accent} />
                 <Text style={styles.imageHint}>Photo</Text>
               </>
             )}
           </Pressable>
-
-          <View style={styles.grow}>
-            <LineField
-              label="Note — optional"
-              value={note}
-              onChangeText={setNote}
-              placeholder="Brand, shop, how it is cooked…"
-              accessibilityLabel="Note about this food"
-            />
-          </View>
         </View>
+
+        <Field
+          label="Note — optional"
+          value={note}
+          onChangeText={setNote}
+          placeholder="Brand, shop, how it is cooked…"
+          accessibilityLabel="Note about this food"
+        />
       </View>
 
       <SectionDivider
@@ -421,11 +423,12 @@ export function FoodFormSheet({
 
 const styles = StyleSheet.create({
   head: { gap: spacing.md },
+  /* Bottom-aligned: the square ends level with the box, not with the label. */
   identity: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   grow: { flex: 1 },
-  /* Unchanged: a dashed square that becomes the photo it is holding. */
+  /* 48 square — the height of the title field it stands beside. */
   imagePicker: {
-    width: 52, height: 52, borderRadius: radius.md,
+    width: 48, height: 48, borderRadius: radius.sm,
     alignItems: 'center', justifyContent: 'center',
     gap: 1,
     backgroundColor: colors.inset,
@@ -434,7 +437,7 @@ const styles = StyleSheet.create({
     borderColor: colors.accent + '55',
     overflow: 'hidden',
   },
-  imageHint: { ...typography.caption, fontSize: 12, color: colors.accent },
+  imageHint: { ...typography.caption, fontSize: 10.5, color: colors.accent },
   preview: { width: '100%', height: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {
@@ -513,17 +516,30 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   unitLabelOn: { color: colors.accent },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   /*
-    Three across. A fixed share rather than `flexGrow`, so a last row of one
-    does not stretch into a cell three times the width of the ones above it.
+    Centred, so a last row of two sits under the middle of the grid rather
+    than hugging the left edge with a hole beside it.
+  */
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  /*
+    Four across, matching the table this is the editable twin of.
+
+    They were three across with 8pt of padding, which gave "31 g" a 135pt cell
+    to sit in the middle of — a grid mostly made of the space around its
+    numbers. A fixed share rather than `flexGrow`, so a last row of one does
+    not stretch into a cell four times the width of the ones above it.
   */
   cell: {
-    width: '31.5%',
+    width: '23%',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
+    gap: 3,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
     borderRadius: radius.md,
     backgroundColor: colors.inset,
     borderWidth: 1,
@@ -531,20 +547,20 @@ const styles = StyleSheet.create({
   },
   /* The caret is in this one. */
   cellOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  cellName: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  cellName: { ...typography.caption, fontSize: 11.5, color: colors.textSecondary },
   cellRule: { width: 22, height: 2, borderRadius: 1 },
   cellValue: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   cellInput: {
-    minWidth: 34,
+    minWidth: 26,
     ...typography.value,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
     color: colors.text,
-    height: 30,
+    height: 26,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
-  cellUnit: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  cellUnit: { ...typography.caption, fontSize: 11, color: colors.textMuted },
   warning: {
     ...typography.caption,
     color: colors.warm,

@@ -63,7 +63,6 @@ export { MealEntrySheet } from './food/meal-entry-sheet';
 export { PortionEditor, toItems, toPortions, type Portion } from './food/portion-editor';
 export { NutritionFieldsCard } from './food/nutrition-fields-card';
 export { UnitInput } from './ui/unit-input';
-export { LineField } from './ui/line-field';
 export { UnitPicker } from './ui/unit-picker';
 export { PinButton, PinSectionLabel } from './ui/pin-button';
 export { PinnedGroups } from './today/pinned-groups';

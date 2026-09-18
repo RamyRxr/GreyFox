@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BookmarkSimpleIcon, CheckIcon, ForkKnifeIcon, PencilSimpleIcon, SparkleIcon, TrashIcon,
+  BookmarkSimpleIcon, CheckIcon, ForkKnifeIcon, SparkleIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
-import { LineField } from '../ui/line-field';
+import { Field } from '../ui/field';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { SectionDivider } from '../layout/section-divider';
-import { ValueTable } from './value-table';
+import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
 import { totalsForItems } from '@/features/nutrition';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 /** Rounds a weight to the tenth of a gram a kitchen scale actually gives. */
@@ -71,53 +71,17 @@ export function MealEntrySheet({
   /** Which recipes are currently mixed in. See `toggleRecipe`. */
   const [recipes, setRecipes] = useState<string[]>([]);
 
-  /*
-    Which values the summary is showing, and whether that is being decided.
-
-    Two lists rather than one, because the default is not a fixed set: a value
-    shows when the meal actually contains it. `hidden` are the ones that
-    qualify and were switched off; `extra` are the ones that do not and were
-    switched on anyway — sodium on a meal of oats, so you can watch it stay at
-    zero. Storing the *exceptions* means the default keeps working as the
-    weights change underneath it.
-  */
-  const [editingValues, setEditingValues] = useState(false);
-  const [hidden, setHidden] = useState<string[]>([]);
-  const [extra, setExtra] = useState<string[]>([]);
-
   const items = toItems(portions);
   const portionTotals = totalsForItems(items, foods);
 
-  const carries = (fieldId: string) => (portionTotals[fieldId] ?? 0) > 0;
-  const shows = (fieldId: string) =>
-    extra.includes(fieldId) || (carries(fieldId) && !hidden.includes(fieldId));
-
-  const toggleValue = (fieldId: string) => {
-    const on = shows(fieldId);
-    if (carries(fieldId)) {
-      setHidden((current) =>
-        on ? [...current, fieldId] : current.filter((id) => id !== fieldId),
-      );
-    } else {
-      setExtra((current) =>
-        on ? current.filter((id) => id !== fieldId) : [...current, fieldId],
-      );
-    }
-  };
-
   /*
-    Every value while choosing, and before anything is picked.
+    Which of the values to show is a decision, and it is kept here.
 
-    An empty meal shows the whole table reading dashes rather than nothing at
-    all: it says what this meal will be measured in before it measures it, and
-    a card that appears out of nowhere on the first food is a worse surprise
-    than one that was always there.
+    See `useVisibleValues`: the pencil on the card's corner turns every value
+    you have ever defined on at low opacity, and tapping one adds it to this
+    meal's reading with its figure coming from whichever foods carry it.
   */
-  const tableFields =
-    editingValues || items.length === 0
-      ? fields
-      : fields.filter((field) => shows(field.id));
-  const faded = fields.filter((field) => !shows(field.id)).map((field) => field.id);
+  const summary = useVisibleValues(fields, portionTotals);
 
   /**
    * Mixes a recipe in, or takes it back out.
@@ -258,23 +222,23 @@ export function MealEntrySheet({
       {/*
         Two fields that look like fields.
 
-        These were set as bare text on the background — no label, no border,
-        only a placeholder — which read as a heading and a caption rather than
-        as something to type into. The line under each one is the affordance
-        the unboxed version threw away. See `LineField`.
+        They were bare text on the background, then a variant with only a rule
+        underneath. Both read as a heading and a caption rather than as
+        something to type into — an underline separates two pieces of text as
+        readily as it marks a field. See `Field` for why the box won.
 
         The name is still optional: leave it and the foods name the meal
         themselves, which is nearly always what you would have typed.
       */}
       <View style={styles.head}>
-        <LineField
+        <Field
           label="Name of the meal"
           size="title"
           value={name}
           onChangeText={setName}
           placeholder="Usual breakfast"
         />
-        <LineField
+        <Field
           label="Note"
           value={description}
           onChangeText={setDescription}
@@ -298,36 +262,7 @@ export function MealEntrySheet({
           opacity; tapping one adds it to this meal's reading, and its figure
           comes from whichever foods carry it.
         */}
-        <ValueTable
-          fields={tableFields}
-          values={portionTotals}
-          faded={editingValues ? faded : undefined}
-          onToggle={editingValues ? toggleValue : undefined}
-          action={
-            <Pressable
-              onPress={() => setEditingValues((current) => !current)}
-              hitSlop={10}
-              style={[styles.corner, editingValues && styles.cornerOn]}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: editingValues }}
-              accessibilityLabel={
-                editingValues ? 'Done choosing values' : 'Choose which values to show'
-              }
-            >
-              {editingValues ? (
-                <CheckIcon size={12} color={colors.onAccent} weight="bold" />
-              ) : (
-                <PencilSimpleIcon size={12} color={colors.accent} />
-              )}
-            </Pressable>
-          }
-        />
-        {editingValues ? (
-          <Text style={styles.hint}>
-            Tap a value to show or hide it here. Hiding one changes nothing
-            about the meal — the day still counts it.
-          </Text>
-        ) : null}
+        <ValueTable fields={summary.shown} values={portionTotals} {...summary.props} />
       </View>
 
       {savedMeals.length > 0 ? (
@@ -407,27 +342,6 @@ const styles = StyleSheet.create({
     width: 34, height: 34, borderRadius: radius.sm,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface,
-  },
-  /*
-    Sits on the card's corner, over the border.
-
-    Filled with the page background rather than the card's, so it reads as
-    something resting on the edge rather than as a hole cut in it.
-  */
-  corner: {
-    width: 24, height: 24, borderRadius: 12,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.accent + '66',
-  },
-  cornerOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  hint: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textFaint,
-    lineHeight: 16,
-    paddingHorizontal: spacing.xs,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {

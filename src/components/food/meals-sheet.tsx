@@ -9,7 +9,7 @@ import { FoodEntrySheet } from './food-entry-sheet';
 import { FoodFormSheet } from './food-form-sheet';
 import { MealEntrySheet } from './meal-entry-sheet';
 import { SectionDivider } from '../layout/section-divider';
-import { ValueTable } from './value-table';
+import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { usePinFirst } from '@/features/pins';
 import { formatFieldValue, formatFullDate, todayKey } from '@/lib';
@@ -109,6 +109,16 @@ export function MealsSheet({
     }
   }
 
+  /*
+    The same choice as the meal window's summary, on the day.
+
+    A day is measured in whatever the foods eaten on it carry, which is not the
+    same set from one day to the next — so the pencil is here too, and for the
+    same reason: which values you want in front of you is a decision, and it
+    changes when a goal does.
+  */
+  const summary = useVisibleValues(fields, totals);
+
   const beginAdd = () =>
     setComposer((current) => ({ subject: null, open: true, opens: current.opens + 1 }));
 
@@ -189,7 +199,7 @@ export function MealsSheet({
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
       />
 
-      <ValueTable fields={fields} values={totals} />
+      <ValueTable fields={summary.shown} values={totals} {...summary.props} />
 
       <SectionDivider
         label="Logged"

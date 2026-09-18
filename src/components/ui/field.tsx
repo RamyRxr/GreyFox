@@ -1,5 +1,7 @@
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { TextField } from './text-field';
 import { colors, radius, spacing, typography } from '@/theme';
 
 interface Props {
@@ -11,26 +13,65 @@ interface Props {
   multiline?: boolean;
   /** Unit suffix rendered inside the field, e.g. "kg". */
   suffix?: string;
+  /** The field that names the thing gets the bigger type. */
+  size?: 'body' | 'title';
+  /** Sits inside the field, after the text — a photo picker, a button. */
+  right?: ReactNode;
+  accessibilityLabel?: string;
 }
 
-/** A labelled text input. The label sits above rather than inside the box. */
+/**
+ * A labelled text input. The label sits above the box rather than inside it.
+ *
+ * **Why it is boxed on all four sides.** The nutrition windows briefly had a
+ * variant of this with only a rule along the bottom, on the argument that a
+ * full border is heavy around a heading. It was worse: an underline reads as a
+ * divider between two pieces of text as readily as it reads as a field, so the
+ * name and the note still looked like a title and a caption. A closed box is
+ * the shape people have been taught means "type here", and there is no clever
+ * version of that worth the ambiguity.
+ *
+ * The border and the label go accent together while the field has focus, which
+ * is the only moving part: one signal, on the thing being used.
+ *
+ * Focus is tracked here rather than passed in because it is nobody else's
+ * business — no caller has ever needed to know, and threading it through props
+ * is how a form ends up with a piece of state per field.
+ */
 export function Field({
-  label, value, placeholder, onChangeText, keyboardType = 'default', multiline, suffix,
+  label, value, placeholder, onChangeText, keyboardType = 'default', multiline,
+  suffix, size = 'body', right, accessibilityLabel,
 }: Props) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label.toUpperCase()}</Text>
-      <View style={[styles.box, multiline && styles.multilineBox]}>
-        <TextInput
-          style={[styles.input, multiline && styles.multiline]}
-          value={value}
+      <Text style={[styles.label, focused && styles.labelOn]}>{label.toUpperCase()}</Text>
+      <View
+        style={[
+          styles.box,
+          multiline && styles.multilineBox,
+          focused && styles.boxOn,
+        ]}
+      >
+        <TextField
+          style={[
+            styles.input,
+            size === 'title' && styles.inputTitle,
+            multiline && styles.multiline,
+          ]}
+          value={value ?? ''}
           placeholder={placeholder}
           placeholderTextColor={colors.textFaint}
-          onChangeText={onChangeText}
+          onChangeText={onChangeText ?? (() => {})}
           keyboardType={keyboardType}
           multiline={multiline}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel={accessibilityLabel ?? label}
         />
         {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
+        {right}
       </View>
     </View>
   );
@@ -38,24 +79,36 @@ export function Field({
 
 const styles = StyleSheet.create({
   wrap: { gap: 5 },
-  label: { ...typography.cardLabel, color: colors.textMuted },
+  label: {
+    ...typography.caption,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1,
+    color: colors.textMuted,
+    paddingLeft: 2,
+  },
+  /* The label answers the border: both go accent while the field has focus. */
+  labelOn: { color: colors.accent },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
   },
-  multilineBox: { alignItems: 'flex-start' },
-  input: {
-    flex: 1,
-    paddingVertical: 9,
-    fontSize: 13.5,
-    color: colors.text,
-  },
-  multiline: { minHeight: 72, textAlignVertical: 'top' },
-  suffix: { ...typography.label, color: colors.textMuted },
+  boxOn: { borderColor: colors.accent },
+  multilineBox: { alignItems: 'flex-start', paddingVertical: spacing.sm },
+  /*
+    44, not the 32 this used to be.
+
+    A field is the thing on a form most likely to be tapped at arm's length on
+    a phone, and 32 is under every minimum target there is.
+  */
+  input: { flex: 1, ...typography.row, fontSize: 15, color: colors.text, height: 44 },
+  inputTitle: { fontSize: 16.5, fontWeight: '600', height: 46 },
+  multiline: { height: undefined, minHeight: 56, textAlignVertical: 'top' },
+  suffix: { ...typography.label, fontSize: 13, color: colors.textMuted },
 });
