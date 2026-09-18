@@ -217,20 +217,28 @@ export function MealEntrySheet({
               </View>
             ) : null}
 
-            {foods.length > 0 ? (
-              <View style={styles.panel}>
-                <PortionEditor
-                  foods={foods}
-                  fields={fields}
-                  portions={portions}
-                  onChange={setPortions}
-                  totals={portionTotals}
-                  label="WHAT IS IN IT"
-                  onAddFood={onAddFood}
-                  showTotals={false}
-                />
-              </View>
-            ) : null}
+            {/*
+              Always shown, never gated on the library having something in it.
+
+              This used to be wrapped in `foods.length > 0`, which hid the
+              editor *and the "New food" button inside it* on a fresh install —
+              so the one screen that can add your first food was unreachable
+              until you already had one. `PortionEditor` renders that button
+              from `onAddFood` alone, so an empty library simply shows the way
+              out of being empty.
+            */}
+            <View style={styles.panel}>
+              <PortionEditor
+                foods={foods}
+                fields={fields}
+                portions={portions}
+                onChange={setPortions}
+                totals={portionTotals}
+                label="WHAT IS IN IT"
+                onAddFood={onAddFood}
+                showTotals={false}
+              />
+            </View>
 
             <View style={styles.panel}>
               <View style={styles.labelRow}>

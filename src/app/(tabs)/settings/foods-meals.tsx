@@ -290,9 +290,12 @@ export default function FoodsMealsSettingsScreen() {
         />
       ) : null}
 
-      {foods.length > 0 ? (
-        <AddButton label="Add meal" onPress={() => open(setMealForm, 'new')} />
-      ) : null}
+      {/*
+        Not gated on the library, for the same reason as the meal sheet: the
+        recipe editor can create a food from inside itself, so hiding this on an
+        empty library only hid the way out of being empty.
+      */}
+      <AddButton label="Add meal" onPress={() => open(setMealForm, 'new')} />
 
       <Text style={styles.note}>
         A meal stores its foods and weights, never its totals. Correcting a food
