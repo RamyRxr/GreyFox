@@ -184,10 +184,10 @@ Current layout is a name box, a description box, a chip row, and a flat
 - **8.3 — A "+ value" button under that card.** It offers the nutrition fields
   the user's foods actually carry, and adding one shows the sum across the
   foods in this meal that have it
-- **8.4 — Name and description need designing**, not two stacked boxes
-- **8.5 — Split layout**, as used elsewhere in the app
-
-Use the design skills for 8.4 and 8.5 rather than guessing.
+- ~~**8.4 — Name and description need designing**~~ **done** — a title and a
+  caption, unboxed, rather than two labelled form fields
+- ~~**8.5 — Split layout**~~ **done** — `SectionDivider` chapter breaks replace
+  the three boxed panels, matching `template-form-sheet` and Gym settings
 
 ## 9 · Everything that adds something should be a window
 
@@ -201,4 +201,29 @@ not. These are still routes and should be sheets:
 
 **Most of the components already exist** (`exercise-form-sheet`,
 `food-form-sheet`, `meal-form-sheet`, `exercise-picker`). This is mostly
-routing, not new UI.
+routing, not new UI — but it is **not** a small change, and here is the real
+shape of it.
+
+### What actually has to move
+
+`gym/exercise/[id]/index.tsx` **stays a page**. It is for *seeing* an exercise,
+and the rule is pages for viewing, windows for doing. Only these two go:
+
+| Route | Opened from |
+|---|---|
+| `gym/exercise/new` | `gym/index.tsx:204`, `gym/group/[groupId].tsx:131` |
+| `gym/exercise/[id]/edit` | `gym/group/[groupId].tsx:99` |
+
+### Why it is not a one-liner
+
+`ExerciseFormSheet` takes **twelve props** — groups, measurement options,
+media, `onAddGroup`, `onAddMeasurement`, `onAddMedia`, `onRemoveMedia`,
+`onSave`, plus open/close state and a remount key. Today `settings/gym.tsx` is
+the only screen that wires all of that, and it does so twice.
+
+Converting means two more screens each grow that wiring, or the sheet and its
+wiring get lifted into something both can mount. The second is the right
+answer and is a real piece of design, not a find-and-replace.
+
+**Do this as its own focused run.** A half-converted version leaves the Gym tab
+with dangling routes and an Add button that does nothing.
