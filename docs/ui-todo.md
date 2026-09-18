@@ -218,3 +218,81 @@ exercise id, and a new exercise has none until it is saved.
 
 `today/workout`, `today/record`, `gym/history` and the settings screens are
 places you *go*, not things you *do*. They keep their own back stack.
+
+## 10 · Nutrition, second pass — windows, and what a card is for
+
+### 10.1 · One window, one width — **done**
+
+`WindowFrame` (`components/layout/window-frame.tsx`). Three windows on this
+screen had each picked their own width, padding and close button, so the same
+act — open a thing, fill it in, close it — looked like three mechanisms.
+
+Two sizes, **one width**: `medium` floats, `max` fills the screen but for a
+margin. Only the vertical margin varies, because on a phone the horizontal
+padding *is* the width.
+
+It is the counterpart to `SheetFrame`, which stays what it is: a full-screen
+push with a back caret, for places you **go**. This is a window laid over where
+you already are, with an X, for things you **do**.
+
+### 10.2 · The unit chip asks, it no longer decides — **done**
+
+Today → Nutrition → edit mode. Tapping a cell's unit chip used to *cycle*
+kcal → g → mg → L. Three things were wrong with that: every choice was a guess
+about how many taps away it was, there was no way back if you overshot, and
+each tap **wrote** — so getting from kcal to L stored two units you never
+wanted on the way.
+
+`UnitPicker` (`components/ui/unit-picker.tsx`) is a small window with the four
+laid out at once and an X. One tap is one decision.
+
+### 10.3 · "What you ate" is now the day's window — **done**
+
+- A `max` window titled **Today's Meals & Foods**, or `Meals & Foods` with the
+  date when it is not today. The old head spent the largest text on the screen
+  restating the date you were already on — and this screen has moved to any
+  date since that title was written, so "Today's" had to stop being unconditional
+- Day-total names go from 12pt `textMuted` to 13.5pt `textSecondary`. The name
+  is what makes the number mean anything; at footnote size the table was four
+  numbers you had to remember the order of
+- **The logged card is the library's meal card.** Name, what it comes to as
+  four value pills, then what is on the plate — three foods with their weights,
+  `+N more` past that. It was a name, a note and a run-on string of values,
+  which never showed what was *in* the meal at all
+- Pencil and bin come off the card. The whole card opens the meal, because
+  correcting a weight and deleting the meal are both decided after looking at
+  it, and both live in the window it opens now
+
+### 10.4 · "Add a value" becomes "Add a food" — **done**
+
+It logged a bare number against the day with nothing behind it: 30 g of
+protein, from nowhere. That kept the total honest and threw away the only thing
+that makes a total worth having later.
+
+`FoodEntrySheet` logs **one food at one weight**, as a meal of one named after
+the food. It keeps its link to the library, so correcting the food corrects
+every day it appears on, and it reads back as "Banana 120 g".
+
+**This reverses 7.2**, which wired that button to `nutrition_entries`. The
+table still exists and `useNutritionTotals` still sums it, so anything logged
+that way still counts — nothing writes to it any more. `useAddNutritionEntry`
+is left in place for the same reason: the day total is meals *plus* entries,
+and that is still what the data model says.
+
+### 10.5 · The meal window reads like a record — **done**
+
+Name row, a dashed rule, then **what is in this meal** written out in words,
+three foods to a line. The contents line is the one thing that tells two
+versions of "Lunch" apart and it was only visible by scrolling to the section
+that produces it.
+
+Sections reordered to the order the questions are asked in: what is this, what
+does it come to, where do I start from, what is in it. "What it comes to" was
+last, under the food cards — which put the one figure you open a logged meal to
+check at the very end of the window.
+
+**Delete lives here now**, beside "Save this as a meal". It is the one confirmed
+destructive action in the app: everywhere else deletes on the tap and offers an
+`UndoBar`, which is the better trade, but this button closes the window it is
+in — there would be nothing left on screen to hang the undo on, and a logged
+meal has no restore behind it the way an archived food does.
