@@ -92,8 +92,40 @@ export function useSavedMealActions() {
 export function useAllMeals(): Record<DateKey, Meal[]> {
   const rows = useRows(nutrition.mealsQuery());
   const items = useRows(nutrition.mealItemsQuery());
-  const values = useRows(nutrition.mealValuesQuery());
-  return useMemo(() => nutrition.assembleMeals(rows, items, values), [rows, items, values]);
+  const foods = useFoods();
+
+  return useMemo(() => {
+    const byDate = nutrition.assembleMeals(rows, items);
+    const out: Record<DateKey, Meal[]> = {};
+    for (const [date, meals] of Object.entries(byDate)) {
+      // Totals are computed here, never stored. Correcting a food's values
+      // corrects every meal that contains it — which is the whole reason a
+      // meal keeps its items rather than its numbers.
+      out[date] = meals.map((meal) => ({
+        ...meal,
+        values: totalsForItems(meal.items, foods),
+      }));
+    }
+    return out;
+  }, [rows, items, foods]);
+}
+
+/** Values logged straight against a day, with no meal behind them. */
+export function useNutritionEntries(date: DateKey = todayKey()): Record<string, number> {
+  const rows = useRows(nutrition.entriesForDateQuery(date), [date]);
+  return useMemo(() => {
+    const byField: Record<string, number> = {};
+    for (const row of rows) byField[row.fieldId] = row.value;
+    return byField;
+  }, [rows]);
+}
+
+export function useAddNutritionEntry() {
+  return guard(nutrition.addNutritionEntry);
+}
+
+export function useClearNutritionEntry() {
+  return guard(nutrition.clearNutritionEntry);
 }
 
 export function useMeals(date: DateKey = todayKey()): Meal[] {
@@ -102,24 +134,28 @@ export function useMeals(date: DateKey = todayKey()): Meal[] {
 }
 
 /**
- * The day's totals, summed from its meals.
+ * The day's totals: its meals **plus** anything logged on its own.
+ *
+ * Both halves are what `docs/data-model.md` always described — "a day's totals
+ * are the sum of its meals plus these". The second half went unused for months
+ * while "Add a value" faked a meal with no food in it instead.
  *
  * Derived rather than stored, for the usual reason: a stored total goes stale
- * the first time a meal is corrected, and nothing reports it. The values it
- * sums *are* stored, because a hand-typed figure is an observation rather than
- * a calculation — see the note on `meal_values` in the schema.
+ * the first time a meal is corrected, and nothing reports it.
  */
 export function useNutritionTotals(date: DateKey = todayKey()): Record<string, number> {
   const meals = useMeals(date);
+  const direct = useNutritionEntries(date);
+
   return useMemo(() => {
-    const totals: Record<string, number> = {};
+    const totals: Record<string, number> = { ...direct };
     for (const meal of meals) {
       for (const [fieldId, value] of Object.entries(meal.values)) {
         totals[fieldId] = (totals[fieldId] ?? 0) + value;
       }
     }
     return totals;
-  }, [meals]);
+  }, [meals, direct]);
 }
 
 export function useMealActions() {

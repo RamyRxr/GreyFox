@@ -27,14 +27,10 @@ interface Props {
   /** Saved recipes, usable in one tap. */
   savedMeals: SavedMeal[];
   onClose: () => void;
-  onAdd: (
-    name: string, description: string,
-    values: Record<string, number>, items: MealItem[],
-  ) => void;
-  onUpdate: (
-    id: string, name: string, description: string,
-    values: Record<string, number>, items: MealItem[],
-  ) => void;
+  onAdd: (name: string, description: string, items: MealItem[]) => void;
+  onUpdate: (id: string, name: string, description: string, items: MealItem[]) => void;
+  /** Logs a value against the day itself, with no meal behind it. */
+  onAddValue: (fieldId: string, amount: number) => void;
   onRemove: (id: string) => void;
   /** Saves what is currently composed as a reusable recipe. */
   onSaveRecipe: (name: string, items: MealItem[]) => void;
@@ -64,7 +60,7 @@ interface Props {
  */
 export function MealsSheet({
   visible, date, fields, meals, foods, savedMeals,
-  onClose, onAdd, onUpdate, onRemove, onSaveRecipe, onAddFood, onAddField,
+  onClose, onAdd, onUpdate, onAddValue, onRemove, onSaveRecipe, onAddFood, onAddField,
 }: Props) {
   /*
     Composing happens in its own window now.
@@ -122,17 +118,21 @@ export function MealsSheet({
   const canSaveValue = valueField !== null && valueAmount !== null;
 
   /**
-   * Saves a bare value as a meal carrying only that one number.
+   * Logs a value against the day, with nothing pretending to be a meal.
    *
-   * Not a second kind of record. The day's totals are the sum of its meals, so
-   * a value stored any other way would have to be added in somewhere else too
-   * — and the first time those two sums disagreed, nothing would say which was
-   * right. A meal with one value and no ingredients already totals correctly,
-   * already lists, already edits and already deletes.
+   * This used to fabricate a meal named after the field with no ingredients in
+   * it, on the reasoning that one kind of record keeps the sums honest. It did
+   * the opposite: a meal whose numbers came from nowhere is exactly what made
+   * a meal's totals look like something you type rather than something the
+   * food adds up to.
+   *
+   * `nutrition_entries` is where these belong and always was — the day's total
+   * is its meals *plus* these, which is what the data model said before either
+   * half was built.
    */
   const saveValue = () => {
     if (!valueField || valueAmount === null) return;
-    onAdd(valueField.name, 'Logged on its own', { [valueField.id]: valueAmount }, []);
+    onAddValue(valueField.id, valueAmount);
     setValueEntry({ open: false, fieldId: null, amount: '' });
   };
 
@@ -396,11 +396,11 @@ export function MealsSheet({
       foods={orderedFoods}
       savedMeals={orderedSavedMeals}
       onClose={() => setComposer((current) => ({ ...current, open: false }))}
-      onSave={(mealName, mealDescription, mealValues, mealItems) => {
+      onSave={(mealName, mealDescription, mealItems) => {
         if (composer.subject) {
-          onUpdate(composer.subject.id, mealName, mealDescription, mealValues, mealItems);
+          onUpdate(composer.subject.id, mealName, mealDescription, mealItems);
         } else {
-          onAdd(mealName, mealDescription, mealValues, mealItems);
+          onAdd(mealName, mealDescription, mealItems);
         }
         setComposer((current) => ({ ...current, open: false }));
       }}

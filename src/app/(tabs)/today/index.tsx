@@ -18,7 +18,8 @@ import {
 } from '@/features/hours';
 import {
   useAddNutritionField, useArchiveNutritionField, useFoods, useMealActions, useMeals,
-  useFoodActions, useNutritionFields, useNutritionTotals, useReadNutritionSnapshot,
+  useAddNutritionEntry, useFoodActions, useNutritionFields, useNutritionTotals,
+  useReadNutritionSnapshot,
   useRestoreNutritionSnapshot, useSavedMealActions,
   useSavedMeals, useUpdateNutritionField,
 } from '@/features/nutrition';
@@ -78,6 +79,7 @@ export default function TodayScreen() {
   const savedMeals = useSavedMeals();
   const { addSavedMeal } = useSavedMealActions();
   const addField = useAddNutritionField();
+  const addNutritionEntry = useAddNutritionEntry();
   const updateField = useUpdateNutritionField();
   const archiveField = useArchiveNutritionField();
 
@@ -606,10 +608,9 @@ export default function TodayScreen() {
       foods={foods}
       savedMeals={savedMeals}
       onClose={() => setMealsOpen(false)}
-      onAdd={(name, description, values, items) =>
-        addMeal(date, name, description, values, items)
-      }
+      onAdd={(name, description, items) => { addMeal(date, name, description, items); }}
       onUpdate={updateMeal}
+      onAddValue={(fieldId, amount) => addNutritionEntry(fieldId, date, amount)}
       onRemove={removeMeal}
       onSaveRecipe={addSavedMeal}
       onAddFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}

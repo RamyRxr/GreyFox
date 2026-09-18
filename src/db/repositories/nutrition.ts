@@ -4,7 +4,7 @@ import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@
 import { db } from '../client';
 import { newEntity, stamp } from '../entity';
 import {
-  foodNutrition, foods, mealItems, mealValues, meals, nutritionFields,
+  foodNutrition, foods, mealItems, meals, nutritionEntries, nutritionFields,
   savedMealItems, savedMeals,
 } from '../schema';
 
@@ -116,11 +116,34 @@ export function mealItemsQuery() {
     .where(isNull(mealItems.deletedAt));
 }
 
-export function mealValuesQuery() {
+/**
+ * Values logged against a day with no meal behind them.
+ *
+ * The other half of a day's nutrition. `meals` answers "what did I eat";
+ * this answers "and what else" — a drink, a supplement, a figure off a
+ * restaurant menu with no ingredients to build it from.
+ *
+ * The table has existed since `0000` and nothing wrote to it until now: the
+ * "Add a value" button used to fabricate a **meal with no food**, named after
+ * the field. That is what made a meal's totals look like something a user
+ * types rather than something the food adds up to.
+ */
+export function entriesForDateQuery(date: DateKey) {
   return db
-    .select({ mealId: mealValues.mealId, fieldId: mealValues.fieldId, value: mealValues.value })
-    .from(mealValues)
-    .where(isNull(mealValues.deletedAt));
+    .select({ fieldId: nutritionEntries.fieldId, value: nutritionEntries.value })
+    .from(nutritionEntries)
+    .where(and(isNull(nutritionEntries.deletedAt), eq(nutritionEntries.entryDate, date)));
+}
+
+export function allEntriesQuery() {
+  return db
+    .select({
+      entryDate: nutritionEntries.entryDate,
+      fieldId: nutritionEntries.fieldId,
+      value: nutritionEntries.value,
+    })
+    .from(nutritionEntries)
+    .where(isNull(nutritionEntries.deletedAt));
 }
 
 /* -------------------------------------------------------------- assembly */
@@ -128,7 +151,6 @@ export function mealValuesQuery() {
 type PerFoodRow = { foodId: string; fieldId: string; per100g: number };
 type SavedItemRow = { savedMealId: string; foodId: string; grams: number; sortOrder: number };
 type MealItemRow = { mealId: string; foodId: string; grams: number };
-type MealValueRow = { mealId: string; fieldId: string; value: number };
 
 export function assembleFoods(
   rows: { id: string; name: string; imageUri: string | null; note: string | null }[],
@@ -164,11 +186,18 @@ export function assembleSavedMeals(
   return rows.map((row) => ({ id: row.id, name: row.name, items: byMeal.get(row.id) ?? [] }));
 }
 
+/**
+ * Meals by date, **without their totals**.
+ *
+ * The totals are not here because they are not stored: they are the sum of the
+ * foods, computed in `features/nutrition` where the food library is in scope.
+ * Returning a half-filled `Meal` and letting the caller finish it would mean
+ * two places knowing how a meal is shaped.
+ */
 export function assembleMeals(
   rows: { id: string; entryDate: string; name: string; description: string }[],
   items: MealItemRow[],
-  values: MealValueRow[],
-): Record<DateKey, Meal[]> {
+): Record<DateKey, Omit<Meal, 'values'>[]> {
   const itemsByMeal = new Map<string, MealItem[]>();
   for (const row of items) {
     const list = itemsByMeal.get(row.mealId) ?? [];
@@ -176,20 +205,12 @@ export function assembleMeals(
     itemsByMeal.set(row.mealId, list);
   }
 
-  const valuesByMeal = new Map<string, Record<string, number>>();
-  for (const row of values) {
-    const map = valuesByMeal.get(row.mealId) ?? {};
-    map[row.fieldId] = row.value;
-    valuesByMeal.set(row.mealId, map);
-  }
-
-  const byDate: Record<DateKey, Meal[]> = {};
+  const byDate: Record<DateKey, Omit<Meal, 'values'>[]> = {};
   for (const row of rows) {
     (byDate[row.entryDate] ??= []).push({
       id: row.id,
       name: row.name,
       description: row.description,
-      values: valuesByMeal.get(row.id) ?? {},
       items: itemsByMeal.get(row.id) ?? [],
     });
   }
@@ -485,29 +506,28 @@ export function restoreSavedMeal(id: string): void {
 
 /* ---------------------------------------------------------- meal writes */
 
+/**
+ * Replaces a meal's foods.
+ *
+ * **It no longer writes values, and that is the point.** A meal's totals are
+ * the sum of what is in it — correcting a food corrects every meal containing
+ * it, which is the whole reason a meal stores its items. `meal_values` was
+ * added on the belief that a hand-typed figure should be able to override the
+ * computed one; it should not, so nothing writes to it any more.
+ *
+ * The table stays. A shipped migration is never edited, and an unused table
+ * costs nothing next to rewriting history.
+ */
 function writeMealChildren(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   mealId: string,
-  values: Record<string, number>,
   items: MealItem[],
   now: string,
 ): void {
-  tx.update(mealValues)
-    .set({ deletedAt: now, updatedAt: now })
-    .where(and(eq(mealValues.mealId, mealId), isNull(mealValues.deletedAt)))
-    .run();
   tx.update(mealItems)
     .set({ deletedAt: now, updatedAt: now })
     .where(and(eq(mealItems.mealId, mealId), isNull(mealItems.deletedAt)))
     .run();
-
-  const valueRows = Object.entries(values).map(([fieldId, value]) => ({
-    ...newEntity(now),
-    mealId,
-    fieldId,
-    value,
-  }));
-  if (valueRows.length > 0) tx.insert(mealValues).values(valueRows).run();
 
   const itemRows = items.map((item) => ({
     ...newEntity(now),
@@ -516,6 +536,48 @@ function writeMealChildren(
     grams: item.grams,
   }));
   if (itemRows.length > 0) tx.insert(mealItems).values(itemRows).run();
+}
+
+/**
+ * Logs a value against the day itself.
+ *
+ * **Adds to what is already there** rather than replacing it. The button says
+ * "add a value", and two drinks logged separately are two drinks — the unique
+ * index keeps one row per field per day, so the row accumulates.
+ */
+export function addNutritionEntry(fieldId: string, date: DateKey, value: number): void {
+  const now = stamp();
+  const existing = db
+    .select({ id: nutritionEntries.id, value: nutritionEntries.value })
+    .from(nutritionEntries)
+    .where(and(eq(nutritionEntries.fieldId, fieldId), eq(nutritionEntries.entryDate, date)))
+    .limit(1)
+    .all();
+
+  if (existing.length > 0) {
+    db.update(nutritionEntries)
+      .set({ value: existing[0].value + value, deletedAt: null, updatedAt: now })
+      .where(eq(nutritionEntries.id, existing[0].id))
+      .run();
+    return;
+  }
+
+  db.insert(nutritionEntries)
+    .values({ ...newEntity(now), fieldId, entryDate: date, value })
+    .run();
+}
+
+/** Clears a directly-logged value for one field on one day. */
+export function clearNutritionEntry(fieldId: string, date: DateKey): void {
+  const now = stamp();
+  db.update(nutritionEntries)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(and(
+      eq(nutritionEntries.fieldId, fieldId),
+      eq(nutritionEntries.entryDate, date),
+      isNull(nutritionEntries.deletedAt),
+    ))
+    .run();
 }
 
 /**
@@ -533,14 +595,13 @@ export function addMeal(
   date: DateKey,
   name: string,
   description: string,
-  values: Record<string, number>,
   items: MealItem[],
 ): string {
   const now = stamp();
   const entity = newEntity(now);
   db.transaction((tx) => {
     tx.insert(meals).values({ ...entity, entryDate: date, name, description }).run();
-    writeMealChildren(tx, entity.id, values, items, now);
+    writeMealChildren(tx, entity.id, items, now);
   });
   return entity.id;
 }
@@ -549,13 +610,12 @@ export function updateMeal(
   id: string,
   name: string,
   description: string,
-  values: Record<string, number>,
   items: MealItem[],
 ): void {
   const now = stamp();
   db.transaction((tx) => {
     tx.update(meals).set({ name, description, updatedAt: now }).where(eq(meals.id, id)).run();
-    writeMealChildren(tx, id, values, items, now);
+    writeMealChildren(tx, id, items, now);
   });
 }
 
@@ -563,10 +623,6 @@ export function removeMeal(id: string): void {
   const now = stamp();
   db.transaction((tx) => {
     tx.update(meals).set({ deletedAt: now, updatedAt: now }).where(eq(meals.id, id)).run();
-    tx.update(mealValues)
-      .set({ deletedAt: now, updatedAt: now })
-      .where(and(eq(mealValues.mealId, id), isNull(mealValues.deletedAt)))
-      .run();
     tx.update(mealItems)
       .set({ deletedAt: now, updatedAt: now })
       .where(and(eq(mealItems.mealId, id), isNull(mealItems.deletedAt)))

@@ -523,41 +523,32 @@ Everything is read by date range — Home rolls up a week, a month, or a year �
 
 ---
 
-## `meal_values` — added in migration `0001`
+## `meal_values` — added in `0001`, and **no longer used**
 
 ```
 meal_values
-id, created_at, updated_at, deleted_at
-meal_id       TEXT      NOT NULL  -> meals.id
-field_id      TEXT      NOT NULL  -> nutrition_fields.id
-value         REAL      NOT NULL
-
-UNIQUE (meal_id, field_id) WHERE deleted_at IS NULL
+meal_id, field_id, value  (+ the four entity columns)
 ```
 
-**Why this exists, and why it is not a stored derived value.** The note on
-`meals` says a meal stores its items and never its totals. That was written
-before the meal entry sheet, which does something different in kind: the figure
-computed from a meal's foods is a *suggestion*, and a hand-typed one replaces
-it. The sheet's own comment is the reasoning — "a portion is rarely exactly what
-the label says, and a form that overrides your correction is worse than one that
-never helped."
+**Added on a misreading, and superseded 2026-09-18.** The meal sheet let a
+hand-typed figure override the computed one, and that was taken as deliberate —
+so this table existed to hold the typed figure. It was not deliberate. A meal's
+totals **are** the sum of its foods, which is what the note on `meals` said all
+along: correcting a food corrects every meal containing it.
 
-So these rows are an observation, not a calculation, and nothing else in the
-database can reproduce them:
+Nothing writes to it or reads it. The table stays because a shipped migration
+is never edited, and an unused table costs less than rewriting history.
 
-- a meal eaten out has values and **no items at all**
-- a correction (210 kcal on the label, 235 as weighed) has to survive
-- a value logged under a field since archived stays readable, because the day it
-  belongs to already happened
+**Where the two kinds of value actually live:**
 
-Trap 3 still holds. What it forbids is storing a number that can be recomputed
-from other rows and will therefore go stale; none of these can be.
+| What | Where |
+|---|---|
+| A meal's totals | Nowhere — computed from `meal_items` and `food_nutrition` |
+| A value logged with no meal behind it | `nutrition_entries` |
 
-A row per value rather than a JSON column on `meals`, for the same reason as
-`food_nutrition`: the fields are user-defined, and a period rollup is then one
-`sum(value) ... group by field_id` instead of parsing every meal of the year in
-JavaScript.
+`nutrition_entries` had never been written to until now: "Add a value"
+fabricated a meal named after the field with no ingredients in it. That is what
+made a meal's totals look like something typed rather than something summed.
 
 ---
 

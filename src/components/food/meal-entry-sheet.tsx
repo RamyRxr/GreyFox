@@ -20,10 +20,7 @@ interface Props {
   /** Recipes, usable in one tap. Favourites first. */
   savedMeals: SavedMeal[];
   onClose: () => void;
-  onSave: (
-    name: string, description: string,
-    values: Record<string, number>, items: MealItem[],
-  ) => void;
+  onSave: (name: string, description: string, items: MealItem[]) => void;
   /** Saves what is composed here as a reusable recipe. */
   onSaveRecipe: (name: string, items: MealItem[]) => void;
   /** Opens the food form, from the end of the chip row. */
@@ -108,30 +105,24 @@ export function MealEntrySheet({
     setAddingField(false);
   };
 
-  const save = () => {
-    /*
-      Values under archived fields survive an edit — `fields` is the live list,
-      and the store replaces `values` wholesale rather than merging.
-    */
-    const active = new Set(fields.map((field) => field.id));
-    const parsed: Record<string, number> = {};
-    for (const [id, value] of Object.entries(meal?.values ?? {})) {
-      if (!active.has(id)) parsed[id] = value;
-    }
-    for (const field of fields) {
-      // A hand-typed figure beats the computed one: a portion is rarely
-      // exactly what the label says, and a form that overrides your correction
-      // is worse than one that never helped.
-      const typed = parseNumber(values[field.id] ?? '');
-      const value = typed ?? portionTotals[field.id];
-      if (value !== undefined && value !== null) parsed[field.id] = value;
-    }
+  /*
+    A meal is saved as its foods. Nothing else.
 
+    This used to assemble a `values` map, letting a hand-typed figure beat the
+    computed one. That is gone: a meal's totals *are* the sum of what is in it,
+    so correcting a food corrects every meal containing it. A value with no
+    food behind it is a different record — "Add a value" on the meals screen,
+    which writes to `nutrition_entries`.
+
+    An unnamed meal takes the names of its foods, which is nearly always what
+    you would have typed anyway.
+  */
+  const save = () => {
     const fromFoods = items
       .map((item) => foods.find((food) => food.id === item.foodId)?.name)
       .filter(Boolean)
       .join(', ');
-    onSave(name.trim() || fromFoods || 'Meal', description.trim(), parsed, items);
+    onSave(name.trim() || fromFoods || 'Meal', description.trim(), items);
   };
 
   const canSave =
