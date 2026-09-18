@@ -133,3 +133,72 @@ SQLite arrives, those hooks change and the screens do not.
 
 That seam is the actual deliverable of this pass — the working inputs are how we
 prove it holds.
+
+---
+
+# Round 2 — after the first real data test (2026-09-18)
+
+Found by using the app with an **empty** database for the first time. Most of
+these were invisible while the seed shipped 23 invented foods.
+
+## 6 · Fixed
+
+| # | Issue | Commit |
+|---|---|---|
+| 6.1 | An empty food library could not be escaped — the meal sheet hid the portion editor, and the "New food" button lives inside it. Settings hid "Add meal" the same way | `fix: let an empty food library be escaped from` |
+
+## 7 · Nutrition — the model is wrong, not just the layout
+
+### 7.1 · Meal totals must be derived, never typed
+
+**Reverses migration `0001`.** `meal_values` was added because the meal sheet
+let a hand-typed figure override the computed one, and that was read as
+deliberate. It is not: a meal's totals are **the sum of its foods**, full stop.
+
+- Totals in the meal window become read-only, computed by `totalsForItems`
+- `meal_values` stops being written. The table stays — a shipped migration is
+  never edited — but nothing uses it
+- `docs/data-model.md` was right the first time and its note should be restored
+
+### 7.2 · "Add a value" is a separate thing, and its table already exists
+
+Beside "Add meal" on Today. It logs a value against the **day**, with no meal
+behind it — which is exactly what `nutrition_entries` was created for and why
+nothing has ever written to it.
+
+- Wire "Add a value" to `nutrition_entries`
+- `useNutritionTotals(date)` becomes **meals + direct entries**, which is what
+  the schema note on that table already says
+
+## 8 · The new-meal window, redesigned
+
+Current layout is a name box, a description box, a chip row, and a flat
+`VALUES` list of editable numbers. Every part of that is wrong.
+
+- **8.1 — A chosen food becomes a card**, not a chip: its name, its per-100 g
+  values underneath, and the **weight in grams** as the input, in the place the
+  three stepper buttons occupy now. Match the food cards in
+  `settings/foods-meals`
+- **8.2 — The `VALUES` section becomes one totals card**, styled like the day
+  total on "what you ate". Read-only, because of 7.1
+- **8.3 — A "+ value" button under that card.** It offers the nutrition fields
+  the user's foods actually carry, and adding one shows the sum across the
+  foods in this meal that have it
+- **8.4 — Name and description need designing**, not two stacked boxes
+- **8.5 — Split layout**, as used elsewhere in the app
+
+Use the design skills for 8.4 and 8.5 rather than guessing.
+
+## 9 · Everything that adds something should be a window
+
+The app has pages for *viewing* and windows for *doing*, except where it does
+not. These are still routes and should be sheets:
+
+- `gym/exercise/new` and `gym/exercise/[id]/edit` — `ExerciseFormSheet` already
+  exists and both pages duplicate it
+- Add food, add meal, create template, pick exercise — audit each
+- The meal screen reached from Today's nutrition section
+
+**Most of the components already exist** (`exercise-form-sheet`,
+`food-form-sheet`, `meal-form-sheet`, `exercise-picker`). This is mostly
+routing, not new UI.
