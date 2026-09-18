@@ -65,6 +65,17 @@ export function MealEntrySheet({
   );
 
   const [addingField, setAddingField] = useState(false);
+
+  /*
+    Only the values this meal's foods actually carry.
+
+    Listing every field in the app put a column of dashes under a meal of oats
+    for sodium, water and everything else it has nothing to say about. A field
+    appears when something in the meal contributes to it — which is also what
+    makes "New value" meaningful: it adds a field to the library, and the
+    moment a food carries it, it shows up here on its own.
+  */
+  const shown = fields.filter((field) => (portionTotals[field.id] ?? 0) > 0);
   const [fieldName, setFieldName] = useState('');
   const [fieldUnit, setFieldUnit] = useState<string>('g');
   const [fieldTarget, setFieldTarget] = useState('');
@@ -313,33 +324,35 @@ export function MealEntrySheet({
                 </View>
               ) : null}
 
-              {fields.map((field, index) => (
-                <View key={field.id} style={[styles.valueRow, index > 0 && styles.divided]}>
-                  <View style={[styles.dot, { backgroundColor: field.color }]} />
-                  <Text style={styles.valueName} numberOfLines={1}>{field.name}</Text>
-                  <View style={styles.valueBox}>
-                    <TextField
-                      style={[styles.input, styles.numeric, styles.valueInput]}
-                      value={values[field.id] ?? ''}
-                      onChangeText={(text) =>
-                        setValues((current) => ({ ...current, [field.id]: text }))
-                      }
-                      keyboardType="decimal-pad"
-                      selectTextOnFocus
-                      // The computed figure shows as the placeholder, so it is
-                      // clear what will be saved if nothing is typed.
-                      placeholder={
-                        portionTotals[field.id] === undefined
-                          ? '—'
-                          : String(Math.round(portionTotals[field.id]))
-                      }
-                      placeholderTextColor={colors.accent}
-                      accessibilityLabel={`${field.name} for this meal`}
-                    />
-                  </View>
-                  <Text style={styles.unit}>{field.unit}</Text>
+              {/*
+                What this meal comes to — read, not typed.
+
+                These used to be editable boxes with the computed figure as a
+                placeholder, so a meal's totals looked like something you enter.
+                They are not: a meal's totals *are* the sum of its foods, which
+                is why correcting a food corrects every meal containing it. The
+                number moves when the weights above move, and nowhere else.
+
+                A value with nothing behind it is a different record — "Add a
+                value" on the meals screen, which logs against the day itself.
+              */}
+              {shown.length > 0 ? (
+                <View style={styles.totalsCard}>
+                  {shown.map((field) => (
+                    <View key={field.id} style={styles.totalsColumn}>
+                      <Text style={styles.totalsValue}>
+                        {Math.round((portionTotals[field.id] ?? 0) * 10) / 10}
+                      </Text>
+                      <View style={[styles.totalsRule, { backgroundColor: field.color }]} />
+                      <Text style={styles.totalsName} numberOfLines={1}>{field.name}</Text>
+                    </View>
+                  ))}
                 </View>
-              ))}
+              ) : (
+                <Text style={styles.totalsEmpty}>
+                  Add a food above and its values appear here.
+                </Text>
+              )}
             </View>
 
             {items.length > 0 ? (
@@ -470,6 +483,30 @@ const styles = StyleSheet.create({
   pairRow: { flexDirection: 'row', gap: spacing.sm },
   grow: { flex: 1 },
   targetBox: { width: 104 },
+  /*
+    The day-total table, at meal scale.
+
+    Columns rather than boxed chips, each value over a rule in its own colour —
+    boxing every figure made eight values read as eight separate things instead
+    of one reading. Matches the day total on the meals screen deliberately: the
+    same shape means the same kind of number.
+  */
+  totalsCard: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  totalsColumn: { gap: 4, minWidth: 54 },
+  totalsValue: { ...typography.row, color: colors.text, fontWeight: '600' },
+  totalsRule: { height: 2, borderRadius: 1 },
+  totalsName: { ...typography.caption, fontSize: 11, color: colors.textFaint },
+  totalsEmpty: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   newValue: {
     flexDirection: 'row',
     alignItems: 'center',

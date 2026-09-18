@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MinusIcon, PlusIcon, TrashIcon } from 'phosphor-react-native';
+import { PlusIcon, TrashIcon } from 'phosphor-react-native';
 
 import { TextField } from '../ui/text-field';
 import { parseNumber } from '@/lib';
@@ -20,9 +20,6 @@ export interface Portion {
 
 /** The weight a new portion starts at — the basis the values are stored on. */
 const DEFAULT_GRAMS = 100;
-/** How much one tap of the stepper moves the weight. */
-const STEP = 10;
-
 export const toPortions = (items: MealItem[]): Portion[] =>
   items.map((item) => ({ foodId: item.foodId, grams: String(item.grams) }));
 
@@ -88,13 +85,6 @@ export function PortionEditor({
       ),
     );
 
-  const nudge = (foodId: string, by: number) => {
-    const current = portions.find((portion) => portion.foodId === foodId);
-    if (!current) return;
-    const next = Math.max(0, (parseNumber(current.grams) ?? 0) + by);
-    setGrams(foodId, String(next));
-  };
-
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
@@ -133,16 +123,23 @@ export function PortionEditor({
       {portions.map((portion) => {
         const food = foodById(portion.foodId);
         if (!food) return null;
-        return (
-          /*
-            Two lines, not one.
 
-            The name, a stepper and a delete button crammed onto a single row
-            left the weight — the only thing actually being edited — in a 46pt
-            box between two small buttons. Giving the stepper its own full-width
-            line makes the targets real and the number legible, and the name
-            gets the whole first line however long it is.
-          */
+        /*
+          A chosen food reads as a card, the way it does in the library.
+
+          The weight is the only thing being edited, so it gets the input and
+          nothing competes with it — the stepper's two buttons used to flank it
+          and left the number in a 46pt box between them. What the card gains
+          instead is the part that was missing: **what this portion actually
+          contributes**, scaled live as the weight changes. Picking 60 g of oats
+          without seeing what 60 g of oats is means building a meal blind.
+        */
+        const grams = parseNumber(portion.grams) ?? 0;
+        const contribution = fields
+          .map((field) => ({ field, value: (food.per100g[field.id] ?? 0) * (grams / 100) }))
+          .filter((entry) => entry.value > 0);
+
+        return (
           <View key={portion.foodId} style={styles.portion}>
             <View style={styles.portionHead}>
               <Text style={styles.portionName} numberOfLines={1}>{food.name}</Text>
@@ -156,36 +153,34 @@ export function PortionEditor({
               </Pressable>
             </View>
 
-            <View style={styles.stepper}>
-              <Pressable
-                style={styles.stepperButton}
-                onPress={() => nudge(portion.foodId, -STEP)}
-                accessibilityRole="button"
-                accessibilityLabel={`Less ${food.name}`}
-              >
-                <MinusIcon size={15} color={colors.accent} weight="bold" />
-              </Pressable>
-
-              <View style={styles.gramsBox}>
-                <TextField
-                  style={styles.gramsInput}
-                  value={portion.grams}
-                  onChangeText={(text) => setGrams(portion.foodId, text)}
-                  keyboardType="decimal-pad"
-                  selectTextOnFocus
-                  accessibilityLabel={`${food.name} weight in grams`}
-                />
-                <Text style={styles.gramsUnit}>g</Text>
+            {contribution.length > 0 ? (
+              <View style={styles.contribution}>
+                {contribution.map(({ field, value }) => (
+                  <View key={field.id} style={styles.contributionItem}>
+                    <View style={[styles.contributionDot, { backgroundColor: field.color }]} />
+                    <Text style={styles.contributionValue}>
+                      {Math.round(value * 10) / 10}
+                    </Text>
+                    <Text style={styles.contributionLabel}>{field.name}</Text>
+                  </View>
+                ))}
               </View>
+            ) : (
+              <Text style={styles.contributionEmpty}>
+                No values on this food yet
+              </Text>
+            )}
 
-              <Pressable
-                style={styles.stepperButton}
-                onPress={() => nudge(portion.foodId, STEP)}
-                accessibilityRole="button"
-                accessibilityLabel={`More ${food.name}`}
-              >
-                <PlusIcon size={15} color={colors.accent} weight="bold" />
-              </Pressable>
+            <View style={styles.gramsBox}>
+              <TextField
+                style={styles.gramsInput}
+                value={portion.grams}
+                onChangeText={(text) => setGrams(portion.foodId, text)}
+                keyboardType="decimal-pad"
+                selectTextOnFocus
+                accessibilityLabel={`${food.name} weight in grams`}
+              />
+              <Text style={styles.gramsUnit}>g</Text>
             </View>
           </View>
         );
@@ -222,6 +217,17 @@ const styles = StyleSheet.create({
   chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
   chipNew: { borderStyle: 'dashed', borderColor: colors.accent + '66' },
   chipLabel: { fontSize: 12.5, color: colors.textSecondary },
+  contribution: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  contributionItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  /* The field's own colour, so a value ties to its column on the day total. */
+  contributionDot: { width: 5, height: 5, borderRadius: 3 },
+  contributionValue: { ...typography.caption, color: colors.text, fontWeight: '500' },
+  contributionLabel: { ...typography.caption, fontSize: 11, color: colors.textFaint },
+  contributionEmpty: { ...typography.caption, fontSize: 11, color: colors.textFaint },
   portion: {
     gap: spacing.sm,
     paddingVertical: spacing.md,
@@ -233,15 +239,7 @@ const styles = StyleSheet.create({
   },
   portionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   portionName: { flex: 1, ...typography.row, fontWeight: '500', color: colors.text },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   /* 40pt square: a real target, rather than something to aim at. */
-  stepperButton: {
-    width: 40, height: 40, borderRadius: radius.md,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
-    borderWidth: 1,
-    borderColor: colors.accent + '44',
-  },
   gramsBox: {
     flex: 1,
     flexDirection: 'row',
