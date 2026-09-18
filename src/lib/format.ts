@@ -129,3 +129,25 @@ export function parseNumber(text: string): number | null {
   const value = Number(cleaned);
   return Number.isFinite(value) ? value : null;
 }
+
+/**
+ * One nutrition value as it reads on a card: `56 kcal`, `32g P`, `70g C`.
+ *
+ * Energy keeps its unit spelled out because "kcal" *is* the reading — there is
+ * no ambiguity to resolve. Everything else is a bare number in grams or
+ * millilitres, where the unit alone says nothing about which of four values
+ * you are looking at, so the field's initial does the identifying and the
+ * colour dot beside it confirms it.
+ *
+ * Lived inside `settings/foods-meals` until the day's logged meals needed to
+ * read the same way. Two copies of this is two ways for the same meal to read
+ * differently depending on which screen you are on.
+ */
+export function formatFieldValue(
+  field: { name: string; unit: string },
+  value: number,
+): string {
+  const rounded = Math.round(value);
+  if (field.unit === 'kcal') return `${rounded} kcal`;
+  return `${rounded}${field.unit} ${field.name.charAt(0).toUpperCase()}`;
+}
