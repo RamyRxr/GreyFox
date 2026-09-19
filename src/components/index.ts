@@ -82,6 +82,8 @@ export { ExerciseDetailHost } from './gym/exercise-detail-host';
 export { ExerciseFormSheet, type ExerciseFormValues } from './gym/exercise-form-sheet';
 export { SessionDetailSheet } from './gym/session-detail-sheet';
 export { BodyWeightCard } from './today/body-weight-card';
+export { useHoursPanel } from './today/use-hours-panel';
+export { useNutritionPanel } from './today/use-nutrition-panel';
 export { MediaAddButton, MediaManager } from './gym/media-manager';
 export { TemplateBrowseHost } from './gym/template-browse-host';
 export { WorkoutBuilderHost, type BuilderSurface } from './gym/workout-builder-host';
