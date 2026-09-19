@@ -564,3 +564,59 @@ The stage now reserves three bars' worth of height whatever is in it:
 of the card. That is the layout for a *list* of rows — it lines names up so
 they can be scanned — and there is only ever one row here, so all it bought was
 a gap down the middle of the only thing on the card. `Chicken : 120 g`, centred.
+
+## 15 · Sixteen ticks, parked charts, and a readable task list
+
+### 15.1 · Back to sixteen ticks — **done**
+
+Fourteen paid for the bar's margin out of the wrong budget: it shortened the
+track by making it *say* something different. Sixteen again, and the margin
+stays where it belongs — 32 points of padding on the row, which is also what
+lines the label up with the start of its track.
+
+### 15.2 · The round charts are parked, not deleted — **done**
+
+`ActivityRings`, `HoursPie` and `ProgressDeck` are back in `components/charts/`
+and nothing imports them. Today still renders `ProgressBars` alone.
+
+They are kept whole so bringing the deck back is a decision rather than a
+rewrite. `Ring` stays in `progress-bars.tsx` — with the chart that is actually
+rendered — and `activity-rings.tsx` re-exports it, so there is still one
+definition.
+
+### 15.3 · A break between the two charts — **done**
+
+`PanelDivider` (`components/layout/section-divider.tsx`). The tick chart and
+the stacked bar sat a few points apart and read as one confused graphic.
+
+A hairline with a small mark set into the middle and real air on both sides —
+the space does most of the work and the rule is there to say the space is
+deliberate. Deliberately not `SectionDivider`: that carries a name, and naming
+something inside a panel that already has a name claims the panel holds two
+sections when it holds two views of one.
+
+### 15.4 · "Add meal" is a chip — **done**
+
+It was the full width of the panel in a filled accent block: the heaviest
+treatment on the screen, given to a link, sitting directly under a grid of
+small coloured cells where it fought every one of them. Sized to its own words
+now, resting on the panel's own surface.
+
+### 15.5 · The task list, readable — **done**
+
+- Task text and the add field go from 13 to **14.5**. It is the sentence the
+  screen exists to show and it was set smaller than the captions around it
+- **Simple / Focus matrix become one segmented track.** They were a pair of
+  separately bordered boxes, which is the shape of two independent choices —
+  and this is one choice with two answers, exactly one of which is always true
+
+### 15.6 · A quadrant says what it is for — **done**
+
+The name sat off to the left, and the advice — "do these first" — was being
+used as the *empty-list message*, so it disappeared the moment the box had
+anything in it. That is backwards: the advice is what the box means and is
+worth reading every time; an empty list needs one short line and nothing else.
+
+Centred name, the advice under it, a rule, then a single line reading
+`Empty list` with an icon. An empty quadrant used to be most of a card of
+blank space; that space now holds the only thing worth putting in it.

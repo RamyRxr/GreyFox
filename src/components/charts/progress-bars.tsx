@@ -30,12 +30,16 @@ export interface Ring {
 /**
  * How many ticks one bar is cut into.
  *
- * Fourteen, not sixteen. Both are countable; the difference is that the track
- * no longer runs to the edges of the panel. The ticks kept their size and the
- * bar lost two of them, which is the same thing as giving it a margin — see
- * `row`, where that margin actually lives.
+ * A round number you can read a fraction off without counting: a bar half full
+ * is plainly eight of sixteen. Finer than this and the ticks stop being
+ * countable and become a solid bar with gaps in it; coarser and a small amount
+ * of progress cannot show at all.
+ *
+ * The bar's margin is a separate matter and lives on `row` — it was briefly
+ * paid for out of this number instead, which shortened the track by making it
+ * say something different.
  */
-const TICKS = 14;
+const TICKS = 16;
 
 /** Delay between one tick lighting up and the next. See `Tick`. */
 const STAGGER_MS = 22;
@@ -76,7 +80,7 @@ interface Props {
  * **Ticks rather than a solid fill.** An empty bar and a bar at three percent
  * look identical when the fill is continuous. Cut into ticks, the track reads
  * as a thing with a length even when nothing has been done yet — so it says
- * "fourteen to go" rather than "nothing here", which is the more useful thing
+ * "sixteen to go" rather than "nothing here", which is the more useful thing
  * for a bar you are meant to fill.
  */
 export function ProgressBars({ rings, title, empty }: Props) {
@@ -143,7 +147,7 @@ export function ProgressBars({ rings, title, empty }: Props) {
  * One tick, springing in when it is reached.
  *
  * Staggered left to right so a bar fills rather than appearing filled. The
- * stagger is capped: at fourteen ticks an even delay per tick would take most
+ * stagger is capped: at sixteen ticks an even delay per tick would take most
  * of a second to cross one bar, and there are several bars.
  *
  * It springs on the way in and eases on the way out. Earning a tick is worth a
@@ -192,11 +196,11 @@ const styles = StyleSheet.create({
   */
   stage: { minHeight: ROOM, justifyContent: 'center', gap: ROW_GAP },
   /*
-    The margin that shortened the bar.
+    The bar's margin.
 
-    Two ticks' worth of inset, which is where "sixteen ticks" became "fourteen
-    ticks the same size". The label above the bar carries the same padding on
-    purpose: a name that starts where the track starts reads as belonging to
+    The track ran to the edges of the panel, which left it touching the border
+    of the card it sits in. The label above carries the same padding on
+    purpose: a name that starts where its track starts reads as belonging to
     it, and it used to start at the panel's edge instead.
   */
   row: { gap: 5, paddingHorizontal: 32 },

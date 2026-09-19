@@ -6,7 +6,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import {
-  CaretDownIcon, CaretUpIcon, CheckIcon, PlusIcon, TrashIcon,
+  CaretDownIcon, CaretUpIcon, CheckIcon, PlusIcon, TrashIcon, TrayIcon,
 } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
@@ -192,14 +192,29 @@ function QuadrantBox({
 }) {
   return (
     <View style={[styles.quadrant, { borderColor: color }]}>
-      <Text style={[styles.quadrantTitle, { color }]}>{title}</Text>
+      {/*
+        The box says what it is *for*, in the middle, above a rule.
+
+        The name used to sit off to the left and the advice — "do these first"
+        — was used as the empty-list message, so it vanished the moment the box
+        had anything in it. That is backwards: the advice is what the box means
+        and is worth reading every time; an empty list needs one short line and
+        nothing else. An empty quadrant was also most of a card of blank space,
+        which this fills with the only thing worth putting there.
+      */}
+      <View style={styles.quadrantHead}>
+        <Text style={[styles.quadrantTitle, { color }]}>{title}</Text>
+        <Text style={styles.quadrantHint}>{hint}</Text>
+      </View>
+
+      <View style={styles.quadrantRule} />
 
       <TaskList
         todos={todos}
         onToggle={onToggle}
         onRemove={onRemove}
         onMove={onMove}
-        emptyText={hint}
+        emptyText="Empty list"
       />
 
       {onAdd ? <AddRow placeholder="Add a task" onAdd={onAdd} compact /> : null}
@@ -219,6 +234,7 @@ function TaskList({
   if (todos.length === 0) {
     return (
       <View style={styles.empty}>
+        <TrayIcon size={13} color={colors.textFaint} />
         <Text style={styles.emptyText}>{emptyText}</Text>
       </View>
     );
@@ -432,7 +448,7 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
   headingLabel: {
     ...typography.cardLabel,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     letterSpacing: 1.2,
     color: colors.textSecondary,
@@ -440,25 +456,39 @@ const styles = StyleSheet.create({
   /* The interpunct sits at mid-height on its own — no baseline nudging needed. */
   headingCount: {
     ...typography.cardLabel,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '500',
     letterSpacing: 0.6,
     color: colors.accent,
     fontVariant: ['tabular-nums'],
   },
 
-  modes: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  mode: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 7,
-    borderRadius: radius.sm,
+  /*
+    One track with two halves, not two buttons side by side.
+
+    They were a pair of separately bordered boxes, which is the shape of two
+    independent choices — and these are one choice with two answers, exactly
+    one of which is always true. A track with the live half filled inside it
+    says that: the switch is the thing, and the position is the answer.
+  */
+  modes: {
+    flexDirection: 'row',
+    gap: 3,
+    marginHorizontal: spacing.lg,
+    padding: 3,
+    borderRadius: radius.pill,
     backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  modeOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
-  modeLabel: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  mode: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+  },
+  modeOn: { backgroundColor: colors.accentMuted },
+  modeLabel: { ...typography.caption, fontSize: 13.5, color: colors.textMuted },
   modeLabelOn: { color: colors.accent, fontWeight: '600' },
 
   /*
@@ -472,18 +502,28 @@ const styles = StyleSheet.create({
   matrix: { gap: spacing.sm, padding: spacing.md, paddingTop: spacing.md },
 
   quadrant: {
-    gap: 6,
-    padding: spacing.sm,
+    gap: 5,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
   },
+  quadrantHead: { alignItems: 'center', gap: 1, paddingTop: 2 },
   quadrantTitle: {
     ...typography.caption,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     letterSpacing: 0.3,
-    paddingHorizontal: 2,
+    textAlign: 'center',
   },
+  /* What the box is for. Read every time, not only while it is empty. */
+  quadrantHint: {
+    ...typography.caption,
+    fontSize: 11.5,
+    color: colors.textFaint,
+    textAlign: 'center',
+  },
+  quadrantRule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
 
   list: { gap: 4 },
   /*
@@ -514,17 +554,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  text: { flex: 1, ...typography.row, fontSize: 13, color: colors.text },
+  /* 14.5, not 13: this is the sentence the screen exists to show. */
+  text: { flex: 1, ...typography.row, fontSize: 14.5, color: colors.text },
   textDone: { color: colors.textFaint, textDecorationLine: 'line-through' },
   arrowOff: { opacity: 0.25 },
 
-  empty: { paddingVertical: spacing.md, paddingHorizontal: spacing.sm },
+  /* One line, icon and words together, centred. */
+  empty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
   emptyText: {
+    /* Shrinks so the simple list's longer line wraps beside the icon. */
+    flexShrink: 1,
     ...typography.caption,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textFaint,
     textAlign: 'center',
-    lineHeight: 16,
+    lineHeight: 17,
   },
 
   addRow: {
@@ -541,6 +592,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderTopWidth: 0,
   },
-  input: { flex: 1, paddingVertical: 9, ...typography.row, fontSize: 13, color: colors.text },
-  add: { ...typography.label, fontSize: 13, color: colors.accent, fontWeight: '600' },
+  input: { flex: 1, paddingVertical: 9, ...typography.row, fontSize: 14.5, color: colors.text },
+  add: { ...typography.label, fontSize: 14, color: colors.accent, fontWeight: '600' },
 });

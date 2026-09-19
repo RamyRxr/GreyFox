@@ -93,3 +93,47 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
 });
+
+/**
+ * A break between two charts inside one card.
+ *
+ * `SectionDivider` above is a chapter break between sections of a *screen*,
+ * and it is far too loud for this: it carries a name, and naming something
+ * inside a panel that already has a name says the panel holds two sections
+ * when it holds two views of one.
+ *
+ * So: a hairline with a mark set into the middle of it, and real air on both
+ * sides. The two charts it separates were a few points apart and read as one
+ * confused graphic — the space is doing most of the work here and the rule is
+ * there to say the space is deliberate.
+ *
+ * Inset to the same 32 points the bars carry, so the rule starts where they
+ * start rather than running past them to the card's edge.
+ */
+export function PanelDivider() {
+  return (
+    <View style={panel.wrap}>
+      <View style={panel.line} />
+      <View style={panel.mark} />
+      <View style={panel.line} />
+    </View>
+  );
+}
+
+const panel = StyleSheet.create({
+  wrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: 32,
+    paddingVertical: spacing.lg,
+  },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  /* A square on its corner: the smallest mark that does not read as dirt. */
+  mark: {
+    width: 5,
+    height: 5,
+    backgroundColor: colors.neutral700,
+    transform: [{ rotate: '45deg' }],
+  },
+});

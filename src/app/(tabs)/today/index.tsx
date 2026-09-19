@@ -8,7 +8,7 @@ import {
 import {
   AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
   Grid, GridCell,
-  HeroStreak, MealsSheet, PanelCard, ProgressBars, Screen, ScreenHeader,
+  HeroStreak, MealsSheet, PanelCard, PanelDivider, ProgressBars, Screen, ScreenHeader,
   SectionDivider, StackedBar,
   TodoCard, UnitPicker, type ActivityRing, type Segment,
 } from '@/components';
@@ -398,13 +398,16 @@ export default function TodayScreen() {
           proportions of one bar is a single glance.
         */}
         {totalHours > 0 ? (
-          <View style={styles.barWrap}>
-            <StackedBar
-              segments={hourSegments}
-              total={24}
-              caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
-            />
-          </View>
+          <>
+            <PanelDivider />
+            <View style={styles.barWrap}>
+              <StackedBar
+                segments={hourSegments}
+                total={24}
+                caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
+              />
+            </View>
+          </>
         ) : null}
 
 
@@ -490,6 +493,8 @@ export default function TodayScreen() {
           title="Your progress in each value"
           empty="Add a value with a daily target and its progress shows here."
         />
+
+        {unitBars.length > 0 ? <PanelDivider /> : null}
 
         {unitBars.map((bar) => (
           <View key={bar.unit} style={styles.barWrap}>
@@ -694,22 +699,32 @@ function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
 
 const styles = StyleSheet.create({
   /* Names what the rings are, since they no longer carry a legend. */
+  /*
+    A chip, not a banner.
+
+    It was the full width of the panel in a filled accent block, which gave the
+    heaviest treatment on the screen to a link — and put a large panel of
+    colour directly under a grid of small coloured cells, where it fought
+    every one of them. Sized to its own words and resting on the panel's own
+    surface, it reads as the way out that it is.
+  */
   mealsButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    alignSelf: 'center',
     gap: 6,
-    marginHorizontal: 11,
     /* Clear of the grid above it: this is a way out of the panel, not its last row. */
     marginTop: spacing.md,
-    marginBottom: 11,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentMuted,
+    marginBottom: 12,
+    paddingVertical: 9,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.inset,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: colors.divider,
   },
-  mealsLabel: { ...typography.label, color: colors.accent, fontWeight: '500' },
+  mealsLabel: { ...typography.label, fontSize: 13, color: colors.accent, fontWeight: '600' },
   allHidden: {
     ...typography.caption,
     fontSize: 12.5,

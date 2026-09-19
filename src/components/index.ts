@@ -44,7 +44,7 @@ export { Badge } from './ui/badge';
 export { StackedBar, type Segment } from './charts/stacked-bar';
 export { Sparkline } from './charts/sparkline';
 export { Ring } from './charts/ring';
-export { SectionDivider } from './layout/section-divider';
+export { SectionDivider, PanelDivider } from './layout/section-divider';
 export { TodoCard } from './today/todo-card';
 export { SetBarChart, type SessionBars } from './charts/set-bar-chart';
 export { TrendChart, type TrendSeries } from './charts/trend-chart';
