@@ -84,5 +84,4 @@ export { ExerciseFormSheet, type ExerciseFormValues } from './gym/exercise-form-
 export { SessionDetailSheet } from './gym/session-detail-sheet';
 export { BodyWeightCard } from './today/body-weight-card';
 export { MediaAddButton, MediaManager } from './gym/media-manager';
-export { MediaViewer } from './gym/media-viewer';
 export { TemplateBrowseHost } from './gym/template-browse-host';

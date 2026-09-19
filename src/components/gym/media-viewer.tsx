@@ -1,10 +1,35 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
+import type { VideoPlayer } from 'expo-video';
 
 import { WindowFrame } from '../layout/window-frame';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
+
+/**
+ * `expo-video`, if this build has it.
+ *
+ * **Required rather than imported, and the difference is the whole app.**
+ * `expo-video/build/NativeVideoModule.js` calls `requireNativeModule` at
+ * module scope, so a static import throws during module evaluation on any
+ * build whose native side does not include it. This file is reachable from
+ * `components/index.ts` — every screen imports that — so a plain import turns
+ * "video is not in this dev client" into a white screen on the Cardio tab.
+ *
+ * Adding a native dependency always means a new development build. This does
+ * not avoid that; it makes the app say so instead of dying, which is the
+ * difference between a five-second diagnosis and an afternoon.
+ */
+const video = loadVideo();
+
+function loadVideo(): typeof import('expo-video') | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('expo-video');
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Set the rate on a player.
@@ -83,7 +108,27 @@ function Viewed({ item }: { item: DraftMedia }) {
   if (item.kind === 'image') {
     return <Image source={{ uri: item.uri }} style={styles.image} resizeMode="contain" />;
   }
+  /*
+    Split in two so `Clip` can call hooks unconditionally. Whether the native
+    module is here is fixed for the life of the app, but it is not fixed at
+    the point React needs hook order to be.
+  */
+  if (!video) return <Unavailable />;
   return <Clip uri={item.uri} />;
+}
+
+/** Shown when the running build predates `expo-video` being added. */
+function Unavailable() {
+  return (
+    <View style={styles.unavailable}>
+      <Text style={styles.unavailableTitle}>Video needs a new build</Text>
+      <Text style={styles.unavailableBody}>
+        Playback is a native module, so it only appears in a development build
+        made after it was added. Run `npx expo run:android` once and clips play
+        here. Photos are unaffected.
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -96,8 +141,10 @@ function Viewed({ item }: { item: DraftMedia }) {
  * Speed is the one it does not offer, so it is the one written here.
  */
 function Clip({ uri }: { uri: string }) {
+  // Non-null by construction: `Viewed` renders `Unavailable` otherwise.
+  const { useVideoPlayer, VideoView } = video!;
   const [speed, setSpeed] = useState(1);
-  const player = useVideoPlayer(uri, (instance) => {
+  const player = useVideoPlayer(uri, (instance: VideoPlayer) => {
     instance.loop = true;
     /*
       Without this a clip at 0.25 drops an octave and sounds like a fault.
@@ -195,4 +242,19 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   speedTextOn: { color: colors.accent, fontWeight: '600' },
+  unavailable: {
+    gap: 6,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  unavailableTitle: { ...typography.row, fontWeight: '600', color: colors.text },
+  unavailableBody: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 17,
+  },
 });
