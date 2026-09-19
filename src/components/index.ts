@@ -82,4 +82,5 @@ export { ExerciseFormHost } from './gym/exercise-form-host';
 export { ExerciseDetailHost } from './gym/exercise-detail-host';
 export { ExerciseFormSheet, type ExerciseFormValues } from './gym/exercise-form-sheet';
 export { SessionDetailSheet } from './gym/session-detail-sheet';
-export { MediaManager } from './gym/media-manager';
+export { MediaAddButton, MediaManager } from './gym/media-manager';
+export { MediaViewer } from './gym/media-viewer';

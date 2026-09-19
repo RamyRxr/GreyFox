@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaretLeftIcon } from 'phosphor-react-native';
 
 import { colors, radius, spacing, typography } from '@/theme';
@@ -52,13 +53,23 @@ export function SheetFrame({
   visible, title, subtitle, onClose, action, header, footer, inline, children,
 }: Props) {
   /*
+    The status bar's height, asked for rather than guessed at.
+
+    This opened with a flat 24pt of top padding, which is under the status bar
+    on most Android phones and under the cut-out on the rest — so the back
+    button, the one way out of a full-screen sheet, sat jammed against the
+    clock. `inline` made it worse: rendered into a route there is no
+    `SafeAreaView` above it at all, so that 24 was the entire allowance.
+  */
+  const insets = useSafeAreaInsets();
+  /*
     A Modal is its own native window, so it does not inherit the activity's
     keyboard resizing. Without this the keyboard covers whatever is being typed
     into and the scroll view lurches trying to reveal it.
   */
   const body = (
       <KeyboardAvoidingView
-        style={styles.sheet}
+        style={[styles.sheet, { paddingTop: insets.top + spacing.md }]}
         /*
           `undefined` on Android, not 'height'.
 
@@ -111,7 +122,15 @@ export function SheetFrame({
 
         <ScrollView
           style={styles.body}
-          contentContainerStyle={styles.bodyContent}
+          /*
+            The gesture bar is part of the bottom, so the last row of a long
+            list has to clear it as well as the screen edge. Asked for rather
+            than guessed at, the same as the top.
+          */
+          contentContainerStyle={[
+            styles.bodyContent,
+            { paddingBottom: spacing.xxl + insets.bottom },
+          ]}
           keyboardShouldPersistTaps="handled"
           /*
             Not `on-drag`.
@@ -157,7 +176,7 @@ export function SheetFrame({
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: colors.bg, paddingTop: spacing.xxl },
+  sheet: { flex: 1, backgroundColor: colors.bg },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -169,11 +188,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.divider,
   },
-  /* 40pt, so the one way out of a full-screen sheet is not a 32pt target. */
+  /*
+    40pt, so the one way out of a full-screen sheet is not a 32pt target, and
+    ringed rather than only filled — a `surface` chip on a `bg` page is very
+    nearly invisible against this palette.
+  */
   back: {
     width: 40, height: 40, borderRadius: radius.md,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderTopColor: colors.edgeHighlight,
   },
   /* Padded to match `bodyContent`, so a search bar lines up with the list. */
   header: { paddingTop: spacing.lg, paddingHorizontal: spacing.xl },
@@ -184,7 +210,6 @@ const styles = StyleSheet.create({
   bodyContent: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
     // Panels are their own surfaces now, so they need air between them; at
     // 7pt they read as one block with seams in it.
     gap: spacing.md,

@@ -8,7 +8,7 @@ import {
 import { Card } from '../layout/card';
 import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
-import { MediaManager } from './media-manager';
+import { MediaAddButton, MediaManager } from './media-manager';
 import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
@@ -81,6 +81,13 @@ export function ExerciseDetailSheet({
       title="Exercise"
       subtitle={groupName}
       onClose={onClose}
+      /*
+        Named, not just drawn.
+
+        A lone pencil opposite a lone caret is two grey chips that look like
+        each other and mean opposite things — one leaves the page, the other
+        rewrites it. The word is four characters and removes the guess.
+      */
       action={
         <Pressable
           onPress={onEdit}
@@ -88,7 +95,8 @@ export function ExerciseDetailSheet({
           accessibilityRole="button"
           accessibilityLabel={`Edit ${exercise.name}`}
         >
-          <PencilSimpleIcon size={17} color={colors.accent} />
+          <PencilSimpleIcon size={14} color={colors.accent} weight="bold" />
+          <Text style={styles.headActionLabel}>Edit</Text>
         </Pressable>
       }
     >
@@ -180,6 +188,7 @@ export function ExerciseDetailSheet({
         label="Photos & videos"
         icon={<ImagesIcon size={13} color={colors.textSecondary} />}
         value={media.length > 0 ? String(media.length) : undefined}
+        action={<MediaAddButton onAdd={onAddMedia} />}
       />
 
       <Card>
@@ -252,6 +261,7 @@ export function ExerciseDetailSheet({
         Tap any day to see that session set by set. The flame marks the heaviest
         you have ever gone on this exercise.
       </Text>
+
     </SheetFrame>
   );
 }
@@ -338,13 +348,18 @@ function normaliseUrl(url: string): string {
 
 const styles = StyleSheet.create({
   headAction: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    gap: 5,
+    height: 40,
+    paddingHorizontal: 13,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '55',
   },
+  headActionLabel: { ...typography.label, fontSize: 13, fontWeight: '600', color: colors.accent },
   kindPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,

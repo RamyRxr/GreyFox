@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
@@ -5,6 +6,7 @@ import {
   ImageIcon, PlayCircleIcon, PlusIcon, TrashIcon, VideoCameraIcon,
 } from 'phosphor-react-native';
 
+import { MediaViewer } from './media-viewer';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
 
@@ -12,6 +14,70 @@ interface Props {
   media: DraftMedia[];
   onAdd: (kind: 'image' | 'video', uri: string) => void;
   onRemove: (id: string) => void;
+}
+
+/**
+ * Opens the library and reports what came back.
+ *
+ * **It does not ask first.** There used to be an "Add media" alert offering
+ * Photo or Video, whose only job was deciding which `mediaTypes` to pass — a
+ * question the picker itself answers, since the file you choose already *is*
+ * one or the other. Asking put a decision in front of the user that the app
+ * was about to be told anyway.
+ *
+ * A plain function, not a hook: both the slots inside the section and the
+ * button on its rule need it, and the only thing it closes over is the
+ * picker.
+ */
+async function pickMedia(
+  restrictTo?: 'image' | 'video',
+): Promise<{ kind: 'image' | 'video'; uri: string } | null> {
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) {
+    Alert.alert(
+      'Permission needed',
+      'GreyFox needs access to your photos to attach them to an exercise.',
+    );
+    return null;
+  }
+
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: restrictTo ? [restrictTo === 'image' ? 'images' : 'videos'] : ['images', 'videos'],
+    quality: 0.8,
+  });
+  if (result.canceled || result.assets.length === 0) return null;
+
+  const asset = result.assets[0];
+  return { kind: asset.type === 'video' ? 'video' : 'image', uri: asset.uri };
+}
+
+/**
+ * The "+" that belongs to the media section, for the rule above it.
+ *
+ * It used to be a third dashed tile sitting inside the row beside the Photo
+ * and Video slots, which made three controls that look alike mean two
+ * different things: two of them say *what is missing*, and the third is
+ * simply the way to add anything. Moving it onto the section rule — where
+ * every other section in this app keeps its control — leaves the row saying
+ * only one thing.
+ */
+export function MediaAddButton({ onAdd }: { onAdd: Props['onAdd'] }) {
+  const add = async () => {
+    const picked = await pickMedia();
+    if (picked) onAdd(picked.kind, picked.uri);
+  };
+
+  return (
+    <Pressable
+      style={styles.sectionAdd}
+      onPress={add}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Add a photo or video"
+    >
+      <PlusIcon size={14} color={colors.accent} weight="bold" />
+    </Pressable>
+  );
 }
 
 /**
@@ -27,6 +93,11 @@ interface Props {
  * video first and the video plays first, with the photo slot after it — the
  * section reflects what you did rather than a fixed layout.
  *
+ * **A tile opens.** The viewer lives here rather than in each screen that
+ * renders this, so every place media appears can be looked at — the detail
+ * page and the edit form both, and the edit form especially, since deciding
+ * whether to replace a clip means watching the one you have.
+ *
  * The picker hands back a temporary URI the OS may purge. That is fine while
  * everything is in memory; when persistence lands the file gets copied into
  * the app's document directory and only the filename is stored, because iOS
@@ -34,38 +105,13 @@ interface Props {
  * breaks every image.
  */
 export function MediaManager({ media, onAdd, onRemove }: Props) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const hasImage = media.some((item) => item.kind === 'image');
   const hasVideo = media.some((item) => item.kind === 'video');
 
   const pick = async (kind: 'image' | 'video') => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(
-        'Permission needed',
-        'GreyFox needs access to your photos to attach them to an exercise.',
-      );
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: kind === 'image' ? ['images'] : ['videos'],
-      quality: 0.8,
-    });
-    if (result.canceled || result.assets.length === 0) return;
-    onAdd(kind, result.assets[0].uri);
-  };
-
-  /*
-    "Add" offers the choice rather than guessing. Two dedicated slots already
-    cover the first of each; once both exist the only remaining question is
-    which kind you want more of, and an action sheet is one tap either way.
-  */
-  const addAnother = () => {
-    Alert.alert('Add media', 'What would you like to attach?', [
-      { text: 'Photo', onPress: () => pick('image') },
-      { text: 'Video', onPress: () => pick('video') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    const picked = await pickMedia(kind);
+    if (picked) onAdd(picked.kind, picked.uri);
   };
 
   return (
@@ -79,14 +125,21 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
             exiting={FadeOut.duration(140)}
             layout={LinearTransition.springify()}
           >
-            {item.kind === 'image' ? (
-              <Image source={{ uri: item.uri }} style={styles.image} resizeMode="cover" />
-            ) : (
-              <View style={styles.videoTile}>
-                <PlayCircleIcon size={24} color={colors.accentBright} weight="fill" />
-                <Text style={styles.videoLabel}>Video</Text>
-              </View>
-            )}
+            <Pressable
+              style={styles.tileOpen}
+              onPress={() => setOpenId(item.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Open this ${item.kind}`}
+            >
+              {item.kind === 'image' ? (
+                <Image source={{ uri: item.uri }} style={styles.image} resizeMode="cover" />
+              ) : (
+                <View style={styles.videoTile}>
+                  <PlayCircleIcon size={24} color={colors.accentBright} weight="fill" />
+                  <Text style={styles.videoLabel}>Video</Text>
+                </View>
+              )}
+            </Pressable>
 
             <Pressable
               style={styles.remove}
@@ -116,42 +169,32 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
             onPress={() => pick('video')}
           />
         ) : null}
-
-        <Slot
-          icon={<PlusIcon size={19} color={colors.textMuted} />}
-          label="Add"
-          muted
-          onPress={addAnother}
-        />
       </Animated.View>
 
-      <Text style={styles.note}>
-        Attach as many photos and clips as you like — a shot of your setup, or a
-        video of the movement from the side. They show up here and beside the
-        exercise while you are logging a set, which is when a form cue is worth
-        most. Tap the bin on a tile to remove it.
-      </Text>
+      <MediaViewer
+        item={media.find((item) => item.id === openId) ?? null}
+        onClose={() => setOpenId(null)}
+      />
     </View>
   );
 }
 
 function Slot({
-  icon, label, muted, onPress,
+  icon, label, onPress,
 }: {
   icon: React.ReactNode;
   label: string;
-  muted?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.slot, muted && styles.slotMuted, pressed && styles.slotPressed]}
+      style={({ pressed }) => [styles.slot, pressed && styles.slotPressed]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Add a ${label.toLowerCase()}`}
     >
       {icon}
-      <Text style={[styles.slotLabel, muted && styles.slotLabelMuted]}>{label}</Text>
+      <Text style={styles.slotLabel}>{label}</Text>
     </Pressable>
   );
 }
@@ -159,7 +202,14 @@ function Slot({
 const TILE = 78;
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
+  /*
+    Padded at the top as well as the sides.
+
+    It had none, so the first row of tiles sat against the card's own top edge
+    — the dashed slot border and the card border became one doubled line, and
+    the section read as starting above where it does.
+  */
+  wrap: { padding: spacing.lg },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {
     width: TILE,
@@ -168,6 +218,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.inset,
   },
+  tileOpen: { flex: 1 },
   image: { width: '100%', height: '100%' },
   videoTile: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
   videoLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
@@ -194,9 +245,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  slotMuted: { borderColor: colors.divider },
   slotPressed: { opacity: 0.6 },
   slotLabel: { ...typography.caption, fontSize: 12, color: colors.accent },
-  slotLabelMuted: { color: colors.textMuted },
-  note: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 16 },
+  /* On the section rule, so it sits level with the label beside it. */
+  sectionAdd: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '55',
+  },
 });

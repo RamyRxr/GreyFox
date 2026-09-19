@@ -9,7 +9,7 @@ import {
 import { AddButton, Button } from '../ui/button';
 import { Chip, ChipRow } from '../ui/chip';
 import { Field } from '../ui/field';
-import { MediaManager } from './media-manager';
+import { MediaAddButton, MediaManager } from './media-manager';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { WindowFrame } from '../layout/window-frame';
@@ -154,6 +154,17 @@ export function ExerciseFormSheet({
     setMeasureHint('');
     setMeasureBasis('weight_reps');
     setAddingMeasure(false);
+  };
+
+  /*
+    One add handler, used by the slots inside the media panel and by the "+"
+    on its rule. Writing it twice is how the staged path and the live path
+    drift — and the staged one is the path nobody tests, because it only
+    happens on an exercise that does not exist yet.
+  */
+  const addMedia = (kind: 'image' | 'video', uri: string) => {
+    if (exercise) onAddMedia(kind, uri);
+    else setStaged((current) => [...current, { id: `${kind}-${Date.now()}`, kind, uri }]);
   };
 
   const addLink = () => {
@@ -465,7 +476,12 @@ export function ExerciseFormSheet({
         </Text>
       </Panel>
 
-      <Panel label="Media" title="Photos & videos" icon={<ImagesIcon size={13} color={colors.textSecondary} />}>
+      <Panel
+        label="Media"
+        title="Photos & videos"
+        icon={<ImagesIcon size={13} color={colors.textSecondary} />}
+        action={<MediaAddButton onAdd={addMedia} />}
+      >
         {/*
           The slots are here for a new exercise too.
 
@@ -478,10 +494,7 @@ export function ExerciseFormSheet({
         <View style={styles.mediaWrap}>
           <MediaManager
             media={exercise ? media : staged}
-            onAdd={(kind, uri) => {
-              if (exercise) onAddMedia(kind, uri);
-              else setStaged((current) => [...current, { id: `${kind}-${Date.now()}`, kind, uri }]);
-            }}
+            onAdd={addMedia}
             onRemove={(id) => {
               if (exercise) onRemoveMedia(id);
               else setStaged((current) => current.filter((item) => item.id !== id));
@@ -542,16 +555,18 @@ export function ExerciseFormSheet({
  * becoming a column of anonymous boxes.
  */
 function Panel({
-  label, title, icon, children,
+  label, title, icon, action, children,
 }: {
   label: string;
   title: string;
   icon: React.ReactNode;
+  /** A control on the rule — the section's own verb, not the form's. */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <>
-      <SectionDivider label={label} icon={icon} />
+      <SectionDivider label={label} icon={icon} action={action} />
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>{title}</Text>
         {children}
@@ -698,5 +713,13 @@ const styles = StyleSheet.create({
   },
   linkButtonOff: { opacity: 0.35 },
   // MediaManager brings its own padding, meant for sitting inside a Card.
-  mediaWrap: { marginHorizontal: -spacing.lg, marginBottom: -spacing.lg },
+  /*
+    All four sides, not three.
+
+    `MediaManager` pads itself for sitting bare inside a `Card`; a `Panel` is
+    already padded, so the manager's padding has to come back off or the
+    section is inset twice. It gained a top pad when the tiles turned out to
+    be sitting on the card's own border, and this has to match it.
+  */
+  mediaWrap: { margin: -spacing.lg },
 });
