@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  FadeIn, FadeOut, LinearTransition, runOnJS, useAnimatedStyle, useSharedValue,
-  withSpring,
+  Easing, Extrapolation, FadeIn, FadeOut, LinearTransition, interpolate,
+  interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import {
   CaretDownIcon, CaretUpIcon, CheckIcon, PlusIcon, TrashIcon, TrayIcon,
@@ -32,6 +33,16 @@ interface Props {
   onRemove: (id: string) => void;
   onMove: (id: string, direction: -1 | 1) => void;
 }
+
+/**
+ * What an empty list says — the same words wherever it is empty.
+ *
+ * A quadrant used to say "Empty list", which is a label for a state rather
+ * than an instruction, and it was the one place on this card that did not tell
+ * you what to do next. There is no reason for the four boxes to speak
+ * differently from the flat list; it is the same list with a filing system.
+ */
+const NOTHING_YET = 'Nothing planned yet. Write the first thing down.';
 
 /** The four boxes, in reading order, with the colour each one carries. */
 const QUADRANTS: { id: TodoQuadrant; title: string; hint: string }[] = [
@@ -85,18 +96,7 @@ export function TodoCard({
     <Card>
       <Heading done={done} total={shown.length} />
 
-      <View style={styles.modes}>
-        <ModeButton
-          label="Simple"
-          active={mode === 'simple'}
-          onPress={() => onModeChange('simple')}
-        />
-        <ModeButton
-          label="Focus matrix"
-          active={mode === 'matrix'}
-          onPress={() => onModeChange('matrix')}
-        />
-      </View>
+      <ModeTabs mode={mode} onModeChange={onModeChange} />
 
       {mode === 'simple' ? (
         <View style={styles.simple}>
@@ -105,7 +105,7 @@ export function TodoCard({
             onToggle={onToggle}
             onRemove={onRemove}
             onMove={onMove}
-            emptyText="Nothing planned yet. Write the first thing down."
+            emptyText={NOTHING_YET}
           />
           <AddRow
             placeholder={shown.length === 0 ? 'What needs doing today?' : 'Add a task'}
@@ -157,7 +157,103 @@ function Heading({ done, total }: { done: number; total: number }) {
   );
 }
 
-function ModeButton({
+/** How long the underline takes to cross. Half of it is each side's turn. */
+const TAB_TRAVEL_MS = 420;
+
+/**
+ * Two words and a line under the live one.
+ *
+ * Every boxed version of this was wrong in the same way: a border or a fill
+ * around each word makes them two independent controls, when they are one
+ * control with two positions. A label and a rule under it is what a tab is,
+ * and it puts no chrome on the screen at all.
+ *
+ * **The line does not jump across.** It retreats into the dot between the two
+ * rails, and comes back out of it on the other side — the colour is drawn in
+ * and let out again. One value drives both halves: the first half of the
+ * travel empties the side being left, the second fills the side being
+ * arrived at, so the two can never be lit at once and the dot is the only
+ * thing on screen at the moment of handover.
+ *
+ * The dot brightens and swells as it passes, which is what makes it read as
+ * the thing carrying the colour rather than as a full stop that happens to
+ * sit there.
+ */
+function ModeTabs({
+  mode, onModeChange,
+}: {
+  mode: 'simple' | 'matrix';
+  onModeChange: (mode: 'simple' | 'matrix') => void;
+}) {
+  // 0 is the left tab, 1 the right. Not React state: this drives an animation
+  // and nothing re-renders when it moves.
+  const travel = useSharedValue(mode === 'simple' ? 0 : 1);
+
+  useEffect(() => {
+    travel.value = withTiming(mode === 'simple' ? 0 : 1, {
+      duration: TAB_TRAVEL_MS,
+      // Slow at both ends, quick through the middle: the line gathers speed
+      // into the dot and slows as it settles, rather than sliding evenly.
+      easing: Easing.inOut(Easing.cubic),
+    });
+  }, [mode, travel]);
+
+  /*
+    Each side is lit from the dot outwards, and only for its own half of the
+    travel — `[0, 0.5, 1]` against `[100, 0, 0]` means the left rail is empty
+    from the halfway point onward, which is exactly when the right one starts
+    to fill.
+  */
+  const leftLine = useAnimatedStyle(() => ({
+    width: `${interpolate(travel.value, [0, 0.5, 1], [100, 0, 0], Extrapolation.CLAMP)}%`,
+  }));
+  const rightLine = useAnimatedStyle(() => ({
+    width: `${interpolate(travel.value, [0, 0.5, 1], [0, 0, 100], Extrapolation.CLAMP)}%`,
+  }));
+  const dot = useAnimatedStyle(() => {
+    // 1 while the colour is inside it, 0 once it has left.
+    const holding = 1 - Math.abs(travel.value - 0.5) * 2;
+    return {
+      backgroundColor: interpolateColor(
+        holding, [0, 1], [colors.neutral700, colors.accent],
+      ),
+      transform: [{ scale: 1 + holding * 0.7 }],
+    };
+  });
+
+  return (
+    <View style={styles.modes}>
+      <View style={styles.tabs}>
+        <Tab
+          label="Simple"
+          active={mode === 'simple'}
+          onPress={() => onModeChange('simple')}
+        />
+        <Tab
+          label="Focus matrix"
+          active={mode === 'matrix'}
+          onPress={() => onModeChange('matrix')}
+        />
+      </View>
+
+      <View style={styles.rails}>
+        <View style={styles.railSide}>
+          <View style={styles.rail} />
+          <Animated.View style={[styles.railLit, styles.railLitLeft, leftLine]} />
+        </View>
+
+        <Animated.View style={[styles.dot, dot]} />
+
+        <View style={styles.railSide}>
+          <View style={styles.rail} />
+          <Animated.View style={[styles.railLit, styles.railLitRight, rightLine]} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Tab({
   label, active, onPress,
 }: {
   label: string;
@@ -166,9 +262,9 @@ function ModeButton({
 }) {
   return (
     <Pressable
-      style={[styles.mode, active && styles.modeOn]}
+      style={styles.mode}
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={`${label} task list`}
     >
@@ -214,7 +310,7 @@ function QuadrantBox({
         onToggle={onToggle}
         onRemove={onRemove}
         onMove={onMove}
-        emptyText="Empty list"
+        emptyText={NOTHING_YET}
       />
 
       {onAdd ? <AddRow placeholder="Add a task" onAdd={onAdd} compact /> : null}
@@ -464,32 +560,28 @@ const styles = StyleSheet.create({
   },
 
   /*
-    One track with two halves, not two buttons side by side.
+    No box, no fill, no border. See `ModeTabs`.
 
-    They were a pair of separately bordered boxes, which is the shape of two
-    independent choices — and these are one choice with two answers, exactly
-    one of which is always true. A track with the live half filled inside it
-    says that: the switch is the thing, and the position is the answer.
+    Every boxed version of this read as two independent controls; a word with
+    a rule under it reads as a tab, which is what it is.
   */
-  modes: {
-    flexDirection: 'row',
-    gap: 3,
-    marginHorizontal: spacing.lg,
-    padding: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  mode: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-  },
-  modeOn: { backgroundColor: colors.accentMuted },
+  modes: { marginHorizontal: spacing.lg, gap: 5 },
+  tabs: { flexDirection: 'row' },
+  mode: { flex: 1, alignItems: 'center', paddingVertical: 6 },
   modeLabel: { ...typography.caption, fontSize: 13.5, color: colors.textMuted },
   modeLabelOn: { color: colors.accent, fontWeight: '600' },
+  /* A gap either side of the dot, so the line arrives at it rather than in it. */
+  rails: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  railSide: { flex: 1, height: 2, justifyContent: 'center' },
+  rail: { height: 2, borderRadius: 1, backgroundColor: colors.divider },
+  /*
+    Absolute, and anchored at the end nearest the dot — which is what makes the
+    line shrink *towards* the dot rather than towards the edge of the card.
+  */
+  railLit: { position: 'absolute', top: 0, height: 2, borderRadius: 1, backgroundColor: colors.accent },
+  railLitLeft: { right: 0 },
+  railLitRight: { left: 0 },
+  dot: { width: 4, height: 4, borderRadius: 2 },
 
   /*
     Side padding, so a task card sits inside the card rather than on its edge.
@@ -587,10 +679,16 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },
+  /*
+    Narrower, but it keeps the rule above it.
+
+    The rule was dropped here on the grounds that a box this small does not
+    need dividing. It does: without it the input sits directly under the last
+    task and reads as another one, half-written.
+  */
   addRowCompact: {
     marginTop: 2,
     paddingHorizontal: spacing.sm,
-    borderTopWidth: 0,
   },
   input: { flex: 1, paddingVertical: 9, ...typography.row, fontSize: 14.5, color: colors.text },
   add: { ...typography.label, fontSize: 14, color: colors.accent, fontWeight: '600' },

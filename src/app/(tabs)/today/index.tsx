@@ -397,17 +397,25 @@ export default function TodayScreen() {
           in several boxes have to be read one at a time; the same numbers as
           proportions of one bar is a single glance.
         */}
+        {/*
+          Always, not only when there is a second chart under it.
+
+          It reads as the break between what this panel *shows* and what it
+          takes — the charts above, the grid you type into below — and that
+          division is there whether or not today has anything in it. It was
+          conditional in both panels, which meant the two sections were laid
+          out differently depending on the day's data.
+        */}
+        <PanelDivider />
+
         {totalHours > 0 ? (
-          <>
-            <PanelDivider />
-            <View style={styles.barWrap}>
-              <StackedBar
-                segments={hourSegments}
-                total={24}
-                caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
-              />
-            </View>
-          </>
+          <View style={styles.barWrap}>
+            <StackedBar
+              segments={hourSegments}
+              total={24}
+              caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
+            />
+          </View>
         ) : null}
 
 
@@ -494,7 +502,8 @@ export default function TodayScreen() {
           empty="Add a value with a daily target and its progress shows here."
         />
 
-        {unitBars.length > 0 ? <PanelDivider /> : null}
+        {/* Always, and in the same place as Hours. See the note there. */}
+        <PanelDivider />
 
         {unitBars.map((bar) => (
           <View key={bar.unit} style={styles.barWrap}>

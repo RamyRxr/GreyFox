@@ -620,3 +620,47 @@ worth reading every time; an empty list needs one short line and nothing else.
 Centred name, the advice under it, a rule, then a single line reading
 `Empty list` with an icon. An empty quadrant used to be most of a card of
 blank space; that space now holds the only thing worth putting in it.
+
+## 16 · Tabs, not buttons
+
+### 16.1 · A word with a line under it — **done**
+
+Every boxed version of the mode switch was wrong in the same way: a border or
+a fill around each word makes them two independent controls, when they are one
+control with two positions. Text only now, the live one accented, with a rule
+under it.
+
+**The line does not jump across.** Between the two rails sits a dot, with a gap
+either side. Changing mode retreats the lit line into that dot — it shortens
+while its far end stays put, so it is drawn *in* — and then lets it out the
+other side, growing from the dot outwards.
+
+One shared value drives both halves against `[0, 0.5, 1]`: the first half of
+the travel empties the side being left, the second fills the side being arrived
+at. The two can never be lit at once, and at the moment of handover the dot is
+the only thing on screen carrying the colour — so it brightens and swells as it
+passes, which is what makes it read as carrying rather than as a full stop that
+happens to sit there.
+
+### 16.2 · An empty box says what an empty list says — **done**
+
+A quadrant said "Empty list", which labels a state rather than telling you what
+to do, and it was the one place on the card that did not. Both now say
+"Nothing planned yet. Write the first thing down." from one constant, because
+there is no reason for the four boxes to speak differently from the flat list —
+it is the same list with a filing system.
+
+The rule above the add row is back in the boxes too. It was dropped on the
+grounds that a box that small does not need dividing; it does, or the input
+sits directly under the last task and reads as another one, half-written.
+
+### 16.3 · Both panels break in the same place — **done**
+
+`PanelDivider` was conditional in both sections — on hours being logged, and on
+a unit having two or more values in it — so the two panels were laid out
+differently depending on the day's data, and Nutrition usually had no break at
+all.
+
+It renders unconditionally in both now. It is the break between what the panel
+*shows* and what it *takes*: charts above, the grid you type into below. That
+division exists whether or not today has anything in it.
