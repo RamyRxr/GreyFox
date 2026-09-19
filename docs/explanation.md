@@ -11,6 +11,7 @@ This is the **start-here** document. The others go deeper on one thing each:
 | [`screens.md`](screens.md) | Every screen by name, with its route. The shared vocabulary. |
 | [`architecture.md`](architecture.md) | The layers and the reasoning behind them, in more depth than here. |
 | [`data-model.md`](data-model.md) | Every table and every column, and which screen demanded it. |
+| [`db-explanation.md`](db-explanation.md) | How SQLite works underneath — the file on disk, the page format, why not JSON. |
 | [`roadmap.md`](roadmap.md) | What is done, what is left, and why each step comes when it does. |
 | [`design-system.md`](design-system.md) | Tokens, components, and the visual rules. |
 

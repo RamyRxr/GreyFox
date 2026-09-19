@@ -134,6 +134,7 @@ There is no cloud copy. Nothing is uploaded anywhere, by anyone, ever — which 
 | [`docs/explanation.md`](docs/explanation.md) | **Start here.** The whole app: product, architecture, data flow, tooling. |
 | [`docs/architecture.md`](docs/architecture.md) | The layers, and the reasoning behind them. |
 | [`docs/data-model.md`](docs/data-model.md) | Every table and column, and which screen demanded it. |
+| [`docs/db-explanation.md`](docs/db-explanation.md) | How SQLite actually works here — the file, the format, why not JSON. |
 | [`docs/screens.md`](docs/screens.md) | Every screen by name, with its route. |
 | [`docs/design-system.md`](docs/design-system.md) | Tokens, headers, and the visual rules. |
 | [`docs/roadmap.md`](docs/roadmap.md) | What is done, what is left, and why each step comes when it does. |
