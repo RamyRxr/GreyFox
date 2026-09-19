@@ -1,4 +1,4 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   ArrowSquareOutIcon, CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
@@ -216,7 +216,7 @@ export function ExerciseDetailSheet({
               <Pressable
                 key={link}
                 style={styles.link}
-                onPress={() => Linking.openURL(normaliseUrl(link))}
+                onPress={() => openLink(link)}
                 accessibilityRole="link"
                 accessibilityLabel={`Open ${link}`}
               >
@@ -344,6 +344,20 @@ function cuesFor(kind: MeasurementKind): string[] {
 /** Links are typed without a scheme far more often than with one. */
 function normaliseUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
+/**
+ * Opens one of the exercise's links, and says so when it cannot.
+ *
+ * `Linking.openURL` rejects when nothing on the phone will handle the URL,
+ * and the call sat in an `onPress` with nothing catching it — so a link
+ * typed with a stray character did nothing at all, silently, with the row
+ * still looking like a button that works.
+ */
+function openLink(link: string): void {
+  Linking.openURL(normaliseUrl(link)).catch(() => {
+    Alert.alert('Could not open that link', link);
+  });
 }
 
 const styles = StyleSheet.create({

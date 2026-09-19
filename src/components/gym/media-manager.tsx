@@ -41,14 +41,35 @@ async function pickMedia(
     return null;
   }
 
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: restrictTo ? [restrictTo === 'image' ? 'images' : 'videos'] : ['images', 'videos'],
-    quality: 0.8,
-  });
-  if (result.canceled || result.assets.length === 0) return null;
+  /*
+    The library is another app, and another app can fail.
 
-  const asset = result.assets[0];
-  return { kind: asset.type === 'video' ? 'video' : 'image', uri: asset.uri };
+    Both callers are `onPress` handlers, so a rejection escaping here is an
+    unhandled promise: a warning in development and **nothing at all** in a
+    release build. You would tap Add, the picker would not open, and the app
+    would have no opinion about it. `db/write.ts` makes this same argument
+    about writes and wraps them in `guard`; this is the read half of it.
+
+    Cancelling is not a failure and is already handled below.
+  */
+  try {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: restrictTo
+        ? [restrictTo === 'image' ? 'images' : 'videos']
+        : ['images', 'videos'],
+      quality: 0.8,
+    });
+    if (result.canceled || result.assets.length === 0) return null;
+
+    const asset = result.assets[0];
+    return { kind: asset.type === 'video' ? 'video' : 'image', uri: asset.uri };
+  } catch (cause) {
+    Alert.alert(
+      'Could not open your library',
+      cause instanceof Error ? cause.message : String(cause),
+    );
+    return null;
+  }
 }
 
 /**
