@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PlusIcon } from 'phosphor-react-native';
 
 import { SearchField } from '../ui/search-field';
 import { SheetFrame } from './sheet-frame';
 import { WindowFrame } from './window-frame';
-import { colors, spacing, typography } from '@/theme';
+import { colors, layout, radius, spacing, typography } from '@/theme';
 
 interface Props<T> {
   visible: boolean;
@@ -44,8 +45,26 @@ interface Props<T> {
    * sentence under a mark reads as a state the screen knows it is in.
    */
   emptyIcon?: ReactNode;
-  /** A control beside the search field — "new one of these", usually. */
+  /** A control beside the search field, for anything `onNew` does not cover. */
   action?: ReactNode;
+  /**
+   * Makes the "+" beside the search: create a new one of whatever this is
+   * browsing.
+   *
+   * It lives here rather than at the call sites because the button has to sit
+   * exactly level with the search field, and the search field is this
+   * component's. Three screens had written it out identically — same dashed
+   * square, same icon, same label — and when the field's height changed, two
+   * of them had to be found and edited and a third was added afterwards
+   * carrying a copy of the old number.
+   *
+   * The moment you find out the thing you want is missing is while looking
+   * for it, which is why this belongs beside the search rather than under
+   * the list.
+   */
+  onNew?: () => void;
+  /** What that button announces. Say what gets created — "New exercise". */
+  newLabel?: string;
   /**
    * Opens as a window laid over what you were doing rather than as a
    * full-screen push.
@@ -84,7 +103,7 @@ interface Props<T> {
 export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
   placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
-  window: asWindow, size = 'fit',
+  onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit',
 }: Props<T>) {
   const [query, setQuery] = useState('');
 
@@ -114,6 +133,17 @@ export function BrowseSheet<T>({
           <SearchField value={query} onChangeText={setQuery} placeholder={placeholder} />
         </View>
         {action}
+        {onNew ? (
+          <Pressable
+            style={styles.add}
+            onPress={onNew}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={newLabel}
+          >
+            <PlusIcon size={16} color={colors.accent} weight="bold" />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -177,6 +207,18 @@ const styles = StyleSheet.create({
   searchWrap: { paddingBottom: spacing.md },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   searchGrow: { flex: 1 },
+  /* Square, and exactly as tall as the search field it stands beside. */
+  add: {
+    width: layout.searchOuter,
+    height: layout.searchOuter,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '66',
+  },
   /* Centred in whatever room the list would have had, not pinned to its top. */
   emptyWrap: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
   emptyIcon: {

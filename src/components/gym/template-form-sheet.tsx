@@ -15,7 +15,7 @@ import { WindowFrame } from '../layout/window-frame';
 import { TextField } from '../ui/text-field';
 import { Toggle } from '../ui/toggle';
 import { formatRest, parseNumber } from '@/lib';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
 
 /** One tap of the rest stepper. Rest is adjusted in fives, never in ones. */
@@ -389,19 +389,8 @@ export function TemplateFormSheet({
             ? 'Your library is empty. Create an exercise with the button beside the search, and it can go in this day.'
             : 'Nothing matches that. Try a different search, or create it with the button beside the search.'
         }
-        action={
-          onNewExercise ? (
-            <Pressable
-              style={styles.searchAdd}
-              onPress={onNewExercise}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel="Create a new exercise"
-            >
-              <PlusIcon size={16} color={colors.accent} weight="bold" />
-            </Pressable>
-          ) : undefined
-        }
+        onNew={onNewExercise}
+        newLabel="New exercise"
         renderItem={(exercise) => {
           const on = chosen.includes(exercise.id);
           return (
@@ -538,18 +527,6 @@ const styles = StyleSheet.create({
   },
   chosenLabel: { flexShrink: 1, fontSize: 12.5, fontWeight: '500', color: colors.accent },
   chooseWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
-  /* Square, and exactly as tall as the search field it stands beside. */
-  searchAdd: {
-    width: layout.searchOuter,
-    height: layout.searchOuter,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.accent + '66',
-  },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -49,7 +49,6 @@ export { AutoHeight } from './layout/auto-height';
 export { TodoCard } from './today/todo-card';
 export { SetBarChart, type SessionBars } from './charts/set-bar-chart';
 export { TrendChart, type TrendSeries } from './charts/trend-chart';
-export { MediaStrip } from './gym/media-strip';
 export { PeriodNav } from './layout/period-nav';
 export { CategoryBar } from './charts/category-bar';
 export { ExercisePicker } from './gym/exercise-picker';

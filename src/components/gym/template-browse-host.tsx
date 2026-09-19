@@ -1,6 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { PlusIcon } from 'phosphor-react-native';
 
 import { BrowseSheet } from '../layout/browse-sheet';
 import { TemplateCard } from './template-card';
@@ -12,7 +10,6 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
-import { colors, layout, radius } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -99,17 +96,8 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
             ? 'No templates yet. Build one with the button beside the search and it becomes a day you can start in one tap.'
             : 'Nothing matches that.'
         }
-        action={
-          <Pressable
-            style={styles.add}
-            onPress={() => setForm((current) => ({ subject: 'new', opens: current.opens + 1 }))}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Create a new template"
-          >
-            <PlusIcon size={16} color={colors.accent} weight="bold" />
-          </Pressable>
-        }
+        onNew={() => setForm((current) => ({ subject: 'new', opens: current.opens + 1 }))}
+        newLabel="New template"
         renderItem={(template) => (
           <TemplateCard
             template={template}
@@ -186,18 +174,3 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  /* Square, and exactly as tall as the search field it stands beside. */
-  add: {
-    width: layout.searchOuter,
-    height: layout.searchOuter,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.accent + '66',
-  },
-});

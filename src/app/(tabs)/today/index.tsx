@@ -219,19 +219,6 @@ export default function TodayScreen() {
 
 
   /*
-    Nutrition is measured in several units at once, and grams added to litres
-    is not a number. So the panel draws one bar per unit rather than one bar
-    for the panel.
-
-    Every unit but kcal gets a *proportional* bar: the day's total for that
-    unit, split into each field's share of it. Passing no `total` to StackedBar
-    is what makes it proportional — the segments fill the track between them.
-
-    Only units with two or more fields qualify. One field's share of itself is
-    always the whole bar, which is a full-width block saying nothing the cell
-    above it did not already say.
-  */
-  /*
     One ring per value that has a target, in the order the fields are in.
 
     A value with no goal has no fraction to draw, so it has no ring — it still
@@ -282,6 +269,19 @@ export default function TodayScreen() {
       unit: field.unit,
     }));
 
+  /*
+    Nutrition is measured in several units at once, and grams added to litres
+    is not a number. So the panel draws one bar per unit rather than one bar
+    for the panel.
+
+    Every unit but kcal gets a *proportional* bar: the day's total for that
+    unit, split into each field's share of it. Passing no `total` to StackedBar
+    is what makes it proportional — the segments fill the track between them.
+
+    Only units with two or more fields qualify. One field's share of itself is
+    always the whole bar, which is a full-width block saying nothing the cell
+    above it did not already say.
+  */
   const unitBars = useMemo(() => {
     const groups = new Map<string, NutritionField[]>();
     for (const field of shownFields) {

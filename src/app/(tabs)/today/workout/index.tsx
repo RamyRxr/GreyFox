@@ -23,7 +23,7 @@ import { useWeightOn } from '@/features/body';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
 import { formatClock, formatKg, todayKey } from '@/lib';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
 
 /** Rough minutes per remaining exercise, for the "time left" estimate. */
@@ -177,22 +177,8 @@ export default function WorkoutScreen() {
         placeholder="Search exercises"
         emptyHint="Nothing matches. Add one with the button beside the search."
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
-        /*
-          Beside the search, because the moment you find out an exercise is
-          missing is while looking for it — and the search box is where you
-          just found that out.
-        */
-        action={
-          <Pressable
-            style={styles.searchAdd}
-            onPress={() => setStarting('newExercise')}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Create a new exercise"
-          >
-            <PlusIcon size={16} color={colors.accent} weight="bold" />
-          </Pressable>
-        }
+        onNew={() => setStarting('newExercise')}
+        newLabel="New exercise"
         renderItem={(exercise) => (
           <ExerciseCard
             exercise={exercise}
@@ -782,18 +768,6 @@ const styles = StyleSheet.create({
   modeTitle: { ...typography.row, fontWeight: '600', color: colors.text },
   modeSub: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
   footerAction: { flex: 1 },
-  /* Square, and exactly as tall as the search field it stands beside. */
-  searchAdd: {
-    width: layout.searchOuter,
-    height: layout.searchOuter,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.accent + '66',
-  },
   footerOff: { opacity: 0.4 },
 
   actions: { gap: spacing.sm },
