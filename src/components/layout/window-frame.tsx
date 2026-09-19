@@ -15,6 +15,18 @@ interface Props {
   subtitle?: string;
   onClose: () => void;
   /**
+   * How much of the screen the window takes.
+   *
+   * `fit` is the default and the one to reach for: the window is as tall as
+   * what is in it, capped at the screen, so a list of two is two rows tall and
+   * the same list of twenty fills the screen. Nothing has to decide in advance.
+   *
+   * `tall` keeps a floor under that — a browser whose list is empty still
+   * reads as a place you are searching in rather than as a message. `full`
+   * takes everything, for a window you work in rather than glance at.
+   */
+  size?: 'fit' | 'tall' | 'full';
+  /**
    * Controls in the head, before the close button.
    *
    * For things done *to* what the window is about — save it as a recipe,
@@ -23,6 +35,13 @@ interface Props {
    * and the footer and read as two more form controls.
    */
   actions?: ReactNode;
+  /**
+   * Pinned above the body — a search bar, a totals strip.
+   *
+   * Above the scroll rather than in it: a search field that scrolls away is
+   * gone exactly when a long list makes it useful.
+   */
+  header?: ReactNode;
   /** Pinned below the body — Save and Cancel, which must not scroll away. */
   footer?: ReactNode;
   children: ReactNode;
@@ -45,7 +64,7 @@ interface Props {
  * these, and a mistimed tap should not throw it away. The X does that.
  */
 export function WindowFrame({
-  visible, title, subtitle, onClose, actions, footer, children,
+  visible, title, subtitle, onClose, size = 'fit', actions, header, footer, children,
 }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -65,7 +84,14 @@ export function WindowFrame({
           contents are laid out at their final size straight away and clipped
           by `overflow: hidden` until the frame catches up.
         */}
-        <Animated.View style={styles.window} layout={WINDOW_MOTION.layout}>
+        <Animated.View
+          style={[
+            styles.window,
+            size === 'tall' && styles.windowTall,
+            size === 'full' && styles.windowFull,
+          ]}
+          layout={WINDOW_MOTION.layout}
+        >
           <View style={styles.head}>
             <View style={styles.headText}>
               <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -85,8 +111,10 @@ export function WindowFrame({
             </Pressable>
           </View>
 
+          {header ? <View style={styles.header}>{header}</View> : null}
+
           <ScrollView
-            style={styles.body}
+            style={[styles.body, size !== 'fit' && styles.bodyFilled]}
             contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="handled"
             /*
@@ -136,6 +164,9 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
     overflow: 'hidden',
   },
+  /* A floor, not a height: it still grows past this to the cap above. */
+  windowTall: { minHeight: '80%' },
+  windowFull: { flex: 1 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -162,7 +193,15 @@ const styles = StyleSheet.create({
     size that used to exist filled the screen whatever it held, which left an
     empty day's window mostly empty — a lot of nothing, framed.
   */
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   body: { flexGrow: 0 },
+  /*
+    Takes the room the window was given, rather than only what it needs.
+
+    Without this a `full` window would be full height with its contents
+    bunched at the top and the footer floating in the middle of it.
+  */
+  bodyFilled: { flex: 1, flexGrow: 1 },
   bodyContent: { padding: spacing.lg, gap: spacing.md },
   footer: {
     flexDirection: 'row',

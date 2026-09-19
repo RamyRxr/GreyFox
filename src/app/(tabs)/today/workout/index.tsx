@@ -8,9 +8,9 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  AddButton, BrowseSheet, Button, Card, CardLabel, ExerciseCard, ExerciseFormSheet,
-  MatrixClock, ProgressBar, RestTimerChip, Screen, ScreenHeader, SectionDivider,
-  TemplateCard, TemplateFormSheet,
+  AddButton, BrowseSheet, Button, Card, CardLabel, ExerciseCard, ExerciseDetailHost,
+  ExerciseFormSheet, MatrixClock, ProgressBar, RestTimerChip, Screen, ScreenHeader,
+  SectionDivider, TemplateCard, TemplateFormSheet,
 } from '@/components';
 import {
   isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets,
@@ -56,6 +56,14 @@ export default function WorkoutScreen() {
   >(null);
   /** Held until confirmed, so a six-exercise session is one trip, not six. */
   const [selected, setSelected] = useState<string[]>([]);
+  /**
+   * The exercise being read from inside the picker, if any.
+   *
+   * Picking something you have not done in a month is a decision you cannot
+   * make from a name, and leaving the picker to look it up loses the selection
+   * built so far. It opens over the top instead.
+   */
+  const [reading, setReading] = useState<string | null>(null);
 
   const measurements = useMeasurementOptions();
   const addMeasurement = useAddMeasurementOption();
@@ -127,10 +135,19 @@ export default function WorkoutScreen() {
         }}
       />
 
+      {/*
+        A window, not a page.
+
+        Picking exercises is a step inside starting a session, not somewhere
+        you go — and as a full-screen push it covered the workout it was adding
+        to. It takes the height of what is in it: an empty library is a small
+        window, and a long list fills the screen.
+      */}
       <BrowseSheet
-        visible={starting === 'exercises' || picking}
+        window
+        visible={(starting === 'exercises' || picking) && !reading}
         title="Pick exercises"
-        onClose={() => { setPicking(false); shutBuilder(); }}
+        onClose={() => { setPicking(false); setSelected([]); shutBuilder(); }}
         items={orderedExercises.filter(
           (exercise) => !workout.entries.some((entry) => entry.exerciseId === exercise.id),
         )}
@@ -142,24 +159,34 @@ export default function WorkoutScreen() {
           }`
         }
         placeholder="Search exercises"
-        emptyHint="Nothing matches. Create it below."
+        emptyHint="Nothing matches. Add one with the button beside the search."
+        emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
+        /*
+          Beside the search, because the moment you find out an exercise is
+          missing is while looking for it — and the search box is where you
+          just found that out.
+        */
+        action={
+          <Pressable
+            style={styles.searchAdd}
+            onPress={() => setStarting('newExercise')}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="Create a new exercise"
+          >
+            <PlusIcon size={16} color={colors.accent} weight="bold" />
+          </Pressable>
+        }
         renderItem={(exercise) => (
           <ExerciseCard
             exercise={exercise}
             pinned={pinnedExerciseIds.includes(exercise.id)}
             last={lastPerformed[exercise.id]}
             bestKg={bestWeights[exercise.id] ?? 0}
-            onOpen={() =>
-              setSelected((current) =>
-                current.includes(exercise.id)
-                  ? current.filter((id) => id !== exercise.id)
-                  : [...current, exercise.id],
-              )
-            }
+            // The card opens the exercise; the control on the right takes it.
+            // Reading and choosing were fighting over the same tap.
+            onOpen={() => setReading(exercise.id)}
             onTogglePin={() => togglePin('exercise', exercise.id)}
-            // The third control marks selection rather than deleting: on a
-            // picker, "take this one" is the only destructive-shaped action
-            // there is, and it is not destructive at all.
             onDelete={() =>
               setSelected((current) =>
                 current.includes(exercise.id)
@@ -181,19 +208,16 @@ export default function WorkoutScreen() {
           <>
             <Button
               variant="secondary"
-              label="New exercise"
-              onPress={() => setStarting('newExercise')}
+              label="Cancel"
+              onPress={() => { setPicking(false); setSelected([]); shutBuilder(); }}
               style={styles.footerAction}
             />
             <Button
-              label={
-                selected.length === 0
-                  ? 'Select some'
-                  : `Add ${selected.length}`
-              }
+              label={selected.length === 0 ? 'Done' : `Done · ${selected.length}`}
               onPress={() => {
                 if (selected.length === 0) return;
                 selected.forEach(addExerciseToWorkout);
+                setSelected([]);
                 setPicking(false);
                 shutBuilder();
               }}
@@ -201,6 +225,18 @@ export default function WorkoutScreen() {
             />
           </>
         }
+      />
+
+      {/*
+        Read an exercise without losing the selection behind it. Editing from
+        here is deliberately not offered: this is a picker, and the library is
+        managed in Settings.
+      */}
+      <ExerciseDetailHost
+        visible={reading !== null}
+        exerciseId={reading}
+        onClose={() => setReading(null)}
+        onEdit={() => setReading(null)}
       />
 
       {/*
@@ -636,6 +672,18 @@ const styles = StyleSheet.create({
   modeTitle: { ...typography.row, fontWeight: '600', color: colors.text },
   modeSub: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
   footerAction: { flex: 1 },
+  /* Square, to sit level with the search field beside it. */
+  searchAdd: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '66',
+  },
   footerOff: { opacity: 0.4 },
 
   actions: { gap: spacing.sm },

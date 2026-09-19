@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SearchField } from '../ui/search-field';
 import { SheetFrame } from './sheet-frame';
+import { WindowFrame } from './window-frame';
 import { colors, spacing, typography } from '@/theme';
 
 interface Props<T> {
@@ -36,6 +37,27 @@ interface Props<T> {
   footer?: ReactNode;
   placeholder?: string;
   emptyHint?: string;
+  /**
+   * Drawn above the empty line, when there is nothing at all to show.
+   *
+   * An empty list with one grey sentence in it reads as a failure; the same
+   * sentence under a mark reads as a state the screen knows it is in.
+   */
+  emptyIcon?: ReactNode;
+  /** A control beside the search field — "new one of these", usually. */
+  action?: ReactNode;
+  /**
+   * Opens as a window laid over what you were doing rather than as a
+   * full-screen push.
+   *
+   * Which is right depends on what the list is *for*. Browsing the library
+   * from Settings is somewhere you go and come back from — a push, with a back
+   * caret. Picking things to add to what is already open is a step inside that
+   * job, and leaving the screen to do it loses the thread.
+   */
+  window?: boolean;
+  /** Only in `window` mode. See `WindowFrame`. */
+  size?: 'fit' | 'tall' | 'full';
 }
 
 /**
@@ -61,7 +83,8 @@ interface Props<T> {
  */
 export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
-  placeholder = 'Search', emptyHint = 'Nothing matches that.',
+  placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
+  window: asWindow, size = 'fit',
 }: Props<T>) {
   const [query, setQuery] = useState('');
 
@@ -84,19 +107,19 @@ export function BrowseSheet<T>({
   /** True when the results are only there because the name search failed. */
   const widened = needle.length > 0 && byName.length === 0 && shown.length > 0;
 
-  return (
-    <SheetFrame
-      visible={visible}
-      title={title}
-      subtitle={`${items.length} in total`}
-      footer={footer}
-      onClose={() => { setQuery(''); onClose(); }}
-      header={
-        <View style={styles.searchWrap}>
+  const header = (
+    <View style={styles.searchWrap}>
+      <View style={styles.searchRow}>
+        <View style={styles.searchGrow}>
           <SearchField value={query} onChangeText={setQuery} placeholder={placeholder} />
         </View>
-      }
-    >
+        {action}
+      </View>
+    </View>
+  );
+
+  const body = (
+    <>
       {/*
         Say so when the search widened. A result whose name does not contain
         what you typed looks like a bug unless the screen explains itself.
@@ -108,16 +131,61 @@ export function BrowseSheet<T>({
       ) : null}
 
       {shown.length === 0 ? (
-        <Text style={styles.empty}>{emptyHint}</Text>
+        <View style={styles.emptyWrap}>
+          {emptyIcon ? <View style={styles.emptyIcon}>{emptyIcon}</View> : null}
+          <Text style={styles.empty}>{emptyHint}</Text>
+        </View>
       ) : (
         shown.map((item) => <View key={keyOf(item)}>{renderItem(item)}</View>)
       )}
+    </>
+  );
+
+  const close = () => { setQuery(''); onClose(); };
+
+  if (asWindow) {
+    return (
+      <WindowFrame
+        visible={visible}
+        title={title}
+        subtitle={`${items.length} in total`}
+        size={size}
+        onClose={close}
+        header={header}
+        footer={footer}
+      >
+        {body}
+      </WindowFrame>
+    );
+  }
+
+  return (
+    <SheetFrame
+      visible={visible}
+      title={title}
+      subtitle={`${items.length} in total`}
+      footer={footer}
+      onClose={close}
+      header={header}
+    >
+      {body}
     </SheetFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
+  searchWrap: { paddingBottom: spacing.md },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  searchGrow: { flex: 1 },
+  /* Centred in whatever room the list would have had, not pinned to its top. */
+  emptyWrap: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
+  emptyIcon: {
+    width: 54, height: 54, borderRadius: 27,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
   widened: {
     ...typography.caption,
     fontSize: 12,

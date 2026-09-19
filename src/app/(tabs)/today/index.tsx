@@ -8,7 +8,8 @@ import {
 import {
   AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
   Grid, GridCell,
-  HeroStreak, MealsSheet, PanelCard, PanelDivider, ProgressBars, Screen, ScreenHeader,
+  HeroStreak, MealsSheet, PanelCard, PanelDivider, PressableScale, ProgressBars,
+  Screen, ScreenHeader,
   SectionDivider, StackedBar,
   TodoCard, UnitPicker, type ActivityRing, type Segment,
 } from '@/components';
@@ -602,7 +603,7 @@ export default function TodayScreen() {
 
           <View style={styles.pair}>
             <SummaryCard
-              icon={<BarbellIcon size={19} color={colors.accent} />}
+              icon={<BarbellIcon size={17} color={colors.accent} />}
               title="Gym"
               sub={
                 workout.entries.length === 0
@@ -612,7 +613,7 @@ export default function TodayScreen() {
               onPress={() => router.push('/today/workout')}
             />
             <SummaryCard
-              icon={<SneakerMoveIcon size={19} color={colors.textSecondary} />}
+              icon={<SneakerMoveIcon size={17} color={colors.accent} />}
               title="Cardio"
               sub="Not started"
               onPress={() => router.push('/today/record/new')}
@@ -696,13 +697,28 @@ interface SummaryProps {
   onPress: () => void;
 }
 
+/**
+ * A way into Gym or Cardio.
+ *
+ * These were two flat tiles with an icon loose at the top left and a line of
+ * text under it — the same shape as a stat card, which is what they read as: a
+ * fact about the day rather than a door out of the screen. They are the only
+ * two things on Today that leave it.
+ *
+ * So the icon sits in a chip of its own, there is a caret where a caret
+ * belongs, and the whole tile answers to a press. None of that is decoration:
+ * each one is a different half of "this is a button, and it goes somewhere".
+ */
 function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
   return (
-    <Pressable style={styles.summary} onPress={onPress} accessibilityRole="button">
-      {icon}
+    <PressableScale style={styles.summary} onPress={onPress} accessibilityRole="button">
+      <View style={styles.summaryTop}>
+        <View style={styles.summaryIcon}>{icon}</View>
+        <CaretRightIcon size={13} color={colors.textFaint} />
+      </View>
       <Text style={styles.summaryTitle}>{title}</Text>
       <Text style={styles.summarySub} numberOfLines={1}>{sub}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -766,10 +782,26 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    gap: 2,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    gap: 1,
   },
-  summaryTitle: { fontSize: 13.5, fontWeight: '500', color: colors.text, marginTop: 4 },
-  summarySub: { ...typography.caption, color: colors.textMuted },
+  summaryTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 7,
+  },
+  /* The icon in a chip of its own, so it reads as a badge rather than as the
+     first character of the label under it. */
+  summaryIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentMuted,
+  },
+  summaryTitle: { fontSize: 14.5, fontWeight: '600', color: colors.text },
+  summarySub: { ...typography.caption, fontSize: 12.5, color: colors.textMuted },
 });

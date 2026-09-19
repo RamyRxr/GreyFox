@@ -175,7 +175,8 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  header: { paddingTop: spacing.lg },
+  /* Padded to match `bodyContent`, so a search bar lines up with the list. */
+  header: { paddingTop: spacing.lg, paddingHorizontal: spacing.xl },
   headText: { flex: 1, alignItems: 'center', gap: 1 },
   title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
   subtitle: { ...typography.caption, color: colors.textMuted },
