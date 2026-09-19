@@ -1,0 +1,185 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  BarbellIcon, CaretRightIcon, ClipboardTextIcon, PlayIcon, PlusIcon,
+} from 'phosphor-react-native';
+
+import { Card } from '../layout/card';
+import { Screen } from '../layout/screen';
+import { ScreenHeader } from '../layout/screen-header';
+import { SectionDivider } from '../layout/section-divider';
+import { useWorkoutTemplates } from '@/features/gym';
+import { colors, radius, spacing, typography } from '@/theme';
+import type { BuilderSurface } from './workout-builder-host';
+
+interface Props {
+  onChangeSurface: (next: BuilderSurface) => void;
+}
+
+/**
+ * Today's workout, before there is one.
+ *
+ * Its own component because it is its own screen. It lived as an early
+ * return inside , which meant one 917-line function held this,
+ * the running session, and the modal stack that serves both — three things
+ * with nothing in common but a route.
+ */
+export function WorkoutStartScreen({ onChangeSurface }: Props) {
+  const templates = useWorkoutTemplates();
+  /*
+    The empty screen is the builder, not an apology for being empty.
+
+    It used to open on an EmptyState card followed by one button per template,
+    which meant the number of ways to start grew with the library and the
+    "just pick some exercises" route was a dashed afterthought at the bottom.
+    There are exactly three ways to begin a session, so there are three
+    buttons, and each one opens the surface that does that job properly.
+  */
+  return (
+      <>
+        <Screen>
+          <ScreenHeader variant="page" subtitle="Today" title="Today's workout" />
+
+          <View style={styles.intro}>
+            <View style={styles.introIcon}>
+              <BarbellIcon size={26} color={colors.accent} />
+            </View>
+            <Text style={styles.introTitle}>Nothing planned yet</Text>
+            <Text style={styles.introBody}>
+              Let&apos;s build today&apos;s workout. Start from a day you have
+              saved, write a new one, or just pick the exercises you feel like
+              doing.
+            </Text>
+          </View>
+
+          <SectionDivider
+            label="How to start"
+            icon={<PlayIcon size={13} color={colors.textSecondary} />}
+          />
+
+          <Mode
+            icon={<ClipboardTextIcon size={20} color={colors.accent} />}
+            title="Use a template"
+            sub={
+              templates.length === 0
+                ? 'You have not saved any days yet'
+                : `${templates.length} saved · ${templates.map((template) => template.name).join(' · ')}`
+            }
+            disabled={templates.length === 0}
+            onPress={() => onChangeSurface('template')}
+          />
+
+          <Mode
+            icon={<PlusIcon size={20} color={colors.accent} />}
+            title="Create a template"
+            sub="Write a day you can repeat, then start it"
+            onPress={() => onChangeSurface('newTemplate')}
+          />
+
+          <Mode
+            icon={<BarbellIcon size={20} color={colors.accent} />}
+            title="Pick exercises"
+            sub="Choose what you feel like doing, today only"
+            onPress={() => onChangeSurface('exercises')}
+          />
+
+          <Text style={styles.introNote}>
+            Nothing is saved as a template unless you ask for it — picking
+            exercises builds today&apos;s session and nothing else.
+          </Text>
+        </Screen>
+
+      </>
+  );
+}
+
+/** One way to begin a session. A row, because the three are peers. */
+function Mode({
+  icon, title, sub, disabled, onPress,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Card>
+      <Pressable
+        style={({ pressed }) => [
+          styles.mode,
+          disabled && styles.modeOff,
+          pressed && !disabled && styles.modePressed,
+        ]}
+        onPress={disabled ? undefined : onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}. ${sub}`}
+        accessibilityState={{ disabled }}
+      >
+        <View style={styles.modeIcon}>{icon}</View>
+        <View style={styles.modeText}>
+          <Text style={styles.modeTitle}>{title}</Text>
+          <Text style={styles.modeSub} numberOfLines={2}>{sub}</Text>
+        </View>
+        <CaretRightIcon size={15} color={colors.textFaint} />
+      </Pressable>
+    </Card>
+  );
+}
+
+
+const styles = StyleSheet.create({
+  intro: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+  introIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+    marginBottom: spacing.xs,
+  },
+  introTitle: {
+    fontSize: 21,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+    color: colors.text,
+  },
+  introBody: {
+    ...typography.caption,
+    color: colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 18,
+    paddingHorizontal: spacing.lg,
+  },
+  introNote: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textFaint,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  mode: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  modeOff: { opacity: 0.4 },
+  modePressed: { opacity: 0.7 },
+  modeIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  modeText: { flex: 1, gap: 2 },
+  modeTitle: { ...typography.row, fontWeight: '600', color: colors.text },
+  modeSub: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
+});

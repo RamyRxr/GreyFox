@@ -84,3 +84,5 @@ export { SessionDetailSheet } from './gym/session-detail-sheet';
 export { BodyWeightCard } from './today/body-weight-card';
 export { MediaAddButton, MediaManager } from './gym/media-manager';
 export { TemplateBrowseHost } from './gym/template-browse-host';
+export { WorkoutBuilderHost, type BuilderSurface } from './gym/workout-builder-host';
+export { WorkoutStartScreen } from './gym/workout-start-screen';

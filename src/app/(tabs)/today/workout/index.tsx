@@ -2,26 +2,20 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretRightIcon, ChartLineUpIcon, CheckCircleIcon, CheckIcon,
-  ClipboardTextIcon, PauseIcon, PlayIcon, PlusCircleIcon, PlusIcon,
-  StopIcon, TimerIcon, TrashIcon,
+  BarbellIcon, ChartLineUpIcon, CheckIcon, ClipboardTextIcon, PauseIcon,
+  PlayIcon, PlusIcon, StopIcon, TimerIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import {
-  BrowseSheet, Button, Card, CardLabel, ExerciseCard, ExerciseDetailHost,
-  ExerciseFormSheet, MatrixClock, ProgressBar, RestTimerChip, Screen, ScreenHeader,
-  SectionDivider, TemplateCard, TemplateFormSheet,
+  type BuilderSurface, Card, CardLabel, MatrixClock, ProgressBar, RestTimerChip,
+  Screen, ScreenHeader, SectionDivider, WorkoutBuilderHost, WorkoutStartScreen,
 } from '@/components';
 import {
   isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets,
-  useAddMeasurementOption, useAddMuscleGroup, useBestWeights, useExercises,
-  useGymActions, useLastPerformedAll, useLastSessionSummary, useMeasurementOptions,
-  useExerciseThumbnails, useMediaActions, useMuscleGroups, useTemplateActions,
-  useWorkout, useWorkoutTemplates, volumeKg,
+  useExerciseThumbnails, useExercises, useGymActions, useLastSessionSummary,
+  useMeasurementOptions, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
-import { useSettings } from '@/features/settings';
 import { formatClock, formatKg, todayKey } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
@@ -43,53 +37,26 @@ export default function WorkoutScreen() {
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
-  const groups = useMuscleGroups();
   const lastSessionSummary = useLastSessionSummary();
   const {
-    addExercise, startWorkoutFromTemplate, addExerciseToWorkout,
-    applyTemplateToWorkout, removeExerciseFromWorkout, startWorkoutTimer,
+    removeExerciseFromWorkout, startWorkoutTimer,
     pauseWorkout, resumeWorkout, finishWorkout,
   } = useGymActions();
-  const { addExerciseMedia } = useMediaActions();
-  const settings = useSettings();
-  const [picking, setPicking] = useState(false);
-  /** Adding a whole template's worth of exercises to a session already going. */
-  const [addingTemplate, setAddingTemplate] = useState(false);
-
-  /** Which builder surface is open, or null on the plain screen. */
-  const [starting, setStarting] = useState<
-    'template' | 'newTemplate' | 'exercises' | 'newExercise' | null
-  >(null);
-  /** Held until confirmed, so a six-exercise session is one trip, not six. */
-  const [selected, setSelected] = useState<string[]>([]);
   /**
-   * The exercise being read from inside the picker, if any.
+   * Which way into the session is open, if any.
    *
-   * Picking something you have not done in a month is a decision you cannot
-   * make from a name, and leaving the picker to look it up loses the selection
-   * built so far. It opens over the top instead.
+   * One value where there were three booleans — see `BuilderSurface`. The
+   * surfaces themselves, and the selection state they need, live in
+   * `WorkoutBuilderHost`; this screen only says which one is up.
    */
-  const [reading, setReading] = useState<string | null>(null);
+  const [surface, setSurface] = useState<BuilderSurface>(null);
 
   const measurements = useMeasurementOptions();
   /* What a set of pull-ups actually moved today. See `weightOn`. */
   const bodyweight = useWeightOn(todayKey());
   const thumbnails = useExerciseThumbnails();
-  const addMeasurement = useAddMeasurementOption();
-  const addGroup = useAddMuscleGroup();
-  const { addTemplate, addExerciseToTemplate } = useTemplateActions();
-  const togglePin = useTogglePin();
-  const pinnedTemplateIds = usePinnedIds('template');
-  const pinnedExerciseIds = usePinnedIds('exercise');
-  const bestWeights = useBestWeights();
-  const lastPerformed = useLastPerformedAll();
-
-  const orderedTemplates = usePinFirst('template', templates);
-  const orderedExercises = usePinFirst('exercise', exercises);
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-
-  const shutBuilder = () => { setStarting(null); setSelected([]); };
 
   /*
     The three builder surfaces, shared by the empty screen and the running one.
@@ -98,243 +65,15 @@ export default function WorkoutScreen() {
     session is the same picker as "pick exercises" at the start, and two copies
     would be two things to keep in step.
   */
-  const builderSheets = (
-    <>
-      <BrowseSheet
-        visible={starting === 'template'}
-        title="Start from a template"
-        onClose={shutBuilder}
-        items={orderedTemplates}
-        keyOf={(template) => template.id}
-        nameText={(template) => template.name}
-        searchText={(template) =>
-          [
-            template.name,
-            template.description,
-            ...template.exerciseIds.map((id) => byId.get(id)?.name ?? ''),
-          ].join(' ')
-        }
-        placeholder="Search templates"
-        renderItem={(template) => (
-          <TemplateCard
-            template={template}
-            exercisesById={byId}
-            defaultRestSeconds={settings.restTimerSeconds}
-            pinned={pinnedTemplateIds.includes(template.id)}
-            // Tapping the card starts the day. No edit or delete here:
-            // choosing is the only job this surface has.
-            onOpen={() => { startWorkoutFromTemplate(template.id); shutBuilder(); }}
-            onTogglePin={() => togglePin('template', template.id)}
-          />
-        )}
-      />
-
-      <TemplateFormSheet
-        key={`workout-template-form-${starting === 'newTemplate' ? 'open' : 'shut'}`}
-        visible={starting === 'newTemplate'}
-        template={null}
-        defaultRestSeconds={settings.restTimerSeconds}
-        exercises={orderedExercises}
-        groups={groups}
-        onNewExercise={() => setStarting('newExercise')}
-        onClose={shutBuilder}
-        onSave={({ exerciseIds, ...fields }) => {
-          const id = addTemplate(fields);
-          exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
-          /*
-            Straight into the session it just described. The form asks what
-            goes in the day now, so there is nothing left to collect — and a
-            template made here was made to be used today.
-          */
-          startWorkoutFromTemplate(id);
-          shutBuilder();
-        }}
-      />
-
-      {/*
-        A window, not a page.
-
-        Picking exercises is a step inside starting a session, not somewhere
-        you go — and as a full-screen push it covered the workout it was adding
-        to. It takes the height of what is in it: an empty library is a small
-        window, and a long list fills the screen.
-      */}
-      <BrowseSheet
-        window
-        visible={(starting === 'exercises' || picking) && !reading}
-        title="Pick exercises"
-        onClose={() => { setPicking(false); setSelected([]); shutBuilder(); }}
-        items={orderedExercises.filter(
-          (exercise) => !workout.entries.some((entry) => entry.exerciseId === exercise.id),
-        )}
-        keyOf={(exercise) => exercise.id}
-        nameText={(exercise) => exercise.name}
-        searchText={(exercise) =>
-          `${exercise.name} ${exercise.equipment ?? ''} ${
-            groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? ''
-          }`
-        }
-        placeholder="Search exercises"
-        emptyHint="Nothing matches. Add one with the button beside the search."
-        emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
-        onNew={() => setStarting('newExercise')}
-        newLabel="New exercise"
-        renderItem={(exercise) => (
-          <ExerciseCard
-            exercise={exercise}
-            pinned={pinnedExerciseIds.includes(exercise.id)}
-            last={lastPerformed[exercise.id]}
-            bestKg={bestWeights[exercise.id] ?? 0}
-            // The card opens the exercise; the control on the right takes it.
-            // Reading and choosing were fighting over the same tap.
-            onOpen={() => setReading(exercise.id)}
-            onTogglePin={() => togglePin('exercise', exercise.id)}
-            onDelete={() =>
-              setSelected((current) =>
-                current.includes(exercise.id)
-                  ? current.filter((id) => id !== exercise.id)
-                  : [...current, exercise.id],
-              )
-            }
-            deleteVerb={selected.includes(exercise.id) ? 'Remove from today,' : 'Add to today,'}
-            deleteIcon={
-              selected.includes(exercise.id) ? (
-                <CheckCircleIcon size={19} color={colors.accent} weight="fill" />
-              ) : (
-                <PlusCircleIcon size={19} color={colors.textMuted} />
-              )
-            }
-          />
-        )}
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              label="Cancel"
-              onPress={() => { setPicking(false); setSelected([]); shutBuilder(); }}
-              style={styles.footerAction}
-            />
-            <Button
-              label={selected.length === 0 ? 'Done' : `Done · ${selected.length}`}
-              onPress={() => {
-                if (selected.length === 0) return;
-                selected.forEach(addExerciseToWorkout);
-                setSelected([]);
-                setPicking(false);
-                shutBuilder();
-              }}
-              style={[styles.footerAction, selected.length === 0 && styles.footerOff]}
-            />
-          </>
-        }
-      />
-
-      {/*
-        Read an exercise without losing the selection behind it. Editing from
-        here is deliberately not offered: this is a picker, and the library is
-        managed in Settings.
-      */}
-      <ExerciseDetailHost
-        visible={reading !== null}
-        exerciseId={reading}
-        onClose={() => setReading(null)}
-        onEdit={() => setReading(null)}
-      />
-
-      {/*
-        Reachable from inside the picker, because the moment you discover an
-        exercise is missing is while looking for it.
-      */}
-      <ExerciseFormSheet
-        key={`workout-exercise-form-${starting === 'newExercise' ? 'open' : 'shut'}`}
-        visible={starting === 'newExercise'}
-        exercise={null}
-        groups={groups}
-        onAddGroup={addGroup}
-        measurementOptions={measurements}
-        onAddMeasurement={addMeasurement}
-        media={[]}
-        onAddMedia={() => {}}
-        onRemoveMedia={() => {}}
-        onClose={() => setStarting('exercises')}
-        onSave={(values, staged) => {
-          const id = addExercise(values);
-          // Media picked before the exercise existed lands here — see the note
-          // in `ExerciseFormSheet`.
-          staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
-          // Pre-selected, because creating it here means you want it today.
-          setSelected((current) => [...current, id]);
-          setStarting('exercises');
-        }}
-      />
-    </>
-  );
-
   /*
-    The empty screen is the builder, not an apology for being empty.
-
-    It used to open on an EmptyState card followed by one button per template,
-    which meant the number of ways to start grew with the library and the
-    "just pick some exercises" route was a dashed afterthought at the bottom.
-    There are exactly three ways to begin a session, so there are three
-    buttons, and each one opens the surface that does that job properly.
+    Two screens, two components. Which one you get is the only thing this
+    route decides; the builder they share is mounted by both.
   */
   if (workout.entries.length === 0) {
     return (
       <>
-        <Screen>
-          <ScreenHeader variant="page" subtitle="Today" title="Today's workout" />
-
-          <View style={styles.intro}>
-            <View style={styles.introIcon}>
-              <BarbellIcon size={26} color={colors.accent} />
-            </View>
-            <Text style={styles.introTitle}>Nothing planned yet</Text>
-            <Text style={styles.introBody}>
-              Let&apos;s build today&apos;s workout. Start from a day you have
-              saved, write a new one, or just pick the exercises you feel like
-              doing.
-            </Text>
-          </View>
-
-          <SectionDivider
-            label="How to start"
-            icon={<PlayIcon size={13} color={colors.textSecondary} />}
-          />
-
-          <Mode
-            icon={<ClipboardTextIcon size={20} color={colors.accent} />}
-            title="Use a template"
-            sub={
-              templates.length === 0
-                ? 'You have not saved any days yet'
-                : `${templates.length} saved · ${templates.map((t) => t.name).join(' · ')}`
-            }
-            disabled={templates.length === 0}
-            onPress={() => setStarting('template')}
-          />
-
-          <Mode
-            icon={<PlusIcon size={20} color={colors.accent} />}
-            title="Create a template"
-            sub="Write a day you can repeat, then start it"
-            onPress={() => setStarting('newTemplate')}
-          />
-
-          <Mode
-            icon={<BarbellIcon size={20} color={colors.accent} />}
-            title="Pick exercises"
-            sub="Choose what you feel like doing, today only"
-            onPress={() => setStarting('exercises')}
-          />
-
-          <Text style={styles.introNote}>
-            Nothing is saved as a template unless you ask for it — picking
-            exercises builds today&apos;s session and nothing else.
-          </Text>
-        </Screen>
-
-        {builderSheets}
+        <WorkoutStartScreen onChangeSurface={setSurface} />
+        <WorkoutBuilderHost surface={surface} onChangeSurface={setSurface} />
       </>
     );
   }
@@ -475,7 +214,7 @@ export default function WorkoutScreen() {
       <View style={styles.grow}>
         <Pressable
           style={styles.growButton}
-          onPress={() => setPicking(true)}
+          onPress={() => setSurface('exercises')}
           accessibilityRole="button"
         >
           <PlusIcon size={15} color={colors.accent} weight="bold" />
@@ -484,7 +223,7 @@ export default function WorkoutScreen() {
 
         <Pressable
           style={[styles.growButton, templates.length === 0 && styles.growOff]}
-          onPress={templates.length === 0 ? undefined : () => setAddingTemplate(true)}
+          onPress={templates.length === 0 ? undefined : () => setSurface('addTemplate')}
           accessibilityRole="button"
           accessibilityState={{ disabled: templates.length === 0 }}
         >
@@ -498,75 +237,8 @@ export default function WorkoutScreen() {
       Outside Screen: its ScrollView clips offscreen children, and a Modal
       that has been clipped is open with nothing to show.
     */}
-    {builderSheets}
-
-    <BrowseSheet
-      window
-      size="tall"
-      visible={addingTemplate}
-      title="Add a template"
-      onClose={() => setAddingTemplate(false)}
-      items={orderedTemplates}
-      keyOf={(template) => template.id}
-      nameText={(template) => template.name}
-      searchText={(template) =>
-        [
-          template.name,
-          template.description,
-          ...template.exerciseIds.map((id) => byId.get(id)?.name ?? ''),
-        ].join(' ')
-      }
-      placeholder="Search templates"
-      emptyHint="No templates match that."
-      renderItem={(template) => (
-        <TemplateCard
-          template={template}
-          exercisesById={byId}
-          defaultRestSeconds={settings.restTimerSeconds}
-          pinned={pinnedTemplateIds.includes(template.id)}
-          onOpen={() => {
-            applyTemplateToWorkout(template.id);
-            setAddingTemplate(false);
-          }}
-          onTogglePin={() => togglePin('template', template.id)}
-        />
-      )}
-    />
+    <WorkoutBuilderHost surface={surface} onChangeSurface={setSurface} />
     </>
-  );
-}
-
-/** One way to begin a session. A row, because the three are peers. */
-function Mode({
-  icon, title, sub, disabled, onPress,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  sub: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Card>
-      <Pressable
-        style={({ pressed }) => [
-          styles.mode,
-          disabled && styles.modeOff,
-          pressed && !disabled && styles.modePressed,
-        ]}
-        onPress={disabled ? undefined : onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${title}. ${sub}`}
-        accessibilityState={{ disabled }}
-      >
-        <View style={styles.modeIcon}>{icon}</View>
-        <View style={styles.modeText}>
-          <Text style={styles.modeTitle}>{title}</Text>
-          <Text style={styles.modeSub} numberOfLines={2}>{sub}</Text>
-        </View>
-        <CaretRightIcon size={15} color={colors.textFaint} />
-      </Pressable>
-    </Card>
   );
 }
 
@@ -713,64 +385,7 @@ function ElapsedClock({
 
 const styles = StyleSheet.create({
   /* --- the empty screen, which is really the builder --- */
-  intro: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
-  introIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
-    borderWidth: 1,
-    borderColor: colors.accent + '44',
-    marginBottom: spacing.xs,
-  },
-  introTitle: {
-    fontSize: 21,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    color: colors.text,
-  },
-  introBody: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textAlign: 'center',
-    lineHeight: 18,
-    paddingHorizontal: spacing.lg,
-  },
-  introNote: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 16,
-  },
-  mode: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-  },
-  modeOff: { opacity: 0.4 },
-  modePressed: { opacity: 0.7 },
-  modeIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  modeText: { flex: 1, gap: 2 },
-  modeTitle: { ...typography.row, fontWeight: '600', color: colors.text },
-  modeSub: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
-  footerAction: { flex: 1 },
-  footerOff: { opacity: 0.4 },
 
-  actions: { gap: spacing.sm },
   list: { gap: spacing.sm },
   progressWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, gap: 6 },
   progressLabel: { ...typography.caption, color: colors.textMuted },
@@ -820,12 +435,6 @@ const styles = StyleSheet.create({
   finishButton: { backgroundColor: colors.accent },
   finishLabel: { fontSize: 13.5, fontWeight: '600', color: colors.onAccent },
   sessionLabel: { ...typography.row, color: colors.text, flex: 1 },
-  sessionClock: {
-    ...typography.row,
-    fontWeight: '700',
-    color: colors.accent,
-    fontVariant: ['tabular-nums'],
-  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
