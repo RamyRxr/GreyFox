@@ -10,6 +10,7 @@ import {
   CaretDownIcon, CaretUpIcon, CheckIcon, PlusIcon, TrashIcon, TrayIcon,
 } from 'phosphor-react-native';
 
+import { AutoHeight } from '../layout/auto-height';
 import { Card } from '../layout/card';
 import { colors, quadrantColors, radius, spacing, springs, typography } from '@/theme';
 import type { TodoItem, TodoQuadrant } from '@/types';
@@ -98,38 +99,59 @@ export function TodoCard({
 
       <ModeTabs mode={mode} onModeChange={onModeChange} />
 
-      {mode === 'simple' ? (
-        <View style={styles.simple}>
-          <TaskList
-            todos={shown}
-            onToggle={onToggle}
-            onRemove={onRemove}
-            onMove={onMove}
-            emptyText={NOTHING_YET}
-          />
-          <AddRow
-            placeholder={shown.length === 0 ? 'What needs doing today?' : 'Add a task'}
-            onAdd={(text) => onAdd(text, null)}
-          />
-        </View>
-      ) : (
-        <View style={styles.matrix}>
-          {QUADRANTS.map((quadrant) => (
-            <QuadrantBox
-              key={quadrant.id}
-              title={quadrant.title}
-              hint={quadrant.hint}
-              color={quadrantColors[quadrant.id]}
-              todos={todos.filter((todo) => todo.quadrant === quadrant.id)}
-              onAdd={(text) => onAdd(text, quadrant.id)}
-              onToggle={onToggle}
-              onRemove={onRemove}
-              onMove={onMove}
-            />
-          ))}
+      {/*
+        The card grows and shrinks into the other list rather than jumping.
 
+        The two lists are very different heights — four boxes against a flat
+        sequence — so switching mode used to resize the card in one frame and
+        shunt half the screen with it. `AutoHeight` animates the height as a
+        real layout value, so everything below slides instead of snapping.
+
+        `key={mode}` is what makes the entering animations run: React tears the
+        old list down and builds the new one, rather than reconciling one into
+        the other and animating nothing.
+      */}
+      <AutoHeight>
+        <View key={mode}>
+          {mode === 'simple' ? (
+            <Animated.View style={styles.simple} entering={FadeIn.duration(260)}>
+              <TaskList
+                todos={shown}
+                onToggle={onToggle}
+                onRemove={onRemove}
+                onMove={onMove}
+                emptyText={NOTHING_YET}
+              />
+              <AddRow
+                placeholder={shown.length === 0 ? 'What needs doing today?' : 'Add a task'}
+                onAdd={(text) => onAdd(text, null)}
+              />
+            </Animated.View>
+          ) : (
+            <View style={styles.matrix}>
+              {QUADRANTS.map((quadrant, at) => (
+                <QuadrantBox
+                  key={quadrant.id}
+                  title={quadrant.title}
+                  hint={quadrant.hint}
+                  color={quadrantColors[quadrant.id]}
+                  /*
+                    Staggered, so the four boxes arrive as a sequence rather
+                    than as one block appearing. Fast enough that it reads as
+                    the matrix being dealt out, not as four separate events.
+                  */
+                  delay={at * 55}
+                  todos={todos.filter((todo) => todo.quadrant === quadrant.id)}
+                  onAdd={(text) => onAdd(text, quadrant.id)}
+                  onToggle={onToggle}
+                  onRemove={onRemove}
+                  onMove={onMove}
+                />
+              ))}
+            </View>
+          )}
         </View>
-      )}
+      </AutoHeight>
     </Card>
   );
 }
@@ -275,11 +297,13 @@ function Tab({
 
 /** One of the four boxes: a coloured name, a coloured edge, and its tasks. */
 function QuadrantBox({
-  title, hint, color, todos, onAdd, onToggle, onRemove, onMove,
+  title, hint, color, delay, todos, onAdd, onToggle, onRemove, onMove,
 }: {
   title: string;
   hint: string;
   color: string;
+  /** How long this box waits before arriving. See the call site. */
+  delay: number;
   todos: TodoItem[];
   onAdd?: (text: string) => void;
   onToggle: (id: string) => void;
@@ -287,7 +311,10 @@ function QuadrantBox({
   onMove: (id: string, direction: -1 | 1) => void;
 }) {
   return (
-    <View style={[styles.quadrant, { borderColor: color }]}>
+    <Animated.View
+      style={[styles.quadrant, { borderColor: color }]}
+      entering={FadeIn.duration(220).delay(delay)}
+    >
       {/*
         The box says what it is *for*, in the middle, above a rule.
 
@@ -314,7 +341,7 @@ function QuadrantBox({
       />
 
       {onAdd ? <AddRow placeholder="Add a task" onAdd={onAdd} compact /> : null}
-    </View>
+    </Animated.View>
   );
 }
 

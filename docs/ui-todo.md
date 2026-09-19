@@ -664,3 +664,29 @@ all.
 It renders unconditionally in both now. It is the break between what the panel
 *shows* and what it *takes*: charts above, the grid you type into below. That
 division exists whether or not today has anything in it.
+
+### 16.4 · The card resizes into the other list — **done**
+
+Switching mode swapped a flat sequence for four boxes, which are very
+different heights, in one frame — the card and half the screen under it jumped.
+
+`AutoHeight` (`components/layout/auto-height.tsx`) animates the height as a
+real layout value.
+
+**Why not `layout={LinearTransition}`.** Reanimated's layout animations animate
+a view's own frame, but Yoga has already laid the parent out at the final size
+— so the card snaps to its new height and the view grows inside it, and
+everything below jumps in one frame while the thing that caused the jump is
+still moving. Animating an explicit `height` puts the change *in* the layout:
+the shadow tree is committed every frame, so the card grows with its contents
+and the rest of the screen slides underneath.
+
+The contents are measured in normal flow once and then taken out of it, so they
+cannot fight the height being animated. The first measurement is applied
+without animating — a box that springs open on arrival is telling you something
+happened when nothing did.
+
+`key={mode}` on the wrapper is what makes the entering animations run at all:
+React tears the old list down and builds the new one rather than reconciling
+one into the other. The flat list fades in as a whole; the four quadrants are
+staggered 55ms apart, so the matrix reads as being dealt out.

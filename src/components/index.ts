@@ -45,6 +45,7 @@ export { StackedBar, type Segment } from './charts/stacked-bar';
 export { Sparkline } from './charts/sparkline';
 export { Ring } from './charts/ring';
 export { SectionDivider, PanelDivider } from './layout/section-divider';
+export { AutoHeight } from './layout/auto-height';
 export { TodoCard } from './today/todo-card';
 export { SetBarChart, type SessionBars } from './charts/set-bar-chart';
 export { TrendChart, type TrendSeries } from './charts/trend-chart';
