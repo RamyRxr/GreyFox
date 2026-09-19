@@ -785,3 +785,100 @@ thing this shape has to be honest about.
 
 SVG starts a circle at three o'clock, so the whole shape is turned a quarter
 back — a timer that empties has to start at twelve.
+
+## 18 · The gym, end to end
+
+A pass across the whole Gym tab and the session it produces.
+
+### 18.1 · Edit knew nothing about what it was editing — **done**
+
+The bug that made the exercise edit form look broken. `useLiveQuery` is
+effect-based and **its first render always returns an empty list**;
+`ExerciseFormSheet` reads the exercise in `useState` initialisers, and those
+run exactly once. So the form mounted on that first render, captured `null`,
+and opened blank — the row arriving a render later changed nothing.
+
+The initialisers are right: they are what lets you type over a field without
+it being reset from under you. `ExerciseFormHost` holds the mount until the
+exercise has arrived.
+
+### 18.2 · The keyboard stopped resizing windows — **done**
+
+The activity is `adjustPan` and always was. React Native builds every `Modal`
+as its own Android dialog and calls `setSoftInputMode(ADJUST_RESIZE)` on it
+unconditionally, so the one surface that cannot be configured out of resizing
+is the one every window is built on.
+
+`WindowFrame` pins the backdrop to the height it had before the keyboard and
+translates the window up instead. `useStableFrame` finds that height by
+ignoring a shrink at an unchanged width — the keyboard is the only thing that
+does that, and it beats `Dimensions` because it needs no guesses about status
+bars or cut-outs.
+
+### 18.3 · Media is watchable — **done**
+
+78pt tiles and nothing else is a thumbnail, and a thumbnail of your own bar
+path is a grey smudge. Tapping one opens `MediaViewer`: a photo at window
+size, a clip with the platform's controls plus speed from 0.25 to 2 in quarter
+steps. The slow end is the point — the rep where the bar path went wrong takes
+about a fifth of a second. `preservesPitch` is on, or a slowed rep sounds like
+a fault.
+
+The viewer lives inside `MediaManager`, so the edit form can watch media too —
+which is when you need to, since deciding whether to replace a clip means
+seeing the one you have. Adding no longer asks photo-or-video: the file you
+pick already is one. The "+" moved to the section rule, out of the tile row
+where it was a third dashed square that looked like the other two and meant
+something else.
+
+### 18.4 · Body weight, and volume that counts it — **done**
+
+`volume.ts` used to score bodyweight work as zero and said why: folding in a
+weight that changes over time needs versioning. The reasoning was right; the
+conclusion is out of date, because `body_weights` versions it — one row per
+day, and `weightOn` reads the one **in force on the session's own date**.
+Never simply the latest: scoring March against this morning would rewrite the
+past every time you stepped on the scales.
+
+`volumeKg` takes the weight as a defaulted third argument, so callers with
+nothing to pass behave exactly as before.
+
+### 18.5 · Templates open where you are — **done**
+
+The Gym tab's templates row pushed `/settings/gym` — tap something in Gym,
+land in Settings. `TemplateBrowseHost` is a window instead, and a host for the
+reason `ExerciseDetailHost` is one: a list, a detail sheet, an edit form and
+fifteen values all derivable from one id.
+
+### 18.6 · One shape for an exercise row — **done**
+
+The muscle-group library and the session list now use the same 46pt photo,
+name and meta line. Two lists of the same things in two shapes is how an app
+stops feeling like one app. `useExerciseThumbnails` is one query for the whole
+library, because a list cannot call a hook per row.
+
+### 18.7 · Done moved to where you finish — **done**
+
+A 44pt check circle sat a centimetre from the row that opens the logger: the
+two commonest gestures in a session, adjacent, meaning different things — and
+marking done without opening is much the rarer. Done is a full-width button at
+the foot of the logger now, where you are standing when the last set is
+logged, with room to say which state it is in instead of being a circle whose
+fill you have to read.
+
+### 18.8 · A template only counts if you did it — **done**
+
+"Times done" is counted from sessions carrying a template's id, so recording
+that id unconditionally made the number measure how often the template was
+*opened*. `templateWasFollowed` requires four fifths of the template's own
+exercises to survive: start Push A, delete three of its eight, and the session
+is not Push A.
+
+Measured against the template, not the session — adding exercises does not
+dilute it, removing them does. Swapping counts as removing, which is why a
+session padded back up to eight with two substitutes still fails.
+
+"Add a template" sits beside "Add exercises" and *merges* rather than
+replacing, claiming the attribution only if nothing else has: a push day
+topped up with arms is one session, and moving the id would move the credit
+and with it the eighty-percent test.

@@ -49,7 +49,28 @@ interface WorkoutState {
   pausedMs: number;
 
   startFromTemplate: (templateId: string, templateName: string, exerciseIds: string[]) => void;
+  /**
+   * Adds a template's exercises to a session already in progress.
+   *
+   * Not `startFromTemplate`, which *replaces* the day — this merges, skipping
+   * anything already in it, because picking a second template is adding to
+   * what you are doing rather than starting again.
+   *
+   * It claims the attribution only if nothing else has. A session started
+   * from Push A and topped up from Arms is still a run of Push A, and
+   * overwriting the id would quietly move the credit — and with it the
+   * eighty-percent test, which would then be measuring the wrong template.
+   */
+  applyTemplate: (templateId: string, templateName: string, exerciseIds: string[]) => void;
   addExercise: (exerciseId: string) => void;
+  /**
+   * Takes an exercise back out of today's session.
+   *
+   * Sets logged against it go with it, which is the point: this is for an
+   * exercise that is not going to happen — the rack is taken, the shoulder
+   * is complaining — not for correcting a number.
+   */
+  removeExercise: (exerciseId: string) => void;
   setSets: (exerciseId: string, sets: DraftSet[]) => void;
   setNote: (exerciseId: string, note: string) => void;
   toggleDone: (exerciseId: string) => void;
@@ -93,12 +114,29 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
       })),
     })),
 
+  applyTemplate: (templateId, templateName, exerciseIds) =>
+    set((state) => ({
+      templateId: state.templateId ?? templateId,
+      templateName: state.templateName ?? templateName,
+      entries: [
+        ...state.entries,
+        ...exerciseIds
+          .filter((id) => !state.entries.some((entry) => entry.exerciseId === id))
+          .map((exerciseId) => ({ exerciseId, sets: [], note: '', done: false })),
+      ],
+    })),
+
   addExercise: (exerciseId) =>
     set((state) =>
       state.entries.some((entry) => entry.exerciseId === exerciseId)
         ? state
         : { entries: [...state.entries, { exerciseId, sets: [], note: '', done: false }] },
     ),
+
+  removeExercise: (exerciseId) =>
+    set((state) => ({
+      entries: state.entries.filter((entry) => entry.exerciseId !== exerciseId),
+    })),
 
   setSets: (exerciseId, sets) =>
     set((state) => ({

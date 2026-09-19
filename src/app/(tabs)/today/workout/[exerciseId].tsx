@@ -4,8 +4,9 @@ import {
   Animated, Easing, Image, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import {
-  ArrowUUpLeftIcon, BarbellIcon, CaretRightIcon, CheckIcon, ClockCounterClockwiseIcon,
-  FireIcon, NoteIcon, PlusIcon, TimerIcon, TrashIcon,
+  ArrowUUpLeftIcon, ArrowUUpRightIcon, BarbellIcon, CaretRightIcon, CheckCircleIcon,
+  CheckIcon, ClockCounterClockwiseIcon, FireIcon, NoteIcon, PlusIcon, TimerIcon,
+  TrashIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -47,7 +48,7 @@ export default function SetLoggerScreen() {
   const media = useExerciseMedia(exerciseId);
   const groups = useMuscleGroups();
   const basis = useMeasurementBasis(exercise?.measurementKind);
-  const { setWorkoutSets, setWorkoutNote } = useGymActions();
+  const { setWorkoutSets, setWorkoutNote, toggleWorkoutDone } = useGymActions();
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
 
@@ -313,6 +314,35 @@ export default function SetLoggerScreen() {
           <Text style={styles.description}>{exercise.description}</Text>
         ) : null}
       </Card>
+
+      {/*
+        Done lives here, not on the row in the list.
+
+        It used to be a 44pt check circle sitting a centimetre from the row
+        that opens this screen — the two commonest gestures in the session,
+        adjacent and meaning different things. This is where you are standing
+        when the last set is logged, so this is where the button belongs, and
+        it has room to say which state it is in rather than being a circle you
+        have to read the fill of.
+      */}
+      <Pressable
+        style={[styles.done, entry.done && styles.doneOn]}
+        onPress={() => toggleWorkoutDone(exerciseId)}
+        accessibilityRole="button"
+        accessibilityState={{ checked: entry.done }}
+        accessibilityLabel={
+          entry.done ? `Mark ${exercise.name} not done` : `Mark ${exercise.name} done`
+        }
+      >
+        {entry.done ? (
+          <ArrowUUpRightIcon size={17} color={colors.textSecondary} />
+        ) : (
+          <CheckCircleIcon size={19} color={colors.onAccent} weight="fill" />
+        )}
+        <Text style={[styles.doneLabel, entry.done && styles.doneLabelOn]}>
+          {entry.done ? 'Mark as not done' : 'Done with this exercise'}
+        </Text>
+      </Pressable>
 
       <Text style={styles.hint}>
         Sets save as you type. The timer keeps running if you leave this screen.
@@ -737,6 +767,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.lg,
   },
+
+  /* Full width and filled: the last thing you do on this screen. */
+  done: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+  },
+  /* Undoing is not the same act, so it does not wear the same colour. */
+  doneOn: {
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  doneLabel: { ...typography.row, fontWeight: '600', color: colors.onAccent },
+  doneLabelOn: { color: colors.textSecondary },
 
   hint: {
     ...typography.caption,

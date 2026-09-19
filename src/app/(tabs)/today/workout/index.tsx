@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, ChartLineUpIcon, CheckCircleIcon, CheckIcon,
   ClipboardTextIcon, PauseIcon, PlayIcon, PlusCircleIcon, PlusIcon,
-  StopIcon, TimerIcon,
+  StopIcon, TimerIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import {
-  AddButton, BrowseSheet, Button, Card, CardLabel, ExerciseCard, ExerciseDetailHost,
+  BrowseSheet, Button, Card, CardLabel, ExerciseCard, ExerciseDetailHost,
   ExerciseFormSheet, MatrixClock, ProgressBar, RestTimerChip, Screen, ScreenHeader,
   SectionDivider, TemplateCard, TemplateFormSheet,
 } from '@/components';
@@ -16,8 +16,8 @@ import {
   isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets,
   useAddMeasurementOption, useAddMuscleGroup, useBestWeights, useExercises,
   useGymActions, useLastPerformedAll, useLastSessionSummary, useMeasurementOptions,
-  useMediaActions, useMuscleGroups, useTemplateActions, useWorkout,
-  useWorkoutTemplates, volumeKg,
+  useExerciseThumbnails, useMediaActions, useMuscleGroups, useTemplateActions,
+  useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
@@ -46,12 +46,15 @@ export default function WorkoutScreen() {
   const groups = useMuscleGroups();
   const lastSessionSummary = useLastSessionSummary();
   const {
-    addExercise, startWorkoutFromTemplate, addExerciseToWorkout, toggleWorkoutDone,
-    startWorkoutTimer, pauseWorkout, resumeWorkout, finishWorkout,
+    addExercise, startWorkoutFromTemplate, addExerciseToWorkout,
+    applyTemplateToWorkout, removeExerciseFromWorkout, startWorkoutTimer,
+    pauseWorkout, resumeWorkout, finishWorkout,
   } = useGymActions();
   const { addExerciseMedia } = useMediaActions();
   const settings = useSettings();
   const [picking, setPicking] = useState(false);
+  /** Adding a whole template's worth of exercises to a session already going. */
+  const [addingTemplate, setAddingTemplate] = useState(false);
 
   /** Which builder surface is open, or null on the plain screen. */
   const [starting, setStarting] = useState<
@@ -71,6 +74,7 @@ export default function WorkoutScreen() {
   const measurements = useMeasurementOptions();
   /* What a set of pull-ups actually moved today. See `weightOn`. */
   const bodyweight = useWeightOn(todayKey());
+  const thumbnails = useExerciseThumbnails();
   const addMeasurement = useAddMeasurementOption();
   const addGroup = useAddMuscleGroup();
   const { addTemplate, addExerciseToTemplate } = useTemplateActions();
@@ -466,13 +470,42 @@ export default function WorkoutScreen() {
             exercise={byId.get(entry.exerciseId)}
             basis={measurementBasis(measurements, byId.get(entry.exerciseId)?.measurementKind ?? "")}
             last={lastSessionSummary[entry.exerciseId]}
-            onToggle={() => toggleWorkoutDone(entry.exerciseId)}
+            thumbnail={thumbnails[entry.exerciseId]}
             onOpen={() => router.push(`/today/workout/${entry.exerciseId}`)}
+            onRemove={() => removeExerciseFromWorkout(entry.exerciseId)}
           />
         ))}
       </View>
 
-      <AddButton label="Add exercises" onPress={() => setPicking(true)} />
+      {/*
+        Two ways to grow the day, side by side.
+
+        A template is a list of exercises you already decided went together,
+        and the only reason to retype it one at a time is that the screen did
+        not offer the list. Picking one here *adds* rather than replaces —
+        see `applyTemplate` — so a push day topped up with arms is one
+        session, not a restart.
+      */}
+      <View style={styles.grow}>
+        <Pressable
+          style={styles.growButton}
+          onPress={() => setPicking(true)}
+          accessibilityRole="button"
+        >
+          <PlusIcon size={15} color={colors.accent} weight="bold" />
+          <Text style={styles.growLabel}>Add exercises</Text>
+        </Pressable>
+
+        <Pressable
+          style={[styles.growButton, templates.length === 0 && styles.growOff]}
+          onPress={templates.length === 0 ? undefined : () => setAddingTemplate(true)}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: templates.length === 0 }}
+        >
+          <ClipboardTextIcon size={15} color={colors.accent} />
+          <Text style={styles.growLabel}>Add a template</Text>
+        </Pressable>
+      </View>
     </Screen>
 
     {/*
@@ -480,6 +513,39 @@ export default function WorkoutScreen() {
       that has been clipped is open with nothing to show.
     */}
     {builderSheets}
+
+    <BrowseSheet
+      window
+      size="tall"
+      visible={addingTemplate}
+      title="Add a template"
+      onClose={() => setAddingTemplate(false)}
+      items={orderedTemplates}
+      keyOf={(template) => template.id}
+      nameText={(template) => template.name}
+      searchText={(template) =>
+        [
+          template.name,
+          template.description,
+          ...template.exerciseIds.map((id) => byId.get(id)?.name ?? ''),
+        ].join(' ')
+      }
+      placeholder="Search templates"
+      emptyHint="No templates match that."
+      renderItem={(template) => (
+        <TemplateCard
+          template={template}
+          exercisesById={byId}
+          defaultRestSeconds={settings.restTimerSeconds}
+          pinned={pinnedTemplateIds.includes(template.id)}
+          onOpen={() => {
+            applyTemplateToWorkout(template.id);
+            setAddingTemplate(false);
+          }}
+          onTogglePin={() => togglePin('template', template.id)}
+        />
+      )}
+    />
     </>
   );
 }
@@ -524,21 +590,33 @@ interface CardProps {
   /** The resolved measurement basis — see `measurementBasis`. */
   basis: MeasurementKind;
   last: string | undefined;
-  onToggle: () => void;
+  /** The exercise's first photo, if it has one. */
+  thumbnail: string | undefined;
   onOpen: () => void;
+  /** Takes it out of today's session, sets and all. */
+  onRemove: () => void;
 }
 
 /**
  * One exercise in the session.
  *
- * The check is its own 44pt target, separate from the row, so marking
- * something complete and opening it to log sets are two different gestures
- * that cannot be confused for one another.
+ * **The same row the muscle-group library uses**, down to the photo: the
+ * exercise you picked should look like the exercise you picked. Two lists of
+ * the same things in two shapes is how an app stops feeling like one app.
+ *
+ * **The check circle is gone.** It sat at 44pt beside a row that opens the
+ * logger, so the two commonest gestures on this screen were a centimetre
+ * apart and meant different things — and marking an exercise done without
+ * opening it is the rarer of them by a long way. Done now lives at the foot
+ * of the logger, where you are standing when you finish the last set. What
+ * replaced it here is the photo, and completion shows in the tint.
  *
  * The subtitle deliberately does NOT list the sets. It carries one fact — how
  * many sets, or what you did last time — and the detail lives one tap away.
  */
-function WorkoutRow({ entry, exercise, basis, last, onToggle, onOpen }: CardProps) {
+function WorkoutRow({
+  entry, exercise, basis, last, thumbnail, onOpen, onRemove,
+}: CardProps) {
   const sets = toWorkoutSets(entry);
   const complete = isEntryComplete(entry);
   const summary = summariseEntry(entry, basis);
@@ -553,29 +631,45 @@ function WorkoutRow({ entry, exercise, basis, last, onToggle, onOpen }: CardProp
 
   return (
     <View style={[styles.card, complete && styles.cardDone]}>
-      <Pressable
-        onPress={onToggle}
-        style={styles.checkTarget}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: complete }}
-        accessibilityLabel={`Mark ${exercise?.name ?? 'exercise'} done`}
-      >
-        <View style={[styles.check, complete && styles.checkOn]}>
-          {complete ? <CheckIcon size={14} color={colors.onAccent} weight="bold" /> : null}
-        </View>
-      </Pressable>
-
       <Pressable style={styles.body} onPress={onOpen} accessibilityRole="button">
-        <Text style={[styles.name, complete && styles.nameDone]} numberOfLines={1}>
-          {exercise?.name ?? 'Exercise'}
-        </Text>
-        <Text style={styles.sub} numberOfLines={1}>{subtitle}</Text>
+        {thumbnail ? (
+          <Image source={{ uri: thumbnail }} style={styles.thumb} resizeMode="cover" />
+        ) : (
+          <View style={[styles.thumb, styles.thumbEmpty]}>
+            {complete ? (
+              <CheckIcon size={17} color={colors.accent} weight="bold" />
+            ) : (
+              <BarbellIcon size={17} color={colors.textFaint} />
+            )}
+          </View>
+        )}
+
+        <View style={styles.rowText}>
+          <Text style={[styles.name, complete && styles.nameDone]} numberOfLines={1}>
+            {exercise?.name ?? 'Exercise'}
+          </Text>
+          <Text style={styles.sub} numberOfLines={1}>{subtitle}</Text>
+        </View>
       </Pressable>
 
       {summary ? (
         <Text style={styles.top}>{summariseTop(summary)}</Text>
       ) : null}
-      <CaretRightIcon size={15} color={colors.textFaint} />
+
+      {/*
+        Its own target, away from the row that opens the logger. Removing an
+        exercise mid-session is rare and irreversible-ish — the sets go with
+        it — so it must not share a gesture with the thing you do every set.
+      */}
+      <Pressable
+        onPress={onRemove}
+        hitSlop={8}
+        style={styles.remove}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${exercise?.name ?? 'exercise'} from today`}
+      >
+        <TrashIcon size={15} color={colors.textFaint} />
+      </Pressable>
     </View>
   );
 }
@@ -770,24 +864,48 @@ const styles = StyleSheet.create({
     borderTopColor: colors.edgeHighlight,
   },
   cardDone: { backgroundColor: colors.inset },
-  checkTarget: {
+  grow: { flexDirection: 'row', gap: spacing.sm },
+  growButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '44',
+  },
+  growOff: { opacity: 0.4 },
+  growLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
+  /* The same 46pt photo the muscle-group library uses. */
+  thumb: {
     width: 46,
     height: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+  },
+  thumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: -8,
+    borderWidth: 1,
+    borderColor: colors.divider,
   },
-  check: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: colors.neutral700,
+  body: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
+  remove: {
+    width: 30,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  body: { flex: 1, minWidth: 0, gap: 2 },
   name: { ...typography.row, color: colors.text },
   nameDone: { color: colors.textSecondary },
   sub: { ...typography.caption, color: colors.textMuted },

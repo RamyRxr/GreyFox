@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/gym';
-import { parseNumber, todayKey, topSetKg, volumeKg } from '@/lib';
+import { parseNumber, templateWasFollowed, todayKey, topSetKg, volumeKg } from '@/lib';
 import { useWeightOn } from '@/features/body';
 import { elapsedMinutes, useWorkoutStore } from '@/stores/workout';
 import type {
@@ -259,8 +259,17 @@ export function useGymActions() {
           .getState()
           .startFromTemplate(templateId, template.name, template.exerciseIds);
       },
+      applyTemplateToWorkout: (templateId: string) => {
+        const template = templates.find((item) => item.id === templateId);
+        if (!template) return;
+        useWorkoutStore
+          .getState()
+          .applyTemplate(templateId, template.name, template.exerciseIds);
+      },
       addExerciseToWorkout: (exerciseId: string) =>
         useWorkoutStore.getState().addExercise(exerciseId),
+      removeExerciseFromWorkout: (exerciseId: string) =>
+        useWorkoutStore.getState().removeExercise(exerciseId),
       setWorkoutSets: (exerciseId: string, sets: WorkoutEntry['sets']) =>
         useWorkoutStore.getState().setSets(exerciseId, sets),
       setWorkoutNote: (exerciseId: string, note: string) =>
@@ -274,9 +283,29 @@ export function useGymActions() {
 
       finishWorkout: (date: string) => {
         const state = useWorkoutStore.getState();
+        /*
+          The template only takes credit for a session that actually followed
+          it.
+
+          "Times done" is counted from the sessions carrying a template's id,
+          so recording it unconditionally would make that number measure how
+          often the template was *opened*. Start from Push A, delete three of
+          its eight exercises and do something else — that is not Push A, and
+          the count should not say it was. See `templateWasFollowed`.
+        */
+        const template = state.templateId
+          ? templates.find((item) => item.id === state.templateId)
+          : undefined;
+        const followed = template
+          ? templateWasFollowed(
+            template.exerciseIds,
+            state.entries.map((entry) => entry.exerciseId),
+          )
+          : false;
+
         repo.finishWorkout({
           date,
-          templateId: state.templateId,
+          templateId: followed ? state.templateId : null,
           minutes: elapsedMinutes(state),
           entries: state.entries.map((entry) => ({
             exerciseId: entry.exerciseId,
