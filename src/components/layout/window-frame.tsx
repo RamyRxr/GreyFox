@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  Modal, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { XIcon } from 'phosphor-react-native';
 
 import { WINDOW_MOTION } from './card-motion';
+import { useKeyboardHeight, useStableFrame, windowLift } from './keyboard-lift';
 import { colors, radius, spacing, typography } from '@/theme';
 
 interface Props {
@@ -66,18 +67,40 @@ interface Props {
 export function WindowFrame({
   visible, title, subtitle, onClose, size = 'fit', actions, header, footer, children,
 }: Props) {
+  /*
+    The keyboard moves this window; it does not resize it.
+
+    React Native puts every Modal in its own Android dialog and forces that
+    dialog to ADJUST_RESIZE, so the backdrop below is genuinely shorter while
+    the keyboard is up — whatever the activity's own `adjustPan` says. Left
+    alone, `maxHeight: '100%'` and `windowFull`'s `flex: 1` follow it down and
+    the window collapses around the field you just touched.
+
+    So the backdrop is pinned to the height it had *before* the keyboard and
+    the window is translated up instead. What hangs below the fold is the part
+    the keyboard is covering anyway. See `keyboard-lift`.
+  */
+  const { frame, onLayout } = useStableFrame();
+  const keyboard = useKeyboardHeight();
+  const [windowHeight, setWindowHeight] = useState(0);
+  const lift = windowLift(frame.height, windowHeight, keyboard, spacing.md);
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/*
-        A Modal is its own native window and does not inherit the activity's
-        keyboard resizing, so iOS needs telling. Android resizes the window
-        itself and needs no help — 'height' there *shrinks* the child instead,
-        which collapses the window the moment a field takes focus.
-      */}
-      <KeyboardAvoidingView
-        style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View style={styles.measure} onLayout={onLayout}>
+        <View
+          /*
+            `flex: 1` only until the first layout has been measured. After
+            that the height is explicit, and it has to replace the flex rather
+            than sit beside it — a flexed child stretches to its parent whatever
+            height it is given, which is the shrink this is here to prevent.
+          */
+          style={[
+            styles.backdrop,
+            frame.height > 0 ? { height: frame.height } : styles.backdropFill,
+          ]}
+          pointerEvents="box-none"
+        >
         {/*
           Animated, so the window *grows* when a section unfolds inside it
           rather than being replaced by a taller one between two frames. The
@@ -85,10 +108,12 @@ export function WindowFrame({
           by `overflow: hidden` until the frame catches up.
         */}
         <Animated.View
+          onLayout={(event) => setWindowHeight(event.nativeEvent.layout.height)}
           style={[
             styles.window,
             size === 'tall' && styles.windowTall,
             size === 'full' && styles.windowFull,
+            lift > 0 && { transform: [{ translateY: -lift }] },
           ]}
           layout={WINDOW_MOTION.layout}
         >
@@ -115,7 +140,16 @@ export function WindowFrame({
 
           <ScrollView
             style={[styles.body, size !== 'fit' && styles.bodyFilled]}
-            contentContainerStyle={styles.bodyContent}
+            /*
+              A window too tall to rise clear of the keyboard lifts as far as
+              it can and scrolls the rest. Without this padding there is
+              nothing below the last field to scroll into, so the field the
+              keyboard is covering stays covered.
+            */
+            contentContainerStyle={[
+              styles.bodyContent,
+              keyboard > 0 && lift < keyboard && { paddingBottom: keyboard - lift },
+            ]}
             keyboardShouldPersistTaps="handled"
             /*
               Not `on-drag`. The scroll this view does on its own to lift a
@@ -131,14 +165,17 @@ export function WindowFrame({
 
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
-      </KeyboardAvoidingView>
+        </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  /* Shrinks with the keyboard, purely so `useStableFrame` can watch it do so. */
+  measure: { flex: 1 },
+  backdropFill: { flex: 1 },
   backdrop: {
-    flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
     /*

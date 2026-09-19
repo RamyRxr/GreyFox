@@ -37,6 +37,22 @@ interface Props {
  * The sheet keeps its own draft state, so reopening it for a different
  * exercise must remount it. Callers pass a changing `key`, which is also how
  * the sheets in Settings are handled.
+ *
+ * ## Why editing waits for the exercise to arrive
+ *
+ * `useLiveQuery` is effect-based: **the first render always returns an empty
+ * list**, and the rows land a render later. `ExerciseFormSheet` reads the
+ * exercise in `useState` initialisers, which run exactly once — so a form
+ * mounted on that first render captured `null` and opened blank, and the
+ * exercise arriving afterwards changed nothing, because an initialiser does
+ * not run twice. That is why Edit appeared to have no idea which exercise it
+ * was editing.
+ *
+ * Holding the mount until the row is here is the fix, and it belongs at this
+ * seam rather than inside the sheet: the sheet's one-shot initialisers are
+ * right — they are what lets you type over a field without it being reset
+ * from under you — and the bug was mounting it before there was anything to
+ * initialise from.
  */
 export function ExerciseFormHost({ visible, exerciseId, initialGroupId, onClose }: Props) {
   const exercise = useExercise(exerciseId ?? undefined);
@@ -47,6 +63,9 @@ export function ExerciseFormHost({ visible, exerciseId, initialGroupId, onClose 
   const media = useExerciseMedia(exerciseId ?? undefined);
   const { addExercise, updateExercise } = useGymActions();
   const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
+
+  // Editing cannot begin before there is something to edit. Creating can.
+  if (exerciseId !== null && !exercise) return null;
 
   return (
     <ExerciseFormSheet
