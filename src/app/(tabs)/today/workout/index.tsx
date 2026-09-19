@@ -70,7 +70,7 @@ export default function WorkoutScreen() {
   const measurements = useMeasurementOptions();
   const addMeasurement = useAddMeasurementOption();
   const addGroup = useAddMuscleGroup();
-  const { addTemplate } = useTemplateActions();
+  const { addTemplate, addExerciseToTemplate } = useTemplateActions();
   const togglePin = useTogglePin();
   const pinnedTemplateIds = usePinnedIds('template');
   const pinnedExerciseIds = usePinnedIds('exercise');
@@ -127,13 +127,20 @@ export default function WorkoutScreen() {
         visible={starting === 'newTemplate'}
         template={null}
         defaultRestSeconds={settings.restTimerSeconds}
+        exercises={orderedExercises}
+        groups={groups}
+        onNewExercise={() => setStarting('newExercise')}
         onClose={shutBuilder}
-        onSave={(values) => {
-          addTemplate(values);
-          // Straight into picking what goes in it — a template with no
-          // exercises cannot start a session, so stopping here would be a
-          // dead end dressed up as success.
-          setStarting('exercises');
+        onSave={({ exerciseIds, ...fields }) => {
+          const id = addTemplate(fields);
+          exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
+          /*
+            Straight into the session it just described. The form asks what
+            goes in the day now, so there is nothing left to collect — and a
+            template made here was made to be used today.
+          */
+          startWorkoutFromTemplate(id);
+          shutBuilder();
         }}
       />
 

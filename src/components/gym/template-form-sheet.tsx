@@ -2,19 +2,21 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
-  ClipboardTextIcon, MinusIcon, PlusIcon, TimerIcon,
+  BarbellIcon, CheckIcon, ClipboardTextIcon, MinusIcon, PlusIcon, TimerIcon,
 } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
 import { Card, CardLabel } from '../layout/card';
 import { Field } from '../ui/field';
 import { SectionDivider } from '../layout/section-divider';
+import { BrowseSheet } from '../layout/browse-sheet';
 import { SheetFrame } from '../layout/sheet-frame';
+import { WindowFrame } from '../layout/window-frame';
 import { TextField } from '../ui/text-field';
 import { Toggle } from '../ui/toggle';
 import { formatRest, parseNumber } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { WorkoutTemplate } from '@/types';
+import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
 
 /** One tap of the rest stepper. Rest is adjusted in fives, never in ones. */
 const REST_STEP = 5;
@@ -32,12 +34,28 @@ interface Props {
   template: WorkoutTemplate | null;
   /** The global rest this template follows unless it overrides it. */
   defaultRestSeconds: number;
+  /** The library to choose from. */
+  exercises: Exercise[];
+  /** Named so the picker can be searched by muscle group as well as by name. */
+  groups: MuscleGroup[];
+  /** What is already in this template, when one is being edited. */
+  initialExerciseIds?: string[];
+  /** Opens the new-exercise window. The caller owns it — see the call sites. */
+  onNewExercise?: () => void;
   onClose: () => void;
   onSave: (values: {
     name: string;
     description: string;
     restSeconds: number | null;
     plannedMinutes: number | null;
+    /**
+     * What goes in it, in the order chosen.
+     *
+     * Part of saving the template rather than a second step afterwards: a
+     * template with no exercises cannot start a session, so a form that
+     * finishes without asking has finished nothing.
+     */
+    exerciseIds: string[];
   }) => void;
 }
 
@@ -62,7 +80,8 @@ interface Props {
  * is what makes that visible rather than hiding it behind an empty field.
  */
 export function TemplateFormSheet({
-  visible, inline, template, defaultRestSeconds, onClose, onSave,
+  visible, inline, template, defaultRestSeconds, exercises, groups,
+  initialExerciseIds = [], onNewExercise, onClose, onSave,
 }: Props) {
   const [name, setName] = useState(template?.name ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
@@ -71,8 +90,13 @@ export function TemplateFormSheet({
     && template?.restSeconds !== undefined);
   const [rest, setRest] = useState(template?.restSeconds ?? defaultRestSeconds);
   const [minutes, setMinutes] = useState(template?.plannedMinutes ?? 0);
+  /** What goes in the day. Held here and saved with the rest of the form. */
+  const [chosen, setChosen] = useState<string[]>(initialExerciseIds);
+  /** The library, open over this window. See the note on `busy` below. */
+  const [choosing, setChoosing] = useState(false);
 
   const trimmed = name.trim();
+  const byId = (id: string) => exercises.find((exercise) => exercise.id === id);
 
   const save = () => {
     if (trimmed.length === 0) return;
@@ -82,27 +106,32 @@ export function TemplateFormSheet({
       restSeconds: overridesRest ? rest : null,
       // Zero is "no plan", not a zero-minute session.
       plannedMinutes: minutes > 0 ? minutes : null,
+      exerciseIds: chosen,
     });
   };
 
-  return (
-    <SheetFrame
-      visible={visible}
-      inline={inline}
-      title={template ? 'Edit template' : 'New template'}
-      subtitle={template ? template.name : 'A repeatable session'}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
-          <Button
-            label={template ? 'Save changes' : 'Add template'}
-            onPress={save}
-            style={styles.action}
-          />
-        </>
-      }
-    >
+  const toggle = (id: string) =>
+    setChosen((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+
+  const head = {
+    title: template ? 'Edit template' : 'New template',
+    subtitle: template ? template.name : 'A repeatable session',
+    footer: (
+      <>
+        <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
+        <Button
+          label={template ? 'Save changes' : 'Add template'}
+          onPress={save}
+          style={[styles.action, trimmed.length === 0 && styles.off]}
+        />
+      </>
+    ),
+  };
+
+  const body = (
+    <>
       {/* ---------------------------------------------------------- identity */}
 
       <SectionDivider
@@ -189,7 +218,178 @@ export function TemplateFormSheet({
           Leave it at zero for no plan at all.
         </Text>
       </Card>
+
+      {/* -------------------------------------------------------- exercises */}
+
+      {/*
+        Part of the form, not a step after it.
+
+        Saving used to hand you straight to a separate picker, because a
+        template with no exercises cannot start a session — which is to say the
+        form was finishing without having asked its last question. It asks it
+        here, and Save means saved.
+      */}
+      <SectionDivider
+        label="What is in it"
+        icon={<BarbellIcon size={13} color={colors.textSecondary} />}
+        value={chosen.length > 0 ? String(chosen.length) : undefined}
+      />
+
+      <Card>
+        <CardLabel>Exercises</CardLabel>
+
+        {chosen.length === 0 ? (
+          <Text style={styles.cardHint}>
+            Nothing in it yet. A day needs at least one exercise before it can
+            start a session.
+          </Text>
+        ) : (
+          <View style={styles.chosen}>
+            {chosen.map((id) => {
+              const exercise = byId(id);
+              return (
+                <Pressable
+                  key={id}
+                  style={styles.chosenChip}
+                  onPress={() => toggle(id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${exercise?.name ?? 'exercise'}`}
+                >
+                  <Text style={styles.chosenLabel} numberOfLines={1}>
+                    {exercise?.name ?? 'Removed exercise'}
+                  </Text>
+                  <MinusIcon size={11} color={colors.accent} weight="bold" />
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
+        <View style={styles.chooseWrap}>
+          <Button
+            variant="secondary"
+            label={chosen.length === 0 ? 'Choose exercises' : 'Change what is in it'}
+            onPress={() => setChoosing(true)}
+          />
+        </View>
+      </Card>
+    </>
+  );
+
+  /*
+    One window at a time: the library opens over this one, and this one hides
+    while it is up rather than unmounting — the half-filled form waits
+    underneath. The same rule every stacked surface in this app follows.
+  */
+  const frame = inline ? (
+    <SheetFrame
+      visible={visible && !choosing}
+      inline
+      title={head.title}
+      subtitle={head.subtitle}
+      onClose={onClose}
+      footer={head.footer}
+    >
+      {body}
     </SheetFrame>
+  ) : (
+    <WindowFrame
+      visible={visible && !choosing}
+      size="full"
+      title={head.title}
+      subtitle={head.subtitle}
+      onClose={onClose}
+      footer={head.footer}
+    >
+      {body}
+    </WindowFrame>
+  );
+
+  return (
+    <>
+      {frame}
+
+      <BrowseSheet
+        window
+        size="tall"
+        visible={choosing}
+        title="Choose exercises"
+        onClose={() => setChoosing(false)}
+        items={exercises}
+        keyOf={(exercise) => exercise.id}
+        nameText={(exercise) => exercise.name}
+        searchText={(exercise) =>
+          `${exercise.name} ${exercise.equipment ?? ''} ${
+            groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? ''
+          }`
+        }
+        placeholder="Search exercises"
+        emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
+        /*
+          One sentence, wrapped by a narrow column rather than by hand.
+
+          Hard line breaks in a hint are a guess about how wide the phone is;
+          `empty` is capped and centred instead, so it lands on about three
+          lines on anything and stays readable on everything else.
+        */
+        emptyHint={
+          exercises.length === 0
+            ? 'Your library is empty. Create an exercise with the button beside the search, and it can go in this day.'
+            : 'Nothing matches that. Try a different search, or create it with the button beside the search.'
+        }
+        action={
+          onNewExercise ? (
+            <Pressable
+              style={styles.searchAdd}
+              onPress={onNewExercise}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Create a new exercise"
+            >
+              <PlusIcon size={16} color={colors.accent} weight="bold" />
+            </Pressable>
+          ) : undefined
+        }
+        renderItem={(exercise) => {
+          const on = chosen.includes(exercise.id);
+          return (
+            <Pressable
+              style={[styles.pickRow, on && styles.pickRowOn]}
+              onPress={() => toggle(exercise.id)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={exercise.name}
+            >
+              <View style={[styles.pickCheck, on && styles.pickCheckOn]}>
+                {on ? <CheckIcon size={11} color={colors.onAccent} weight="bold" /> : null}
+              </View>
+              <View style={styles.pickText}>
+                <Text style={styles.pickName} numberOfLines={1}>{exercise.name}</Text>
+                <Text style={styles.pickSub} numberOfLines={1}>
+                  {groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? 'Gym'}
+                  {exercise.equipment ? ` · ${exercise.equipment}` : ''}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        }}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              label="Cancel"
+              onPress={() => { setChosen(initialExerciseIds); setChoosing(false); }}
+              style={styles.action}
+            />
+            <Button
+              label={chosen.length === 0 ? 'OK' : `OK · ${chosen.length}`}
+              onPress={() => setChoosing(false)}
+              style={styles.action}
+            />
+          </>
+        }
+      />
+    </>
   );
 }
 
@@ -255,6 +455,62 @@ function Stepper({
 
 const styles = StyleSheet.create({
   action: { flex: 1 },
+  off: { opacity: 0.4 },
+  /* What is in the day, as removable chips — the order they were chosen in. */
+  chosen: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+  chosenChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '100%',
+    paddingVertical: 7,
+    paddingHorizontal: 11,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentMuted,
+    borderWidth: 1,
+    borderColor: colors.accent + '55',
+  },
+  chosenLabel: { flexShrink: 1, fontSize: 12.5, fontWeight: '500', color: colors.accent },
+  chooseWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  /* Square, to sit level with the search field beside it. */
+  searchAdd: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.accent + '66',
+  },
+  pickRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  pickRowOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  pickCheck: {
+    width: 20, height: 20, borderRadius: 10,
+    borderWidth: 1.5, borderColor: colors.neutral700,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  pickCheckOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  pickText: { flex: 1, gap: 1 },
+  pickName: { ...typography.row, color: colors.text },
+  pickSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
   fields: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   hint: {
     ...typography.caption,

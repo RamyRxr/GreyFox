@@ -195,6 +195,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   empty: {
+    /* Capped, so a hint lands on two or three lines instead of one long one. */
+    maxWidth: 280,
     ...typography.caption,
     color: colors.textFaint,
     textAlign: 'center',

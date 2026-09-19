@@ -218,10 +218,21 @@ export default function GymSettingsScreen() {
     description: string;
     restSeconds: number | null;
     plannedMinutes: number | null;
+    exerciseIds: string[];
   }) => {
+    const { exerciseIds, ...fields } = values;
     const target = templateForm.subject;
-    if (target && target !== 'new') updateTemplate(target.id, values);
-    else addTemplate(values);
+    if (target && target !== 'new') {
+      updateTemplate(target.id, fields);
+    } else {
+      /*
+        The exercises chosen on the form go in once the template has an id,
+        which is the same shape as media on a new exercise and for the same
+        reason — a link needs both ends to exist.
+      */
+      const id = addTemplate(fields);
+      exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
+    }
     setTemplateForm((current) => ({ ...current, open: false }));
   };
 
@@ -457,6 +468,8 @@ export default function GymSettingsScreen() {
         visible={formOpen}
         template={templateForm.subject === 'new' ? null : templateForm.subject}
         defaultRestSeconds={restSeconds}
+        exercises={exercises}
+        groups={groups}
         onClose={() => shut(setTemplateForm)}
         onSave={saveTemplate}
       />
