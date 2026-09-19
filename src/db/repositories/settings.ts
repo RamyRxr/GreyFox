@@ -38,6 +38,7 @@ export function assembleSettings(row: SettingsRow): Settings {
     startOfWeek: row.startOfWeek as 0 | 1,
     defaultGraphView: row.defaultGraphView as GraphView,
     todoMode: row.todoMode as 'simple' | 'matrix',
+    heightM: row.heightM,
     showHourTargets: row.showHourTargets,
     restTimerSeconds: row.restTimerSeconds,
     seededAt: row.seededAt,

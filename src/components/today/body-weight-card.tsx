@@ -13,99 +13,172 @@ interface Props {
   /** Whether `inForce` came from an earlier day rather than this one. */
   inherited: boolean;
   onChange: (kg: number | null) => void;
+  /** How tall you are, in metres. Null until entered. */
+  heightM: number | null;
+  onChangeHeight: (metres: number | null) => void;
 }
 
 /**
- * What you weighed today.
+ * What you weigh, and how tall you are.
  *
- * **Here because the gym cannot ask for it.** A set of pull-ups moves your
- * body, so its volume is reps times you — and the only honest source for
- * "you" is a number recorded on a day, not one guessed at from a profile
- * field. Today is where every other daily number is written, so it is where
- * this one belongs too.
+ * **Weight is here because the gym cannot ask for it.** A set of pull-ups
+ * moves your body, so its volume is reps times you — and the only honest
+ * source for "you" is a number recorded on a day, not one guessed at from a
+ * profile field.
  *
- * **Blank is not zero.** An empty field clears the day rather than recording
- * nought kilograms, and a cleared day falls back to the last one you did
- * record — which is the normal case, since nobody weighs themselves daily.
- * The caption says which of those is happening, because a number shown
- * without a date is indistinguishable from one you typed and forgot.
+ * **Height sits beside it and behaves differently on purpose.** It is a
+ * setting rather than a dated entry: an adult's height does not move, so
+ * versioning it would guard against a change that does not happen. It is
+ * asked for here anyway because this is the card about your body, and
+ * hunting through Settings for the other half of the same pair is worse than
+ * the small inconsistency of one field being dated and one not.
+ *
+ * **Blank is not zero.** An empty field clears rather than recording nought.
+ * A cleared weight falls back to the last one you did record, which is the
+ * normal case — nobody weighs themselves daily — and the caption says which
+ * is happening, because a number with no date on it is indistinguishable
+ * from one you typed and forgot.
  */
-export function BodyWeightCard({ value, inForce, inherited, onChange }: Props) {
+export function BodyWeightCard({
+  value, inForce, inherited, onChange, heightM, onChangeHeight,
+}: Props) {
   return (
     <Card>
       <CardLabel icon={<ScalesIcon size={12} color={colors.textMuted} />}>
-        Body weight
+        Body
       </CardLabel>
 
-      <View style={styles.row}>
-        <View style={styles.box}>
-          <TextField
-            style={styles.input}
-            value={value === null ? '' : String(value)}
-            placeholder={inForce > 0 ? String(inForce) : '—'}
-            placeholderTextColor={colors.textFaint}
-            keyboardType="decimal-pad"
-            onChangeText={(text) => {
-              const trimmed = text.trim();
-              if (trimmed.length === 0) return onChange(null);
-              const parsed = Number(trimmed.replace(',', '.'));
-              // A half-typed "8." is not a weight yet, and neither is "abc".
-              if (!Number.isFinite(parsed) || parsed <= 0) return;
-              onChange(parsed);
-            }}
-            accessibilityLabel="Body weight in kilograms"
-          />
-          <Text style={styles.unit}>kg</Text>
-        </View>
+      {/*
+        Two boxes sized to the number, not to half the card.
 
-        <Text style={styles.note}>
-          {value !== null
-            ? 'Bodyweight sets logged today are scored against this.'
-            : inForce > 0 && inherited
-              ? 'Still using the last weight you recorded. Type a new one whenever you step on the scales.'
-              : 'Nothing recorded yet. Until there is, bodyweight sets count no load at all.'}
-        </Text>
+        The weight field used to be a wide box with the unit set small beside
+        the digits, which left most of it empty and made "kg" look like a
+        hint rather than the unit. The box is as wide as four characters
+        need, the unit sits under the number at a size you can read, and both
+        are centred so the pair reads as one figure.
+      */}
+      <View style={styles.row}>
+        <Measure
+          label="Weight"
+          value={value === null ? '' : String(value)}
+          placeholder={inForce > 0 ? String(inForce) : '—'}
+          unit="KG"
+          onChange={onChange}
+        />
+
+        <View style={styles.rule} />
+
+        <Measure
+          label="Height"
+          value={heightM === null ? '' : String(heightM)}
+          placeholder="1.75"
+          unit="M"
+          onChange={onChangeHeight}
+        />
       </View>
+
+      <Text style={styles.note}>
+        {value !== null
+          ? 'Bodyweight sets logged today are scored against this.'
+          : inForce > 0 && inherited
+            ? 'Still using the last weight you recorded. Type a new one whenever you step on the scales.'
+            : 'Nothing recorded yet. Until there is, bodyweight sets count no load at all.'}
+      </Text>
     </Card>
+  );
+}
+
+/** One figure and its unit. Weight is dated, height is not — see the card. */
+function Measure({
+  label, value, placeholder, unit, onChange,
+}: {
+  label: string;
+  value: string;
+  placeholder: string;
+  unit: string;
+  onChange: (next: number | null) => void;
+}) {
+  return (
+    <View style={styles.measure}>
+      <Text style={styles.measureLabel}>{label.toUpperCase()}</Text>
+      <View style={styles.box}>
+        <TextField
+          style={styles.input}
+          value={value}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textFaint}
+          keyboardType="decimal-pad"
+          onChangeText={(text) => {
+            const trimmed = text.trim();
+            if (trimmed.length === 0) return onChange(null);
+            const parsed = Number(trimmed.replace(',', '.'));
+            // A half-typed "1." is not a measurement yet, and neither is "abc".
+            if (!Number.isFinite(parsed) || parsed <= 0) return;
+            onChange(parsed);
+          }}
+          accessibilityLabel={`${label} in ${unit === 'KG' ? 'kilograms' : 'metres'}`}
+        />
+      </View>
+      <Text style={styles.unit}>{unit}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
+    alignItems: 'stretch',
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
+    paddingBottom: spacing.md,
     paddingTop: spacing.xs,
   },
+  /* Splits the pair down the middle, the same rule the template form uses. */
+  rule: { width: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  measure: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: spacing.sm,
+  },
+  measureLabel: {
+    ...typography.cardLabel,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    color: colors.textMuted,
+  },
+  /* Four characters wide. A weight is never five. */
   box: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-    minWidth: 104,
-    paddingHorizontal: spacing.md,
+    width: 96,
+    height: 46,
+    justifyContent: 'center',
     borderRadius: radius.md,
     backgroundColor: colors.inset,
     borderWidth: 1,
     borderColor: colors.divider,
   },
   input: {
-    flex: 1,
-    height: 46,
+    height: 44,
     padding: 0,
-    fontSize: 22,
+    textAlign: 'center',
+    fontSize: 24,
     fontWeight: '700',
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  unit: { ...typography.label, fontSize: 13, color: colors.textMuted },
+  /* Under the number and big enough to read as the unit, not as a caption. */
+  unit: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    color: colors.accent,
+  },
   note: {
-    flex: 1,
     ...typography.caption,
     fontSize: 12,
     color: colors.textMuted,
     lineHeight: 16,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
   },
 });

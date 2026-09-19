@@ -98,6 +98,20 @@ export const settings = sqliteTable('settings', {
   todoMode: text('todo_mode').notNull(),
   showHourTargets: integer('show_hour_targets', { mode: 'boolean' }).notNull(),
   restTimerSeconds: integer('rest_timer_seconds').notNull(),
+  /**
+   * How tall you are, in metres. Null until it is entered.
+   *
+   * **A setting, not a dated log like `body_weights`.** Weight is dated
+   * because it moves and because a session has to be scored against what you
+   * weighed at the time; an adult's height does not move, so versioning it
+   * would be machinery guarding against a change that does not happen —
+   * and it would put a second thing on the Today screen asking to be filled
+   * in every day.
+   *
+   * Metres, so it sits in the same canonical-unit rule as everything else:
+   * one unit stored, conversion only for display. See trap 2 in docs/principles.md.
+   */
+  heightM: real('height_m'),
   /** Non-null once the first-run seed has run. Guards it from running twice. */
   seededAt: text('seeded_at'),
 });

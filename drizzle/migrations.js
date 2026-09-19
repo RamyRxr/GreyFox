@@ -7,6 +7,7 @@ import m0002 from './0002_conscious_tana_nile.sql';
 import m0003 from './0003_uneven_killraven.sql';
 import m0004 from './0004_calm_krista_starr.sql';
 import m0005 from './0005_flaky_black_panther.sql';
+import m0006 from './0006_bent_hobgoblin.sql';
 
   export default {
     journal,
@@ -16,7 +17,8 @@ m0001,
 m0002,
 m0003,
 m0004,
-m0005
+m0005,
+m0006
     }
   }
   

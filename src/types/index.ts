@@ -367,6 +367,8 @@ export interface Settings {
    */
   showHourTargets: boolean;
   restTimerSeconds: number;
+  /** How tall you are, in metres. Null until entered. See the schema. */
+  heightM: number | null;
   seededAt: Timestamp | null;
 }
 

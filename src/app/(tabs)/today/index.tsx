@@ -12,7 +12,7 @@ import {
   HeroStreak, MealsSheet, PanelCard, PanelDivider, PressableScale, ProgressBars,
   Screen, ScreenHeader,
   SectionDivider, StackedBar,
-  TodoCard, UnitPicker, useHoursPanel, useNutritionPanel,
+  TaskReader, TodoCard, UnitPicker, useHoursPanel, useNutritionPanel,
 } from '@/components';
 import { useBodyWeight, useSetBodyWeight, useWeightOn } from '@/features/body';
 import { useWeek } from '@/features/days';
@@ -23,7 +23,7 @@ import { isEntryComplete, useWorkout } from '@/features/gym';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
 import { HOURS_IN_DAY, formatFullDate, parseNumber, todayKey } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { DateKey, NutritionField } from '@/types';
+import type { DateKey, NutritionField, TodoItem } from '@/types';
 
 /**
  * `today` — the app's write surface, for any day.
@@ -99,6 +99,8 @@ export default function TodayScreen() {
     to arrive at something we already had in hand when the chip was tapped.
   */
   const [unitPicker, setUnitPicker] = useState<NutritionField | null>(null);
+  /** The task being read in full, or null. See `TaskReader`. */
+  const [openTask, setOpenTask] = useState<TodoItem | null>(null);
 
   const activeDays = week.filter((day) => day.state === 'completed').length;
   const doneExercises = workout.entries.filter(isEntryComplete).length;
@@ -158,6 +160,7 @@ export default function TodayScreen() {
         onToggle={toggleTodo}
         onRemove={removeTodo}
         onMove={(id, direction) => moveTodo(date, id, direction)}
+        onOpenTask={setOpenTask}
       />
 
       <SectionDivider
@@ -413,6 +416,8 @@ export default function TodayScreen() {
         inForce={weightInForce}
         inherited={bodyWeight === null}
         onChange={(kg) => setBodyWeight(date, kg)}
+        heightM={settings.heightM}
+        onChangeHeight={(metres) => updateSettings({ heightM: metres })}
       />
 
       {isToday ? (
@@ -470,6 +475,8 @@ export default function TodayScreen() {
       onAddFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
       onAddField={addField}
     />
+
+    <TaskReader task={openTask} onClose={() => setOpenTask(null)} />
 
     <UnitPicker
       visible={unitPicker !== null}

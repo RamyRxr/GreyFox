@@ -33,6 +33,16 @@ interface Props {
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
   onMove: (id: string, direction: -1 | 1) => void;
+  /**
+   * Opens a task at full length.
+   *
+   * A row is one line and has to be — four controls share it. A long task is
+   * therefore unreadable in the list, which is where the reader comes in;
+   * see `TaskReader`. The window is rendered by the screen rather than here,
+   * because `Screen`'s scroll view detaches offscreen children and a Modal
+   * that has been detached is open with nothing to show.
+   */
+  onOpenTask: (todo: TodoItem) => void;
 }
 
 /**
@@ -75,7 +85,7 @@ const QUADRANTS: { id: TodoQuadrant; title: string; hint: string }[] = [
  * shape, and it is what the mode switch already implies.
  */
 export function TodoCard({
-  todos, mode, onModeChange, onAdd, onToggle, onRemove, onMove,
+  todos, mode, onModeChange, onAdd, onToggle, onRemove, onMove, onOpenTask,
 }: Props) {
   /*
     Each mode holds its own tasks, and they do not mix.
@@ -120,6 +130,7 @@ export function TodoCard({
                 onToggle={onToggle}
                 onRemove={onRemove}
                 onMove={onMove}
+                onOpenTask={onOpenTask}
                 emptyText={NOTHING_YET}
               />
               <AddRow
@@ -146,6 +157,7 @@ export function TodoCard({
                   onToggle={onToggle}
                   onRemove={onRemove}
                   onMove={onMove}
+                  onOpenTask={onOpenTask}
                 />
               ))}
             </View>
@@ -297,7 +309,7 @@ function Tab({
 
 /** One of the four boxes: a coloured name, a coloured edge, and its tasks. */
 function QuadrantBox({
-  title, hint, color, delay, todos, onAdd, onToggle, onRemove, onMove,
+  title, hint, color, delay, todos, onAdd, onToggle, onRemove, onMove, onOpenTask,
 }: {
   title: string;
   hint: string;
@@ -309,6 +321,16 @@ function QuadrantBox({
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
   onMove: (id: string, direction: -1 | 1) => void;
+  /**
+   * Opens a task at full length.
+   *
+   * A row is one line and has to be — four controls share it. A long task is
+   * therefore unreadable in the list, which is where the reader comes in;
+   * see `TaskReader`. The window is rendered by the screen rather than here,
+   * because `Screen`'s scroll view detaches offscreen children and a Modal
+   * that has been detached is open with nothing to show.
+   */
+  onOpenTask: (todo: TodoItem) => void;
 }) {
   return (
     <Animated.View
@@ -337,6 +359,7 @@ function QuadrantBox({
         onToggle={onToggle}
         onRemove={onRemove}
         onMove={onMove}
+        onOpenTask={onOpenTask}
         emptyText={NOTHING_YET}
       />
 
@@ -346,12 +369,13 @@ function QuadrantBox({
 }
 
 function TaskList({
-  todos, onToggle, onRemove, onMove, emptyText,
+  todos, onToggle, onRemove, onMove, onOpenTask, emptyText,
 }: {
   todos: TodoItem[];
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
   onMove: (id: string, direction: -1 | 1) => void;
+  onOpenTask: (todo: TodoItem) => void;
   emptyText: string;
 }) {
   if (todos.length === 0) {
@@ -374,6 +398,7 @@ function TaskList({
           onToggle={() => onToggle(todo.id)}
           onRemove={() => onRemove(todo.id)}
           onMove={(direction) => onMove(todo.id, direction)}
+          onOpen={() => onOpenTask(todo)}
         />
       ))}
     </View>
@@ -398,7 +423,7 @@ function TaskList({
  * they are the only version of it a screen reader can reach.
  */
 function TaskRow({
-  todo, first, last, onToggle, onRemove, onMove,
+  todo, first, last, onToggle, onRemove, onMove, onOpen,
 }: {
   todo: TodoItem;
   first: boolean;
@@ -406,6 +431,7 @@ function TaskRow({
   onToggle: () => void;
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
+  onOpen: () => void;
 }) {
   const offsetY = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -475,9 +501,21 @@ function TaskRow({
           </View>
         </Pressable>
 
-        <Text style={[styles.text, todo.done && styles.textDone]} numberOfLines={1}>
-          {todo.text}
-        </Text>
+        {/*
+          The text is the tap target for reading; the box beside it is the one
+          for finishing. Two intentions that were sharing a row and one of
+          them had nowhere to go.
+        */}
+        <Pressable
+          style={styles.textTarget}
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel={`Read ${todo.text}`}
+        >
+          <Text style={[styles.text, todo.done && styles.textDone]} numberOfLines={1}>
+            {todo.text}
+          </Text>
+        </Pressable>
 
         <Pressable
           onPress={first ? undefined : () => onMove(-1)}
@@ -674,7 +712,8 @@ const styles = StyleSheet.create({
   },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   /* 14.5, not 13: this is the sentence the screen exists to show. */
-  text: { flex: 1, ...typography.row, fontSize: 14.5, color: colors.text },
+  textTarget: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  text: { ...typography.row, fontSize: 14.5, color: colors.text },
   textDone: { color: colors.textFaint, textDecorationLine: 'line-through' },
   arrowOff: { opacity: 0.25 },
 
