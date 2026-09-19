@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import { AnimatedDigits } from '../ui/animated-digits';
@@ -13,17 +13,22 @@ const STROKE = 8;
 const STEP = 5;
 
 /**
- * A rounded square inset from the edge so the stroke is not clipped.
+ * A circle inset from the edge so the stroke is not clipped.
  *
- * The dash runs the perimeter: four sides, less the corner arcs, plus the
- * quarter-circles that replace them. Worked out once rather than per render.
+ * Inset by half the stroke — SVG centres a stroke on the path, so half of it
+ * falls outside the radius — plus two more points of air.
  */
-const INSET = STROKE / 2 + 2;
-const SIDE = SIZE - INSET * 2;
-const CORNER = 22;
-const PERIMETER = 4 * (SIDE - 2 * CORNER) + 2 * Math.PI * CORNER;
+const CENTRE = SIZE / 2;
+const RADIUS = CENTRE - STROKE / 2 - 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
+/**
+ * SVG starts a circle at three o'clock. A timer that empties has to start at
+ * twelve, so the whole shape is turned a quarter back.
+ */
+const START_AT_TOP = `rotate(-90 ${CENTRE} ${CENTRE})`;
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 interface Props {
   /** The duration to start from when nothing is running. */
@@ -32,7 +37,13 @@ interface Props {
 }
 
 /**
- * The rest timer, as a triangle that empties.
+ * The rest timer, as a circle that empties.
+ *
+ * A rounded square before this, which was the wrong shape twice over: a
+ * countdown is read as a proportion of a turn, and a square's stroke covers
+ * its corners faster than its sides, so the same second looked longer along
+ * the top than through a corner. A circle spends every second identically,
+ * which is the one thing this shape has to be honest about.
  *
  * **Performance shape matters here.** An earlier version rebuilt the whole SVG
  * on every tick, because the component read `remaining` from the store and
@@ -94,30 +105,27 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
     <View style={styles.wrap}>
       <View style={styles.shape}>
         <Svg width={SIZE} height={SIZE}>
-          <Rect
-            x={INSET}
-            y={INSET}
-            width={SIDE}
-            height={SIDE}
-            rx={CORNER}
+          <Circle
+            cx={CENTRE}
+            cy={CENTRE}
+            r={RADIUS}
             fill="none"
             stroke={colors.inset}
             strokeWidth={STROKE}
           />
-          <AnimatedRect
-            x={INSET}
-            y={INSET}
-            width={SIDE}
-            height={SIDE}
-            rx={CORNER}
+          <AnimatedCircle
+            cx={CENTRE}
+            cy={CENTRE}
+            r={RADIUS}
+            transform={START_AT_TOP}
             fill="none"
             stroke={paused ? colors.gold : active ? colors.accent : colors.neutral700}
             strokeWidth={STROKE}
             strokeLinecap="round"
-            strokeDasharray={PERIMETER}
+            strokeDasharray={CIRCUMFERENCE}
             strokeDashoffset={progress.interpolate({
               inputRange: [0, 1],
-              outputRange: [PERIMETER, 0],
+              outputRange: [CIRCUMFERENCE, 0],
             })}
           />
         </Svg>

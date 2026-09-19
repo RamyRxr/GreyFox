@@ -17,6 +17,15 @@ interface Props {
   size?: 'body' | 'title';
   /** Sits inside the field, after the text — a photo picker, a button. */
   right?: ReactNode;
+  /**
+   * A mark inside the field, before the text — almost always an icon.
+   *
+   * A row of identical grey boxes is legible and characterless, and the label
+   * above each one is the only thing telling them apart. A mark inside gives
+   * the field an identity you can find without reading, which matters most on
+   * the forms that stack three or four of them.
+   */
+  leading?: ReactNode;
   accessibilityLabel?: string;
 }
 
@@ -40,7 +49,7 @@ interface Props {
  */
 export function Field({
   label, value, placeholder, onChangeText, keyboardType = 'default', multiline,
-  suffix, size = 'body', right, accessibilityLabel,
+  suffix, size = 'body', right, leading, accessibilityLabel,
 }: Props) {
   const [focused, setFocused] = useState(false);
 
@@ -54,6 +63,9 @@ export function Field({
           focused && styles.boxOn,
         ]}
       >
+        {leading ? (
+          <View style={[styles.leading, multiline && styles.leadingTop]}>{leading}</View>
+        ) : null}
         <TextField
           style={[
             styles.input,
@@ -100,6 +112,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   boxOn: { borderColor: colors.accent },
+  /*
+    Nudged down by a hair rather than centred.
+
+    Optical centring, not geometric: the icons used here sit high in their own
+    box, so a mathematically centred one reads as floating above the text
+    baseline beside it.
+  */
+  leading: { paddingTop: 1 },
+  /* On a multiline field the box aligns to the top, so the mark meets line one. */
+  leadingTop: { paddingTop: 13 },
   multilineBox: { alignItems: 'flex-start', paddingVertical: spacing.sm },
   /*
     44, not the 32 this used to be.

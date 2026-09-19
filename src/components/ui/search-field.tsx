@@ -94,6 +94,7 @@ const styles = StyleSheet.create({
     ...typography.row,
     fontSize: 15.5,
     color: colors.text,
-    height: layout.fieldHeight,
+    // `searchHeight`, not `fieldHeight`. See the note on the token.
+    height: layout.searchHeight,
   },
 });

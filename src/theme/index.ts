@@ -246,6 +246,11 @@ export const press = {
   row: 0.985,
 } as const;
 
+/** The typed row of a search field. */
+const SEARCH_ROW = 41;
+/** Its ring's padding and hairline, plus the inset panel's top edge. */
+const SEARCH_CHROME = 2 * (2 + 1) + 1;
+
 export const layout = {
   /** Horizontal padding on every screen body. */
   screenPadding: spacing.xl,
@@ -273,6 +278,21 @@ export const layout = {
    * line someone drew.
    */
   fieldHeight: 54,
+
+  /**
+   * The text row inside a search field, and the outside height of the whole
+   * control once its ring and edge are counted.
+   *
+   * Deliberately shorter than `fieldHeight`. A form field is a value you fill
+   * in and it earns its height; a search bar is a filter you glance at, and at
+   * 54 it was the tallest thing on a picker whose job is showing the list
+   * underneath it. `searchOuter` is derived from the row rather than typed
+   * out, because anything standing beside a search field — the "+" that makes
+   * a new one of whatever you are searching — has to sit exactly level with
+   * it, and two hand-kept numbers drift the first time one of them moves.
+   */
+  searchHeight: SEARCH_ROW,
+  searchOuter: SEARCH_ROW + SEARCH_CHROME,
 } as const;
 
 /**

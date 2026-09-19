@@ -138,14 +138,23 @@ export default function SetLoggerScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" title="Logging sets" subtitle="Today's workout" />
+      {/*
+        One title, not two.
 
-      <View style={styles.hero}>
-        <Text style={styles.heroName}>{exercise.name}</Text>
-        <Text style={styles.heroMeta}>
-          {[group?.name, exercise.equipment ?? 'No equipment'].filter(Boolean).join(' · ')}
-        </Text>
-      </View>
+        The header said "Logging sets" over "Today's workout", centred, and
+        four points below it a left-aligned 27pt exercise name said what the
+        page was actually about. Two headings that size, in two alignments,
+        that close together read as a layout mistake — and the one carrying the
+        information was the one the header was supposed to be. The exercise is
+        the title now; what the screen is for is legible from the sections.
+      */}
+      <ScreenHeader
+        variant="page"
+        title={exercise.name}
+        subtitle={[group?.name, exercise.equipment ?? 'No equipment']
+          .filter(Boolean)
+          .join(' · ')}
+      />
 
       {/*
         Section one: the two numbers the set is measured against.
@@ -436,7 +445,7 @@ function SetCard({
         <Pressable
           style={styles.setRemove}
           onPress={onRemove}
-          hitSlop={10}
+          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={`Remove set ${index + 1}`}
         >
@@ -454,9 +463,11 @@ function SetCard({
         />
 
         {bodyweight ? (
-          <View style={[styles.box, styles.boxStatic]}>
+          <View style={styles.box}>
             <Text style={styles.boxLabel}>LOAD</Text>
-            <Text style={styles.boxStaticValue}>Bodyweight</Text>
+            <View style={styles.boxRow}>
+              <Text style={styles.boxStaticValue}>Bodyweight</Text>
+            </View>
           </View>
         ) : (
           <NumberBox
@@ -554,18 +565,12 @@ function measure(set: WorkoutSet, basis: MeasurementKind): string {
   return `${basis === 'bodyweight_plus' ? '+' : ''}${formatKg(set.weightKg)}`;
 }
 
+/** One set's input box, and the line of type inside it. Both fixed — see `box`. */
+const BOX_HEIGHT = 62;
+const BOX_ROW = 28;
+
 const styles = StyleSheet.create({
   missing: { ...typography.row, color: colors.textMuted, textAlign: 'center', paddingTop: 40 },
-
-  hero: { gap: 4, paddingHorizontal: spacing.xs, paddingBottom: spacing.xs },
-  heroName: {
-    fontSize: 27,
-    fontWeight: '700',
-    letterSpacing: -0.7,
-    lineHeight: 32,
-    color: colors.text,
-  },
-  heroMeta: { ...typography.row, color: colors.textSecondary },
 
   /* marks to beat */
   marks: { flexDirection: 'row', gap: spacing.sm },
@@ -636,7 +641,13 @@ const styles = StyleSheet.create({
     color: colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  setRemove: { width: 24, alignItems: 'flex-end' },
+  setRemove: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -6,
+  },
 
   setInputs: {
     flexDirection: 'row',
@@ -644,37 +655,46 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingTop: spacing.md,
   },
+  /*
+    Every box on a set is exactly this tall, and so is the row of type inside
+    it.
+
+    They used to size themselves to their contents, which was fine while both
+    held a `TextInput` and broke the moment one of them did not: a bodyweight
+    exercise put "Bodyweight" beside a number field and the two boxes came out
+    different heights, so the card looked crooked on precisely the exercises
+    that have no weight to type. Pinning the box and the row means the shape is
+    the same whatever is standing in it — a number, a word, or nothing yet.
+  */
   box: {
     flex: 1,
-    gap: 1,
+    height: BOX_HEIGHT,
+    justifyContent: 'center',
+    gap: 2,
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.divider,
     borderRadius: radius.md,
-    paddingTop: 7,
-    paddingBottom: 4,
     paddingHorizontal: spacing.md,
   },
   boxFilled: { borderColor: colors.accent + '66', backgroundColor: colors.accentMuted },
-  boxLabel: { ...typography.cardLabel, fontSize: 12, letterSpacing: 1.1, color: colors.textFaint },
-  boxRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  boxPrefix: { fontSize: 22, fontWeight: '600', color: colors.textMuted },
+  boxLabel: { ...typography.cardLabel, fontSize: 11, letterSpacing: 1.1, color: colors.textFaint },
+  boxRow: { flexDirection: 'row', alignItems: 'center', gap: 2, height: BOX_ROW },
+  boxPrefix: { fontSize: 21, fontWeight: '600', color: colors.textMuted },
   boxInput: {
     flex: 1,
+    height: BOX_ROW,
     padding: 0,
-    paddingBottom: 4,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '600',
     letterSpacing: -0.5,
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  boxStatic: { justifyContent: 'center' },
   boxStaticValue: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
     color: colors.textSecondary,
-    paddingBottom: 6,
   },
 
   repeat: {

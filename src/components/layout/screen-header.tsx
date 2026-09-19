@@ -110,24 +110,41 @@ function NavButton({
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: 2 },
+  /*
+    The top padding is the gap between the status bar and the first control,
+    and 7 was not one. The back button landed about thirty points down a screen
+    whose top twenty-four are already spoken for by the clock and the camera
+    cut-out, so it read as pushed into the corner rather than placed there.
+    The bar gives a little of it back below, so the title does not travel.
+  */
+  wrap: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: 2 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   // Wide enough for the streak badge, so the logo stays centred either way.
   side: { width: 56, alignItems: 'flex-start' },
   sideRight: { alignItems: 'flex-end' },
+  /*
+    Drawn at 34 and touched at 54 through `hitSlop`. A back button wants to be
+    small — it is the least interesting thing on the page — but it still has to
+    be hittable by a thumb, and those are two different measurements.
+
+    Bordered on all four sides, not just lifted along the top. A surface-on-
+    background chip with one bright edge is almost invisible against this
+    palette; the ring is what makes it read as a control.
+  */
   nav: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
+    borderWidth: 1,
+    borderColor: colors.divider,
     borderTopColor: colors.edgeHighlight,
   },
   title: { ...typography.title, color: colors.text, textAlign: 'center' },

@@ -690,3 +690,98 @@ happened when nothing did.
 React tears the old list down and builds the new one rather than reconciling
 one into the other. The flat list fades in as a whole; the four quadrants are
 staggered 55ms apart, so the matrix reads as being dealt out.
+
+## 17 · Controls that fit what they hold
+
+A pass over four surfaces that had all drifted the same way: a control sized
+for the space it was given rather than for the value inside it.
+
+### 17.1 · A search bar is not a form field — **done**
+
+`SearchField` was 54pt of typed row inside a ring, 61pt overall — taller than
+anything else on a picker whose entire job is showing the list underneath it.
+It was 54 because it read `layout.fieldHeight`, and that token is documented
+as the height of *a field you fill in*. A search bar is a filter you glance
+at; borrowing the form field's height was a naming accident, not a decision.
+
+`layout.searchHeight` (41) is its own token now, and `layout.searchOuter` is
+derived from it rather than typed out — the ring's padding and hairlines are
+arithmetic, and the "+" that stands beside the search uses the derived number
+so the two cannot drift when one of them moves. Both call sites
+(`today/workout/index.tsx`, `template-form-sheet.tsx`) read it.
+
+### 17.2 · The template's two timings, split down the middle — **done**
+
+Rest and duration were two stacked cards, each with a label, a full-width
+stepper and a paragraph — most of a screen to carry two numbers. The stepper
+itself was 46pt buttons around a box stretched to full width, so a
+three-character value sat in the middle of roughly 200 points of nothing.
+
+They are one card now, split by a rule: rest on the left, duration on the
+right, the inherit switch spanning both above the break because it governs one
+half and has to be read before that half means anything. Buttons draw at 30
+and stay hittable at 44 through `hitSlop` — shrinking what a control looks
+like is not a reason to shrink what it is.
+
+`STEPPER_HEIGHT` is shared by the stepper and by the inherited reading that
+replaces it, so throwing the switch changes what the half *says* and not how
+tall it is.
+
+### 17.3 · A field can have a mark in it — **done**
+
+`Field` takes an optional `leading` slot. A stack of identical grey boxes is
+legible and characterless, and the uppercase label above each one is the only
+thing telling them apart; a mark inside gives the field an identity you can
+find without reading. The template's name and description use it, and the mark
+goes accent once the field has something in it.
+
+Not a new component — the same `Field`, one more optional slot. An underline
+variant was tried and rejected back in §12 for good reasons; this is the other
+way to give a box character.
+
+### 17.4 · One title per page — **done**
+
+The set logger had two. The header said "Logging sets" over "Today's workout",
+centred; four points below it a left-aligned 27pt exercise name said what the
+page was actually about. Two headings that size, in two alignments, that close
+together read as a layout mistake — and the one carrying the information was
+the one the header was supposed to be.
+
+The exercise is the header's title now and its group and equipment are the
+subtitle. The hero block is gone. What the screen is *for* is legible from the
+section rules, which is what they are there for.
+
+### 17.5 · The back button had no room — **done**
+
+`ScreenHeader` opened with 7pt of top padding, so on Android the back button
+landed about thirty points down a screen whose top twenty-four are already
+spoken for by the clock and the camera cut-out. It read as pushed into the
+corner rather than placed there. `spacing.lg` above, and the bar gives a
+little of it back below so the title does not travel.
+
+The button is also bordered on all four sides now instead of only lifted along
+the top edge. A `surface`-on-`bg` chip with one bright edge is very nearly
+invisible against this palette.
+
+### 17.6 · Set boxes that are the same height — **done**
+
+The two boxes on a set card sized themselves to their contents, which was fine
+while both held a `TextInput` and broke the moment one did not: a bodyweight
+exercise puts the word "Bodyweight" beside a number field, and the two boxes
+came out different heights — so the card looked crooked on precisely the
+exercises that have no weight to type.
+
+`BOX_HEIGHT` and `BOX_ROW` pin the box and the line of type inside it, so the
+shape is the same whatever is standing in it: a number, a word, or nothing
+yet.
+
+### 17.7 · The rest timer is a circle — **done**
+
+It was a rounded square, which was the wrong shape twice over. A countdown is
+read as a proportion of a turn; and a square's stroke covers its corners
+faster than its sides, so the same second looked longer along the top than
+through a corner. A circle spends every second identically, which is the one
+thing this shape has to be honest about.
+
+SVG starts a circle at three o'clock, so the whole shape is turned a quarter
+back — a timer that empties has to start at twelve.

@@ -22,7 +22,7 @@ import {
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
 import { formatClock, formatKg, todayKey } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, layout, radius, spacing, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
 
 /** Rough minutes per remaining exercise, for the "time left" estimate. */
@@ -684,10 +684,10 @@ const styles = StyleSheet.create({
   modeTitle: { ...typography.row, fontWeight: '600', color: colors.text },
   modeSub: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
   footerAction: { flex: 1 },
-  /* Square, to sit level with the search field beside it. */
+  /* Square, and exactly as tall as the search field it stands beside. */
   searchAdd: {
-    width: 42,
-    height: 42,
+    width: layout.searchOuter,
+    height: layout.searchOuter,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
