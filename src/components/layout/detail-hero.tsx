@@ -10,6 +10,15 @@ interface Props {
   meta?: string;
   /** A chip at the end of the meta line, e.g. the measurement kind. */
   badge?: ReactNode;
+  /**
+   * Centred, for a page whose whole subject is the one thing named here.
+   *
+   * Left is the default and right for most: a name above a list reads as
+   * the list's heading, and headings align with what they head. An exercise
+   * page is the exception — nothing on it is a list of other things, so the
+   * name is the page rather than a label on it.
+   */
+  align?: 'left' | 'center';
 }
 
 /**
@@ -25,13 +34,21 @@ interface Props {
  * Here it wraps, it is read before anything else, and the header goes back to
  * saying what *kind* of screen this is — which is what a header is for.
  */
-export function DetailHero({ name, meta, badge }: Props) {
+export function DetailHero({ name, meta, badge, align = 'left' }: Props) {
+  const centred = align === 'center';
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.name}>{name}</Text>
+    <View style={[styles.wrap, centred && styles.wrapCentred]}>
+      <Text style={[styles.name, centred && styles.nameCentred]}>{name}</Text>
       {meta || badge ? (
-        <View style={styles.metaRow}>
-          {meta ? <Text style={styles.meta} numberOfLines={2}>{meta}</Text> : null}
+        <View style={[styles.metaRow, centred && styles.metaRowCentred]}>
+          {meta ? (
+            <Text
+              style={[styles.meta, centred && styles.metaCentred]}
+              numberOfLines={2}
+            >
+              {meta}
+            </Text>
+          ) : null}
           {badge}
         </View>
       ) : null}
@@ -50,4 +67,10 @@ const styles = StyleSheet.create({
   },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   meta: { flex: 1, ...typography.row, color: colors.textSecondary, lineHeight: 19 },
+
+  wrapCentred: { alignItems: 'center', paddingTop: spacing.sm },
+  /* Bigger as well as centred: it is the page, not a heading on it. */
+  nameCentred: { fontSize: 31, lineHeight: 37, textAlign: 'center' },
+  metaRowCentred: { justifyContent: 'center' },
+  metaCentred: { flex: 0, textAlign: 'center' },
 });

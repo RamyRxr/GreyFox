@@ -5,8 +5,9 @@ import { View, StyleSheet } from 'react-native';
 import { ExerciseDetailSheet, ExerciseFormHost, SessionDetailSheet } from '@/components';
 import {
   measurementBasis, useExercise, useExerciseHistory, useExerciseMedia,
-  useMeasurementOptions, useMediaActions, useMuscleGroups,
+  useGymActions, useMeasurementOptions, useMediaActions, useMuscleGroups,
 } from '@/features/gym';
+import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
 import { colors } from '@/theme';
 
@@ -28,6 +29,9 @@ export default function ExerciseDetailScreen() {
   const history = useExerciseHistory(exercise?.id);
   const media = useExerciseMedia(id);
   const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
+  const { archiveExercise } = useGymActions();
+  const togglePin = useTogglePin();
+  const pinned = usePinnedIds('exercise');
   const settings = useSettings();
 
   const [editOpens, setEditOpens] = useState(0);
@@ -53,6 +57,11 @@ export default function ExerciseDetailScreen() {
         restSeconds={settings.restTimerSeconds}
         onClose={() => router.back()}
         onEdit={() => setEditOpens((n) => n + 1)}
+        pinned={id ? pinned.includes(id) : false}
+        onTogglePin={() => { if (id) togglePin('exercise', id); }}
+        // Archiving leaves the page, because the page is about something the
+        // library no longer lists.
+        onDelete={() => { if (id) { archiveExercise(id); router.back(); } }}
         onAddMedia={(kind, uri) => id && addExerciseMedia(id, kind, uri)}
         onRemoveMedia={removeExerciseMedia}
         onOpenSession={setOpenDate}

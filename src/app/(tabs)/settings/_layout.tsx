@@ -1,14 +1,7 @@
 import { Stack } from 'expo-router';
 
-import { colors } from '@/theme';
+import { stackScreenOptions } from '@/components/layout/stack-options';
 
 export default function SettingsLayout() {
-  return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    />
-  );
+  return <Stack screenOptions={stackScreenOptions} />;
 }

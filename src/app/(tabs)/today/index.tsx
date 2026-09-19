@@ -19,7 +19,7 @@ import { useWeek } from '@/features/days';
 import {
   useAddTodo, useMoveTodo, useRemoveTodo, useTodos, useToggleTodo,
 } from '@/features/todos';
-import { isEntryComplete, useWorkout } from '@/features/gym';
+import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
 import { HOURS_IN_DAY, formatFullDate, parseNumber, todayKey } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -86,6 +86,8 @@ export default function TodayScreen() {
   const updateSettings = useUpdateSettings();
 
   const workout = useWorkout();
+  /* What is already filed today, so the card can tell "none" from "done". */
+  const doneToday = useSessionsOn(todayKey());
   const streak = useStreak();
   const week = useWeek(date, settings.startOfWeek);
 
@@ -428,18 +430,28 @@ export default function TodayScreen() {
           />
 
           <View style={styles.pair}>
+            {/*
+              Three states, and the card says which one it is in.
+
+              "Not started" was the answer whether you had done nothing or
+              had already finished two sessions, because the card only knew
+              about the workout in progress — a day's finished work was
+              invisible from the screen you start it on.
+            */}
             <SummaryCard
-              icon={<BarbellIcon size={17} color={colors.accent} />}
-              title="Gym"
+              icon={<BarbellIcon size={20} color={colors.accent} />}
+              title="Today's workout"
               sub={
-                workout.entries.length === 0
-                  ? 'Not started'
-                  : `${workout.templateName ?? 'Workout'} · ${doneExercises}/${workout.entries.length}`
+                workout.entries.length > 0
+                  ? `${workout.templateName ?? 'In progress'} · ${doneExercises}/${workout.entries.length} done`
+                  : doneToday.length > 0
+                    ? `${doneToday.length} session${doneToday.length === 1 ? '' : 's'} logged. Go again?`
+                    : 'Nothing yet. Pick a day and get under the bar.'
               }
               onPress={() => router.push('/today/workout')}
             />
             <SummaryCard
-              icon={<SneakerMoveIcon size={17} color={colors.accent} />}
+              icon={<SneakerMoveIcon size={20} color={colors.accent} />}
               title="Cardio"
               sub="Not started"
               onPress={() => router.push('/today/record/new')}
@@ -537,15 +549,20 @@ interface SummaryProps {
  * belongs, and the whole tile answers to a press. None of that is decoration:
  * each one is a different half of "this is a button, and it goes somewhere".
  */
+/**
+ * Centred, because the card is a door rather than a row.
+ *
+ * The icon used to sit top-left with a caret opposite it and the words
+ * underneath, which is the shape of a list item — and these two are not a
+ * list, they are the two things you can start. Stacked down the middle they
+ * read as a pair of buttons, which is what they are.
+ */
 function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
   return (
     <PressableScale style={styles.summary} onPress={onPress} accessibilityRole="button">
-      <View style={styles.summaryTop}>
-        <View style={styles.summaryIcon}>{icon}</View>
-        <CaretRightIcon size={13} color={colors.textFaint} />
-      </View>
+      <View style={styles.summaryIcon}>{icon}</View>
       <Text style={styles.summaryTitle}>{title}</Text>
-      <Text style={styles.summarySub} numberOfLines={1}>{sub}</Text>
+      <Text style={styles.summarySub} numberOfLines={2}>{sub}</Text>
     </PressableScale>
   );
 }
@@ -606,30 +623,25 @@ const styles = StyleSheet.create({
   contextText: { ...typography.caption, color: colors.textMuted, lineHeight: 16 },
   summary: {
     flex: 1,
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
-    gap: 1,
+    gap: 4,
   },
-  summaryTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 7,
-  },
-  /* The icon in a chip of its own, so it reads as a badge rather than as the
-     first character of the label under it. */
+  /* A disc rather than a rounded square: round reads as a button face. */
   summaryIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.accentMuted,
+    marginBottom: 4,
   },
-  summaryTitle: { fontSize: 14.5, fontWeight: '600', color: colors.text },
+  summaryTitle: { fontSize: 15, fontWeight: '600', color: colors.text, textAlign: 'center' },
   summarySub: { ...typography.caption, fontSize: 12.5, color: colors.textMuted },
 });

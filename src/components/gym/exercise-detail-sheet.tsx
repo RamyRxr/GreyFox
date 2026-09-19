@@ -2,13 +2,15 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   ArrowSquareOutIcon, CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
-  FireIcon, ImagesIcon, LinkSimpleIcon, PencilSimpleIcon, ReadCvLogoIcon,
+  FireIcon, ImagesIcon, LinkSimpleIcon, PencilSimpleIcon, PushPinIcon,
+  ReadCvLogoIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
 import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
 import { MediaAddButton, MediaManager } from './media-manager';
+import { toPoints } from './to-points';
 import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
@@ -34,6 +36,11 @@ interface Props {
   restSeconds: number;
   onClose: () => void;
   onEdit: () => void;
+  /** Whether this exercise is a favourite. Omit with `onTogglePin` to hide it. */
+  pinned?: boolean;
+  onTogglePin?: () => void;
+  /** Archives it. Omit to render no destructive control. */
+  onDelete?: () => void;
   onAddMedia: (kind: 'image' | 'video', uri: string) => void;
   onRemoveMedia: (id: string) => void;
   onOpenSession: (date: string) => void;
@@ -57,7 +64,8 @@ interface Props {
  */
 export function ExerciseDetailSheet({
   visible, inline, exercise, groupName, measurementName, basis, media, history,
-  restSeconds, onClose, onEdit, onAddMedia, onRemoveMedia, onOpenSession,
+  restSeconds, onClose, onEdit, pinned, onTogglePin, onDelete,
+  onAddMedia, onRemoveMedia, onOpenSession,
 }: Props) {
   if (!exercise) return null;
 
@@ -82,22 +90,56 @@ export function ExerciseDetailSheet({
       subtitle={groupName}
       onClose={onClose}
       /*
-        Named, not just drawn.
+        Three verbs, not one.
 
-        A lone pencil opposite a lone caret is two grey chips that look like
-        each other and mean opposite things — one leaves the page, the other
-        rewrites it. The word is four characters and removes the guess.
+        This was a single labelled Edit button, which made the two things
+        you most often want to do to an exercise you are reading —
+        favourite it, and get rid of it — trips to another screen. They are
+        icons rather than words because three labels do not fit opposite a
+        back caret, and because pin and bin are the two icons nobody has to
+        be taught.
       */
       action={
-        <Pressable
-          onPress={onEdit}
-          style={styles.headAction}
-          accessibilityRole="button"
-          accessibilityLabel={`Edit ${exercise.name}`}
-        >
-          <PencilSimpleIcon size={14} color={colors.accent} weight="bold" />
-          <Text style={styles.headActionLabel}>Edit</Text>
-        </Pressable>
+        <View style={styles.headActions}>
+          {onTogglePin ? (
+            <Pressable
+              onPress={onTogglePin}
+              style={styles.headIcon}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityState={{ selected: pinned }}
+              accessibilityLabel={pinned ? `Unpin ${exercise.name}` : `Pin ${exercise.name}`}
+            >
+              <PushPinIcon
+                size={16}
+                color={pinned ? colors.gold : colors.textSecondary}
+                weight={pinned ? 'fill' : 'regular'}
+              />
+            </Pressable>
+          ) : null}
+
+          <Pressable
+            onPress={onEdit}
+            style={[styles.headIcon, styles.headIconAccent]}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${exercise.name}`}
+          >
+            <PencilSimpleIcon size={16} color={colors.accent} />
+          </Pressable>
+
+          {onDelete ? (
+            <Pressable
+              onPress={onDelete}
+              style={styles.headIcon}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Archive ${exercise.name}`}
+            >
+              <TrashIcon size={16} color={colors.warm} />
+            </Pressable>
+          ) : null}
+        </View>
       }
     >
       {/*
@@ -106,6 +148,7 @@ export function ExerciseDetailSheet({
         machine is taken, or the belt is in the car.
       */}
       <DetailHero
+        align="center"
         name={exercise.name}
         meta={`${groupName} · ${exercise.equipment ?? 'No equipment set'}`}
         badge={
@@ -120,6 +163,15 @@ export function ExerciseDetailSheet({
         about 80pt each, and "77.5 kg" at the tile's type size does not fit in
         that — "77.5" under "kg best" says the same thing and never truncates.
       */}
+      {/*
+        A rule before the numbers, so the name is not immediately followed by
+        four figures it has no visible relationship to.
+      */}
+      <SectionDivider
+        label="At a glance"
+        icon={<FireIcon size={13} color={colors.gold} weight="fill" />}
+      />
+
       <StatRow>
         <StatTile value={String(history.length)} label="times done" />
         <StatTile value={best > 0 ? String(best) : '—'} label="kg best" accent />
@@ -158,7 +210,23 @@ export function ExerciseDetailSheet({
 
       <Card>
         {exercise.description ? (
-          <Text style={styles.description}>{exercise.description}</Text>
+          /*
+            One point per line, because that is how the cues were written.
+
+            It was rendered as a paragraph, so four separate instructions —
+            each typed on its own line — arrived as a wall of prose you have
+            to parse mid-set. Splitting on the newlines the user already
+            pressed needs no new syntax and no editor: write a line, get a
+            point.
+          */
+          <View style={styles.points}>
+            {toPoints(exercise.description).map((point, index) => (
+              <View key={`${index}-${point}`} style={styles.point}>
+                <View style={styles.pointDot} />
+                <Text style={styles.pointText}>{point}</Text>
+              </View>
+            ))}
+          </View>
         ) : (
           <Text style={styles.descriptionEmpty}>
             No cues written yet. Tap the pencil above and add what you keep
@@ -361,19 +429,18 @@ function openLink(link: string): void {
 }
 
 const styles = StyleSheet.create({
-  headAction: {
-    flexDirection: 'row',
+  headActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headIcon: {
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    height: 40,
-    paddingHorizontal: 13,
     borderRadius: radius.md,
-    backgroundColor: colors.accentMuted,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.accent + '55',
+    borderColor: colors.divider,
   },
-  headActionLabel: { ...typography.label, fontSize: 13, fontWeight: '600', color: colors.accent },
+  headIconAccent: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '55' },
   kindPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -384,6 +451,16 @@ const styles = StyleSheet.create({
 
   chartWrap: { paddingVertical: spacing.lg },
 
+  points: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
+  point: { flexDirection: 'row', gap: spacing.md },
+  pointDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    marginTop: 8,
+    backgroundColor: colors.accent,
+  },
+  pointText: { flex: 1, ...typography.row, color: colors.text, lineHeight: 21 },
   description: {
     ...typography.row,
     color: colors.textSecondary,

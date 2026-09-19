@@ -1,8 +1,9 @@
 import { ExerciseDetailSheet } from './exercise-detail-sheet';
 import {
   measurementBasis, useExercise, useExerciseHistory, useExerciseMedia,
-  useMeasurementOptions, useMediaActions, useMuscleGroups,
+  useGymActions, useMeasurementOptions, useMediaActions, useMuscleGroups,
 } from '@/features/gym';
+import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
 
 interface Props {
@@ -37,6 +38,9 @@ export function ExerciseDetailHost({
   const media = useExerciseMedia(exerciseId ?? undefined);
   const history = useExerciseHistory(exerciseId ?? undefined);
   const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
+  const { archiveExercise } = useGymActions();
+  const togglePin = useTogglePin();
+  const pinned = usePinnedIds('exercise');
   const settings = useSettings();
 
   return (
@@ -56,6 +60,14 @@ export function ExerciseDetailHost({
       restSeconds={settings.restTimerSeconds}
       onClose={onClose}
       onEdit={onEdit}
+      pinned={exerciseId ? pinned.includes(exerciseId) : false}
+      onTogglePin={() => { if (exerciseId) togglePin('exercise', exerciseId); }}
+      /*
+        Archiving closes the sheet, because what it was showing is no longer
+        in the library — leaving it open would be a page about something the
+        app has just agreed to stop listing.
+      */
+      onDelete={() => { if (exerciseId) { archiveExercise(exerciseId); onClose(); } }}
       onAddMedia={(kind, uri) => { if (exerciseId) addExerciseMedia(exerciseId, kind, uri); }}
       onRemoveMedia={removeExerciseMedia}
       onOpenSession={onOpenSession ?? (() => {})}
