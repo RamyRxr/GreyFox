@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaretLeftIcon } from 'phosphor-react-native';
 
+import { useKeyboardHeight, useStableFrame } from './keyboard-lift';
 import { colors, radius, spacing, typography } from '@/theme';
 
 interface Props {
@@ -62,25 +61,35 @@ export function SheetFrame({
     `SafeAreaView` above it at all, so that 24 was the entire allowance.
   */
   const insets = useSafeAreaInsets();
+
+  /*
+    The keyboard covers this sheet; it does not shrink it.
+
+    Same problem `WindowFrame` has and the same cause: React Native builds
+    every Modal as its own Android dialog and forces ADJUST_RESIZE on it,
+    whatever the activity's `adjustPan` says. A full-screen sheet is `flex: 1`
+    inside that dialog, so it collapsed to whatever was left above the
+    keyboard and the footer came up to meet the field you had just tapped.
+
+    Pinned to the height it had before the keyboard instead. What ends up
+    behind the keyboard is the bottom of a scroll view, which is where the
+    padding below sends the focused field anyway. See `keyboard-lift`.
+  */
+  const { frame, onLayout } = useStableFrame();
+  const keyboard = useKeyboardHeight();
   /*
     A Modal is its own native window, so it does not inherit the activity's
     keyboard resizing. Without this the keyboard covers whatever is being typed
     into and the scroll view lurches trying to reveal it.
   */
   const body = (
-      <KeyboardAvoidingView
-        style={[styles.sheet, { paddingTop: insets.top + spacing.md }]}
-        /*
-          `undefined` on Android, not 'height'.
-
-          'height' makes KeyboardAvoidingView *shrink* its child when the
-          keyboard opens. Inside a Modal — its own native window, laid out at
-          full screen — that collapsed the sheet the moment a field took focus,
-          which read as being thrown back to the screen underneath. Android
-          resizes the window itself; it needs no help. `Screen` has always done
-          it this way.
-        */
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <View
+        style={[
+          styles.sheet,
+          { paddingTop: insets.top + spacing.md },
+          frame.height > 0 ? { height: frame.height } : styles.sheetFill,
+        ]}
+        onLayout={onLayout}
       >
         <View style={styles.head}>
           <Pressable
@@ -129,7 +138,12 @@ export function SheetFrame({
           */
           contentContainerStyle={[
             styles.bodyContent,
-            { paddingBottom: spacing.xxl + insets.bottom },
+            /*
+              Room to scroll a focused field out from under the keyboard.
+              Without it the bottom of the form is unreachable while typing,
+              because the sheet no longer shrinks to make space.
+            */
+            { paddingBottom: spacing.xxl + insets.bottom + keyboard },
           ]}
           keyboardShouldPersistTaps="handled"
           /*
@@ -147,7 +161,7 @@ export function SheetFrame({
         </ScrollView>
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
-      </KeyboardAvoidingView>
+      </View>
   );
 
   if (inline) return body;
@@ -176,7 +190,9 @@ export function SheetFrame({
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: colors.bg },
+  sheet: { backgroundColor: colors.bg },
+  /* Until the first layout has been measured. See the note in the body. */
+  sheetFill: { flex: 1 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',

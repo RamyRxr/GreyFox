@@ -4,6 +4,7 @@ import { BrowseSheet } from '../layout/browse-sheet';
 import { Button } from '../ui/button';
 import { ExerciseCard } from './exercise-card';
 import { ExerciseDetailHost } from './exercise-detail-host';
+import { ExerciseFormHost } from './exercise-form-host';
 import { ExerciseFormSheet } from './exercise-form-sheet';
 import { TemplateCard } from './template-card';
 import { TemplateFormSheet } from './template-form-sheet';
@@ -90,6 +91,19 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
    * selection built so far. It opens over the top instead.
    */
   const [reading, setReading] = useState<string | null>(null);
+  /**
+   * The exercise being edited from inside the picker.
+   *
+   * The pencil on the detail sheet used to close the sheet and do nothing
+   * else, on the reasoning that a picker is for choosing and the library is
+   * managed in Settings. That is a defensible rule and it still left a
+   * button on screen that did not work — and finding a typo in an exercise
+   * name is something that happens exactly while reading it. `opens` keys
+   * the form so each edit starts from the exercise it was opened for.
+   */
+  const [editing, setEditing] = useState<{ id: string | null; opens: number }>({
+    id: null, opens: 0,
+  });
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 
@@ -235,15 +249,22 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
       />
 
       {/*
-        Read an exercise without losing the selection behind it. Editing from
-        here is deliberately not offered: this is a picker, and the library is
-        managed in Settings.
+        Read an exercise without losing the selection behind it, and correct
+        it without leaving either.
       */}
       <ExerciseDetailHost
-        visible={reading !== null}
+        visible={reading !== null && editing.id === null}
         exerciseId={reading}
         onClose={() => setReading(null)}
-        onEdit={() => setReading(null)}
+        onEdit={() =>
+          setEditing((current) => ({ id: reading, opens: current.opens + 1 }))}
+      />
+
+      <ExerciseFormHost
+        key={`picker-exercise-edit-${editing.opens}`}
+        visible={editing.id !== null}
+        exerciseId={editing.id}
+        onClose={() => setEditing((current) => ({ ...current, id: null }))}
       />
 
       {/*

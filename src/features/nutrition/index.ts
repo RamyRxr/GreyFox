@@ -1,9 +1,10 @@
 import { useCallback, useMemo } from 'react';
+import { Alert } from 'react-native';
 
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as nutrition from '@/db/repositories/nutrition';
-import { todayKey } from '@/lib';
+import { describeMealClash, findMealClash, todayKey } from '@/lib';
 import { categoryColors } from '@/theme';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -69,14 +70,48 @@ export function useSavedMeals(): SavedMeal[] {
 }
 
 export function useSavedMealActions() {
+  const saved = useSavedMeals();
+
   return useMemo(
     () => ({
-      addSavedMeal: nutrition.addSavedMeal,
-      updateSavedMeal: guard(nutrition.updateSavedMeal),
+      /**
+       * Saves a recipe, unless the library already has it.
+       *
+       * **The check is here, not in the form.** Nothing was checking at all,
+       * so pressing Save twice — or saving the same plate under a second
+       * name — quietly produced two library rows that are the same meal, and
+       * every later reading of "how often do I eat this" was split between
+       * them. Enforcing it at the seam means every surface that can save a
+       * recipe is covered, including ones not written yet.
+       *
+       * Refusing says which meal it collided with and why, because "already
+       * exists" with no name attached is not something you can act on. See
+       * `findMealClash`.
+       *
+       * Returns the new id, or null when nothing was written.
+       */
+      addSavedMeal: (name: string, items: MealItem[]): string | null => {
+        const clash = findMealClash(saved, name, items);
+        if (clash) {
+          Alert.alert('Already saved', describeMealClash(clash));
+          return null;
+        }
+        return nutrition.addSavedMeal(name, items);
+      },
+      updateSavedMeal: guard((id: string, name: string, items: MealItem[]) => {
+        // `id` is ignored by the clash check, so renaming a meal without
+        // touching its ingredients is not refused as a duplicate of itself.
+        const clash = findMealClash(saved, name, items, id);
+        if (clash) {
+          Alert.alert('Already saved', describeMealClash(clash));
+          return;
+        }
+        nutrition.updateSavedMeal(id, name, items);
+      }),
       removeSavedMeal: guard(nutrition.removeSavedMeal),
       restoreSavedMeal: guard(nutrition.restoreSavedMeal),
     }),
-    [],
+    [saved],
   );
 }
 

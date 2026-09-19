@@ -224,11 +224,20 @@ const styles = StyleSheet.create({
     color: colors.textFaint,
     fontStyle: 'italic',
   },
-  units: { flexDirection: 'row', gap: spacing.sm },
+  units: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  /*
+    Sized to the word, not to a quarter of the dialog.
+
+    `flex: 1` stretched four chips across the full width to hold "kcal", "g",
+    "mg" and "L" — one of those is a single character sitting in eighty
+    points of nothing, and the row read as four big empty buttons rather than
+    as a choice between four units.
+  */
   unitChip: {
-    flex: 1,
+    minWidth: 58,
     alignItems: 'center',
     paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
     backgroundColor: colors.inset,
     borderWidth: 1,
@@ -271,7 +280,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontWeight: '600',
   },
+  /* Hugs the swatch and the code rather than spanning the dialog behind them. */
   colorPreview: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
