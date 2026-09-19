@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, ClipboardTextIcon, ClockCounterClockwiseIcon,
-  MagnifyingGlassIcon, PlusIcon, SquaresFourIcon,
+  GearSixIcon, MagnifyingGlassIcon, PlusIcon, SquaresFourIcon,
 } from 'phosphor-react-native';
 
 import {
   CategoryPicker, ExerciseFormHost, NameDialog, Screen, ScreenHeader, SectionDivider,
-  Sparkline,
+  Sparkline, TemplateBrowseHost,
 } from '@/components';
 import {
   useAddMuscleGroup, useBestWeights, useExerciseCounts, useExercises, useMuscleGroups,
@@ -54,6 +54,7 @@ export default function MuscleGroupsScreen() {
     open: boolean; groupId?: string; opens: number;
   }>({ open: false, opens: 0 });
   const [addingCategory, setAddingCategory] = useState(false);
+  const [browsingTemplates, setBrowsingTemplates] = useState(false);
 
   const recent = exercises.slice(0, 3);
   const lastSession = history[0];
@@ -77,6 +78,23 @@ export default function MuscleGroupsScreen() {
         label="Categories"
         icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
         value={String(groups.length)}
+        /*
+          Renaming, reordering and archiving a category all live in Settings,
+          and nothing on this screen said so — the tiles are the one place you
+          are looking when you want to, which makes the rule above them the
+          one place the way there belongs.
+        */
+        action={
+          <Pressable
+            style={styles.ruleAction}
+            onPress={() => router.push('/settings/gym')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Category settings"
+          >
+            <GearSixIcon size={14} color={colors.textSecondary} />
+          </Pressable>
+        }
       />
 
       <View style={styles.section}>
@@ -139,9 +157,15 @@ export default function MuscleGroupsScreen() {
         icon={<ClipboardTextIcon size={13} color={colors.textSecondary} />}
       />
 
+      {/*
+        A window, not a trip to Settings. Tapping something in Gym and landing
+        on the Settings screen — which also holds rest defaults and
+        measurement kinds — loses the tab you were in to find the one list you
+        wanted. See `TemplateBrowseHost`.
+      */}
       <Pressable
         style={styles.feature}
-        onPress={() => router.push('/settings/gym')}
+        onPress={() => setBrowsingTemplates(true)}
         accessibilityRole="button"
       >
         <View style={styles.featureIcon}>
@@ -224,6 +248,15 @@ export default function MuscleGroupsScreen() {
         onClose={() => setExerciseForm((current) => ({ ...current, open: false }))}
       />
 
+      <TemplateBrowseHost
+        visible={browsingTemplates}
+        onClose={() => setBrowsingTemplates(false)}
+        onOpenExercise={(exerciseId) => {
+          setBrowsingTemplates(false);
+          router.push(`/gym/exercise/${exerciseId}`);
+        }}
+      />
+
       <NameDialog
         visible={addingCategory}
         title="New category"
@@ -253,6 +286,17 @@ const styles = StyleSheet.create({
   },
   searchLabel: { ...typography.value, color: colors.textFaint },
   section: { gap: spacing.sm },
+  /* On a section rule, so it reads as belonging to the section not the name. */
+  ruleAction: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.inset,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {
     width: '48%',

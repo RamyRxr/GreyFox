@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
@@ -8,11 +8,12 @@ import {
   PinnedGroups, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
-  useBestWeights, useExercisesByGroup, useGymActions, useMuscleGroups,
+  useBestWeights, useExerciseThumbnails, useExercisesByGroup, useGymActions,
+  useMuscleGroups,
 } from '@/features/gym';
 import { formatKg } from '@/lib';
 import { useTogglePin } from '@/features/pins';
-import { colors, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 
 /**
  * `exercise-list` — the exercises filed under one muscle group.
@@ -46,6 +47,7 @@ export default function ExerciseListScreen() {
   const group = useMuscleGroups().find((item) => item.id === groupId);
   const list = useExercisesByGroup(groupId ?? '');
   const best = useBestWeights();
+  const thumbnails = useExerciseThumbnails();
   const { archiveExercise } = useGymActions();
   const togglePin = useTogglePin();
 
@@ -91,15 +93,36 @@ export default function ExerciseListScreen() {
             restLabel="All"
             renderItem={(exercise, isPinned) => (
             <View style={styles.row}>
+              {/*
+                The photo, before the name.
+
+                A library of twenty text rows is a spreadsheet you read; the
+                same twenty with a picture of the setup are a shelf you
+                recognise. An exercise without one gets the mark rather than a
+                blank, so the column stays a column.
+              */}
               <Pressable
                 style={styles.body}
                 onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
                 accessibilityRole="button"
               >
-                <Text style={styles.name} numberOfLines={1}>{exercise.name}</Text>
-                <Text style={styles.sub} numberOfLines={1}>
-                  {exercise.equipment ?? 'No equipment'}
-                </Text>
+                {thumbnails[exercise.id] ? (
+                  <Image
+                    source={{ uri: thumbnails[exercise.id] }}
+                    style={styles.thumb}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={[styles.thumb, styles.thumbEmpty]}>
+                    <BarbellIcon size={17} color={colors.textFaint} />
+                  </View>
+                )}
+                <View style={styles.text}>
+                  <Text style={styles.name} numberOfLines={1}>{exercise.name}</Text>
+                  <Text style={styles.sub} numberOfLines={1}>
+                    {exercise.equipment ?? 'No equipment'}
+                  </Text>
+                </View>
               </Pressable>
 
               {editing ? (
@@ -130,9 +153,16 @@ export default function ExerciseListScreen() {
                 </View>
               ) : (
                 <>
-                  <Text style={styles.best}>
-                    {best[exercise.id] ? formatKg(best[exercise.id]) : '—'}
-                  </Text>
+                  {/*
+                    A pill rather than loose text: the heaviest set is the one
+                    number on the row and it was competing with the equipment
+                    line for the same weight of attention.
+                  */}
+                  <View style={[styles.bestPill, !best[exercise.id] && styles.bestPillEmpty]}>
+                    <Text style={[styles.best, !best[exercise.id] && styles.bestEmpty]}>
+                      {best[exercise.id] ? formatKg(best[exercise.id]) : '—'}
+                    </Text>
+                  </View>
                   <CaretRightIcon size={15} color={colors.textFaint} />
                 </>
               )}
@@ -164,6 +194,11 @@ export default function ExerciseListScreen() {
 
 const styles = StyleSheet.create({
   editToggle: { ...typography.label, color: colors.accent },
+  /*
+    Taller, and split by a real rule rather than by the gap between two lines
+    of text. A 46pt photo needs room around it, and the extra height is what
+    turns a run of rows into separate things rather than a paragraph.
+  */
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -173,10 +208,43 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },
-  body: { flex: 1, minWidth: 0, gap: 2 },
-  name: { ...typography.row, color: colors.text },
-  sub: { ...typography.caption, color: colors.textMuted },
-  best: { ...typography.value, color: colors.gold, fontVariant: ['tabular-nums'] },
+  body: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  thumb: {
+    width: 46,
+    height: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.inset,
+  },
+  thumbEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+  name: { ...typography.row, fontWeight: '500', color: colors.text },
+  sub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  bestPill: {
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: radius.pill,
+    backgroundColor: colors.goldMuted,
+  },
+  bestPillEmpty: { backgroundColor: colors.inset },
+  best: {
+    ...typography.value,
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.gold,
+    fontVariant: ['tabular-nums'],
+  },
+  bestEmpty: { color: colors.textFaint },
   actions: { flexDirection: 'row', gap: spacing.xs },
   action: {
     width: 34, height: 34, borderRadius: 17,

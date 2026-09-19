@@ -473,6 +473,26 @@ export function useVolumeByGroup(): Record<string, number> {
 
 /* ------------------------------------------------------------------ media */
 
+/**
+ * The first photo of every exercise, keyed by id.
+ *
+ * One query for the whole library rather than `useExerciseMedia` per row: a
+ * list cannot call a hook per item, and media is a single small table.
+ * Images only — a video's first frame is not something this can produce
+ * without decoding it, and a black square is worse than the fallback mark.
+ */
+export function useExerciseThumbnails(): Record<string, string> {
+  const rows = useRows(repo.exerciseMediaQuery());
+  return useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [exerciseId, items] of Object.entries(repo.groupMedia(rows))) {
+      const image = items.find((item) => item.kind === 'image');
+      if (image) out[exerciseId] = image.uri;
+    }
+    return out;
+  }, [rows]);
+}
+
 /** Photos and clips attached to one exercise. */
 export function useExerciseMedia(exerciseId: string | undefined): DraftMedia[] {
   const rows = useRows(repo.exerciseMediaQuery());
