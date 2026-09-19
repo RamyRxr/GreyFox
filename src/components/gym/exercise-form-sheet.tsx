@@ -25,11 +25,37 @@ function hostOf(link: string): string {
   return link.replace(/^https?:\/\//i, '').split('/')[0] || link;
 }
 
-/** What a new measurement option can be filed under. See `MeasurementOption`. */
+/**
+ * What a new measurement option can be filed under. See `MeasurementOption`.
+ *
+ * **These used to be labelled `kg`, `Bodyweight` and `+ kg`** — the names of
+ * the three options that ship with the app — under the heading "counts
+ * towards volume like". So the form asked you to name a new way of measuring
+ * and then, apparently, to pick one of the existing ones, in a sentence made
+ * of words the app had not explained. The question is a real one and it is
+ * the only one here that cannot be changed later without the history going
+ * wrong, so it is asked in plain words with the examples that decide it.
+ *
+ * What it actually determines is what the number you type into a set *is*,
+ * which is what makes volume mean anything: eight reps at 100 is eight
+ * hundred kilos on a barbell and considerably more on a weighted dip.
+ */
 const BASES: { basis: MeasurementKind; label: string; hint: string }[] = [
-  { basis: 'weight_reps', label: 'kg', hint: 'The weight is the whole load' },
-  { basis: 'bodyweight', label: 'Bodyweight', hint: 'No weight is logged at all' },
-  { basis: 'bodyweight_plus', label: '+ kg', hint: 'The weight is load added to you' },
+  {
+    basis: 'weight_reps',
+    label: 'The weight is the whole load',
+    hint: 'A barbell, dumbbells, a machine stack. Type 80 and 80 kg moved.',
+  },
+  {
+    basis: 'bodyweight',
+    label: 'There is no weight to type',
+    hint: 'Push-ups, pull-ups, sit-ups. You log reps, and the load is you.',
+  },
+  {
+    basis: 'bodyweight_plus',
+    label: 'The weight is added on top of you',
+    hint: 'Weighted dips, a belt on pull-ups. Type 20 and it means you plus 20.',
+  },
 ];
 
 export interface ExerciseFormValues {
@@ -350,7 +376,7 @@ export function ExerciseFormSheet({
               placeholder="Weighted dips or pull-ups"
             />
 
-            <Text style={styles.inlineLabel}>COUNTS TOWARDS VOLUME LIKE</Text>
+            <Text style={styles.inlineLabel}>WHEN YOU LOG A SET, WHAT IS THE NUMBER?</Text>
             <View style={styles.bases}>
               {BASES.map((option) => {
                 const on = option.basis === measureBasis;
@@ -371,9 +397,11 @@ export function ExerciseFormSheet({
               })}
             </View>
             <Text style={styles.hint}>
-              This is asked because it decides the arithmetic, not the wording.
-              A movement filed under the wrong one has its volume counted
-              wrongly for months with nothing to point at.
+              This is the arithmetic, not the wording. Volume is reps times the
+              load, so the app has to know whether the load is what you typed,
+              what you weigh, or both added together. Get it wrong and the
+              number is wrong for months with nothing to point at — the two
+              bodyweight answers use the weight you record on the Today screen.
             </Text>
 
             <View style={styles.inlineActions}>
@@ -639,10 +667,11 @@ const styles = StyleSheet.create({
     marginBottom: -spacing.sm,
   },
   inlineActions: { flexDirection: 'row', gap: spacing.sm },
-  bases: { gap: 5 },
+  /* Sentences, so they need room to be read rather than scanned. */
+  bases: { gap: spacing.sm },
   basis: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.divider,
@@ -651,7 +680,12 @@ const styles = StyleSheet.create({
   },
   basisOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
   basisLabel: { ...typography.row, fontWeight: '600', color: colors.text },
-  basisHint: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  basisHint: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 16,
+  },
 
   /* --- links --- */
   links: { gap: 5 },

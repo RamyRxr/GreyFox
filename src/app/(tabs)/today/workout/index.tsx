@@ -19,6 +19,7 @@ import {
   useMediaActions, useMuscleGroups, useTemplateActions, useWorkout,
   useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
+import { useWeightOn } from '@/features/body';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
 import { formatClock, formatKg, todayKey } from '@/lib';
@@ -68,6 +69,8 @@ export default function WorkoutScreen() {
   const [reading, setReading] = useState<string | null>(null);
 
   const measurements = useMeasurementOptions();
+  /* What a set of pull-ups actually moved today. See `weightOn`. */
+  const bodyweight = useWeightOn(todayKey());
   const addMeasurement = useAddMeasurementOption();
   const addGroup = useAddMuscleGroup();
   const { addTemplate, addExerciseToTemplate } = useTemplateActions();
@@ -353,6 +356,7 @@ export default function WorkoutScreen() {
     return sum + volumeKg(
       toWorkoutSets(entry),
       measurementBasis(measurements, exercise?.measurementKind ?? ""),
+      bodyweight,
     );
   }, 0);
 

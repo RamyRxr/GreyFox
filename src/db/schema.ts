@@ -416,6 +416,32 @@ export const workoutSets = sqliteTable('workout_sets', {
   weightKg: real('weight_kg').notNull(),
 });
 
+/* ------------------------------------------------------------- body weight */
+
+/**
+ * What you weighed on a given day.
+ *
+ * **A dated log, not one number in `settings`.** Bodyweight work is only
+ * measurable against the weight you were at the time, so a single current
+ * figure would silently rewrite every past session the next time you stepped
+ * on the scales — two hundred days of volume moving because of this morning.
+ * A row per day means a session in March is still scored against March.
+ *
+ * Same shape as `hour_entries` and for the same reason: one value per day,
+ * upserted on the date, the unique index scoped to live rows so a cleared
+ * entry does not leave a tombstone squatting on the slot.
+ *
+ * Kilograms, like every other weight in this schema. See trap 2 in docs/principles.md.
+ */
+export const bodyWeights = sqliteTable('body_weights', {
+  ...entity,
+  entryDate: text('entry_date').notNull(),
+  kg: real('kg').notNull(),
+}, (t) => [
+  uniqueIndex('ux_body_weights_date').on(t.entryDate).where(live),
+  index('ix_body_weights_date').on(t.entryDate),
+]);
+
 /* ------------------------------------------------------------------ cardio */
 
 export const cardioTypes = sqliteTable('cardio_types', {

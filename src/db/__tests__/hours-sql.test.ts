@@ -118,11 +118,13 @@ describe('the shipped migrations', () => {
         .all() as { name: string }[]
     ).map((row) => row.name);
 
-    // 25 from 0000, meal_values from 0001, pins from 0002, workout_draft from 0003.
-    expect(tables).toHaveLength(28);
+    // 25 from 0000, meal_values from 0001, pins from 0002, workout_draft from
+    // 0003, body_weights from 0005. (0004 added a column, not a table.)
+    expect(tables).toHaveLength(29);
     expect(tables).toContain('meal_values');
     expect(tables).toContain('pins');
     expect(tables).toContain('workout_draft');
+    expect(tables).toContain('body_weights');
   });
 
   /*

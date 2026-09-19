@@ -1,6 +1,6 @@
 import type { WorkoutSet } from '@/types';
 
-import { topSetKg, volumeKg } from '../volume';
+import { topSetKg, volumeKg, weightOn } from '../volume';
 
 /**
  * Training volume.
@@ -29,10 +29,12 @@ describe('volumeKg', () => {
   });
 
   /*
-    The distinction the whole `MeasurementKind` union exists for. Twenty
-    push-ups are real work, but counting them as load would need a bodyweight
-    that changes over time — so external load only, consistently, and the label
-    says "volume lifted" rather than implying total work done.
+    The distinction the whole `MeasurementKind` union exists for.
+
+    With no body weight passed there is nothing to count twenty push-ups
+    against, so they score zero — the behaviour from before weigh-ins existed,
+    kept as the default precisely so a caller with nothing to pass cannot
+    silently start inventing load. The cases with a weight are below.
   */
   it('counts nothing for bodyweight work, whatever is in weightKg', () => {
     expect(volumeKg([set(20, 0)], 'bodyweight')).toBe(0);
@@ -61,5 +63,61 @@ describe('topSetKg', () => {
 
   it('is zero for no sets, so a never-performed exercise reads as no record', () => {
     expect(topSetKg([])).toBe(0);
+  });
+});
+
+/**
+ * Body weight, and the volume that depends on it.
+ *
+ * This is the arithmetic that is wrong in silence. A session scored against
+ * the wrong day's weight still produces a plausible number, and the only
+ * symptom is a chart whose past quietly changes every time somebody steps on
+ * the scales.
+ */
+describe('weightOn', () => {
+  const log = [
+    { entryDate: '2026-01-10', kg: 80 },
+    { entryDate: '2026-02-10', kg: 82 },
+    { entryDate: '2026-03-10', kg: 79 },
+  ];
+
+  test('uses the weigh-in from that exact day when there is one', () => {
+    expect(weightOn(log, '2026-02-10')).toBe(82);
+  });
+
+  test('uses the most recent weigh-in before the day, not the latest overall', () => {
+    expect(weightOn(log, '2026-02-20')).toBe(82);
+  });
+
+  test('does not let a later weigh-in rewrite an earlier session', () => {
+    expect(weightOn(log, '2026-01-15')).toBe(80);
+  });
+
+  test('falls back to the first weigh-in for a session older than any of them', () => {
+    expect(weightOn(log, '2025-12-01')).toBe(80);
+  });
+
+  test('is zero with no weigh-ins, so bodyweight volume stays as it was', () => {
+    expect(weightOn([], '2026-02-10')).toBe(0);
+  });
+});
+
+describe('volumeKg with a body weight', () => {
+  const sets = [set(10, 0), set(8, 0)];
+
+  test('counts bodyweight reps against the body weight given', () => {
+    expect(volumeKg(sets, 'bodyweight', 80)).toBe(18 * 80);
+  });
+
+  test('adds the body weight to the plates for weighted bodyweight work', () => {
+    expect(volumeKg([set(5, 20)], 'bodyweight_plus', 80)).toBe(5 * 100);
+  });
+
+  test('leaves barbell work alone whatever the body weight is', () => {
+    expect(volumeKg([set(5, 100)], 'weight_reps', 80)).toBe(500);
+  });
+
+  test('reproduces the old zero for bodyweight when nothing has been weighed', () => {
+    expect(volumeKg(sets, 'bodyweight')).toBe(0);
   });
 });

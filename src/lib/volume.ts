@@ -1,20 +1,73 @@
 import type { MeasurementKind, WorkoutSet } from '@/types';
 
+/** One weigh-in. The shape `bodyWeightsQuery` returns, oldest first. */
+export interface BodyWeightLog {
+  entryDate: string;
+  kg: number;
+}
+
+/**
+ * What you weighed on a given day, as far as the log knows.
+ *
+ * The most recent weigh-in **on or before** that date — not the latest one
+ * overall, which is the whole reason the weights are dated. Scoring a session
+ * from March against today's reading would rewrite its volume every time you
+ * step on the scales, and a chart whose past moves is worse than no chart.
+ *
+ * A session older than the first weigh-in is scored against that first
+ * reading. It is a guess, but it is the only one available and it beats
+ * zero — starting to record your weight today should not retroactively make
+ * every push-up you have ever logged worth nothing.
+ *
+ * Returns 0 when there are no weigh-ins at all, which is what makes
+ * bodyweight volume behave exactly as it did before any of this existed.
+ */
+export function weightOn(log: readonly BodyWeightLog[], date: string): number {
+  if (log.length === 0) return 0;
+
+  let onOrBefore: number | null = null;
+  for (const entry of log) {
+    if (entry.entryDate > date) break;
+    onOrBefore = entry.kg;
+  }
+
+  return onOrBefore ?? log[0].kg;
+}
+
 /**
  * Training volume, in kilograms.
  *
- * `weightKg` means different things depending on how the exercise is measured:
- * the full load for `weight_reps`, and only the *added* plates for
- * `bodyweight_plus`. Bodyweight work therefore contributes nothing.
+ * `weightKg` means different things depending on how the exercise is
+ * measured, so the arithmetic does too:
  *
- * That undercounts, and it is a deliberate choice: the alternative is folding
- * in a body weight that changes over time, which would need versioning to keep
- * history honest. Counting external load only is at least consistent, and the
- * label says "volume lifted" rather than implying total work done.
+ * - `weight_reps` — the number logged is the whole load. `reps x weight`.
+ * - `bodyweight` — nothing is logged but reps, and the load is you.
+ * - `bodyweight_plus` — the number is what was *added*, so the load is you
+ *   plus it.
+ *
+ * **This used to count bodyweight work as zero**, on the argument that
+ * folding in a weight which changes over time needs versioning to keep
+ * history honest. The argument was right and the conclusion is now out of
+ * date: the weights *are* versioned — one row per day, and `weightOn` reads
+ * the one in force on the session's own date — so the objection is paid for
+ * and the undercount is not.
+ *
+ * `bodyweightKg` defaults to zero, which reproduces the old behaviour exactly
+ * for any caller that has nothing to pass: a body weight nobody has recorded
+ * cannot be guessed at, and counting it as zero at least keeps the number
+ * consistent with itself.
  */
-export function volumeKg(sets: readonly WorkoutSet[], kind: MeasurementKind): number {
-  if (kind === 'bodyweight') return 0;
-  return sets.reduce((total, set) => total + set.reps * set.weightKg, 0);
+export function volumeKg(
+  sets: readonly WorkoutSet[],
+  kind: MeasurementKind,
+  bodyweightKg: number = 0,
+): number {
+  const loadOf = (set: WorkoutSet) => {
+    if (kind === 'bodyweight') return bodyweightKg;
+    if (kind === 'bodyweight_plus') return bodyweightKg + set.weightKg;
+    return set.weightKg;
+  };
+  return sets.reduce((total, set) => total + set.reps * loadOf(set), 0);
 }
 
 /** The heaviest single set, used for the "best set" stat and history lines. */

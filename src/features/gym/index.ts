@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/gym';
-import { parseNumber, topSetKg, volumeKg } from '@/lib';
+import { parseNumber, todayKey, topSetKg, volumeKg } from '@/lib';
+import { useWeightOn } from '@/features/body';
 import { elapsedMinutes, useWorkoutStore } from '@/stores/workout';
 import type {
   DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind, MeasurementOption,
@@ -446,6 +447,11 @@ export function useVolumeByGroup(): Record<string, number> {
   const entries = useWorkoutStore((state) => state.entries);
   const exercises = useAllExercises();
   const options = useMeasurementOptions();
+  /*
+    Today's weight, because this counts today's workout. A set of pull-ups
+    moves you, and without this it moved nothing.
+  */
+  const bodyweight = useWeightOn(todayKey());
 
   return useMemo(() => {
     const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
@@ -456,12 +462,13 @@ export function useVolumeByGroup(): Record<string, number> {
       const kg = volumeKg(
         toWorkoutSets(entry),
         measurementBasis(options, exercise.measurementKind),
+        bodyweight,
       );
       if (kg <= 0) continue;
       totals[exercise.muscleGroupId] = (totals[exercise.muscleGroupId] ?? 0) + kg;
     }
     return totals;
-  }, [entries, exercises, options]);
+  }, [entries, exercises, options, bodyweight]);
 }
 
 /* ------------------------------------------------------------------ media */

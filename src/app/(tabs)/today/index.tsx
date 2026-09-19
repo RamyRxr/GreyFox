@@ -2,11 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretRightIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon, SneakerMoveIcon,
+  BarbellIcon, CaretRightIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon, ScalesIcon,
+  SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import {
-  AddCell, AddCategoryDialog, AddFieldDialog, DayStrip,
+  AddCell, AddCategoryDialog, AddFieldDialog, BodyWeightCard, DayStrip,
   Grid, GridCell,
   HeroStreak, MealsSheet, PanelCard, PanelDivider, PressableScale, ProgressBars,
   Screen, ScreenHeader,
@@ -24,6 +25,7 @@ import {
   useRestoreNutritionSnapshot, useSavedMealActions, useSetNutritionFieldOnToday,
   useSavedMeals, useUpdateNutritionField,
 } from '@/features/nutrition';
+import { useBodyWeight, useSetBodyWeight, useWeightOn } from '@/features/body';
 import { useEditSession } from '@/features/editing';
 import { useWeek } from '@/features/days';
 import {
@@ -55,6 +57,10 @@ export default function TodayScreen() {
   const settings = useSettings();
 
   const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
+
+  const bodyWeight = useBodyWeight(date);
+  const weightInForce = useWeightOn(date);
+  const setBodyWeight = useSetBodyWeight();
 
   // Arriving from another tab with a date carries that date in.
   useEffect(() => {
@@ -594,6 +600,25 @@ export default function TodayScreen() {
         cardio cards hide on any other date rather than pretending a past
         Tuesday's workout can be edited from here.
       */}
+      {/*
+        Body weight is written for whatever day the screen is on, not only for
+        today — the same freedom every other number here has. Backfilling last
+        Tuesday's weigh-in has to be possible, because the sets logged against
+        it are scored by it.
+      */}
+      <SectionDivider
+        label="Body"
+        icon={<ScalesIcon size={13} color={colors.textSecondary} />}
+        value={weightInForce > 0 ? `${weightInForce} kg` : undefined}
+      />
+
+      <BodyWeightCard
+        value={bodyWeight}
+        inForce={weightInForce}
+        inherited={bodyWeight === null}
+        onChange={(kg) => setBodyWeight(date, kg)}
+      />
+
       {isToday ? (
         <>
           <SectionDivider
