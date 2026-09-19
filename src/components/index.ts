@@ -86,3 +86,5 @@ export { MediaAddButton, MediaManager } from './gym/media-manager';
 export { TemplateBrowseHost } from './gym/template-browse-host';
 export { WorkoutBuilderHost, type BuilderSurface } from './gym/workout-builder-host';
 export { WorkoutStartScreen } from './gym/workout-start-screen';
+export { ExerciseFormFields } from './gym/exercise-form-fields';
+export { useExerciseForm, type ExerciseForm } from './gym/use-exercise-form';
