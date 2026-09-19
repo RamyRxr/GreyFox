@@ -12,6 +12,8 @@ import { Field } from '../ui/field';
 import { MediaManager } from './media-manager';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
+import { WindowFrame } from '../layout/window-frame';
+import { useExerciseDraft } from '@/stores/exercise-draft';
 import { TextField } from '../ui/text-field';
 import { colors, radius, spacing, typography } from '@/theme';
 import type {
@@ -61,7 +63,14 @@ interface Props {
   onAddMedia: (kind: 'image' | 'video', uri: string) => void;
   onRemoveMedia: (id: string) => void;
   onClose: () => void;
-  onSave: (values: ExerciseFormValues) => void;
+  /**
+   * The values, and any media picked before the exercise existed.
+   *
+   * Media attaches to an exercise **id**, and a new exercise has none until it
+   * is saved — so files chosen here are held and handed over with the rest,
+   * for the caller to attach once there is something to attach them to.
+   */
+  onSave: (values: ExerciseFormValues, media?: DraftMedia[]) => void;
 }
 
 /**
@@ -87,17 +96,35 @@ export function ExerciseFormSheet({
   visible, inline, exercise, groups, onAddGroup, measurementOptions, onAddMeasurement,
   initialGroupId, media, onAddMedia, onRemoveMedia, onClose, onSave,
 }: Props) {
-  const [name, setName] = useState(exercise?.name ?? '');
+  /*
+    A new exercise starts from whatever was parked by the last X, if anything.
+    An existing one starts from itself: it *is* the draft until Save says
+    otherwise. See `useExerciseDraft`.
+  */
+  const { draft, keep, clear } = useExerciseDraft();
+  const parked = exercise ? null : draft;
+
+  const [name, setName] = useState(exercise?.name ?? parked?.name ?? '');
   const [groupId, setGroupId] = useState(
-    exercise?.muscleGroupId ?? initialGroupId ?? groups[0]?.id ?? '',
+    exercise?.muscleGroupId ?? parked?.muscleGroupId ?? initialGroupId ?? groups[0]?.id ?? '',
   );
-  const [equipment, setEquipment] = useState(exercise?.equipment ?? '');
-  const [description, setDescription] = useState(exercise?.description ?? '');
+  const [equipment, setEquipment] = useState(exercise?.equipment ?? parked?.equipment ?? '');
+  const [description, setDescription] = useState(
+    exercise?.description ?? parked?.description ?? '',
+  );
   const [measurementKind, setMeasurementKind] = useState<string>(
-    exercise?.measurementKind ?? 'weight_reps',
+    exercise?.measurementKind ?? parked?.measurementKind ?? 'weight_reps',
   );
-  const [links, setLinks] = useState<string[]>(exercise?.links ?? []);
+  const [links, setLinks] = useState<string[]>(exercise?.links ?? parked?.links ?? []);
   const [draftLink, setDraftLink] = useState('');
+  /*
+    Media picked before the exercise exists.
+
+    It cannot be written yet — a file is attached to an exercise id — so it is
+    held here and handed to the caller on save, which is the first moment there
+    is an id to attach it to.
+  */
+  const [staged, setStaged] = useState<DraftMedia[]>(parked?.media ?? []);
 
   /* Inline creators, so a missing group or measurement is not a trip away. */
   const [addingGroup, setAddingGroup] = useState(false);
@@ -151,6 +178,7 @@ export function ExerciseFormSheet({
       ? [...links, pending]
       : links;
 
+    clear();
     onSave({
       name: name.trim(),
       muscleGroupId: groupId,
@@ -158,27 +186,51 @@ export function ExerciseFormSheet({
       description: description.trim(),
       links: allLinks,
       measurementKind,
-    });
+    }, staged);
   };
 
-  return (
-    <SheetFrame
-      visible={visible}
-      inline={inline}
-      title={exercise ? 'Edit exercise' : 'New exercise'}
-      subtitle={exercise ? exercise.name : 'Add one to your library'}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
-          <Button
-            label={exercise ? 'Save changes' : 'Add exercise'}
-            onPress={save}
-            style={styles.action}
-          />
-        </>
-      }
-    >
+  /**
+   * The X: park what is here and close.
+   *
+   * Closing a window is not abandoning what is in it. Cancel is the button
+   * that means that, and it says so — see `useExerciseDraft`.
+   */
+  const stash = () => {
+    if (!exercise) {
+      keep({
+        name, equipment, description,
+        muscleGroupId: groupId,
+        measurementKind,
+        links,
+        media: staged,
+      });
+    }
+    onClose();
+  };
+
+  /** Cancel: nothing here was meant to be kept. */
+  const abandon = () => {
+    clear();
+    onClose();
+  };
+
+  const head = {
+    title: exercise ? 'Edit exercise' : 'New exercise',
+    subtitle: exercise ? exercise.name : 'Add one to your library',
+    footer: (
+      <>
+        <Button variant="secondary" label="Cancel" onPress={abandon} style={styles.action} />
+        <Button
+          label={exercise ? 'Save changes' : 'Add exercise'}
+          onPress={save}
+          style={styles.action}
+        />
+      </>
+    ),
+  };
+
+  const body = (
+    <>
       <Panel label="Identity" title="What is it called?" icon={<BarbellIcon size={13} color={colors.textSecondary} />}>
         <Field label="Name" value={name} onChangeText={setName} placeholder="Weighted Dips" />
         <Field
@@ -414,18 +466,71 @@ export function ExerciseFormSheet({
       </Panel>
 
       <Panel label="Media" title="Photos & videos" icon={<ImagesIcon size={13} color={colors.textSecondary} />}>
-        {exercise ? (
-          <View style={styles.mediaWrap}>
-            <MediaManager media={media} onAdd={onAddMedia} onRemove={onRemoveMedia} />
-          </View>
-        ) : (
+        {/*
+          The slots are here for a new exercise too.
+
+          They used to be replaced by a sentence explaining that media attaches
+          to something that exists yet — true, and no help at all: it made the
+          one section of the form that shows you what it is for into the one
+          section that does not. The files are held instead and attached the
+          moment there is an id to attach them to.
+        */}
+        <View style={styles.mediaWrap}>
+          <MediaManager
+            media={exercise ? media : staged}
+            onAdd={(kind, uri) => {
+              if (exercise) onAddMedia(kind, uri);
+              else setStaged((current) => [...current, { id: `${kind}-${Date.now()}`, kind, uri }]);
+            }}
+            onRemove={(id) => {
+              if (exercise) onRemoveMedia(id);
+              else setStaged((current) => current.filter((item) => item.id !== id));
+            }}
+          />
+        </View>
+        {exercise ? null : (
           <Text style={styles.hint}>
-            Photos and clips attach to an exercise that exists. Add this one
-            first and the slots appear here the next time you open it.
+            These are attached the moment the exercise is saved.
           </Text>
         )}
       </Panel>
-    </SheetFrame>
+    </>
+  );
+
+  /*
+    A whole screen when a route renders it, a full-size window otherwise.
+
+    It is five sections long, so it is not a thing to float in the middle of
+    what you were doing — but it is still something you *do* and then close,
+    which is what a window is for. `full` gives it the room of a page without
+    pretending you went anywhere.
+  */
+  if (inline) {
+    return (
+      <SheetFrame
+        visible={visible}
+        inline
+        title={head.title}
+        subtitle={head.subtitle}
+        onClose={stash}
+        footer={head.footer}
+      >
+        {body}
+      </SheetFrame>
+    );
+  }
+
+  return (
+    <WindowFrame
+      visible={visible}
+      size="full"
+      title={head.title}
+      subtitle={head.subtitle}
+      onClose={stash}
+      footer={head.footer}
+    >
+      {body}
+    </WindowFrame>
   );
 }
 
@@ -575,7 +680,14 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
     paddingHorizontal: spacing.md,
   },
-  linkInput: { flex: 1, paddingVertical: 10, fontSize: 13.5, color: colors.text },
+  /*
+    46, not 40.
+
+    A URL is the longest thing typed on this form and it was going into the
+    shortest box on it — and the box sat beside a 42pt add button, so it read
+    as the smaller half of a control rather than as a field.
+  */
+  linkInput: { flex: 1, height: 46, paddingVertical: 0, fontSize: 14, color: colors.text },
   linkButton: {
     width: 42,
     height: 42,

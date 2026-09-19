@@ -498,9 +498,15 @@ export default function GymSettingsScreen() {
         onAddMedia={(kind, uri) => formSubjectId && addExerciseMedia(formSubjectId, kind, uri)}
         onRemoveMedia={removeExerciseMedia}
         onClose={() => shut(setExerciseForm)}
-        onSave={(values) => {
-          if (formSubjectId) updateExercise(formSubjectId, values);
-          else addExercise(values);
+        onSave={(values, staged) => {
+          if (formSubjectId) {
+            updateExercise(formSubjectId, values);
+          } else {
+            // Media picked before the exercise existed lands here — see the
+            // note in `ExerciseFormSheet`.
+            const id = addExercise(values);
+            staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
+          }
           shut(setExerciseForm);
         }}
       />

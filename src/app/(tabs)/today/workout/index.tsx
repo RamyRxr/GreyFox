@@ -16,7 +16,8 @@ import {
   isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets,
   useAddMeasurementOption, useAddMuscleGroup, useBestWeights, useExercises,
   useGymActions, useLastPerformedAll, useLastSessionSummary, useMeasurementOptions,
-  useMuscleGroups, useTemplateActions, useWorkout, useWorkoutTemplates, volumeKg,
+  useMediaActions, useMuscleGroups, useTemplateActions, useWorkout,
+  useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
@@ -47,6 +48,7 @@ export default function WorkoutScreen() {
     addExercise, startWorkoutFromTemplate, addExerciseToWorkout, toggleWorkoutDone,
     startWorkoutTimer, pauseWorkout, resumeWorkout, finishWorkout,
   } = useGymActions();
+  const { addExerciseMedia } = useMediaActions();
   const settings = useSettings();
   const [picking, setPicking] = useState(false);
 
@@ -255,8 +257,11 @@ export default function WorkoutScreen() {
         onAddMedia={() => {}}
         onRemoveMedia={() => {}}
         onClose={() => setStarting('exercises')}
-        onSave={(values) => {
+        onSave={(values, staged) => {
           const id = addExercise(values);
+          // Media picked before the exercise existed lands here — see the note
+          // in `ExerciseFormSheet`.
+          staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
           // Pre-selected, because creating it here means you want it today.
           setSelected((current) => [...current, id]);
           setStarting('exercises');

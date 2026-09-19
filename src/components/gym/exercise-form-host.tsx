@@ -63,9 +63,19 @@ export function ExerciseFormHost({ visible, exerciseId, initialGroupId, onClose 
       }}
       onRemoveMedia={removeExerciseMedia}
       onClose={onClose}
-      onSave={(values) => {
-        if (exerciseId) updateExercise(exerciseId, values);
-        else addExercise(values);
+      onSave={(values, staged) => {
+        if (exerciseId) {
+          updateExercise(exerciseId, values);
+        } else {
+          /*
+            The id arrives here and nowhere earlier, which is the whole reason
+            media picked on a new exercise is staged rather than written: a
+            file is attached to an exercise, and until this line there is no
+            exercise to attach it to.
+          */
+          const id = addExercise(values);
+          staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
+        }
         onClose();
       }}
     />
