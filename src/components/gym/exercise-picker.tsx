@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-} from 'react-native';
-import { CaretRightIcon, CheckIcon, MagnifyingGlassIcon } from 'phosphor-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CaretRightIcon, CheckIcon } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
+import { SearchField } from '../ui/search-field';
+import { WindowFrame } from '../layout/window-frame';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Exercise, MuscleGroup } from '@/types';
 
@@ -30,7 +30,16 @@ interface Props {
  * you can see what you are about to add before you add it.
  *
  * Grouped by muscle group, because that is how the library is organised and
- * how people think about picking ("something for chest").
+ * how people think about picking ("something for chest"). **That grouping is
+ * why this is not `BrowseSheet`**, which shows one flat list — the two are
+ * different controls, and folding them together would mean a mode flag on
+ * the one every other screen uses.
+ *
+ * What it *was* doing was hand-rolling the chrome around that grouping: its
+ * own `Modal`, its own grabber, its own title sizes, its own search field
+ * built from a bare `TextInput`. All of that is `WindowFrame` and
+ * `SearchField`'s job, and writing it again meant this picker alone missed
+ * the fix that stops the keyboard collapsing a window.
  */
 export function ExercisePicker({
   visible, exercises, groups, excludeIds = [], onCancel, onConfirm, onOpenExercise,
@@ -73,55 +82,26 @@ export function ExercisePicker({
     );
 
   return (
-    <Modal
+    <WindowFrame
       visible={visible}
-      animationType="slide"
-      // `transparent` for the same reason as SheetFrame — see the note there.
-      transparent
-      hardwareAccelerated
-      onRequestClose={onCancel}
+      size="tall"
+      title="Add exercises"
+      subtitle="Tap a name to read it first"
+      onClose={onCancel}
+      header={<SearchField value={query} onChangeText={setQuery} placeholder="Search exercises" />}
+      footer={
+        <Button
+          label={
+            selected.length === 0
+              ? 'Select some exercises'
+              : `Add ${selected.length} exercise${selected.length === 1 ? '' : 's'}`
+          }
+          onPress={() => selected.length > 0 && onConfirm(selected)}
+          style={[styles.confirm, selected.length === 0 && styles.disabled]}
+        />
+      }
     >
-      <View style={styles.sheet}>
-        {/*
-          A grabber instead of a close button. A sheet that can be swiped away
-          or dismissed with the system back gesture does not need a control in
-          the corner competing with the title, and the bar says "this slides"
-          without any words.
-        */}
-        <Pressable
-          onPress={onCancel}
-          style={styles.grabberArea}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        >
-          <View style={styles.grabber} />
-        </Pressable>
-
-        <View style={styles.header}>
-          <Text style={styles.title}>Add exercises</Text>
-          <Text style={styles.subtitle}>Tap a name to read it first</Text>
-        </View>
-
-        <View style={styles.searchWrap}>
-          <View style={styles.search}>
-            <MagnifyingGlassIcon size={15} color={colors.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search exercises"
-              placeholderTextColor={colors.textFaint}
-              accessibilityLabel="Search exercises"
-            />
-          </View>
-        </View>
-
-        <ScrollView
-          style={styles.list}
-          contentContainerStyle={styles.listBody}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-        >
+      <>
           {byGroup.length === 0 ? (
             <EmptyState
               title={query ? 'Nothing matches' : 'Nothing left to add'}
@@ -178,55 +158,12 @@ export function ExercisePicker({
               </View>
             ))
           )}
-        </ScrollView>
-
-        <View style={styles.footer}>
-          <Button
-            label={
-              selected.length === 0
-                ? 'Select some exercises'
-                : `Add ${selected.length} exercise${selected.length === 1 ? '' : 's'}`
-            }
-            onPress={() => selected.length > 0 && onConfirm(selected)}
-            style={selected.length === 0 ? styles.disabled : undefined}
-          />
-        </View>
-      </View>
-    </Modal>
+      </>
+    </WindowFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: colors.bg },
-  grabberArea: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.sm },
-  grabber: {
-    width: 44,
-    height: 5,
-    borderRadius: radius.pill,
-    backgroundColor: colors.neutral700,
-  },
-  header: {
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.md,
-    gap: 2,
-  },
-  title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
-  subtitle: { ...typography.caption, color: colors.textMuted },
-  searchWrap: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    paddingHorizontal: 13,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  searchInput: { flex: 1, paddingVertical: 11, ...typography.value, color: colors.text },
-  list: { flex: 1 },
-  listBody: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.lg },
   section: { gap: 6 },
   sectionLabel: { ...typography.cardLabel, color: colors.textMuted },
   row: {
@@ -251,12 +188,7 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 1, paddingVertical: 4 },
   rowName: { ...typography.row, color: colors.text },
   rowSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-  footer: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxl,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
   disabled: { opacity: 0.4 },
+  /* The footer is one button, so it takes the whole width of it. */
+  confirm: { flex: 1 },
 });
