@@ -7,11 +7,13 @@ import { ExerciseDetailHost } from './exercise-detail-host';
 import { ExerciseFormHost } from './exercise-form-host';
 import { ExerciseFormSheet } from './exercise-form-sheet';
 import { TemplateCard } from './template-card';
+import { TemplateDetailSheet } from './template-detail-sheet';
 import { TemplateFormSheet } from './template-form-sheet';
 import {
   useAddMeasurementOption, useAddMuscleGroup, useBestWeights, useExercises,
   useGymActions, useLastPerformedAll, useMeasurementOptions, useMediaActions,
-  useMuscleGroups, useTemplateActions, useWorkout, useWorkoutTemplates,
+  useMuscleGroups, useTemplateActions, useTemplateHistory, useWorkout,
+  useWorkoutTemplates,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
@@ -74,7 +76,9 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const pinnedExerciseIds = usePinnedIds('exercise');
   const orderedTemplates = usePinFirst('template', templates);
   const orderedExercises = usePinFirst('exercise', exercises);
-  const { addTemplate, addExerciseToTemplate } = useTemplateActions();
+  const {
+    addTemplate, updateTemplate, addExerciseToTemplate, removeExerciseFromTemplate,
+  } = useTemplateActions();
   const { addExerciseMedia } = useMediaActions();
   const {
     addExercise, startWorkoutFromTemplate, applyTemplateToWorkout,
@@ -105,6 +109,19 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
     id: null, opens: 0,
   });
 
+  /**
+   * The template being read, and the one being rewritten.
+   *
+   * Pressing a template card starts the day, which is the right thing for it
+   * to do and leaves no gesture for "what is actually in this one" —
+   * choosing between four push days by name alone is guesswork. The eye
+   * answers that and the pencil changes it, both without losing the list.
+   */
+  const [inspecting, setInspecting] = useState<string | null>(null);
+  const [templateForm, setTemplateForm] = useState<{ id: string | null; opens: number }>({
+    id: null, opens: 0,
+  });
+
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 
   const close = () => { onChangeSurface(null); setSelected([]); };
@@ -113,17 +130,25 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const choosingTemplate = surface === 'template' || surface === 'addTemplate';
   const adding = surface === 'addTemplate';
 
+  const open = templates.find((template) => template.id === inspecting) ?? null;
+  const editingTemplate = templates.find((t) => t.id === templateForm.id) ?? null;
+  const templateFormOpen = surface === 'newTemplate' || templateForm.id !== null;
+  const history = useTemplateHistory(open?.name);
+
   return (
     <>
       <BrowseSheet
         /*
-          Presentation differs because the two arrivals do. Starting a day
-          replaces the screen you are on, so it pushes; adding to one you are
-          already running must not cover it, so it is a window.
+          A window either way now.
+
+          Starting a day used to push a whole screen called "Start from a
+          template", which covered the thing you were building and looked
+          like a different mechanism from the exercise picker beside it —
+          same job, same list, two shapes.
         */
-        window={adding}
+        window
         size="tall"
-        visible={choosingTemplate}
+        visible={choosingTemplate && inspecting === null && !templateFormOpen}
         title={adding ? 'Add a template' : 'Start from a template'}
         onClose={close}
         items={orderedTemplates}
@@ -137,42 +162,98 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
           ].join(' ')
         }
         placeholder="Search templates"
-        emptyHint="No templates match that."
+        emptyHint={
+          templates.length === 0
+            ? 'No templates yet. Write one with the button beside the search and it becomes a day you can start in one tap.'
+            : 'No templates match that.'
+        }
+        onNew={() => onChangeSurface('newTemplate')}
+        newLabel="New template"
         renderItem={(template) => (
           <TemplateCard
             template={template}
             exercisesById={byId}
             defaultRestSeconds={settings.restTimerSeconds}
             pinned={pinnedTemplateIds.includes(template.id)}
-            // Tapping the card starts the day. No edit or delete here:
-            // choosing is the only job this surface has.
+            // The card itself is the verb this surface exists for.
             onOpen={() => {
               if (adding) applyTemplateToWorkout(template.id);
               else startWorkoutFromTemplate(template.id);
               close();
             }}
             onTogglePin={() => togglePin('template', template.id)}
+            onInspect={() => setInspecting(template.id)}
+            onEdit={() =>
+              setTemplateForm((c) => ({ id: template.id, opens: c.opens + 1 }))}
           />
         )}
       />
 
+      {/* What is in it, without committing to running it. */}
+      <TemplateDetailSheet
+        visible={inspecting !== null && !templateFormOpen}
+        template={open}
+        exercisesById={byId}
+        defaultRestSeconds={settings.restTimerSeconds}
+        history={history}
+        pinnedExerciseIds={pinnedExerciseIds}
+        lastPerformed={lastPerformed}
+        bestWeights={bestWeights}
+        onClose={() => setInspecting(null)}
+        onEditDetails={() => {
+          if (open) setTemplateForm((c) => ({ id: open.id, opens: c.opens + 1 }));
+        }}
+        onOpenExercise={setReading}
+        onEditExercise={(id) => setEditing((c) => ({ id, opens: c.opens + 1 }))}
+        onTogglePinExercise={(id) => togglePin('exercise', id)}
+        onRemoveExercise={(id) => {
+          if (open) removeExerciseFromTemplate(open.id, id);
+        }}
+        onAddExercises={() => {
+          if (open) setTemplateForm((c) => ({ id: open.id, opens: c.opens + 1 }));
+        }}
+      />
+
+      {/*
+        One form, two jobs. Creating starts the day it just described,
+        because a template written here was written to be used today;
+        editing only saves, because you were in the middle of choosing one.
+      */}
       <TemplateFormSheet
-        key={`workout-template-form-${surface === 'newTemplate' ? 'open' : 'shut'}`}
-        visible={surface === 'newTemplate'}
-        template={null}
+        key={`workout-template-form-${templateForm.opens}-${surface === 'newTemplate'}`}
+        visible={templateFormOpen}
+        template={editingTemplate}
         defaultRestSeconds={settings.restTimerSeconds}
         exercises={orderedExercises}
         groups={groups}
+        initialExerciseIds={editingTemplate?.exerciseIds ?? []}
         onNewExercise={() => onChangeSurface('newExercise')}
-        onClose={close}
+        onClose={() => {
+          setTemplateForm((c) => ({ ...c, id: null }));
+          if (surface === 'newTemplate') close();
+        }}
         onSave={({ exerciseIds, ...fields }) => {
+          if (editingTemplate) {
+            updateTemplate(editingTemplate.id, fields);
+            /*
+              The form owns the whole list, so saving means making the stored
+              one match rather than appending to it — otherwise removing an
+              exercise in the form silently does nothing.
+            */
+            for (const id of editingTemplate.exerciseIds) {
+              if (!exerciseIds.includes(id)) removeExerciseFromTemplate(editingTemplate.id, id);
+            }
+            for (const id of exerciseIds) {
+              if (!editingTemplate.exerciseIds.includes(id)) {
+                addExerciseToTemplate(editingTemplate.id, id);
+              }
+            }
+            setTemplateForm((c) => ({ ...c, id: null }));
+            return;
+          }
+
           const id = addTemplate(fields);
           exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
-          /*
-            Straight into the session it just described. The form asks what
-            goes in the day now, so there is nothing left to collect — and a
-            template made here was made to be used today.
-          */
           startWorkoutFromTemplate(id);
           close();
         }}

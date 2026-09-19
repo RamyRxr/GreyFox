@@ -85,6 +85,7 @@ export { BodyWeightCard } from './today/body-weight-card';
 export { TaskReader } from './today/task-reader';
 export { useHoursPanel } from './today/use-hours-panel';
 export { useNutritionPanel } from './today/use-nutrition-panel';
+export { FinishedSessionCard } from './gym/finished-session-card';
 export { MediaAddButton, MediaManager } from './gym/media-manager';
 export { TemplateBrowseHost } from './gym/template-browse-host';
 export { WorkoutBuilderHost, type BuilderSurface } from './gym/workout-builder-host';

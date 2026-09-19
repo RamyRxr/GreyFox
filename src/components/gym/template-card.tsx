@@ -23,6 +23,8 @@ interface Props {
   onTogglePin: () => void;
   /** Omit to render no edit control — see `CardActions`. */
   onEdit?: () => void;
+  /** Opens the template to be read. See `CardActions`. */
+  onInspect?: () => void;
   onDelete?: () => void;
 }
 
@@ -42,7 +44,7 @@ interface Props {
  */
 export function TemplateCard({
   template, exercisesById, defaultRestSeconds, pinned,
-  onOpen, onTogglePin, onEdit, onDelete,
+  onOpen, onTogglePin, onEdit, onInspect, onDelete,
 }: Props) {
   const names = template.exerciseIds
     .slice(0, PREVIEW_EXERCISES)
@@ -104,6 +106,7 @@ export function TemplateCard({
             name={template.name}
             pinned={pinned}
             onTogglePin={onTogglePin}
+            onInspect={onInspect}
             onEdit={onEdit}
             onDelete={onDelete}
           />

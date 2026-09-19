@@ -270,6 +270,7 @@ export function useGymActions() {
         useWorkoutStore.getState().addExercise(exerciseId),
       removeExerciseFromWorkout: (exerciseId: string) =>
         useWorkoutStore.getState().removeExercise(exerciseId),
+      cancelWorkout: () => useWorkoutStore.getState().cancel(),
       setWorkoutSets: (exerciseId: string, sets: WorkoutEntry['sets']) =>
         useWorkoutStore.getState().setSets(exerciseId, sets),
       setWorkoutNote: (exerciseId: string, note: string) =>
@@ -498,6 +499,25 @@ export function useVolumeByGroup(): Record<string, number> {
     }
     return totals;
   }, [entries, exercises, options, bodyweight]);
+}
+
+/**
+ * The sessions already finished on a given day.
+ *
+ * Today's workout page used to go back to its empty state the moment you
+ * pressed Finish, which read as the session having been thrown away rather
+ * than filed. The rows were written; nothing was reading them back.
+ *
+ * Also what makes a second session possible: a day can hold more than one
+ * workout, and the page needs to know which ones are already done before it
+ * can offer to start another.
+ */
+export function useSessionsOn(date: string): WorkoutSession[] {
+  const history = useWorkoutHistory();
+  return useMemo(
+    () => history.filter((session) => session.date === date),
+    [history, date],
+  );
 }
 
 /* ------------------------------------------------------------------ media */

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
+import { EyeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import { PinButton } from './pin-button';
 import { colors, spacing } from '@/theme';
@@ -18,6 +18,15 @@ interface Props {
    * away from the job in hand.
    */
   onEdit?: () => void;
+  /**
+   * Omit to render no inspect control.
+   *
+   * For a card whose own tap already means something else. A template in the
+   * session builder starts the day when you press it, which leaves no
+   * gesture for "show me what is actually in this one" — and choosing
+   * between four push days from their names alone is guesswork.
+   */
+  onInspect?: () => void;
   /**
    * Omit to render no destructive control at all.
    *
@@ -43,11 +52,22 @@ interface Props {
  * action, and it is undoable for five seconds afterwards.
  */
 export function CardActions({
-  name, pinned, onTogglePin, onEdit, onDelete, deleteIcon, deleteVerb = 'Delete',
+  name, pinned, onTogglePin, onInspect, onEdit, onDelete, deleteIcon,
+  deleteVerb = 'Delete',
 }: Props) {
   return (
     <View style={styles.actions}>
       <PinButton pinned={pinned} label={name} onPress={onTogglePin} />
+      {onInspect ? (
+        <Pressable
+          onPress={onInspect}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`See what is in ${name}`}
+        >
+          <EyeIcon size={16} color={colors.textSecondary} />
+        </Pressable>
+      ) : null}
       {onEdit ? (
         <Pressable
           onPress={onEdit}

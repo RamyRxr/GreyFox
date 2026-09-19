@@ -71,6 +71,16 @@ interface WorkoutState {
    * is complaining — not for correcting a number.
    */
   removeExercise: (exerciseId: string) => void;
+  /**
+   * Throws today's session away without recording it.
+   *
+   * Distinct from `clear`, which is what `finishWorkout` calls *after* the
+   * rows are written. Starting a workout and then not doing it is an
+   * ordinary thing — the gym is full, the shoulder is complaining — and
+   * without this the only ways out were to finish a session that did not
+   * happen or to leave it half-open forever.
+   */
+  cancel: () => void;
   setSets: (exerciseId: string, sets: DraftSet[]) => void;
   setNote: (exerciseId: string, note: string) => void;
   toggleDone: (exerciseId: string) => void;
@@ -183,6 +193,8 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
           }
         : state,
     ),
+
+  cancel: () => set(EMPTY),
 
   clear: () => set(EMPTY),
 }));

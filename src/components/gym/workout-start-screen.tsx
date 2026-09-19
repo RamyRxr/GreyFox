@@ -4,10 +4,12 @@ import {
 } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
+import { FinishedSessionCard } from './finished-session-card';
 import { Screen } from '../layout/screen';
 import { ScreenHeader } from '../layout/screen-header';
 import { SectionDivider } from '../layout/section-divider';
-import { useWorkoutTemplates } from '@/features/gym';
+import { useSessionsOn, useWorkoutTemplates } from '@/features/gym';
+import { todayKey } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { BuilderSurface } from './workout-builder-host';
 
@@ -26,6 +28,16 @@ interface Props {
 export function WorkoutStartScreen({ onChangeSurface }: Props) {
   const templates = useWorkoutTemplates();
   /*
+    What is already done today, if anything.
+
+    Pressing Finish used to send you back to "Nothing planned yet", which
+    reads as the session having been discarded rather than filed. It is
+    also what makes a second workout possible: the page has to show what is
+    done before it can sensibly offer to start another.
+  */
+  const finished = useSessionsOn(todayKey());
+  const again = finished.length > 0;
+  /*
     The empty screen is the builder, not an apology for being empty.
 
     It used to open on an EmptyState card followed by one button per template,
@@ -43,16 +55,36 @@ export function WorkoutStartScreen({ onChangeSurface }: Props) {
             <View style={styles.introIcon}>
               <BarbellIcon size={26} color={colors.accent} />
             </View>
-            <Text style={styles.introTitle}>Nothing planned yet</Text>
+            <Text style={styles.introTitle}>
+              {again ? 'Another one?' : 'Nothing planned yet'}
+            </Text>
             <Text style={styles.introBody}>
-              Let&apos;s build today&apos;s workout. Start from a day you have
-              saved, write a new one, or just pick the exercises you feel like
-              doing.
+              {again
+                ? 'Today is already logged below. Start a second session the same three ways, and it files alongside the first.'
+                : "Let's build today's workout. Start from a day you have saved, write a new one, or just pick the exercises you feel like doing."}
             </Text>
           </View>
 
+          {again ? (
+            <>
+              <SectionDivider
+                label="Done today"
+                icon={<BarbellIcon size={13} color={colors.accent} />}
+                value={String(finished.length)}
+              />
+              {finished.map((session, index) => (
+                <FinishedSessionCard
+                  key={`${session.date}-${index}`}
+                  session={session}
+                  index={index}
+                  total={finished.length}
+                />
+              ))}
+            </>
+          ) : null}
+
           <SectionDivider
-            label="How to start"
+            label={again ? 'Start another' : 'How to start'}
             icon={<PlayIcon size={13} color={colors.textSecondary} />}
           />
 

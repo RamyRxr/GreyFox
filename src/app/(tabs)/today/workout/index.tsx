@@ -8,12 +8,13 @@ import {
 
 import {
   type BuilderSurface, Card, CardLabel, MatrixClock, ProgressBar, RestTimerChip,
-  Screen, ScreenHeader, SectionDivider, WorkoutBuilderHost, WorkoutStartScreen,
+  FinishedSessionCard, Screen, ScreenHeader, SectionDivider, WorkoutBuilderHost,
+  WorkoutStartScreen,
 } from '@/components';
 import {
   isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets,
   useExerciseThumbnails, useExercises, useGymActions, useLastSessionSummary,
-  useMeasurementOptions, useWorkout, useWorkoutTemplates, volumeKg,
+  useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
 import { formatClock, formatKg, todayKey } from '@/lib';
@@ -39,7 +40,7 @@ export default function WorkoutScreen() {
   const exercises = useExercises();
   const lastSessionSummary = useLastSessionSummary();
   const {
-    removeExerciseFromWorkout, startWorkoutTimer,
+    removeExerciseFromWorkout, startWorkoutTimer, cancelWorkout,
     pauseWorkout, resumeWorkout, finishWorkout,
   } = useGymActions();
   /**
@@ -55,6 +56,8 @@ export default function WorkoutScreen() {
   /* What a set of pull-ups actually moved today. See `weightOn`. */
   const bodyweight = useWeightOn(todayKey());
   const thumbnails = useExerciseThumbnails();
+  /* Sessions already filed today, shown under the one in progress. */
+  const finished = useSessionsOn(todayKey());
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 
@@ -150,6 +153,25 @@ export default function WorkoutScreen() {
               <Text style={styles.finishLabel}>Finish</Text>
             </Pressable>
           </View>
+
+          {/*
+            Quieter than the other two, and separate from them.
+
+            Starting a session and then not doing it is ordinary — the rack
+            is taken, the shoulder is complaining — and the only ways out
+            were to finish a workout that did not happen or leave it open
+            forever. It is a text button rather than a third block because
+            the two above are what you press on a normal day, and a
+            discard should never be as easy to hit as Finish.
+          */}
+          <Pressable
+            style={styles.cancelSession}
+            onPress={() => { cancelWorkout(); router.back(); }}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel this workout without saving it"
+          >
+            <Text style={styles.cancelLabel}>Cancel workout · nothing is saved</Text>
+          </Pressable>
         </View>
       ) : (
         <Pressable
@@ -211,6 +233,29 @@ export default function WorkoutScreen() {
         see `applyTemplate` — so a push day topped up with arms is one
         session, not a restart.
       */}
+      {finished.length > 0 ? (
+        <>
+          <SectionDivider
+            label="Done today"
+            icon={<CheckIcon size={13} color={colors.accent} weight="bold" />}
+            value={String(finished.length)}
+            caption="Already finished and filed. This one files alongside them."
+          />
+          {finished.map((session, index) => (
+            <FinishedSessionCard
+              key={`${session.date}-${index}`}
+              session={session}
+              index={index}
+              total={finished.length}
+            />
+          ))}
+          <SectionDivider
+            label="Add to today"
+            icon={<PlusIcon size={13} color={colors.textSecondary} />}
+          />
+        </>
+      ) : null}
+
       <View style={styles.grow}>
         <Pressable
           style={styles.growButton}
@@ -447,6 +492,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.edgeHighlight,
   },
   cardDone: { backgroundColor: colors.inset },
+  cancelSession: { alignItems: 'center', paddingTop: spacing.md },
+  cancelLabel: { ...typography.caption, fontSize: 12, color: colors.textFaint },
   grow: { flexDirection: 'row', gap: spacing.sm },
   growButton: {
     flex: 1,
