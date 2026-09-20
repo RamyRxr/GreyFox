@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 
 import {
-  applyColorScheme, categoryColors, chart, colors, dataPalette, darkColors,
+  applyColorScheme, categoryColors, chart, dataPalette, darkColors,
   layout, lightColors, quadrantColors, radius, spacing, typography,
   type ColorScheme, type Colors,
 } from './index';
