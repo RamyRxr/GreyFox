@@ -9,7 +9,7 @@ import {
 import { AddButton, Button } from '../ui/button';
 import { Chip, ChipRow } from '../ui/chip';
 import { Field } from '../ui/field';
-import { MediaAddButton, MediaManager } from './media-manager';
+import { MediaManager } from './media-manager';
 import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
 import { colors, makeStyles, typography } from '@/theme';
@@ -387,7 +387,6 @@ export function ExerciseFormFields({
         label="Media"
         title="Photos & videos"
         icon={<ImagesIcon size={13} color={colors.textSecondary} />}
-        action={<MediaAddButton onAdd={addMedia} />}
       >
         {/*
           The slots are here for a new exercise too.

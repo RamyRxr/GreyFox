@@ -9,7 +9,7 @@ import {
 import { Card } from '../layout/card';
 import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
-import { MediaAddButton, MediaManager } from './media-manager';
+import { MediaManager } from './media-manager';
 import { toPoints } from './to-points';
 import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
@@ -87,9 +87,15 @@ export function ExerciseDetailSheet({
     <SheetFrame
       visible={visible}
       inline={inline}
-      // The name is a hero in the body, not chrome. See `DetailHero`.
-      title="Exercise"
-      subtitle={groupName}
+      /*
+        The group, not the word "Exercise".
+
+        A header says what kind of screen this is, and "Exercise" over the
+        group name was saying it twice — the hero underneath already names
+        the exercise. One line naming where in the library you are is the
+        useful half.
+      */
+      title={`${groupName} group`}
       onClose={onClose}
       /*
         Three verbs, not one.
@@ -258,7 +264,6 @@ export function ExerciseDetailSheet({
         label="Photos & videos"
         icon={<ImagesIcon size={13} color={colors.textSecondary} />}
         value={media.length > 0 ? String(media.length) : undefined}
-        action={<MediaAddButton onAdd={onAddMedia} />}
       />
 
       <Card>

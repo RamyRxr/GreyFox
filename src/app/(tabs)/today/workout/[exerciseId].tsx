@@ -88,6 +88,8 @@ export default function SetLoggerScreen() {
   const lastBest = lastSession ? bestSet(lastSession.sets, basis) : null;
 
   const loggedToday = toWorkoutSets(entry);
+  /** At least one set with real numbers in it — see the Done button below. */
+  const anySetLogged = loggedToday.length > 0;
   const todayTop = bestSet(loggedToday, basis);
   const doneCount = loggedToday.length;
 
@@ -242,6 +244,54 @@ export default function SetLoggerScreen() {
 
       <AddButton label={`Add set ${sets.length + 1}`} onPress={addSet} />
 
+      {/*
+        Directly under the sets, and dead until one of them is real.
+
+        It sat at the very bottom of the page, past the rest timer, the note
+        and the details row — four sections away from the thing it is about.
+        And it was pressable with nothing logged, which let an exercise be
+        marked done while holding no sets at all: a session that looks
+        complete and says nothing about what you lifted.
+      */}
+      <Pressable
+        style={[
+          styles.done,
+          entry.done && styles.doneOn,
+          !anySetLogged && !entry.done && styles.doneOff,
+        ]}
+        onPress={!anySetLogged && !entry.done ? undefined : () => toggleWorkoutDone(exerciseId)}
+        accessibilityRole="button"
+        accessibilityState={{ checked: entry.done, disabled: !anySetLogged && !entry.done }}
+        accessibilityLabel={
+          entry.done ? `Mark ${exercise.name} not done` : `Mark ${exercise.name} done`
+        }
+      >
+        {entry.done ? (
+          <ArrowUUpRightIcon size={17} color={colors.textSecondary} />
+        ) : (
+          <CheckCircleIcon
+            size={19}
+            color={anySetLogged ? colors.onAccent : colors.textFaint}
+            weight="fill"
+          />
+        )}
+        <Text
+          style={[
+            styles.doneLabel,
+            entry.done && styles.doneLabelOn,
+            !anySetLogged && !entry.done && styles.doneLabelOff,
+          ]}
+        >
+          {entry.done
+            ? 'Mark as not done'
+            : anySetLogged
+              ? 'Done with this exercise'
+              : 'Log a set first'}
+        </Text>
+      </Pressable>
+
+
+
       {/* Section three: when to go again. */}
       <SectionDivider
         label="Rest timer"
@@ -326,35 +376,6 @@ export default function SetLoggerScreen() {
           <Text style={styles.description}>{exercise.description}</Text>
         ) : null}
       </Card>
-
-      {/*
-        Done lives here, not on the row in the list.
-
-        It used to be a 44pt check circle sitting a centimetre from the row
-        that opens this screen — the two commonest gestures in the session,
-        adjacent and meaning different things. This is where you are standing
-        when the last set is logged, so this is where the button belongs, and
-        it has room to say which state it is in rather than being a circle you
-        have to read the fill of.
-      */}
-      <Pressable
-        style={[styles.done, entry.done && styles.doneOn]}
-        onPress={() => toggleWorkoutDone(exerciseId)}
-        accessibilityRole="button"
-        accessibilityState={{ checked: entry.done }}
-        accessibilityLabel={
-          entry.done ? `Mark ${exercise.name} not done` : `Mark ${exercise.name} done`
-        }
-      >
-        {entry.done ? (
-          <ArrowUUpRightIcon size={17} color={colors.textSecondary} />
-        ) : (
-          <CheckCircleIcon size={19} color={colors.onAccent} weight="fill" />
-        )}
-        <Text style={[styles.doneLabel, entry.done && styles.doneLabelOn]}>
-          {entry.done ? 'Mark as not done' : 'Done with this exercise'}
-        </Text>
-      </Pressable>
 
       <Text style={styles.hint}>
         Sets save as you type. The timer keeps running if you leave this screen.
@@ -502,17 +523,25 @@ function SetCard({
         {volume !== null ? (
           <Text style={styles.setVolume}>{formatKg(volume)} moved</Text>
         ) : null}
-
-        <Pressable
-          style={styles.setRemove}
-          onPress={onRemove}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Remove set ${index + 1}`}
-        >
-          <TrashIcon size={15} color={colors.textFaint} />
-        </Pressable>
       </View>
+
+      {/*
+        In the corner, out of the row.
+
+        It shared the header row with the badge, the title and the volume,
+        so on a set with a long figure the bin drifted left and landed
+        wherever the text happened to end. A corner is the same place on
+        every card.
+      */}
+      <Pressable
+        style={styles.setRemove}
+        onPress={onRemove}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove set ${index + 1}`}
+      >
+        <TrashIcon size={14} color={colors.textFaint} />
+      </Pressable>
 
       <View style={styles.setInputs}>
         <NumberBox
@@ -705,11 +734,13 @@ const useStyles = makeStyles((t) => ({
     fontVariant: ['tabular-nums'],
   },
   setRemove: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
     width: 30,
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: -6,
   },
 
   setInputs: {
@@ -819,6 +850,9 @@ const useStyles = makeStyles((t) => ({
   },
   doneLabel: { ...typography.row, fontWeight: '600', color: t.colors.onAccent },
   doneLabelOn: { color: t.colors.textSecondary },
+  /* Present but plainly inert, rather than hidden — it says what to do next. */
+  doneOff: { backgroundColor: t.colors.inset, borderWidth: 1, borderColor: t.colors.divider },
+  doneLabelOff: { color: t.colors.textFaint },
 
   hint: {
     ...typography.caption,

@@ -386,6 +386,19 @@ function WorkoutRow({
         </View>
       </Pressable>
 
+      {/*
+        Done reads in the corner, not in the photo.
+
+        The tick used to be the fallback mark inside the thumbnail — which
+        works right up until the exercise has a photo, and then the one
+        state the row exists to show is the one thing you cannot see.
+      */}
+      {complete ? (
+        <View style={styles.doneMark}>
+          <CheckIcon size={11} color={colors.onAccent} weight="bold" />
+        </View>
+      ) : null}
+
       {summary ? (
         <Text style={styles.top}>{summariseTop(summary)}</Text>
       ) : null}
@@ -562,14 +575,24 @@ const useStyles = makeStyles((t) => ({
     could press. Bordered and warm-tinted now — clearly a button, clearly
     the destructive one, and still quieter than Pause and Finish above it.
   */
+  /*
+    Sized to its words and centred, not stretched across the card.
+
+    A full-width outlined button reads as a peer of Pause and Finish above
+    it, which is exactly what a discard must not be. It also sat against the
+    card's bottom edge; the margin gives it the same air the row above has.
+  */
   cancelSession: {
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    marginTop: t.spacing.md,
-    paddingVertical: 11,
-    borderRadius: t.radius.md,
+    marginTop: t.spacing.lg,
+    marginBottom: t.spacing.xs,
+    paddingVertical: 9,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
     borderColor: t.colors.warm + '44',
   },
@@ -610,6 +633,17 @@ const useStyles = makeStyles((t) => ({
     gap: t.spacing.md,
   },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
+  doneMark: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.accent,
+  },
   remove: {
     width: 30,
     height: 30,
