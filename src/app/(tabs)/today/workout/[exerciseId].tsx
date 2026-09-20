@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated, Easing, Image, Pressable, StyleSheet, Text, TextInput, View,
@@ -10,7 +10,8 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  AddButton, Card, Celebration, RestTimerRing, Screen, ScreenHeader, SectionDivider,
+  AddButton, Card, Celebration, ExerciseDetailHost, ExerciseFormHost, RestTimerRing,
+  Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
   toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
@@ -42,7 +43,6 @@ import type { DraftSet, MeasurementKind, WorkoutSet } from '@/types';
 export default function SetLoggerScreen() {
   const styles = useStyles();
 
-  const router = useRouter();
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const exercise = useExercise(exerciseId);
   const entry = useWorkoutEntry(exerciseId);
@@ -57,6 +57,9 @@ export default function SetLoggerScreen() {
   // A PR fires once per weight, so holding down a digit does not retrigger it.
   const celebrated = useRef<Set<number>>(new Set());
   const [record, setRecord] = useState<number | null>(null);
+  /** The exercise opened for reading, over the sets rather than instead of them. */
+  const [reading, setReading] = useState(false);
+  const [editOpens, setEditOpens] = useState(0);
 
   if (!exercise || !entry || !exerciseId) {
     return (
@@ -278,6 +281,13 @@ export default function SetLoggerScreen() {
         A row rather than a link, because it is carrying an image and a
         description of what is on the other side — "details" alone does not say
         whether that is worth losing your place for.
+
+        **It opens a window rather than navigating.** It used to push
+        `/gym/exercise/:id`, which is a route in the *Gym* tab's stack — so
+        from here it switched tabs, and Back then popped within Gym and left
+        you on the Gym index rather than on the sets you were logging.
+        Crossing tab stacks is the bug; reading an exercise mid-set is a step
+        inside what you are doing, not somewhere you go.
       */}
       <SectionDivider
         label="Exercise"
@@ -288,7 +298,7 @@ export default function SetLoggerScreen() {
       <Card>
         <Pressable
           style={styles.detailRow}
-          onPress={() => router.push(`/gym/exercise/${exerciseId}`)}
+          onPress={() => setReading(true)}
           accessibilityRole="button"
           accessibilityLabel={`Open ${exercise.name} details`}
         >
@@ -349,6 +359,21 @@ export default function SetLoggerScreen() {
       <Text style={styles.hint}>
         Sets save as you type. The timer keeps running if you leave this screen.
       </Text>
+
+      <ExerciseDetailHost
+        visible={reading && editOpens === 0}
+        exerciseId={exerciseId}
+        onClose={() => setReading(false)}
+        onEdit={() => setEditOpens((n) => n + 1)}
+      />
+
+      {/* Keyed per open, so each edit starts from the exercise as it is now. */}
+      <ExerciseFormHost
+        key={`logger-exercise-edit-${editOpens}`}
+        visible={editOpens > 0}
+        exerciseId={exerciseId}
+        onClose={() => setEditOpens(0)}
+      />
 
       <Celebration
         visible={record !== null}

@@ -6,6 +6,15 @@ interface RestTimer {
   duration: number;
   /** Held, with `remaining` intact. Distinct from having no timer. */
   paused: boolean;
+  /**
+   * Counts up every time the timer is started or restarted.
+   *
+   * Restarting a running timer changes none of the other fields — same
+   * duration, still active, still unpaused — so an effect watching them
+   * cannot tell it happened, and the ring kept sweeping from wherever it
+   * was instead of snapping back to full. This is what it watches.
+   */
+  runId: number;
   start: (seconds: number) => void;
   pause: () => void;
   resume: () => void;
@@ -32,8 +41,15 @@ export const useRestTimer = create<RestTimer>((set, get) => ({
   remaining: null,
   duration: 90,
   paused: false,
+  runId: 0,
 
-  start: (seconds) => set({ remaining: seconds, duration: seconds, paused: false }),
+  start: (seconds) =>
+    set((state) => ({
+      remaining: seconds,
+      duration: seconds,
+      paused: false,
+      runId: state.runId + 1,
+    })),
 
   pause: () => set((state) => (state.remaining === null ? state : { paused: true })),
 

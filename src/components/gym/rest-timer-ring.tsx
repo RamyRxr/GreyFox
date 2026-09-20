@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
@@ -70,8 +70,11 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
   const pause = useRestTimer((state) => state.pause);
   const resume = useRestTimer((state) => state.resume);
   const stop = useRestTimer((state) => state.stop);
+  const runId = useRestTimer((state) => state.runId);
 
   const progress = useState(() => new Animated.Value(1))[0];
+  /** Which run the ring is currently drawing, so a restart can be told apart. */
+  const lastRun = useRef(0);
 
   useEffect(() => {
     if (!active) {
@@ -84,6 +87,18 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
       progress.stopAnimation();
       return;
     }
+
+    /*
+      A fresh run starts from a full ring.
+
+      Only when the run actually changed: resuming from a pause has to pick
+      up where it left off, which is what the `stopAnimation` callback below
+      is for.
+    */
+    if (runId !== lastRun.current) {
+      lastRun.current = runId;
+      progress.setValue(1);
+    }
     // Resume from wherever the outline currently sits, over the seconds that
     // are actually left, so pausing never distorts the remaining time.
     progress.stopAnimation((current: number) => {
@@ -94,7 +109,16 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
         useNativeDriver: false,
       }).start();
     });
-  }, [active, paused, duration, progress]);
+    /*
+      `runId` is in here because Restart changes nothing else.
+
+      Pressing it on a running timer keeps the same duration, stays active
+      and stays unpaused — so without a counter this effect never re-ran and
+      the ring carried on sweeping from wherever it had got to, while the
+      clock in the middle started again from the top. Two readings of the
+      same timer disagreeing is worse than either being wrong.
+    */
+  }, [active, paused, duration, progress, runId]);
 
   const adjust = (delta: number) => {
     const base = active ? duration : defaultSeconds;

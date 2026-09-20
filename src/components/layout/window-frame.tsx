@@ -2,12 +2,12 @@ import { useState, type ReactNode } from 'react';
 import {
   Modal, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { XIcon } from 'phosphor-react-native';
 
 import { WINDOW_MOTION } from './card-motion';
 import { useKeyboardHeight, useStableFrame, windowLift } from './keyboard-lift';
-import { colors, makeStyles, spacing, typography } from '@/theme';
+import { colors, makeStyles, motion, spacing, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -87,9 +87,26 @@ export function WindowFrame({
   const [windowHeight, setWindowHeight] = useState(0);
   const lift = windowLift(frame.height, windowHeight, keyboard, spacing.md);
 
+  /*
+    `animationType="none"`, with the fade done here instead.
+
+    Modal's own `fade` animates the native dialog while React has already
+    re-rendered what is inside it — so closing a picker whose list had just
+    changed (everything you selected is now excluded from it) left an empty
+    window fading out: a black rounded rectangle where the content had been,
+    which is what the "shadow of the closed window" was.
+
+    Reanimated's `exiting` holds the children mounted until the animation
+    finishes, so what fades out is the window you were looking at.
+  */
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.measure} onLayout={onLayout}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View
+        style={styles.measure}
+        onLayout={onLayout}
+        entering={FadeIn.duration(motion.fast)}
+        exiting={FadeOut.duration(motion.fast)}
+      >
         <View
           /*
             `flex: 1` only until the first layout has been measured. After
@@ -168,7 +185,7 @@ export function WindowFrame({
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
         </View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

@@ -38,6 +38,13 @@ import type { DraftSet, WorkoutEntry } from '@/types';
  * sessions that used it.
  */
 interface WorkoutState {
+  /**
+   * Whether `hydrateWorkoutDraft` has run.
+   *
+   * The gate in `app/_layout.tsx` waits on it, so no screen can mount
+   * holding an empty session that a parked one is about to replace.
+   */
+  hydrated: boolean;
   templateId: string | null;
   templateName: string | null;
   entries: WorkoutEntry[];
@@ -100,6 +107,7 @@ const EMPTY = {
 };
 
 export const useWorkoutStore = create<WorkoutState>((set) => ({
+  hydrated: false,
   /*
     Today starts empty, always.
 
@@ -206,13 +214,28 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
  * the table has to exist before it can be read, and no screen may mount
  * holding an empty session that is about to be replaced.
  *
+ * **From an effect, not during render.** It used to run inside a `useMemo`,
+ * on the reasoning that an effect would let the Gym tab paint once holding
+ * an empty session — "you have no workout in progress" is not a thing to
+ * flash at someone who does. The reasoning was right and the mechanism was
+ * not: writing to an external store while React is rendering is exactly
+ * what React 19 throws on, and it threw on every launch that had a parked
+ * session.
+ *
+ * The flash is prevented by `hydrated` instead. Nothing below the gate
+ * mounts until this has run, so there is no frame in which a screen can
+ * show the wrong answer.
+ *
  * A draft that cannot be parsed is dropped rather than repaired. It can only
  * have come from a build whose state shape differed, and guessing at how to
  * translate it would produce a session that looks real and is not.
  */
 export function hydrateWorkoutDraft(): void {
   const parked = readDraft();
-  if (!parked) return;
+  if (!parked) {
+    useWorkoutStore.setState({ hydrated: true });
+    return;
+  }
 
   try {
     const state = JSON.parse(parked) as Partial<WorkoutState>;
@@ -223,9 +246,11 @@ export function hydrateWorkoutDraft(): void {
       startedAt: state.startedAt ?? null,
       pausedAt: state.pausedAt ?? null,
       pausedMs: state.pausedMs ?? 0,
+      hydrated: true,
     });
   } catch {
     clearDraft();
+    useWorkoutStore.setState({ hydrated: true });
   }
 }
 

@@ -1,7 +1,7 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack, ThemeProvider as NavigationThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
-import { hydrateWorkoutDraft } from '@/stores/workout';
+import { hydrateWorkoutDraft, useWorkoutStore } from '@/stores/workout';
 import { navigationTheme, stackScreenOptions } from '@/components/layout/stack-options';
 import { useSettings } from '@/features/settings';
 import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme';
@@ -46,11 +46,14 @@ export default function RootLayout() {
   /*
     A workout left running when the app was killed, put back.
 
-    Synchronous and during render for the same reason the seed is: an effect
-    would let the Gym tab paint once holding an empty session, and "you have no
-    workout in progress" is not a thing to flash at someone who does.
+    In an effect, and the gate below waits for it. It used to run inside a
+    `useMemo` to avoid the Gym tab painting once with an empty session —
+    right about the flash, wrong about how to prevent it. Writing to an
+    external store while React is rendering is what React 19 throws on, and
+    it threw on every launch that had a parked session.
   */
-  useMemo(() => {
+  const hydrated = useWorkoutStore((state) => state.hydrated);
+  useEffect(() => {
     if (seed.done) hydrateWorkoutDraft();
   }, [seed.done]);
 
@@ -58,7 +61,7 @@ export default function RootLayout() {
   if (seed.error) {
     return <Gate title="Your starting data could not be written" detail={seed.error.message} />;
   }
-  if (!success || !seed.done) return <Gate title="Preparing your data…" busy />;
+  if (!success || !seed.done || !hydrated) return <Gate title="Preparing your data…" busy />;
 
   return (
     // Required for anything from `react-native-gesture-handler` to receive
