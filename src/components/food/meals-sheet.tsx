@@ -14,6 +14,7 @@ import { WindowFrame } from '../layout/window-frame';
 import { usePinFirst } from '@/features/pins';
 import { formatFieldValue, formatFullDate, todayKey } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
+import type { MealClash } from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 /**
@@ -41,8 +42,14 @@ interface Props {
   onAdd: (name: string, description: string, items: MealItem[]) => void;
   onUpdate: (id: string, name: string, description: string, items: MealItem[]) => void;
   onRemove: (id: string) => void;
-  /** Saves what is currently composed as a reusable recipe. */
-  onSaveRecipe: (name: string, items: MealItem[]) => void;
+  /**
+   * Saves what is currently composed as a reusable recipe.
+   *
+   * Returns the meal it collided with, or null when it was saved. The
+   * refusal is shown where it happened rather than in a dialog — see
+   * `useSavedMealActions`.
+   */
+  onSaveRecipe: (name: string, items: MealItem[]) => MealClash | null;
   /** Adds a food to the library from inside the composer. */
   onAddFood: (
     name: string, per100g: Record<string, number>,

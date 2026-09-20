@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BookmarkSimpleIcon, CheckIcon, ForkKnifeIcon, SparkleIcon, TrashIcon,
+  BookmarkSimpleIcon, CheckIcon, ForkKnifeIcon, SparkleIcon, TrashIcon, WarningIcon,
 } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
@@ -10,9 +10,10 @@ import { PortionEditor, toItems, toPortions, type Portion } from './portion-edit
 import { SectionDivider } from '../layout/section-divider';
 import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
-import { parseNumber } from '@/lib';
+
 import { totalsForItems } from '@/features/nutrition';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
+import { describeMealClash, parseNumber, type MealClash } from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 /** Rounds a weight to the tenth of a gram a kitchen scale actually gives. */
@@ -29,7 +30,8 @@ interface Props {
   onClose: () => void;
   onSave: (name: string, description: string, items: MealItem[]) => void;
   /** Saves what is composed here as a reusable recipe. */
-  onSaveRecipe: (name: string, items: MealItem[]) => void;
+  /** Returns the clashing meal, or null when saved. See `MealsSheet`. */
+  onSaveRecipe: (name: string, items: MealItem[]) => MealClash | null;
   /**
    * Removes this meal from the day's log. Only given when editing one.
    *
@@ -70,6 +72,14 @@ export function MealEntrySheet({
   );
   /** Which recipes are currently mixed in. See `toggleRecipe`. */
   const [recipes, setRecipes] = useState<string[]>([]);
+  /**
+   * The saved meal this one collided with, if saving was refused.
+   *
+   * Held here rather than announced in a dialog: a name clash is about the
+   * field two inches above this, and the answer is usually to change that
+   * word. A modal alert makes you dismiss it before you can.
+   */
+  const [clash, setClash] = useState<MealClash | null>(null);
 
   const items = toItems(portions);
   const portionTotals = totalsForItems(items, foods);
@@ -180,7 +190,7 @@ export function MealEntrySheet({
         <>
           {items.length > 0 ? (
             <Pressable
-              onPress={() => onSaveRecipe(name.trim() || 'Saved meal', items)}
+              onPress={() => setClash(onSaveRecipe(name.trim() || 'Saved meal', items))}
               hitSlop={8}
               style={styles.headButton}
               accessibilityRole="button"
@@ -235,9 +245,23 @@ export function MealEntrySheet({
           label="Name of the meal"
           size="title"
           value={name}
-          onChangeText={setName}
+          /* Typing is the fix for a name clash, so it clears the warning. */
+          onChangeText={(text) => { setName(text); setClash(null); }}
           placeholder="Usual breakfast"
         />
+
+        {/*
+          Where the collision is, not in a dialog over the top of it. A name
+          clash is about the field directly above this line and a contents
+          clash means the meal already exists under another name — both are
+          things you act on here.
+        */}
+        {clash ? (
+          <View style={styles.clash}>
+            <WarningIcon size={14} color={colors.gold} />
+            <Text style={styles.clashText}>{describeMealClash(clash)}</Text>
+          </View>
+        ) : null}
         <Field
           label="Note"
           value={description}
@@ -335,6 +359,23 @@ export function MealEntrySheet({
 
 const styles = StyleSheet.create({
   head: { gap: spacing.md },
+  /* Gold, not warm: nothing has gone wrong, the meal is simply already here. */
+  clash: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.goldMuted,
+    borderWidth: 1,
+    borderColor: colors.gold + '44',
+  },
+  clashText: {
+    flex: 1,
+    ...typography.caption,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.gold,
+  },
   /* A chapter break and its contents — the panel's replacement. */
   section: { gap: spacing.sm },
   /* 34pt with its hit slop, in a 36pt head. See `WindowFrame`. */

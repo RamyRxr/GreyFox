@@ -1,10 +1,9 @@
 import { useCallback, useMemo } from 'react';
-import { Alert } from 'react-native';
 
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as nutrition from '@/db/repositories/nutrition';
-import { describeMealClash, findMealClash, todayKey } from '@/lib';
+import { findMealClash, todayKey, type MealClash } from '@/lib';
 import { categoryColors } from '@/theme';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -84,30 +83,30 @@ export function useSavedMealActions() {
        * them. Enforcing it at the seam means every surface that can save a
        * recipe is covered, including ones not written yet.
        *
-       * Refusing says which meal it collided with and why, because "already
-       * exists" with no name attached is not something you can act on. See
-       * `findMealClash`.
+       * **It returns the clash rather than announcing it.** It used to fire
+       * an `Alert` from here, which decided the presentation as well as the
+       * rule — so the form could not show the collision where it happened,
+       * on the name field, and no test could assert a refusal without
+       * mocking a native dialog. `guard` alerts for a reason that does not
+       * apply here: it fires on failures nobody can act on, and a duplicate
+       * meal is entirely actionable.
        *
-       * Returns the new id, or null when nothing was written.
+       * Null means it was written. See `findMealClash`.
        */
-      addSavedMeal: (name: string, items: MealItem[]): string | null => {
+      addSavedMeal: (name: string, items: MealItem[]): MealClash | null => {
         const clash = findMealClash(saved, name, items);
-        if (clash) {
-          Alert.alert('Already saved', describeMealClash(clash));
-          return null;
-        }
-        return nutrition.addSavedMeal(name, items);
+        if (clash) return clash;
+        nutrition.addSavedMeal(name, items);
+        return null;
       },
-      updateSavedMeal: guard((id: string, name: string, items: MealItem[]) => {
+      updateSavedMeal: (id: string, name: string, items: MealItem[]): MealClash | null => {
         // `id` is ignored by the clash check, so renaming a meal without
         // touching its ingredients is not refused as a duplicate of itself.
         const clash = findMealClash(saved, name, items, id);
-        if (clash) {
-          Alert.alert('Already saved', describeMealClash(clash));
-          return;
-        }
-        nutrition.updateSavedMeal(id, name, items);
-      }),
+        if (clash) return clash;
+        guard(nutrition.updateSavedMeal)(id, name, items);
+        return null;
+      },
       removeSavedMeal: guard(nutrition.removeSavedMeal),
       restoreSavedMeal: guard(nutrition.restoreSavedMeal),
     }),
