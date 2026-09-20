@@ -398,11 +398,20 @@ The "3/6 done" progress on `workout-active` is derived: exercises in this workou
 ```
 workout_exercise_id   TEXT      NOT NULL   -> workout_exercises.id
 set_number            INTEGER   NOT NULL
+part_number           INTEGER   NOT NULL   DEFAULT 1
 reps                  INTEGER   NOT NULL
 weight_kg             REAL      NOT NULL   -- meaning depends on measurement_kind
+
+INDEX (workout_exercise_id, set_number, part_number)
 ```
 
 Hanging off `workout_exercises` rather than carrying both `workout_id` and `exercise_id` keeps a set from ever referring to an exercise that is not in the workout.
+
+**A row is a *part*, not a set** (added 2026-09-20, migration `0008_set_parts`). Dropping the weight without racking the bar — `8 × 14 kg` straight into `4 × 12 kg` — is one set holding two pieces of work. Writing it as two rows with two `set_number`s would claim a rest that never happened and make a five-set session count as ten, so rows sharing a `set_number` under one `workout_exercise_id` are one set, ordered by `part_number`.
+
+`part_number` defaults to 1, which is why the migration is additive and touched nothing: every row written before it *was* a one-part set.
+
+The distinction only matters in two places. Anything that **sums or maximises** — volume, top set, total reps, personal records — reads the flat list of rows and is correct without knowing a set was split, because the rows are exactly the pieces of work. Anything that **counts sets or draws one** has to group first; `countSets` and `groupSets` in `src/lib/sets.ts` are that grouping, and every `sets.length` that meant "how many sets" now goes through them.
 
 ---
 
@@ -513,7 +522,7 @@ nutrition_entries     (entry_date)
 exercises             (muscle_group_id)
 workouts              (workout_date)
 workout_exercises     (workout_id)
-workout_sets          (workout_exercise_id)
+workout_sets          (workout_exercise_id, set_number, part_number)
 cardio_sessions       (session_date)
 cardio_sessions       (cardio_type_id, session_date)
 cardio_track_points   (session_id, recorded_at)
