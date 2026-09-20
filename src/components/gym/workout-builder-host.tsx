@@ -95,6 +95,29 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
    * selection built so far. It opens over the top instead.
    */
   const [reading, setReading] = useState<string | null>(null);
+
+  /**
+   * Where closing a nested form goes back to.
+   *
+   * The X on a form means "close this", and what is underneath decides what
+   * that leaves you looking at. Reached from the template list, closing the
+   * new-template form should put the list back — it dropped you all the way
+   * out to the workout page instead, which is dismissing three surfaces to
+   * cancel one. Reached from the empty screen there is no list behind it,
+   * so there is genuinely nothing to return to; the same variable answers
+   * both, and the new-exercise form uses it for the same reason.
+   */
+  const [returnTo, setReturnTo] = useState<BuilderSurface>(null);
+
+  const openNested = (next: BuilderSurface) => {
+    setReturnTo(surface);
+    onChangeSurface(next);
+  };
+
+  const closeNested = () => {
+    onChangeSurface(returnTo);
+    setReturnTo(null);
+  };
   /**
    * The exercise being edited from inside the picker.
    *
@@ -167,7 +190,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
             ? 'No templates yet. Write one with the button beside the search and it becomes a day you can start in one tap.'
             : 'No templates match that.'
         }
-        onNew={() => onChangeSurface('newTemplate')}
+        onNew={() => openNested('newTemplate')}
         newLabel="New template"
         renderItem={(template) => (
           <TemplateCard
@@ -227,10 +250,10 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         exercises={orderedExercises}
         groups={groups}
         initialExerciseIds={editingTemplate?.exerciseIds ?? []}
-        onNewExercise={() => onChangeSurface('newExercise')}
+        onNewExercise={() => openNested('newExercise')}
         onClose={() => {
           setTemplateForm((c) => ({ ...c, id: null }));
-          if (surface === 'newTemplate') close();
+          if (surface === 'newTemplate') closeNested();
         }}
         onSave={({ exerciseIds, ...fields }) => {
           if (editingTemplate) {
@@ -285,7 +308,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         placeholder="Search exercises"
         emptyHint="Nothing matches. Add one with the button beside the search."
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
-        onNew={() => onChangeSurface('newExercise')}
+        onNew={() => openNested('newExercise')}
         newLabel="New exercise"
         renderItem={(exercise) => (
           <ExerciseCard
@@ -363,7 +386,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         media={[]}
         onAddMedia={() => {}}
         onRemoveMedia={() => {}}
-        onClose={() => onChangeSurface('exercises')}
+        onClose={closeNested}
         onSave={(values, staged) => {
           const id = addExercise(values);
           // Media picked before the exercise existed lands here — see the note
@@ -371,7 +394,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
           staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
           // Pre-selected, because creating it here means you want it today.
           setSelected((current) => [...current, id]);
-          onChangeSurface('exercises');
+          closeNested();
         }}
       />
     </>

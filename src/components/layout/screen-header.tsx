@@ -135,6 +135,12 @@ const styles = StyleSheet.create({
     Bordered on all four sides, not just lifted along the top. A surface-on-
     background chip with one bright edge is almost invisible against this
     palette; the ring is what makes it read as a control.
+
+    One colour all the way round. The top edge used to take `edgeHighlight`
+    — a 5%-white wash meant for a card lifted off the background — and
+    against `divider`, which is much lighter than either surface, that made
+    the top the *darkest* line on the button rather than the brightest. Every
+    back button looked notched along its top.
   */
   nav: {
     width: 34,
@@ -145,7 +151,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.divider,
-    borderTopColor: colors.edgeHighlight,
   },
   title: { ...typography.title, color: colors.text, textAlign: 'center' },
   subtitle: {

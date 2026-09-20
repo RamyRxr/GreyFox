@@ -31,14 +31,14 @@ interface Props {
  */
 async function pickMedia(
   restrictTo?: 'image' | 'video',
-): Promise<{ kind: 'image' | 'video'; uri: string } | null> {
+): Promise<{ kind: 'image' | 'video'; uri: string }[]> {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
     Alert.alert(
       'Permission needed',
       'GreyFox needs access to your photos to attach them to an exercise.',
     );
-    return null;
+    return [];
   }
 
   /*
@@ -57,18 +57,29 @@ async function pickMedia(
       mediaTypes: restrictTo
         ? [restrictTo === 'image' ? 'images' : 'videos']
         : ['images', 'videos'],
+      /*
+        Several at once.
+
+        An exercise is allowed as many photos and clips as you like, and
+        picking them one at a time meant one round trip through the library
+        per file — six photos of a setup was six trips. The picker already
+        does multi-select; it was simply not being asked for.
+      */
+      allowsMultipleSelection: true,
       quality: 0.8,
     });
-    if (result.canceled || result.assets.length === 0) return null;
+    if (result.canceled) return [];
 
-    const asset = result.assets[0];
-    return { kind: asset.type === 'video' ? 'video' : 'image', uri: asset.uri };
+    return result.assets.map((asset) => ({
+      kind: (asset.type === 'video' ? 'video' : 'image') as 'image' | 'video',
+      uri: asset.uri,
+    }));
   } catch (cause) {
     Alert.alert(
       'Could not open your library',
       cause instanceof Error ? cause.message : String(cause),
     );
-    return null;
+    return [];
   }
 }
 
@@ -84,8 +95,7 @@ async function pickMedia(
  */
 export function MediaAddButton({ onAdd }: { onAdd: Props['onAdd'] }) {
   const add = async () => {
-    const picked = await pickMedia();
-    if (picked) onAdd(picked.kind, picked.uri);
+    for (const item of await pickMedia()) onAdd(item.kind, item.uri);
   };
 
   return (
@@ -130,9 +140,8 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
   const hasImage = media.some((item) => item.kind === 'image');
   const hasVideo = media.some((item) => item.kind === 'video');
 
-  const pick = async (kind: 'image' | 'video') => {
-    const picked = await pickMedia(kind);
-    if (picked) onAdd(picked.kind, picked.uri);
+  const pick = async (kind?: 'image' | 'video') => {
+    for (const item of await pickMedia(kind)) onAdd(item.kind, item.uri);
   };
 
   return (
@@ -190,6 +199,23 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
             onPress={() => pick('video')}
           />
         ) : null}
+
+        {/*
+          Back in the row, at the end of it.
+
+          It was moved onto the section rule and that was half right: the
+          rule is where a section's control belongs, and it is still there.
+          But the two dashed slots say "a photo goes here" and "a clip goes
+          here", and after both are filled the row had nothing left saying
+          "and more". This is that — in line with the tiles, where the thing
+          it adds will appear.
+        */}
+        <Slot
+          icon={<PlusIcon size={19} color={colors.textMuted} />}
+          label="More"
+          muted
+          onPress={() => pick()}
+        />
       </Animated.View>
 
       <MediaViewer
@@ -201,21 +227,27 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
 }
 
 function Slot({
-  icon, label, onPress,
+  icon, label, muted, onPress,
 }: {
   icon: React.ReactNode;
   label: string;
+  /** The catch-all slot, which names no particular kind. */
+  muted?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.slot, pressed && styles.slotPressed]}
+      style={({ pressed }) => [
+        styles.slot,
+        muted && styles.slotMuted,
+        pressed && styles.slotPressed,
+      ]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Add a ${label.toLowerCase()}`}
+      accessibilityLabel={muted ? 'Add photos or videos' : `Add a ${label.toLowerCase()}`}
     >
       {icon}
-      <Text style={styles.slotLabel}>{label}</Text>
+      <Text style={[styles.slotLabel, muted && styles.slotLabelMuted]}>{label}</Text>
     </Pressable>
   );
 }
@@ -266,8 +298,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
+  slotMuted: { borderColor: colors.divider },
   slotPressed: { opacity: 0.6 },
   slotLabel: { ...typography.caption, fontSize: 12, color: colors.accent },
+  slotLabelMuted: { color: colors.textMuted },
   /* On the section rule, so it sits level with the label beside it. */
   sectionAdd: {
     width: 26,

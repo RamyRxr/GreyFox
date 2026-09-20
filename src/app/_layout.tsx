@@ -1,5 +1,5 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +10,7 @@ import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
 import { hydrateWorkoutDraft } from '@/stores/workout';
+import { navigationTheme, stackScreenOptions } from '@/components/layout/stack-options';
 import { colors, radius, spacing, typography } from '@/theme';
 
 /**
@@ -63,15 +64,17 @@ export default function RootLayout() {
     // touches — the swipe-between-tabs gesture is dead without it, silently.
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        >
-          <Stack.Screen name="(tabs)" />
-        </Stack>
+        {/*
+          The navigation theme, not just the screens'. See `navigationTheme`
+          — without it every push and pop shows React Navigation's default
+          near-white background in the gap between two screens.
+        */}
+        <ThemeProvider value={navigationTheme}>
+          <StatusBar style="light" />
+          <Stack screenOptions={stackScreenOptions}>
+            <Stack.Screen name="(tabs)" />
+          </Stack>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

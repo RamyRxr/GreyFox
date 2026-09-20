@@ -10,7 +10,7 @@ import { Card, CardLabel } from '../layout/card';
 import { EmptyState } from '../ui/empty-state';
 import { ExerciseCard } from './exercise-card';
 import { SectionDivider } from '../layout/section-divider';
-import { SheetFrame } from '../layout/sheet-frame';
+import { WindowFrame } from '../layout/window-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import type { LastPerformed } from '@/features/gym';
 import { formatRest } from '@/lib';
@@ -90,12 +90,25 @@ export function TemplateDetailSheet({
   };
 
   return (
-    <SheetFrame
+    /*
+      A window, sized to what is in it.
+
+      This was a full-screen push with a back caret, which is the shape of a
+      place you go — and you are not going anywhere: you tapped an eye on a
+      card to see what a template holds, and you want to be back on the list
+      a second later. `fit` means a three-exercise template is a small
+      window and a twelve-exercise one fills the screen, so the size says
+      how much is in it before you read a word.
+
+      No footer. Reading has no verb to confirm, and the two things you
+      might do next — change it, or leave — are both in the head.
+    */
+    <WindowFrame
       visible={visible}
       title={template.name}
       subtitle={`${template.exerciseIds.length} exercise${template.exerciseIds.length === 1 ? '' : 's'}`}
       onClose={close}
-      action={
+      actions={
         <Pressable
           onPress={() => setEditing((current) => !current)}
           style={[styles.action, editing && styles.actionOn]}
@@ -213,7 +226,7 @@ export function TemplateDetailSheet({
           <AddButton label="Add exercise" onPress={onAddExercises} />
         </Animated.View>
       ) : null}
-    </SheetFrame>
+    </WindowFrame>
   );
 }
 

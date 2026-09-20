@@ -1,7 +1,34 @@
+import { DarkTheme, type Stack, type Theme } from 'expo-router';
 import type { ComponentProps } from 'react';
-import type { Stack } from 'expo-router';
 
 import { colors } from '@/theme';
+
+/**
+ * The navigator's own colours.
+ *
+ * **This is what the white flash was.** Nothing installed a navigation
+ * theme, so React Navigation used `DefaultTheme`, whose `background` is very
+ * nearly white. `contentStyle` paints a screen's *content*; the card and the
+ * container behind it are painted from the theme — and during a push or a
+ * pop that background is exactly what is visible in the gap between two
+ * screens. Going back showed it longest, because the screen being revealed
+ * mounts after the animation starts.
+ *
+ * Built from `DarkTheme` rather than written out, so a future version of
+ * React Navigation adding a colour does not leave it undefined here.
+ */
+export const navigationTheme: Theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.bg,
+    card: colors.bg,
+    text: colors.text,
+    border: colors.divider,
+    primary: colors.accent,
+    notification: colors.warm,
+  },
+};
 
 type ScreenOptions = NonNullable<ComponentProps<typeof Stack>['screenOptions']>;
 

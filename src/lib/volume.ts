@@ -1,4 +1,16 @@
-import type { MeasurementKind, WorkoutSet } from '@/types';
+import type { MeasurementKind } from '@/types';
+
+/**
+ * The two numbers a set is worth anything by.
+ *
+ * Narrower than `WorkoutSet` on purpose. The arithmetic never reads an id or
+ * a timestamp, and asking for a whole row meant a caller holding a finished
+ * session's sets — which carry only these two — had to cast to get in.
+ */
+export interface SetLoad {
+  reps: number;
+  weightKg: number;
+}
 
 /** One weigh-in. The shape `bodyWeightsQuery` returns, oldest first. */
 export interface BodyWeightLog {
@@ -58,11 +70,11 @@ export function weightOn(log: readonly BodyWeightLog[], date: string): number {
  * consistent with itself.
  */
 export function volumeKg(
-  sets: readonly WorkoutSet[],
+  sets: readonly SetLoad[],
   kind: MeasurementKind,
   bodyweightKg: number = 0,
 ): number {
-  const loadOf = (set: WorkoutSet) => {
+  const loadOf = (set: SetLoad) => {
     if (kind === 'bodyweight') return bodyweightKg;
     if (kind === 'bodyweight_plus') return bodyweightKg + set.weightKg;
     return set.weightKg;
@@ -71,6 +83,6 @@ export function volumeKg(
 }
 
 /** The heaviest single set, used for the "best set" stat and history lines. */
-export function topSetKg(sets: readonly WorkoutSet[]): number {
+export function topSetKg(sets: readonly SetLoad[]): number {
   return sets.reduce((best, set) => Math.max(best, set.weightKg), 0);
 }

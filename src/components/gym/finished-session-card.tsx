@@ -2,7 +2,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CheckCircleIcon, ClockIcon } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
-import { formatKg } from '@/lib';
+import { measurementBasis, useExercises, useMeasurementOptions } from '@/features/gym';
+import { useWeightOn } from '@/features/body';
+import { formatKg, volumeKg } from '@/lib';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { WorkoutSession } from '@/types';
 
@@ -27,11 +29,41 @@ interface Props {
  * The exercise's own page still holds every set.
  */
 export function FinishedSessionCard({ session, index, total }: Props) {
+  const exercises = useExercises();
+  const measurements = useMeasurementOptions();
+  /*
+    The weight in force on the day this session happened, not today's. A
+    card for last Tuesday must not change because you stepped on the scales
+    this morning — see `weightOn`.
+  */
+  const bodyweight = useWeightOn(session.date);
+
   const sets = session.entries.reduce((count, entry) => count + entry.sets.length, 0);
-  const volume = session.entries.reduce(
-    (sum, entry) => sum + entry.sets.reduce((s, set) => s + set.reps * set.weightKg, 0),
-    0,
-  );
+
+  /*
+    Volume through `volumeKg`, not `reps × weightKg`.
+
+    Computing it here by hand was wrong for exactly the exercises the body
+    weight exists for: a pull-up logs no weight, so multiplying by
+    `weightKg` scored a whole session of them as nothing moved. The rule for
+    what a set actually lifted lives in one place and this is one of its
+    callers.
+  */
+  const volume = session.entries.reduce((sum, entry) => {
+    const exercise = exercises.find((item) => item.id === entry.exerciseId);
+    return sum + volumeKg(
+      entry.sets,
+      measurementBasis(measurements, exercise?.measurementKind ?? ''),
+      bodyweight,
+    );
+  }, 0);
+
+  /** True when a bodyweight movement here had no weight to be scored against. */
+  const unweighed = bodyweight === 0 && session.entries.some((entry) => {
+    const exercise = exercises.find((item) => item.id === entry.exerciseId);
+    const basis = measurementBasis(measurements, exercise?.measurementKind ?? '');
+    return basis === 'bodyweight' || basis === 'bodyweight_plus';
+  });
 
   return (
     <Card>
@@ -54,6 +86,18 @@ export function FinishedSessionCard({ session, index, total }: Props) {
         <Stat icon={<ClockIcon size={13} color={colors.textSecondary} />} value={`${session.minutes} min`} />
         <Stat icon={<BarbellIcon size={13} color={colors.gold} />} value={formatKg(volume)} />
       </View>
+
+      {/*
+        Says why the total looks light rather than leaving you to wonder.
+        A bodyweight set moves you, and with nothing recorded there is no
+        honest number to multiply by.
+      */}
+      {unweighed ? (
+        <Text style={styles.unweighed}>
+          Bodyweight sets here counted no load — add your weight on Today and
+          it is scored from then on.
+        </Text>
+      ) : null}
 
       <View style={styles.list}>
         {session.entries.map((entry) => (
@@ -117,6 +161,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
+  },
+  unweighed: {
+    ...typography.caption,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textFaint,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
   list: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 5 },

@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   BarbellIcon, ChartLineUpIcon, CheckIcon, ClipboardTextIcon, PauseIcon,
-  PlayIcon, PlusIcon, StopIcon, TimerIcon, TrashIcon,
+  PlayIcon, PlusIcon, StopIcon, TimerIcon, TrashIcon, XCircleIcon,
 } from 'phosphor-react-native';
 
 import {
-  type BuilderSurface, Card, CardLabel, MatrixClock, ProgressBar, RestTimerChip,
+  type BuilderSurface, Card, MatrixClock, ProgressBar, RestTimerChip,
   FinishedSessionCard, Screen, ScreenHeader, SectionDivider, WorkoutBuilderHost,
   WorkoutStartScreen,
 } from '@/components';
@@ -168,9 +168,10 @@ export default function WorkoutScreen() {
             style={styles.cancelSession}
             onPress={() => { cancelWorkout(); router.back(); }}
             accessibilityRole="button"
-            accessibilityLabel="Cancel this workout without saving it"
+            accessibilityLabel="Discard this workout without saving it"
           >
-            <Text style={styles.cancelLabel}>Cancel workout · nothing is saved</Text>
+            <XCircleIcon size={15} color={colors.warm} />
+            <Text style={styles.cancelLabel}>Discard workout</Text>
           </Pressable>
         </View>
       ) : (
@@ -189,17 +190,43 @@ export default function WorkoutScreen() {
         icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
       />
 
+      {/*
+        The count leads, the bar follows it, and the two facts that are not
+        the count are pills underneath.
+
+        It used to be a label reading "3 of 6 done" with the volume set as
+        small accent text at the far end of the same line, a bar, and a
+        second sentence under that — four things at three sizes competing
+        across two rows, none of them the one number you look at.
+      */}
       <Card>
-        <CardLabel action={<Text style={styles.volume}>{formatKg(totalKg)}</Text>}>
-          {done} of {workout.entries.length} done
-        </CardLabel>
         <View style={styles.progressWrap}>
+          <View style={styles.progressHead}>
+            <Text style={styles.progressCount}>
+              {done}
+              <Text style={styles.progressOf}>/{workout.entries.length}</Text>
+            </Text>
+            <Text style={styles.progressWord}>
+              {remaining === 0 ? 'all logged' : 'exercises logged'}
+            </Text>
+          </View>
+
           <ProgressBar progress={done / workout.entries.length} />
-          <Text style={styles.progressLabel}>
-            {remaining === 0
-              ? 'All exercises logged'
-              : `${remaining} left · about ${remaining * MINUTES_PER_EXERCISE} min`}
-          </Text>
+
+          <View style={styles.progressStats}>
+            <View style={styles.progressPill}>
+              <BarbellIcon size={12} color={colors.gold} />
+              <Text style={styles.progressPillText}>{formatKg(totalKg)} moved</Text>
+            </View>
+            {remaining > 0 ? (
+              <View style={styles.progressPill}>
+                <TimerIcon size={12} color={colors.textSecondary} />
+                <Text style={styles.progressPillText}>
+                  ~{remaining * MINUTES_PER_EXERCISE} min left
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
       </Card>
 
@@ -432,9 +459,34 @@ const styles = StyleSheet.create({
   /* --- the empty screen, which is really the builder --- */
 
   list: { gap: spacing.sm },
-  progressWrap: { paddingHorizontal: 12, paddingBottom: spacing.md, gap: 6 },
-  progressLabel: { ...typography.caption, color: colors.textMuted },
-  volume: { ...typography.caption, color: colors.accent },
+  progressWrap: { padding: spacing.lg, gap: spacing.md },
+  progressHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  progressCount: {
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -1,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  progressOf: { fontSize: 19, fontWeight: '600', color: colors.textFaint },
+  progressWord: { ...typography.caption, fontSize: 12.5, color: colors.textMuted },
+  progressStats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  progressPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.inset,
+  },
+  progressPillText: {
+    ...typography.caption,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
   startSession: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -483,17 +535,41 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingVertical: spacing.md,
-    paddingRight: spacing.lg,
+    /*
+      Both sides. It had a right padding and no left, so the photo sat
+      against the card's own border — which was invisible while the row led
+      with a 24pt check circle and obvious the moment it led with a 46pt
+      image.
+    */
+    paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderTopWidth: 1,
     borderTopColor: colors.edgeHighlight,
   },
   cardDone: { backgroundColor: colors.inset },
-  cancelSession: { alignItems: 'center', paddingTop: spacing.md },
-  cancelLabel: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  /*
+    A real control, not a grey sentence.
+
+    It was faint caption text reading "Cancel workout · nothing is saved",
+    which at that weight looked like a disclaimer rather than something you
+    could press. Bordered and warm-tinted now — clearly a button, clearly
+    the destructive one, and still quieter than Pause and Finish above it.
+  */
+  cancelSession: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    marginTop: spacing.md,
+    paddingVertical: 11,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.warm + '44',
+  },
+  cancelLabel: { ...typography.label, fontSize: 13, fontWeight: '600', color: colors.warm },
   grow: { flexDirection: 'row', gap: spacing.sm },
   growButton: {
     flex: 1,

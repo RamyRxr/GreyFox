@@ -78,7 +78,14 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   ringFocused: { borderColor: colors.accent + '77' },
-  /* The inset panel the reference nests inside its ring. */
+  /*
+    The inset panel the reference nests inside its ring.
+
+    **No top edge of its own.** It had one, two points inside the ring's
+    own border, and at this size the two did not read as depth — they read
+    as a second empty box sitting on top of the search field. The ring is
+    already the edge; the panel only needs to be darker than it.
+  */
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -86,8 +93,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.inset,
-    borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
   },
   input: {
     flex: 1,

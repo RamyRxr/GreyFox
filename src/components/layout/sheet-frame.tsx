@@ -215,7 +215,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.divider,
-    borderTopColor: colors.edgeHighlight,
   },
   /* Padded to match `bodyContent`, so a search bar lines up with the list. */
   header: { paddingTop: spacing.lg, paddingHorizontal: spacing.xl },
