@@ -29,6 +29,18 @@ export function chartPointer(
   series: PointerSeries[],
   { decimals = 0 }: { decimals?: number } = {},
 ) {
+  /*
+    Built here rather than through `makeStyles`.
+
+    This is a config builder, not a component — no capital letter and no
+    JSX of its own — so it cannot call a hook. It does not need to: it runs
+    during its caller's render, and `colors` is the live object the theme
+    provider mutates, so reading it at call time already gives the palette
+    in force. The cost is one `StyleSheet.create` per chart render, which is
+    a handful of objects.
+  */
+  const styles = buildStyles();
+
   return {
     pointerStripHeight: 150,
     pointerStripColor: colors.divider,
@@ -61,7 +73,7 @@ export function chartPointer(
   };
 }
 
-const styles = StyleSheet.create({
+const buildStyles = () => StyleSheet.create({
   card: {
     gap: 4,
     paddingVertical: spacing.sm,

@@ -17,7 +17,7 @@ import {
 import {
   HOURS_IN_DAY, fitsInDay, freeTargetHours, maxTargetFor, parseNumber,
 } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { HourCategory } from '@/types';
 
 /**
@@ -29,6 +29,8 @@ import type { HourCategory } from '@/types';
  * stays intact, and it can be brought back.
  */
 export default function HomeSettingsScreen() {
+  const styles = useStyles();
+
   const all = useAllHourCategories();
   const archived = useArchivedHourCategories();
   const addCategory = useAddHourCategory();
@@ -310,7 +312,6 @@ export default function HomeSettingsScreen() {
         )}
       </Card>
 
-
       {/*
         What the two controls on each row do. Both are icons with no label, and
         the difference between archiving and deleting is the single most
@@ -348,23 +349,23 @@ export default function HomeSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* Bigger than it was: this dot is the category's identity, not a bullet. */
   dot: { width: 16, height: 16, borderRadius: 8 },
   dotArchived: { opacity: 0.45 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
   editor: {
-    padding: spacing.lg,
-    gap: spacing.md,
-    backgroundColor: colors.bg,
+    padding: t.spacing.lg,
+    gap: t.spacing.md,
+    backgroundColor: t.colors.bg,
     borderTopWidth: 1,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   /* 42, matching UnitInput beside it, so the two boxes share a baseline. */
   nameInput: {
     flex: 1,
     ...typography.row,
-    color: colors.text,
+    color: t.colors.text,
     height: 42,
     paddingVertical: 0,
   },
@@ -377,63 +378,62 @@ const styles = StyleSheet.create({
     a rendering mistake rather than as a deliberate summary.
   */
   budget: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.lg,
+    paddingBottom: t.spacing.md,
     gap: 7,
   },
-  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   fieldTitle: {
     fontSize: 12,
     fontWeight: '500',
     letterSpacing: -0.1,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.sm,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   /* Takes whatever the target leaves. */
   nameBox: { flex: 1 },
-  budgetNote: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 16 },
-  budgetNoteOver: { color: colors.warm },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  budgetNote: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, lineHeight: 16 },
+  budgetNoteOver: { color: t.colors.warm },
+  actions: { flexDirection: 'row', gap: t.spacing.sm },
   action: { flex: 1 },
 
-
-  empty: { alignItems: 'center', gap: 6, paddingHorizontal: spacing.xl, paddingVertical: spacing.xl },
+  empty: { alignItems: 'center', gap: 6, paddingHorizontal: t.spacing.xl, paddingVertical: t.spacing.xl },
   emptyIcon: {
     width: 46, height: 46, borderRadius: 23,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     marginBottom: 2,
   },
-  emptyTitle: { ...typography.row, fontWeight: '600', color: colors.textSecondary },
+  emptyTitle: { ...typography.row, fontWeight: '600', color: t.colors.textSecondary },
   emptyHint: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,
   },
 
   restore: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  restoreLabel: { ...typography.label, color: colors.accent },
+  restoreLabel: { ...typography.label, color: t.colors.accent },
   restoreAll: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
+    paddingVertical: t.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
-  restoreAllLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
-});
+  restoreAllLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
+}));

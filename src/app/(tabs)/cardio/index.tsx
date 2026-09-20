@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   CaretRightIcon, ChartLineUpIcon, GearSixIcon, PlusIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
@@ -11,7 +11,7 @@ import { useCardioSessions, useCardioTypes, useMonthlyTotals } from '@/features/
 import { useWeekCardioKm } from '@/features/home';
 import { useStreak } from '@/features/settings';
 import { formatKm, formatPace, paceSecondsPerKm } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * `cardio-types` — the activity types and their totals.
@@ -25,6 +25,8 @@ import { colors, radius, spacing, typography } from '@/theme';
  * its own ring.
  */
 export default function CardioTypesScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const types = useCardioTypes();
   const totals = useMonthlyTotals();
@@ -138,42 +140,42 @@ export default function CardioTypesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { padding: spacing.lg, gap: spacing.md },
-  heroHead: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
+const useStyles = makeStyles((t) => ({
+  hero: { padding: t.spacing.lg, gap: t.spacing.md },
+  heroHead: { flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing.md },
   heroText: { flex: 1, gap: 1 },
   heroNumberRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   heroNumber: {
     fontSize: 34,
     fontWeight: '700',
     letterSpacing: -1.2,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  heroUnit: { ...typography.row, color: colors.textMuted },
-  section: { gap: spacing.sm },
+  heroUnit: { ...typography.row, color: t.colors.textMuted },
+  section: { gap: t.spacing.sm },
   activity: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.lg,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   activityText: { flex: 1, minWidth: 0, gap: 3 },
-  activityName: { fontSize: 15, fontWeight: '500', color: colors.text },
+  activityName: { fontSize: 15, fontWeight: '500', color: t.colors.text },
   activityStat: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  activityLast: { ...typography.caption, fontSize: 12, color: colors.neutral700 },
+  activityLast: { ...typography.caption, fontSize: 12, color: t.colors.neutral700 },
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

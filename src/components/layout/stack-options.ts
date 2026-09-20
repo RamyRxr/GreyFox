@@ -1,7 +1,7 @@
-import { DarkTheme, type Stack, type Theme } from 'expo-router';
+import { DarkTheme, DefaultTheme, type Stack, type Theme } from 'expo-router';
 import type { ComponentProps } from 'react';
 
-import { colors } from '@/theme';
+import { colors, darkColors, lightColors, type ColorScheme } from '@/theme';
 
 /**
  * The navigator's own colours.
@@ -17,18 +17,23 @@ import { colors } from '@/theme';
  * Built from `DarkTheme` rather than written out, so a future version of
  * React Navigation adding a colour does not leave it undefined here.
  */
-export const navigationTheme: Theme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: colors.bg,
-    card: colors.bg,
-    text: colors.text,
-    border: colors.divider,
-    primary: colors.accent,
-    notification: colors.warm,
-  },
-};
+export function navigationTheme(scheme: ColorScheme): Theme {
+  const base = scheme === 'light' ? DefaultTheme : DarkTheme;
+  const ramp = scheme === 'light' ? lightColors : darkColors;
+
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: ramp.bg,
+      card: ramp.bg,
+      text: ramp.text,
+      border: ramp.divider,
+      primary: ramp.accent,
+      notification: ramp.warm,
+    },
+  };
+}
 
 type ScreenOptions = NonNullable<ComponentProps<typeof Stack>['screenOptions']>;
 
@@ -57,6 +62,11 @@ type ScreenOptions = NonNullable<ComponentProps<typeof Stack>['screenOptions']>;
  */
 export const stackScreenOptions: ScreenOptions = {
   headerShown: false,
+  /*
+    Read at module scope, so this is whichever ramp was in force when the
+    file was imported. It is a fallback: the navigation theme above is what
+    actually paints the gap between screens, and it follows the scheme.
+  */
   contentStyle: { backgroundColor: colors.bg },
   animation: 'slide_from_right',
   animationDuration: 260,

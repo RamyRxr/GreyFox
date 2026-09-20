@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { BellIcon, CalendarBlankIcon, PaintBrushIcon } from 'phosphor-react-native';
 
@@ -7,12 +7,15 @@ import {
   Card, Row, Screen, ScreenHeader, SectionDivider, Segmented, Toggle,
 } from '@/components';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { colors, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
 const VIEWS = ['week', 'month', 'year'] as const;
 const WEEK_START = ['sunday', 'monday'] as const;
 const LANGUAGES = ['English', 'Français'] as const;
+
+/** In the order they are chosen between, not alphabetical. */
+const THEMES = ['dark', 'light', 'system'] as const;
 
 /**
  * `settings-general`.
@@ -22,6 +25,8 @@ const LANGUAGES = ['English', 'Français'] as const;
  * there is nothing to choose and no columns behind them.
  */
 export default function GeneralSettingsScreen() {
+  const styles = useStyles();
+
   const settings = useSettings();
   const update = useUpdateSettings();
   const [reminders, setReminders] = useState(false);
@@ -46,7 +51,25 @@ export default function GeneralSettingsScreen() {
             />
           }
         />
-        <Row label="Theme" value="Dark" />
+        {/*
+          A real control now that there is a second palette to switch to.
+
+          "Follow system" is offered and is not the default. A tracker is
+          opened in a gym at six in the morning and in bed at midnight, and
+          the phone's own setting is usually right about which of those it
+          is — but choosing for yourself has to stay possible, because the
+          phone is often wrong about a room.
+        */}
+        <Row
+          label="Theme"
+          right={
+            <Segmented
+              options={THEMES}
+              value={settings.theme}
+              onChange={(theme) => update({ theme })}
+            />
+          }
+        />
       </Card>
 
       <SectionDivider
@@ -99,11 +122,11 @@ export default function GeneralSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

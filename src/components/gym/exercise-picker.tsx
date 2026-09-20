@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { CaretRightIcon, CheckIcon } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
 import { SearchField } from '../ui/search-field';
 import { WindowFrame } from '../layout/window-frame';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MuscleGroup } from '@/types';
 
 interface Props {
@@ -44,6 +44,8 @@ interface Props {
 export function ExercisePicker({
   visible, exercises, groups, excludeIds = [], onCancel, onConfirm, onOpenExercise,
 }: Props) {
+  const styles = useStyles();
+
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState('');
 
@@ -163,32 +165,32 @@ export function ExercisePicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   section: { gap: 6 },
-  sectionLabel: { ...typography.cardLabel, color: colors.textMuted },
+  sectionLabel: { ...typography.cardLabel, color: t.colors.textMuted },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    gap: t.spacing.sm,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  rowOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  rowOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
   check: {
     width: 22, height: 22, borderRadius: 11,
-    borderWidth: 1.5, borderColor: colors.neutral700,
+    borderWidth: 1.5, borderColor: t.colors.neutral700,
     alignItems: 'center', justifyContent: 'center',
   },
-  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   checkTarget: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, gap: 1, paddingVertical: 4 },
-  rowName: { ...typography.row, color: colors.text },
-  rowSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  rowName: { ...typography.row, color: t.colors.text },
+  rowSub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   disabled: { opacity: 0.4 },
   /* The footer is one button, so it takes the whole width of it. */
   confirm: { flex: 1 },
-});
+}));

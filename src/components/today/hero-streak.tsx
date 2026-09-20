@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Text, View } from 'react-native';
 import { FireIcon } from 'phosphor-react-native';
 
-import { colors, motion, spacing, typography } from '@/theme';
+import { colors, makeStyles, motion, typography } from '@/theme';
 
 interface Props {
   streak: number;
@@ -21,6 +21,8 @@ interface Props {
  * makes the figure feel earned rather than merely displayed.
  */
 export function HeroStreak({ streak, caption }: Props) {
+  const styles = useStyles();
+
   const display = useCountUp(streak);
 
   return (
@@ -65,14 +67,14 @@ function useCountUp(target: number): number {
   return value;
 }
 
-const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', paddingVertical: spacing.md, gap: 2 },
-  numberRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  wrap: { alignItems: 'center', paddingVertical: t.spacing.md, gap: 2 },
+  numberRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   number: {
     ...typography.hero,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  unit: { ...typography.row, color: colors.textMuted, alignSelf: 'flex-end', paddingBottom: 10 },
-  caption: { ...typography.caption, color: colors.textMuted },
-});
+  unit: { ...typography.row, color: t.colors.textMuted, alignSelf: 'flex-end', paddingBottom: 10 },
+  caption: { ...typography.caption, color: t.colors.textMuted },
+}));

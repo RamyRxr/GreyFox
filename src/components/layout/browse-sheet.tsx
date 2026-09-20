@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { PlusIcon } from 'phosphor-react-native';
 
 import { SearchField } from '../ui/search-field';
 import { SheetFrame } from './sheet-frame';
 import { WindowFrame } from './window-frame';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props<T> {
   visible: boolean;
@@ -105,6 +105,8 @@ export function BrowseSheet<T>({
   placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
   onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit',
 }: Props<T>) {
+  const styles = useStyles();
+
   const [query, setQuery] = useState('');
 
   const needle = query.trim().toLowerCase();
@@ -203,45 +205,45 @@ export function BrowseSheet<T>({
   );
 }
 
-const styles = StyleSheet.create({
-  searchWrap: { paddingBottom: spacing.md },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  searchWrap: { paddingBottom: t.spacing.md },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   searchGrow: { flex: 1 },
   /* Square, and exactly as tall as the search field it stands beside. */
   add: {
-    width: layout.searchOuter,
-    height: layout.searchOuter,
+    width: t.layout.searchOuter,
+    height: t.layout.searchOuter,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.accent + '66',
+    borderColor: t.colors.accent + '66',
   },
   /* Centred in whatever room the list would have had, not pinned to its top. */
-  emptyWrap: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
+  emptyWrap: { alignItems: 'center', justifyContent: 'center', gap: t.spacing.md, paddingVertical: t.spacing.xxl },
   emptyIcon: {
     width: 54, height: 54, borderRadius: 27,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   widened: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
     lineHeight: 15,
-    paddingBottom: spacing.xs,
+    paddingBottom: t.spacing.xs,
   },
   empty: {
     /* Capped, so a hint lands on two or three lines instead of one long one. */
     maxWidth: 280,
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
-    paddingVertical: spacing.xxl,
+    paddingVertical: t.spacing.xxl,
   },
-});
+}));

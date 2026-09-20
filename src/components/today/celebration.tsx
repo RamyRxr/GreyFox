@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { LightningIcon } from 'phosphor-react-native';
 
-import { colors, motion, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, motion, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -26,6 +26,8 @@ interface Props {
  * next set — celebration should not cost a tap.
  */
 export function Celebration({ visible, title, value, detail, onDismiss }: Props) {
+  const styles = useStyles();
+
   const burst = useState(() => new Animated.Value(0))[0];
   const lift = useState(() => new Animated.Value(0))[0];
 
@@ -95,7 +97,7 @@ export function Celebration({ visible, title, value, detail, onDismiss }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   burst: {
@@ -103,17 +105,17 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     borderRadius: 90,
-    backgroundColor: colors.gold,
+    backgroundColor: t.colors.gold,
   },
   card: {
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xxl,
+    gap: t.spacing.xs,
+    paddingVertical: t.spacing.xxl,
     paddingHorizontal: 40,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.gold + '55',
+    borderColor: t.colors.gold + '55',
   },
   badge: {
     flexDirection: 'row',
@@ -121,12 +123,12 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 3,
     paddingHorizontal: 9,
-    borderRadius: radius.pill,
-    backgroundColor: colors.goldMuted,
-    marginBottom: spacing.xs,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.goldMuted,
+    marginBottom: t.spacing.xs,
   },
-  badgeLabel: { ...typography.cardLabel, fontSize: 12, color: colors.gold },
-  value: { ...typography.hero, color: colors.gold, fontVariant: ['tabular-nums'] },
-  title: { ...typography.row, color: colors.text },
-  detail: { ...typography.caption, color: colors.textMuted },
-});
+  badgeLabel: { ...typography.cardLabel, fontSize: 12, color: t.colors.gold },
+  value: { ...typography.hero, color: t.colors.gold, fontVariant: ['tabular-nums'] },
+  title: { ...typography.row, color: t.colors.text },
+  detail: { ...typography.caption, color: t.colors.textMuted },
+}));

@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 
 import { ExerciseDetailSheet, ExerciseFormHost, SessionDetailSheet } from '@/components';
 import {
@@ -9,7 +9,7 @@ import {
 } from '@/features/gym';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
-import { colors } from '@/theme';
+import { makeStyles } from '@/theme';
 
 /**
  * `exercise-detail` — the Gym tab's route into one exercise.
@@ -20,6 +20,8 @@ import { colors } from '@/theme';
  * and it is one prop rather than two screens that drift apart.
  */
 export default function ExerciseDetailScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -93,6 +95,6 @@ export default function ExerciseDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-});
+const useStyles = makeStyles((t) => ({
+  screen: { flex: 1, backgroundColor: t.colors.bg },
+}));

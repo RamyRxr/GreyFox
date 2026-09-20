@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -8,7 +8,7 @@ import Animated, {
 import { EyeIcon, EyeSlashIcon, PlusIcon } from 'phosphor-react-native';
 
 import { PressableScale } from '../ui/pressable-scale';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   label: string;
@@ -118,6 +118,8 @@ export function GridCell({
   readOnly, onPress,
   target, targetText, onChangeTarget, targetRejected, onChangeLabel, onPickUnit, wide,
 }: Props) {
+  const styles = useStyles();
+
   const [inputValue, setInputValue] = useState(value);
 
   useEffect(() => {
@@ -444,6 +446,8 @@ export function GridCell({
 
 /** The dashed "Add …" cell that closes the grid. */
 export function AddCell({ label, onPress }: { label: string; onPress?: () => void }) {
+  const styles = useStyles();
+
   return (
     <Animated.View
       // Springs in as part of the same movement that opens edit mode, and
@@ -487,6 +491,8 @@ export function Grid({
   /** See `GridCell`'s `wide` — nutrition only, hours keeps the tighter grid. */
   wide?: boolean;
 }) {
+  const styles = useStyles();
+
   return (
     <Animated.View
       style={[
@@ -501,11 +507,11 @@ export function Grid({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: t.spacing.md,
     paddingHorizontal: 11,
     paddingBottom: 11,
   },
@@ -523,7 +529,7 @@ const styles = StyleSheet.create({
     buy the cells the width a "1200 / 2400" reading needs. Hours does not need
     it and does not get it.
   */
-  gridWide: { gap: spacing.sm, paddingHorizontal: 8 },
+  gridWide: { gap: t.spacing.sm, paddingHorizontal: 8 },
   /** Carries the grid sizing so the inner pressable can scale freely. */
   cellWrap: {
     // Three per row, every cell the same width whatever the row holds. No
@@ -542,10 +548,10 @@ const styles = StyleSheet.create({
   /** Wider cells, paid for by `gridWide`'s tighter gap. Nutrition only. */
   cellWrapWide: { width: '31.5%' },
   cell: {
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md,
+    borderColor: t.colors.divider,
+    borderRadius: t.radius.md,
     paddingVertical: 6,
     paddingHorizontal: 9,
   },
@@ -565,7 +571,7 @@ const styles = StyleSheet.create({
   addLabel: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
   },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -580,7 +586,7 @@ const styles = StyleSheet.create({
   */
   label: {
     ...typography.label,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     flex: 1,
     textAlign: 'center',
   },
@@ -596,7 +602,7 @@ const styles = StyleSheet.create({
   labelTarget: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
   labelEditing: { flex: 0 },
@@ -607,11 +613,11 @@ const styles = StyleSheet.create({
   */
   labelEditInput: {
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.sm,
+    borderColor: t.colors.divider,
+    borderRadius: t.radius.sm,
     paddingHorizontal: 4,
     paddingVertical: 2,
-    color: colors.text,
+    color: t.colors.text,
     flex: 1,
     textAlign: 'center',
   },
@@ -621,16 +627,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 9,
-    backgroundColor: colors.bg,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.sm,
+    borderColor: t.colors.divider,
+    borderRadius: t.radius.sm,
   },
   value: {
     flex: 1,
     paddingVertical: 4,
     ...typography.value,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
@@ -698,12 +704,12 @@ const styles = StyleSheet.create({
     same idea at the smaller scale a three-across nutrition cell allows.
   */
   targetWide: { fontSize: 12 },
-  unit: { ...typography.caption, color: colors.textMuted },
+  unit: { ...typography.caption, color: t.colors.textMuted },
   /* The same box as the value, marked out as the thing being aimed at. */
-  targetBox: { borderColor: colors.accent + '55' },
+  targetBox: { borderColor: t.colors.accent + '55' },
   /* Refused: over the day's 24 hours, and therefore not saved. */
-  targetBoxRejected: { borderColor: colors.warm },
-  targetRejected: { color: colors.warm },
+  targetBoxRejected: { borderColor: t.colors.warm },
+  targetRejected: { color: t.colors.warm },
   /** Nutrition's edit row: target takes two thirds, unit the last third. */
   editRow: { flexDirection: 'row', alignItems: 'stretch', gap: 4, marginTop: 4 },
   targetBoxWide: { flex: 2, marginTop: 0, paddingHorizontal: 4 },
@@ -712,24 +718,24 @@ const styles = StyleSheet.create({
     marginTop: 0,
     paddingHorizontal: 2,
     justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   /* The same box as the editable unit chip, without the invitation to tap it. */
-  unitStatic: { backgroundColor: colors.bg },
+  unitStatic: { backgroundColor: t.colors.bg },
   unitStaticLabel: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
   },
   unitChipLabel: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '600',
-    color: colors.accent,
+    color: t.colors.accent,
     textAlign: 'center',
   },
-  targetUnit: { ...typography.caption, fontSize: 12, color: colors.accent },
+  targetUnit: { ...typography.caption, fontSize: 12, color: t.colors.accent },
   /* Dimmer than the value: it is the reference, not the reading. */
   /*
     The same size as the value it sits beside.
@@ -741,7 +747,7 @@ const styles = StyleSheet.create({
   */
   target: {
     ...typography.value,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     opacity: 0.9,
     fontVariant: ['tabular-nums'],
   },
@@ -757,14 +763,14 @@ const styles = StyleSheet.create({
   eyeCircle: {
     width: 18, height: 18, borderRadius: 9,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: t.colors.accent,
   },
   eyeCircleOff: {
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  removeButtonCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.warm, alignItems: 'center', justifyContent: 'center' },
+  removeButtonCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: t.colors.warm, alignItems: 'center', justifyContent: 'center' },
   removeButtonEditText: { fontSize: 14, color: 'white', fontWeight: '600', marginTop: -1 },
   valueEditingSmall: { paddingVertical: 2 },
-});
+}));

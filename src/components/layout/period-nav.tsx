@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
 
 import { Segmented } from '../ui/segmented';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
 const VIEWS = ['day', 'week', 'month', 'year'] as const;
@@ -30,6 +30,8 @@ interface Props {
 export function PeriodNav({
   period, onPeriodChange, label, onStep, canGoForward, onNow, atNow,
 }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.wrap}>
       <Segmented options={VIEWS} value={period} onChange={onPeriodChange} full />
@@ -74,6 +76,8 @@ function Step({
   disabled?: boolean;
   label: string;
 }) {
+  const styles = useStyles();
+
   const Icon = direction === -1 ? CaretLeftIcon : CaretRightIcon;
   return (
     <Pressable
@@ -89,36 +93,36 @@ function Step({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.sm },
   nav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    borderTopColor: t.colors.edgeHighlight,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
   },
-  label: { ...typography.row, fontWeight: '500', color: colors.text },
+  label: { ...typography.row, fontWeight: '500', color: t.colors.text },
   now: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 9,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.today + '55',
+    borderColor: t.colors.today + '55',
   },
-  nowLabel: { ...typography.label, color: colors.today, fontWeight: '500' },
+  nowLabel: { ...typography.label, color: t.colors.today, fontWeight: '500' },
   step: {
     width: 32, height: 32, borderRadius: 16,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   stepDisabled: { opacity: 0.3 },
-});
+}));

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { PushPinIcon } from 'phosphor-react-native';
 
-import { colors, radius, spacing, springs, typography } from '@/theme';
+import { colors, makeStyles, springs, typography } from '@/theme';
 
 /** How far the pin tips over once it is stuck in. */
 const PINNED_ROTATION = -45;
@@ -37,6 +37,8 @@ interface Props {
  * playing out.
  */
 export function PinButton({ pinned, onPress, label }: Props) {
+  const styles = useStyles();
+
   const on = useSharedValue(pinned ? 1 : 0);
   const pressed = useSharedValue(0);
 
@@ -91,6 +93,8 @@ export function PinButton({ pinned, onPress, label }: Props) {
  * it is a label for the only thing on screen.
  */
 export function PinSectionLabel({ children }: { children: string }) {
+  const styles = useStyles();
+
   return (
     <Animated.View
       entering={FadeIn.duration(180)}
@@ -103,18 +107,18 @@ export function PinSectionLabel({ children }: { children: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   button: {
     width: 30,
     height: 30,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sectionLabel: { paddingTop: spacing.xs, paddingHorizontal: spacing.xs },
+  sectionLabel: { paddingTop: t.spacing.xs, paddingHorizontal: t.spacing.xs },
   sectionLabelText: {
     ...typography.cardLabel,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textTransform: 'uppercase',
   },
-});
+}));

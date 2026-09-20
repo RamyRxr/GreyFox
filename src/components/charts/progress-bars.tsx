@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle, useSharedValue, withDelay, withSpring,
 } from 'react-native-reanimated';
 import { ChartBarIcon } from 'phosphor-react-native';
 
 import { formatNumber } from '@/lib';
-import { colors, radius, spacing, springs, typography } from '@/theme';
+import { colors, makeStyles, spacing, springs, typography } from '@/theme';
 
 /**
  * One target being worked towards.
@@ -84,6 +84,8 @@ interface Props {
  * for a bar you are meant to fill.
  */
 export function ProgressBars({ rings, title, empty }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.wrap}>
       {title ? <Text style={styles.title}>{title}</Text> : null}
@@ -155,6 +157,8 @@ export function ProgressBars({ rings, title, empty }: Props) {
  * that bounced backwards would read as a mistake being celebrated.
  */
 function Tick({ index, on, color }: { index: number; on: boolean; color: string }) {
+  const styles = useStyles();
+
   const filled = useSharedValue(0);
 
   useEffect(() => {
@@ -178,17 +182,17 @@ function Tick({ index, on, color }: { index: number; on: boolean; color: string 
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { paddingVertical: spacing.sm, gap: 4 },
+const useStyles = makeStyles((t) => ({
+  wrap: { paddingVertical: t.spacing.sm, gap: 4 },
   title: {
     ...typography.caption,
     fontSize: 14,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
     paddingTop: 2,
   },
   /*
-    The space the chart occupies whether or not it has anything in it.
+    The space the t.chart occupies whether or not it has anything in it.
 
     Centred, so one bar sits in the middle of the room rather than at the top
     of it and two sit as a pair. Past three the height is the bars' own and
@@ -204,22 +208,22 @@ const styles = StyleSheet.create({
     it, and it used to start at the panel's edge instead.
   */
   row: { gap: 5, paddingHorizontal: 32 },
-  head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  name: { flex: 1, ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  head: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.sm },
+  name: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.textSecondary },
   value: {
     ...typography.value,
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   /* The reference, not the reading — see the same pairing on the grid cells. */
-  target: { ...typography.caption, fontSize: 12, fontWeight: '400', color: colors.textFaint },
+  target: { ...typography.caption, fontSize: 12, fontWeight: '400', color: t.colors.textFaint },
   track: { flexDirection: 'row', gap: 3 },
   tick: {
     flex: 1,
     height: 9,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -227,29 +231,29 @@ const styles = StyleSheet.create({
   tickFill: {
     position: 'absolute',
     top: 0, left: 0, right: 0, bottom: 0,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
   },
   /*
     An outline, not a fill. An unfilled tick has to read as "something that has
     not happened yet" rather than as a dimmer version of one that has.
   */
-  tickEmpty: { backgroundColor: 'transparent', borderColor: colors.divider },
-  empty: { alignItems: 'center', gap: 7, paddingHorizontal: spacing.xxl },
+  tickEmpty: { backgroundColor: 'transparent', borderColor: t.colors.divider },
+  empty: { alignItems: 'center', gap: 7, paddingHorizontal: t.spacing.xxl },
   emptyIcon: {
     width: 38,
     height: 38,
     borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   emptyText: {
     ...typography.caption,
     fontSize: 12.5,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 17,
   },
-});
+}));

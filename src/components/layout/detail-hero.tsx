@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { makeStyles, typography } from '@/theme';
 
 interface Props {
   /** What the thing is called. The largest text on the screen. */
@@ -35,6 +35,8 @@ interface Props {
  * saying what *kind* of screen this is — which is what a header is for.
  */
 export function DetailHero({ name, meta, badge, align = 'left' }: Props) {
+  const styles = useStyles();
+
   const centred = align === 'center';
   return (
     <View style={[styles.wrap, centred && styles.wrapCentred]}>
@@ -56,21 +58,21 @@ export function DetailHero({ name, meta, badge, align = 'left' }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: 6, paddingHorizontal: spacing.xs, paddingBottom: spacing.xs },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: 6, paddingHorizontal: t.spacing.xs, paddingBottom: t.spacing.xs },
   name: {
     fontSize: 27,
     fontWeight: '700',
     letterSpacing: -0.7,
     lineHeight: 32,
-    color: colors.text,
+    color: t.colors.text,
   },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  meta: { flex: 1, ...typography.row, color: colors.textSecondary, lineHeight: 19 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  meta: { flex: 1, ...typography.row, color: t.colors.textSecondary, lineHeight: 19 },
 
-  wrapCentred: { alignItems: 'center', paddingTop: spacing.sm },
+  wrapCentred: { alignItems: 'center', paddingTop: t.spacing.sm },
   /* Bigger as well as centred: it is the page, not a heading on it. */
   nameCentred: { fontSize: 31, lineHeight: 37, textAlign: 'center' },
   metaRowCentred: { justifyContent: 'center' },
   metaCentred: { flex: 0, textAlign: 'center' },
-});
+}));

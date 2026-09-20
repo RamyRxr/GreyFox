@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   /** 0–1. Clamped, so a beaten goal cannot wrap past the start. */
@@ -26,6 +26,8 @@ interface Props {
 export function Ring({
   progress, size = 52, stroke = 5, color = colors.accent, label, sub,
 }: Props) {
+  const styles = useStyles();
+
   const clamped = Math.max(0, Math.min(1, progress));
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -65,7 +67,7 @@ export function Ring({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   center: {
     position: 'absolute',
     top: 0,
@@ -78,8 +80,8 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  sub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-});
+  sub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+}));

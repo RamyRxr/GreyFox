@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextStyle, View, type StyleProp } from 'react-native';
+import { Text, TextStyle, View, type StyleProp } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
 
-import { colors, springs } from '@/theme';
+import { colors, makeStyles, springs } from '@/theme';
 
 interface Props {
   /** The whole string, separators included: `"01:23:45"`. */
@@ -51,6 +51,8 @@ export function AnimatedDigits({
   direction = 'dynamic',
   style,
 }: Props) {
+  const styles = useStyles();
+
   const chars = value.split('');
 
   return (
@@ -89,6 +91,8 @@ function Cell({
   direction: 'dynamic' | 'up' | 'down';
   style?: StyleProp<TextStyle>;
 }) {
+  const styles = useStyles();
+
   const isDigit = /\d/.test(char);
 
   /**
@@ -188,7 +192,7 @@ function Cell({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'center' },
   layer: {
     position: 'absolute',
@@ -202,4 +206,4 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   ClockCounterClockwiseIcon, FlagIcon, PlayIcon, PlusIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
@@ -8,7 +8,7 @@ import {
 import { Card, Field, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { useCardioSessions, useCardioTypes, useMonthlyTotals } from '@/features/cardio';
 import { formatDuration, formatKm } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /** One-tap targets, so the common cases never need the keyboard. */
 const PRESETS = [
@@ -29,6 +29,8 @@ const PRESETS = [
  * before setting off.
  */
 export default function NewRecordScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const types = useCardioTypes();
   const totals = useMonthlyTotals();
@@ -173,77 +175,77 @@ export default function NewRecordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: spacing.sm },
-  optional: { ...typography.caption, fontSize: 12, color: colors.neutral700 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  section: { gap: t.spacing.sm },
+  optional: { ...typography.caption, fontSize: 12, color: t.colors.neutral700 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   tile: {
     width: '48%',
     flexGrow: 1,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
     borderColor: 'transparent',
-    borderTopColor: colors.edgeHighlight,
-    gap: spacing.sm,
+    borderTopColor: t.colors.edgeHighlight,
+    gap: t.spacing.sm,
   },
-  tileOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '80' },
+  tileOn: { backgroundColor: t.colors.accentMuted, borderColor: t.colors.accent + '80' },
   tileText: { gap: 1 },
-  tileName: { fontSize: 14, fontWeight: '500', color: colors.textSecondary },
-  tileSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  tileName: { fontSize: 14, fontWeight: '500', color: t.colors.textSecondary },
+  tileSub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   tileAdd: {
     width: '48%',
     flexGrow: 1,
     minHeight: 92,
-    borderRadius: radius.lg,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 6,
   },
-  tileAddLabel: { ...typography.label, color: colors.textMuted },
-  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tileAddLabel: { ...typography.label, color: t.colors.textMuted },
+  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   preset: {
     paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  presetOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  presetLabel: { fontSize: 12.5, color: colors.textSecondary },
+  presetOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
+  presetLabel: { fontSize: 12.5, color: t.colors.textSecondary },
   last: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.md,
   },
   lastValue: {
     ...typography.row,
-    color: colors.text,
+    color: t.colors.text,
     flex: 1,
     fontVariant: ['tabular-nums'],
   },
-  lastDate: { ...typography.caption, color: colors.textMuted },
+  lastDate: { ...typography.caption, color: t.colors.textMuted },
   start: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
+    gap: t.spacing.md,
     paddingVertical: 18,
-    borderRadius: radius.lg,
-    backgroundColor: colors.accent,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.accent,
   },
   startLabel: {
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: -0.2,
-    color: colors.onAccent,
+    color: t.colors.onAccent,
   },
-  hint: { ...typography.caption, color: colors.textFaint, textAlign: 'center' },
-});
+  hint: { ...typography.caption, color: t.colors.textFaint, textAlign: 'center' },
+}));

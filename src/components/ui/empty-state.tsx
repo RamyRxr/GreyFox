@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { makeStyles, typography } from '@/theme';
 
 interface Props {
   icon?: React.ReactNode;
@@ -15,6 +15,8 @@ interface Props {
  * is almost everywhere, since the exercise library starts empty by design.
  */
 export function EmptyState({ icon, title, hint, action }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.wrap}>
       {icon}
@@ -25,15 +27,15 @@ export function EmptyState({ icon, title, hint, action }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 36,
-    paddingHorizontal: spacing.xxl,
-    gap: spacing.sm,
+    paddingHorizontal: t.spacing.xxl,
+    gap: t.spacing.sm,
   },
-  title: { ...typography.row, color: colors.textSecondary, textAlign: 'center' },
-  hint: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
-  action: { marginTop: spacing.sm, alignSelf: 'stretch' },
-});
+  title: { ...typography.row, color: t.colors.textSecondary, textAlign: 'center' },
+  hint: { ...typography.caption, color: t.colors.textMuted, textAlign: 'center' },
+  action: { marginTop: t.spacing.sm, alignSelf: 'stretch' },
+}));

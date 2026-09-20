@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Text, View } from 'react-native';
 import Svg, {
   Circle, Defs, G, LinearGradient, Path, Stop, Text as SvgText,
 } from 'react-native-svg';
 
 import { chartFocus, useChartFocus } from './chart-focus';
-import { chart, colors, radius, spacing, typography } from '@/theme';
+import { chart, colors, makeStyles, typography } from '@/theme';
 
 /** One line on the chart. */
 export interface TrendSeries {
@@ -93,6 +93,8 @@ const TOOLTIP_W = 158;
 export function TrendChart({
   labels, tooltipLabels, series, unit = '', decimals = 0, height = 150,
 }: Props) {
+  const styles = useStyles();
+
   const [width, setWidth] = useState(0);
   const [touched, setTouched] = useState<number | null>(null);
 
@@ -498,59 +500,59 @@ function average(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
+const useStyles = makeStyles((t) => ({
+  wrap: { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.md, gap: t.spacing.md },
 
   tooltip: {
     position: 'absolute',
     top: 0,
     width: TOOLTIP_W,
     gap: 3,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderTopColor: colors.edgeHighlight,
+    borderColor: t.colors.divider,
+    borderTopColor: t.colors.edgeHighlight,
   },
   tooltipHead: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.6,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     textTransform: 'uppercase',
   },
   tooltipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tooltipName: { flex: 1, ...typography.caption, fontSize: 12, color: colors.textMuted },
+  tooltipName: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   tooltipValue: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
 
   dot: { width: 7, height: 7, borderRadius: 3.5 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     paddingVertical: 4,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  legendName: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  legendName: { ...typography.caption, fontSize: 12, color: t.colors.textSecondary },
   legendValue: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

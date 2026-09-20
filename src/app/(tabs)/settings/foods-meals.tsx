@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { BowlFoodIcon, CaretRightIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
@@ -14,7 +14,7 @@ import {
 } from '@/features/nutrition';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { formatFieldValue } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
 /**
@@ -75,6 +75,8 @@ const DETAILED_PORTIONS = 2;
  * editor pushes everything below it down the screen and loses your place.
  */
 export default function FoodsMealsSettingsScreen() {
+  const styles = useStyles();
+
   const foods = useFoods();
   const savedMeals = useSavedMeals();
   const fields = useNutritionFields();
@@ -370,7 +372,6 @@ export default function FoodsMealsSettingsScreen() {
       onAddField={addField}
     />
 
-
     <UndoBar
       message={undo?.message ?? null}
       onUndo={() => { undo?.restore(); setUndo(null); }}
@@ -383,6 +384,8 @@ export default function FoodsMealsSettingsScreen() {
 /* -------------------------------------------------------------------- rows */
 
 function SeeMore({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       style={styles.seeMore}
@@ -419,6 +422,8 @@ function FoodCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const styles = useStyles();
+
   // Four values on a card, in the order the fields are defined — usually kcal,
   // protein, carbs, fat. The rest are one tap away in the detail window.
   const shown = fields.filter((field) => food.per100g[field.id] !== undefined).slice(0, 4);
@@ -492,6 +497,8 @@ function MealCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const styles = useStyles();
+
   const totals = totalsForItems(meal.items, foods);
   const shown = fields.filter((field) => totals[field.id] !== undefined).slice(0, 4);
 
@@ -554,6 +561,8 @@ function CardActions({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.actions}>
       <PinButton pinned={pinned} label={name} onPress={onTogglePin} />
@@ -577,27 +586,27 @@ function CardActions({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
   },
   cardBody: { flex: 1, gap: 6 },
-  foodHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  foodHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   foodNames: { flex: 1, gap: 1 },
-  thumb: { width: 34, height: 34, borderRadius: radius.sm },
+  thumb: { width: 34, height: 34, borderRadius: t.radius.sm },
   thumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  name: { ...typography.row, fontWeight: '500', color: colors.text },
-  per: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  name: { ...typography.row, fontWeight: '500', color: t.colors.text },
+  per: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   /*
     Pills sized to their own contents, wrapping as they need to.
 
@@ -612,20 +621,20 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
   },
   pillDot: { width: 5, height: 5, borderRadius: 3 },
   pillText: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   portions: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
   /*
@@ -635,20 +644,20 @@ const styles = StyleSheet.create({
     content beside it is tall. Now that the pills no longer stretch to half the
     card, three icons fit on one line and the card gets shorter again.
   */
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
   /* A link, not a button. It goes somewhere; it does not do anything. */
   seeMore: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: spacing.sm,
+    paddingVertical: t.spacing.sm,
   },
-  seeMoreLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
+  seeMoreLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

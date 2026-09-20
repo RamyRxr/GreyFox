@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
 import { Button } from './button';
 import { Field } from './field';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -30,6 +30,8 @@ interface Props {
 export function NameDialog({
   visible, title, label, placeholder, secondLabel, secondPlaceholder, onCancel, onSubmit,
 }: Props) {
+  const styles = useStyles();
+
   const [value, setValue] = useState('');
   const [second, setSecond] = useState('');
 
@@ -84,21 +86,21 @@ export function NameDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: t.spacing.xxl,
   },
   sheet: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    gap: spacing.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
+    padding: t.spacing.xl,
+    gap: t.spacing.md,
   },
-  title: { ...typography.title, fontSize: 17, color: colors.text },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  title: { ...typography.title, fontSize: 17, color: t.colors.text },
+  actions: { flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.xs },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
-});
+}));

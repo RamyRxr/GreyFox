@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from './button';
 import { ColorHoneycomb } from './color-honeycomb';
-import { colors, radius, spacing, typography , categoryColors } from '@/theme';
+import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -12,6 +12,8 @@ interface Props {
 }
 
 export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
+  const styles = useStyles();
+
   const [name, setName] = useState('');
   // Typed as string, not inferred: `categoryColors` is a const tuple, so the
   // inferred type would be the literal first colour and no other could be set.
@@ -119,85 +121,85 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: t.spacing.md,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
   },
   sheet: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.xl,
+    padding: t.spacing.xl,
+    gap: t.spacing.lg,
   },
   header: {
-    gap: spacing.xs,
-    marginBottom: spacing.md,
+    gap: t.spacing.xs,
+    marginBottom: t.spacing.md,
   },
   title: {
     ...typography.title,
     fontSize: 18,
     fontWeight: '700',
-    color: colors.text,
+    color: t.colors.text,
   },
   subtitle: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
   },
   section: {
-    gap: spacing.sm,
+    gap: t.spacing.sm,
   },
   sectionLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     letterSpacing: -0.2,
   },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: t.spacing.xs,
   },
   optional: {
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontStyle: 'italic',
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   input: {
     flex: 1,
     ...typography.row,
-    color: colors.text,
-    paddingVertical: spacing.md,
+    color: t.colors.text,
+    paddingVertical: t.spacing.md,
   },
   inputUnit: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontWeight: '600',
   },
   colorPreview: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    paddingVertical: t.spacing.sm,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
   colorDot: {
     width: 16,
@@ -207,12 +209,12 @@ const styles = StyleSheet.create({
   colorName: {
     ...typography.caption,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
   actions: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
+    gap: t.spacing.sm,
+    marginTop: t.spacing.md,
   },
   action: {
     flex: 1,
@@ -220,4 +222,4 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.4,
   },
-});
+}));

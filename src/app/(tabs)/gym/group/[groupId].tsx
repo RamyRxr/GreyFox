@@ -13,7 +13,7 @@ import {
 } from '@/features/gym';
 import { formatKg } from '@/lib';
 import { useTogglePin } from '@/features/pins';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * `exercise-list` — the exercises filed under one muscle group.
@@ -26,6 +26,8 @@ import { colors, radius, spacing, typography } from '@/theme';
  * should stay uncluttered.
  */
 export default function ExerciseListScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const [editing, setEditing] = useState(false);
@@ -192,8 +194,8 @@ export default function ExerciseListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  editToggle: { ...typography.label, color: colors.accent },
+const useStyles = makeStyles((t) => ({
+  editToggle: { ...typography.label, color: t.colors.accent },
   /*
     Taller, and split by a real rule rather than by the gap between two lines
     of text. A 46pt photo needs room around it, and the extra height is what
@@ -202,59 +204,59 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   body: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: t.spacing.md,
   },
   thumb: {
     width: 46,
     height: 46,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
   thumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  name: { ...typography.row, fontWeight: '500', color: colors.text },
-  sub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  name: { ...typography.row, fontWeight: '500', color: t.colors.text },
+  sub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   bestPill: {
     paddingVertical: 4,
     paddingHorizontal: 9,
-    borderRadius: radius.pill,
-    backgroundColor: colors.goldMuted,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.goldMuted,
   },
-  bestPillEmpty: { backgroundColor: colors.inset },
+  bestPillEmpty: { backgroundColor: t.colors.inset },
   best: {
     ...typography.value,
     fontSize: 13,
     fontWeight: '600',
-    color: colors.gold,
+    color: t.colors.gold,
     fontVariant: ['tabular-nums'],
   },
-  bestEmpty: { color: colors.textFaint },
-  actions: { flexDirection: 'row', gap: spacing.xs },
+  bestEmpty: { color: t.colors.textFaint },
+  actions: { flexDirection: 'row', gap: t.spacing.xs },
   action: {
     width: 34, height: 34, borderRadius: 17,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

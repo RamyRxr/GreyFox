@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BarbellIcon, CheckCircleIcon, ClockIcon } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
 import { measurementBasis, useExercises, useMeasurementOptions } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
 import { formatKg, volumeKg } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { WorkoutSession } from '@/types';
 
 interface Props {
@@ -29,6 +29,8 @@ interface Props {
  * The exercise's own page still holds every set.
  */
 export function FinishedSessionCard({ session, index, total }: Props) {
+  const styles = useStyles();
+
   const exercises = useExercises();
   const measurements = useMeasurementOptions();
   /*
@@ -121,6 +123,8 @@ function topOf(sets: { reps: number; weightKg: number }[]): string {
 }
 
 function Stat({ icon, value }: { icon: React.ReactNode; value: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.stat}>
       {icon}
@@ -129,22 +133,22 @@ function Stat({ icon, value }: { icon: React.ReactNode; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.sm,
+    paddingTop: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
   },
   headText: { flex: 1, gap: 2 },
-  title: { ...typography.row, fontWeight: '600', color: colors.text },
-  sub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  title: { ...typography.row, fontWeight: '600', color: t.colors.text },
+  sub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   stats: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.md,
   },
   stat: {
     flexDirection: 'row',
@@ -152,31 +156,31 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
   },
   statValue: {
     ...typography.label,
     fontSize: 12.5,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   unweighed: {
     ...typography.caption,
     fontSize: 12,
     lineHeight: 16,
-    color: colors.textFaint,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    color: t.colors.textFaint,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.md,
   },
-  list: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 5 },
-  name: { flex: 1, ...typography.caption, color: colors.textSecondary },
+  list: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.md, gap: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, paddingVertical: 5 },
+  name: { flex: 1, ...typography.caption, color: t.colors.textSecondary },
   count: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

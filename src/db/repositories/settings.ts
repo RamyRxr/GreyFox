@@ -33,7 +33,7 @@ type SettingsRow = Awaited<ReturnType<typeof settingsQuery>>[number];
 
 export function assembleSettings(row: SettingsRow): Settings {
   return {
-    theme: row.theme as 'dark',
+    theme: row.theme as Settings['theme'],
     language: row.language,
     startOfWeek: row.startOfWeek as 0 | 1,
     defaultGraphView: row.defaultGraphView as GraphView,

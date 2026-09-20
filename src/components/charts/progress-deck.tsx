@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
 
 import { ActivityRings, type Ring } from './activity-rings';
@@ -7,7 +7,7 @@ import { HoursPie } from './hours-pie';
 import { ProgressBars } from './progress-bars';
 import { SwipeDeck } from '../ui/swipe-deck';
 import type { Segment } from './stacked-bar';
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * **Parked, not deleted.** Today renders `ProgressBars` directly now — one
@@ -62,6 +62,8 @@ export function ProgressDeck({
   slices?: Segment[];
   sliceTotal?: number;
 }) {
+  const styles = useStyles();
+
   const [index, setIndex] = useState(0);
 
   if (rings.length === 0) return null;
@@ -113,6 +115,8 @@ export function ProgressDeck({
 }
 
 function Arrow({ side, onPress }: { side: 'left' | 'right'; onPress: () => void }) {
+  const styles = useStyles();
+
   const Icon = side === 'left' ? CaretLeftIcon : CaretRightIcon;
   return (
     <Pressable
@@ -127,19 +131,19 @@ function Arrow({ side, onPress }: { side: 'left' | 'right'; onPress: () => void 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: { gap: 4 },
   title: {
     ...typography.caption,
     fontSize: 14,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
-    paddingTop: spacing.sm,
+    paddingTop: t.spacing.sm,
   },
   stage: { justifyContent: 'center' },
   arrow: {
     position: 'absolute',
-    // Centred on the chart's own height, whatever that turns out to be.
+    // Centred on the t.chart's own height, whatever that turns out to be.
     top: '50%',
     marginTop: -14,
     width: 28,
@@ -147,9 +151,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   arrowLeft: { left: 6 },
   arrowRight: { right: 6 },
@@ -157,21 +161,21 @@ const styles = StyleSheet.create({
     Air above as well as below.
 
     The dots had padding underneath and none above, so they sat hard against
-    the bottom of the chart and read as part of it rather than as a control
+    the bottom of the t.chart and read as part of it rather than as a control
     describing it.
   */
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 5,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
+    paddingTop: t.spacing.md,
+    paddingBottom: t.spacing.md,
   },
   dot: {
     width: 5,
     height: 5,
     borderRadius: 3,
-    backgroundColor: colors.divider,
+    backgroundColor: t.colors.divider,
   },
-  dotOn: { backgroundColor: colors.accent, width: 14 },
-});
+  dotOn: { backgroundColor: t.colors.accent, width: 14 },
+}));

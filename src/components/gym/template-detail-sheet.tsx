@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
   BarbellIcon, CheckIcon, MinusCircleIcon, PencilSimpleIcon, SlidersHorizontalIcon,
@@ -14,7 +14,7 @@ import { WindowFrame } from '../layout/window-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import type { LastPerformed } from '@/features/gym';
 import { formatRest } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
 interface Props {
@@ -58,6 +58,8 @@ export function TemplateDetailSheet({
   onClose, onEditDetails, onOpenExercise, onEditExercise,
   onTogglePinExercise, onRemoveExercise, onAddExercises,
 }: Props) {
+  const styles = useStyles();
+
   const [editing, setEditing] = useState(false);
 
   if (!template) return null;
@@ -230,40 +232,40 @@ export function TemplateDetailSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* Matches SheetFrame's back button so the two ends of the bar balance. */
   action: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
-  actionOn: { backgroundColor: colors.accent },
+  actionOn: { backgroundColor: t.colors.accent },
   description: {
     ...typography.row,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     lineHeight: 20,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.lg,
   },
   detailsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
   },
   detailsText: { flex: 1, gap: 1 },
-  detailsTitle: { ...typography.row, fontWeight: '500', color: colors.text },
-  detailsHint: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-  list: { gap: spacing.md },
+  detailsTitle: { ...typography.row, fontWeight: '500', color: t.colors.text },
+  detailsHint: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+  list: { gap: t.spacing.md },
   missing: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.warm,
+    color: t.colors.warm,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

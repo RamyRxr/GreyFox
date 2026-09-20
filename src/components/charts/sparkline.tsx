@@ -1,6 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { colors, makeStyles } from '@/theme';
 
 interface Props {
   values: number[];
@@ -19,6 +19,8 @@ interface Props {
  * pixels tall, and at this size the two read identically.
  */
 export function Sparkline({ values, color = colors.accent, height = 18, width = 3 }: Props) {
+  const styles = useStyles();
+
   if (values.length === 0) return null;
 
   const max = Math.max(...values, 1);
@@ -45,7 +47,7 @@ export function Sparkline({ values, color = colors.accent, height = 18, width = 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
-  bar: { borderRadius: radius.pill },
-});
+  bar: { borderRadius: t.radius.pill },
+}));

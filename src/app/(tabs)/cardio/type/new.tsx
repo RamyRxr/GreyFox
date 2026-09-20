@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { PencilSimpleIcon, SparkleIcon, TargetIcon } from 'phosphor-react-native';
 
 import {
@@ -8,7 +8,7 @@ import {
 } from '@/components';
 import { useAddCardioType, useCardioPresets } from '@/features/cardio';
 import { parseNumber } from '@/lib';
-import { colors, spacing } from '@/theme';
+import { colors, makeStyles } from '@/theme';
 
 /**
  * `cardio-type-new` — add an activity, from a preset or from scratch.
@@ -18,6 +18,8 @@ import { colors, spacing } from '@/theme';
  * `record-setup`.
  */
 export default function NewCardioTypeScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const addCardioType = useAddCardioType();
   const cardioPresets = useCardioPresets();
@@ -107,7 +109,7 @@ export default function NewCardioTypeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   pad: { paddingHorizontal: 12, paddingBottom: 12 },
-  fields: { gap: spacing.md },
-});
+  fields: { gap: t.spacing.md },
+}));

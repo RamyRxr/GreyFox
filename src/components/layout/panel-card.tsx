@@ -1,5 +1,5 @@
 import { ReactNode, useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -14,7 +14,7 @@ import { ArrowUUpLeftIcon, CheckIcon, GearIcon, PencilSimpleIcon } from 'phospho
 
 import { Card } from './card';
 import { PressableScale } from '../ui/pressable-scale';
-import { colors, radius, spacing, springs, typography } from '@/theme';
+import { colors, makeStyles, springs, typography } from '@/theme';
 
 interface Props {
   /**
@@ -72,6 +72,8 @@ export function PanelCard({
   title, subtitle, children, editing, dimmed, onToggleEdit, onDiscard,
   editLabel = 'Edit', doneLabel = 'Done', onSettings,
 }: Props) {
+  const styles = useStyles();
+
   const showDiscard = !!editing && !!onDiscard;
   /*
     What the screen reader calls this panel.
@@ -164,6 +166,8 @@ function EditPill({
   doneLabel: string;
   title: string;
 }) {
+  const styles = useStyles();
+
   const progress = useSharedValue(editing ? 1 : 0);
 
   useEffect(() => {
@@ -222,32 +226,32 @@ function EditPill({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   head: {
     alignItems: 'center',
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingTop: t.spacing.lg,
+    paddingBottom: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
     gap: 2,
   },
   title: {
     fontSize: 19,
     fontWeight: '700',
     letterSpacing: -0.3,
-    color: colors.text,
+    color: t.colors.text,
   },
   subtitle: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.lg,
+    gap: t.spacing.sm,
+    paddingTop: t.spacing.xs,
+    paddingBottom: t.spacing.lg,
   },
   pill: {
     flexDirection: 'row',
@@ -258,16 +262,16 @@ const styles = StyleSheet.create({
     // is the smallest target that does not get mistapped.
     paddingVertical: 11,
     paddingHorizontal: 20,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
   },
   discardPill: {
     backgroundColor: 'transparent',
-    borderColor: colors.warm + '44',
+    borderColor: t.colors.warm + '44',
   },
   settingsPill: {
-    backgroundColor: colors.inset,
-    borderColor: colors.divider,
+    backgroundColor: t.colors.inset,
+    borderColor: t.colors.divider,
     paddingHorizontal: 16,
     paddingVertical: 11,
     minHeight: 44,
@@ -281,6 +285,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  pillLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
-  pillLabelDone: { color: colors.onAccent },
-});
+  pillLabel: { ...typography.label, fontWeight: '600', color: t.colors.textSecondary },
+  pillLabelDone: { color: t.colors.onAccent },
+}));

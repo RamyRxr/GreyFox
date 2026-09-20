@@ -1,4 +1,4 @@
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   ArrowSquareOutIcon, CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
@@ -16,7 +16,7 @@ import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import { formatDayLabel, formatKg, formatRest } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind } from '@/types';
 
 interface Props {
@@ -67,6 +67,8 @@ export function ExerciseDetailSheet({
   restSeconds, onClose, onEdit, pinned, onTogglePin, onDelete,
   onAddMedia, onRemoveMedia, onOpenSession,
 }: Props) {
+  const styles = useStyles();
+
   if (!exercise) return null;
 
   const allSets = history.flatMap((entry) => entry.sets);
@@ -343,6 +345,8 @@ function HistoryRow({
   restSeconds: number;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   const reps = entry.sets.map((set) => set.reps).join(' · ');
   const totalReps = entry.sets.reduce((sum, set) => sum + set.reps, 0);
 
@@ -428,117 +432,117 @@ function openLink(link: string): void {
   });
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   headActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headIcon: {
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  headIconAccent: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '55' },
+  headIconAccent: { backgroundColor: t.colors.accentMuted, borderColor: t.colors.accent + '55' },
   kindPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
   },
-  kindText: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  kindText: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
 
-  chartWrap: { paddingVertical: spacing.lg },
+  chartWrap: { paddingVertical: t.spacing.lg },
 
-  points: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
-  point: { flexDirection: 'row', gap: spacing.md },
+  points: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md, gap: t.spacing.sm },
+  point: { flexDirection: 'row', gap: t.spacing.md },
   pointDot: {
     width: 5,
     height: 5,
     borderRadius: 3,
     marginTop: 8,
-    backgroundColor: colors.accent,
+    backgroundColor: t.colors.accent,
   },
-  pointText: { flex: 1, ...typography.row, color: colors.text, lineHeight: 21 },
+  pointText: { flex: 1, ...typography.row, color: t.colors.text, lineHeight: 21 },
   description: {
     ...typography.row,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     lineHeight: 21,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.lg,
   },
   descriptionEmpty: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     lineHeight: 18,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.lg,
   },
-  cues: { gap: 7, padding: spacing.lg },
-  cue: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  cues: { gap: 7, padding: t.spacing.lg },
+  cue: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
   cueDot: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.accent,
+    backgroundColor: t.colors.accent,
     marginTop: 7,
   },
-  cueText: { flex: 1, ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 17 },
+  cueText: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.textMuted, lineHeight: 17 },
 
-  links: { padding: spacing.md, gap: 5 },
+  links: { padding: t.spacing.md, gap: 5 },
   link: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
-  linkText: { flex: 1, ...typography.caption, fontSize: 12, color: colors.accent },
+  linkText: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.accent },
 
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
   },
   historyText: { flex: 1, gap: 2 },
-  historyHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  historyDate: { ...typography.row, fontWeight: '500', color: colors.text },
+  historyHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  historyDate: { ...typography.row, fontWeight: '500', color: t.colors.text },
   bestBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.goldMuted,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.goldMuted,
   },
-  bestText: { ...typography.caption, fontSize: 12, fontWeight: '700', color: colors.gold },
+  bestText: { ...typography.caption, fontSize: 12, fontWeight: '700', color: t.colors.gold },
   historySets: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  historyRest: { ...typography.caption, fontSize: 12, color: colors.textFaint },
-  historyRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  historyRest: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
+  historyRight: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   historyWeight: {
     ...typography.row,
     fontWeight: '700',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  historyWeightBest: { color: colors.gold },
+  historyWeightBest: { color: t.colors.gold },
 
   note: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,
   },
-});
+}));

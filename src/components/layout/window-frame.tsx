@@ -7,7 +7,7 @@ import { XIcon } from 'phosphor-react-native';
 
 import { WINDOW_MOTION } from './card-motion';
 import { useKeyboardHeight, useStableFrame, windowLift } from './keyboard-lift';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, spacing, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -67,6 +67,8 @@ interface Props {
 export function WindowFrame({
   visible, title, subtitle, onClose, size = 'fit', actions, header, footer, children,
 }: Props) {
+  const styles = useStyles();
+
   /*
     The keyboard moves this window; it does not resize it.
 
@@ -171,7 +173,7 @@ export function WindowFrame({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* Shrinks with the keyboard, purely so `useStableFrame` can watch it do so. */
   measure: { flex: 1 },
   backdropFill: { flex: 1 },
@@ -185,8 +187,8 @@ const styles = StyleSheet.create({
       the width. Varying it per window is how three windows on one screen ended
       up three different widths.
     */
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xxl,
+    paddingHorizontal: t.spacing.xl,
+    paddingVertical: t.spacing.xxl,
   },
   window: {
     // Never taller than the screen it floats on; shorter whenever it can be.
@@ -195,10 +197,10 @@ const styles = StyleSheet.create({
     maxWidth: 460,
     width: '100%',
     alignSelf: 'center',
-    borderRadius: radius.xl,
-    backgroundColor: colors.bg,
+    borderRadius: t.radius.xl,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     overflow: 'hidden',
   },
   /* A floor, not a height: it still grows past this to the cap above. */
@@ -207,20 +209,20 @@ const styles = StyleSheet.create({
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.md,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.xl,
+    paddingTop: t.spacing.xl,
+    paddingBottom: t.spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.divider,
+    borderBottomColor: t.colors.divider,
   },
   headText: { flex: 1, gap: 2 },
-  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
-  subtitle: { ...typography.caption, fontSize: 12.5, color: colors.textMuted, lineHeight: 17 },
+  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.3, color: t.colors.text },
+  subtitle: { ...typography.caption, fontSize: 12.5, color: t.colors.textMuted, lineHeight: 17 },
   close: {
-    width: 36, height: 36, borderRadius: radius.sm,
+    width: 36, height: 36, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
   /*
     Hugs its contents, and shrinks to fit when there are more of them than the
@@ -230,7 +232,7 @@ const styles = StyleSheet.create({
     size that used to exist filled the screen whatever it held, which left an
     empty day's window mostly empty — a lot of nothing, framed.
   */
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  header: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md },
   body: { flexGrow: 0 },
   /*
     Takes the room the window was given, rather than only what it needs.
@@ -239,12 +241,12 @@ const styles = StyleSheet.create({
     bunched at the top and the footer floating in the middle of it.
   */
   bodyFilled: { flex: 1, flexGrow: 1 },
-  bodyContent: { padding: spacing.lg, gap: spacing.md },
+  bodyContent: { padding: t.spacing.lg, gap: t.spacing.md },
   footer: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.lg,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
-});
+}));

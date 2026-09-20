@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { colors, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   size?: number;
@@ -19,6 +19,8 @@ interface Props {
  * more literal silhouette does not.
  */
 export function Logo({ size = 22, withName }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.row}>
       <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -41,13 +43,13 @@ export function Logo({ size = 22, withName }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   name: {
     ...typography.cardLabel,
     fontSize: 12,
     letterSpacing: 2,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textTransform: 'uppercase',
   },
-});
+}));

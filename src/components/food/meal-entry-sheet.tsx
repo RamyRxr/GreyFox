@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import {
   BookmarkSimpleIcon, CheckIcon, ForkKnifeIcon, SparkleIcon, TrashIcon, WarningIcon,
 } from 'phosphor-react-native';
@@ -12,7 +12,7 @@ import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 
 import { totalsForItems } from '@/features/nutrition';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import { describeMealClash, parseNumber, type MealClash } from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -61,6 +61,8 @@ export function MealEntrySheet({
   visible, meal, fields, foods, savedMeals,
   onClose, onSave, onSaveRecipe, onDelete, onAddFood,
 }: Props) {
+  const styles = useStyles();
+
   /*
     Seeded on mount. The caller keys this window on what is being logged, so
     each open is a fresh one — see the same note on `FoodFormSheet`.
@@ -357,32 +359,32 @@ export function MealEntrySheet({
   );
 }
 
-const styles = StyleSheet.create({
-  head: { gap: spacing.md },
+const useStyles = makeStyles((t) => ({
+  head: { gap: t.spacing.md },
   /* Gold, not warm: nothing has gone wrong, the meal is simply already here. */
   clash: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.goldMuted,
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.goldMuted,
     borderWidth: 1,
-    borderColor: colors.gold + '44',
+    borderColor: t.colors.gold + '44',
   },
   clashText: {
     flex: 1,
     ...typography.caption,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.gold,
+    color: t.colors.gold,
   },
   /* A chapter break and its contents — the panel's replacement. */
-  section: { gap: spacing.sm },
+  section: { gap: t.spacing.sm },
   /* 34pt with its hit slop, in a 36pt head. See `WindowFrame`. */
   headButton: {
-    width: 34, height: 34, borderRadius: radius.sm,
+    width: 34, height: 34, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
@@ -391,14 +393,14 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 9,
     paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  chipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
-  chipLabel: { fontSize: 12.5, fontWeight: '500', color: colors.textSecondary },
-  chipLabelOn: { color: colors.accent },
+  chipOn: { backgroundColor: t.colors.accentMuted, borderColor: t.colors.accent },
+  chipLabel: { fontSize: 12.5, fontWeight: '500', color: t.colors.textSecondary },
+  chipLabelOn: { color: t.colors.accent },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
-});
+}));

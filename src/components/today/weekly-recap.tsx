@@ -1,8 +1,7 @@
-import { StyleSheet, Text, View , Pressable } from 'react-native';
+import { Text, View , Pressable } from 'react-native';
 import { XIcon } from 'phosphor-react-native';
 
-
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 export interface RecapStat {
   label: string;
@@ -25,6 +24,8 @@ interface Props {
  * Dismissible, and it stays dismissed — a recap that reappears is nagging.
  */
 export function WeeklyRecap({ title, stats, onDismiss }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.card}>
       <View style={styles.head}>
@@ -53,25 +54,25 @@ export function WeeklyRecap({ title, stats, onDismiss }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    padding: spacing.lg,
-    gap: spacing.sm,
+    borderTopColor: t.colors.edgeHighlight,
+    padding: t.spacing.lg,
+    gap: t.spacing.sm,
   },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  kicker: { ...typography.kicker, color: colors.gold },
-  title: { ...typography.row, color: colors.text },
-  stats: { flexDirection: 'row', gap: spacing.lg, marginTop: 2 },
+  kicker: { ...typography.kicker, color: t.colors.gold },
+  title: { ...typography.row, color: t.colors.text },
+  stats: { flexDirection: 'row', gap: t.spacing.lg, marginTop: 2 },
   stat: { gap: 1 },
   statValue: {
     ...typography.statValue,
     fontSize: 16,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  statLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-});
+  statLabel: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+}));

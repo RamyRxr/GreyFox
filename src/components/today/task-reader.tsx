@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CheckCircleIcon, CircleIcon } from 'phosphor-react-native';
 
 import { WindowFrame } from '../layout/window-frame';
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { TodoItem, TodoQuadrant } from '@/types';
 
 /**
@@ -44,6 +44,8 @@ interface Props {
  * places that can rename a task.
  */
 export function TaskReader({ task, onClose }: Props) {
+  const styles = useStyles();
+
   return (
     <WindowFrame
       visible={task !== null}
@@ -70,14 +72,14 @@ export function TaskReader({ task, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  body: { gap: spacing.lg, paddingBottom: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  body: { gap: t.spacing.lg, paddingBottom: t.spacing.sm },
   state: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  stateLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  stateLabel: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   text: {
     fontSize: 17,
     lineHeight: 25,
-    color: colors.text,
+    color: t.colors.text,
   },
-  textDone: { color: colors.textMuted, textDecorationLine: 'line-through' },
-});
+  textDone: { color: t.colors.textMuted, textDecorationLine: 'line-through' },
+}));

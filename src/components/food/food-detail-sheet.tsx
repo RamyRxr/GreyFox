@@ -6,7 +6,7 @@ import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
 interface Props {
@@ -39,6 +39,8 @@ interface Props {
  * against a food nobody measured is the app inventing a number.
  */
 export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Props) {
+  const styles = useStyles();
+
   const carried = food
     ? fields.filter((field) => food.per100g[field.id] !== undefined)
     : [];
@@ -118,61 +120,61 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   headAction: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
   /* Thumbnail beside the name, not a portrait above it — the name leads. */
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
   heroText: { flex: 1 },
-  image: { width: 72, height: 72, borderRadius: radius.lg },
+  image: { width: 72, height: 72, borderRadius: t.radius.lg },
   imageEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   card: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
     overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
   },
-  rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.divider },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  name: { flex: 1, ...typography.row, color: colors.text },
+  name: { flex: 1, ...typography.row, color: t.colors.text },
   value: {
     ...typography.value,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  unit: { ...typography.caption, color: colors.textMuted, minWidth: 26 },
+  unit: { ...typography.caption, color: t.colors.textMuted, minWidth: 26 },
   empty: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
-    paddingVertical: spacing.xl,
+    paddingVertical: t.spacing.xl,
   },
   note: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
-    paddingTop: spacing.sm,
+    paddingTop: t.spacing.sm,
   },
-});
+}));

@@ -343,8 +343,17 @@ export interface TrackPoint {
 
 export type GraphView = 'day' | 'week' | 'month' | 'year';
 
+export type ThemePreference = 'dark' | 'light' | 'system';
+
 export interface Settings {
-  theme: 'dark';
+  /**
+   * Which palette to use. `system` follows the phone.
+   *
+   * It was `'dark'` — the only value the app could render — until the
+   * stylesheets moved behind `makeStyles`. The column has always been text;
+   * only what the app is prepared to read out of it has changed.
+   */
+  theme: ThemePreference;
   language: string;
   /** 0 = Sunday, 1 = Monday. */
   startOfWeek: 0 | 1;

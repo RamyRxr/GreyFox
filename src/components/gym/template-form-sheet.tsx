@@ -15,7 +15,7 @@ import { WindowFrame } from '../layout/window-frame';
 import { TextField } from '../ui/text-field';
 import { Toggle } from '../ui/toggle';
 import { formatRest, parseNumber } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
 
 /** One tap of the rest stepper. Rest is adjusted in fives, never in ones. */
@@ -90,6 +90,8 @@ export function TemplateFormSheet({
   visible, inline, template, defaultRestSeconds, exercises, groups,
   initialExerciseIds = [], onNewExercise, onClose, onSave,
 }: Props) {
+  const styles = useStyles();
+
   const [name, setName] = useState(template?.name ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
 
@@ -460,6 +462,8 @@ function Stepper({
   onChange: (next: number) => void;
   label: string;
 }) {
+  const styles = useStyles();
+
   const clamp = (next: number) => Math.min(Math.max(Math.round(next), min), max);
 
   return (
@@ -502,7 +506,7 @@ function Stepper({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   action: { flex: 1 },
   off: { opacity: 0.4 },
   /* What is in the day, as removable chips — the order they were chosen in. */
@@ -510,8 +514,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.sm,
   },
   chosenChip: {
     flexDirection: 'row',
@@ -520,62 +524,62 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     paddingVertical: 7,
     paddingHorizontal: 11,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accentMuted,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
   },
-  chosenLabel: { flexShrink: 1, fontSize: 12.5, fontWeight: '500', color: colors.accent },
-  chooseWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  chosenLabel: { flexShrink: 1, fontSize: 12.5, fontWeight: '500', color: t.colors.accent },
+  chooseWrap: { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.lg },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  pickRowOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  pickRowOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
   pickCheck: {
     width: 20, height: 20, borderRadius: 10,
-    borderWidth: 1.5, borderColor: colors.neutral700,
+    borderWidth: 1.5, borderColor: t.colors.neutral700,
     alignItems: 'center', justifyContent: 'center',
   },
-  pickCheckOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  pickCheckOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   pickText: { flex: 1, gap: 1 },
-  pickName: { ...typography.row, color: colors.text },
-  pickSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-  fields: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  pickName: { ...typography.row, color: t.colors.text },
+  pickSub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+  fields: { gap: t.spacing.md, paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.lg },
   hint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     lineHeight: 16,
-    marginTop: -spacing.xs,
+    marginTop: -t.spacing.xs,
   },
   cardHint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     lineHeight: 16,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.lg,
   },
 
   /* --- the inherit switch --- */
   inheritRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
   },
   inheritText: { flex: 1, gap: 2 },
-  inheritLabel: { ...typography.row, color: colors.text },
-  inheritHint: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
+  inheritLabel: { ...typography.row, color: t.colors.text },
+  inheritHint: { ...typography.caption, fontSize: 12, color: t.colors.textMuted, lineHeight: 15 },
   inherited: {
     height: STEPPER_HEIGHT,
     alignItems: 'center',
@@ -586,10 +590,10 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '700',
     letterSpacing: -0.4,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  inheritedLabel: { ...typography.caption, fontSize: 11, color: colors.textFaint },
+  inheritedLabel: { ...typography.caption, fontSize: 11, color: t.colors.textFaint },
 
   /* --- the two halves --- */
   split: {
@@ -598,40 +602,40 @@ const styles = StyleSheet.create({
     // rather than the height of whichever one is written first.
     alignItems: 'stretch',
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   half: {
     flex: 1,
     alignItems: 'center',
     gap: 7,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
+    paddingVertical: t.spacing.lg,
+    paddingHorizontal: t.spacing.md,
   },
   halfFill: { alignSelf: 'stretch' },
   halfLabel: {
     ...typography.cardLabel,
     fontSize: 11,
     letterSpacing: 1.2,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
   },
-  splitRule: { width: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  splitRule: { width: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
 
   /* --- stepper --- */
   stepperRow: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'stretch',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
   },
   stepperButton: {
     width: 30,
     height: 30,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: t.colors.accent + '44',
   },
   stepperOff: { opacity: 0.35 },
   valueBox: {
@@ -639,10 +643,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: STEPPER_HEIGHT,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   valueInput: {
     alignSelf: 'stretch',
@@ -650,11 +654,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     letterSpacing: -0.3,
-    color: colors.text,
+    color: t.colors.text,
     // Without this the value visibly jitters as the stepper changes its width.
     fontVariant: ['tabular-nums'],
     paddingVertical: 0,
     height: 21,
   },
-  valueUnit: { ...typography.caption, fontSize: 10.5, color: colors.textFaint },
-});
+  valueUnit: { ...typography.caption, fontSize: 10.5, color: t.colors.textFaint },
+}));

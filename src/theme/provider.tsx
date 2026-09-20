@@ -1,5 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import {
+  StyleSheet, useColorScheme,
+  type ImageStyle, type TextStyle, type ViewStyle,
+} from 'react-native';
 
 import {
   applyColorScheme, categoryColors, chart, dataPalette, darkColors,
@@ -99,7 +102,15 @@ export function useTheme(): Theme {
   };
 }
 
-type NamedStyles = Record<string, object>;
+/**
+ * The same generic shape `StyleSheet.create` uses.
+ *
+ * `Record<string, object>` looked equivalent and was not: it widens every
+ * literal, so `overflow: 'hidden'` infers as `string` and stops being
+ * assignable to a style prop. Constraining against `T` itself is what keeps
+ * the literals.
+ */
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
 
 /**
  * A stylesheet that follows the theme.
@@ -116,7 +127,9 @@ type NamedStyles = Record<string, object>;
  * There are exactly two possible answers, so both are cached and the hook
  * picks one.
  */
-export function makeStyles<T extends NamedStyles>(build: (theme: Theme) => T): () => T {
+export function makeStyles<T extends NamedStyles<T> | NamedStyles<unknown>>(
+  build: (theme: Theme) => T,
+): () => T {
   const cache = new Map<ColorScheme, T>();
 
   return function useStyles(): T {

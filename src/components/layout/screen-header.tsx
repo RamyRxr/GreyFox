@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { CaretLeftIcon, FireIcon, XIcon } from 'phosphor-react-native';
 import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Logo } from './logo';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * Three header types, and only three.
@@ -48,6 +48,8 @@ interface Props {
  * Everything secondary sits underneath it, so the two never compete.
  */
 export function ScreenHeader({ variant, title, subtitle, streak, control }: Props) {
+  const styles = useStyles();
+
   const router = useRouter();
 
   return (
@@ -96,6 +98,8 @@ function NavButton({
   label: string;
   children: ReactNode;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       onPress={onPress}
@@ -109,7 +113,7 @@ function NavButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /*
     The top padding is the gap between the status bar and the first control,
     and 7 was not one. The back button landed about thirty points down a screen
@@ -117,12 +121,12 @@ const styles = StyleSheet.create({
     cut-out, so it read as pushed into the corner rather than placed there.
     The bar gives a little of it back below, so the title does not travel.
   */
-  wrap: { paddingTop: spacing.lg, paddingBottom: spacing.sm, gap: 2 },
+  wrap: { paddingTop: t.spacing.lg, paddingBottom: t.spacing.sm, gap: 2 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    marginBottom: t.spacing.sm,
   },
   // Wide enough for the streak badge, so the logo stays centred either way.
   side: { width: 56, alignItems: 'flex-start' },
@@ -145,17 +149,17 @@ const styles = StyleSheet.create({
   nav: {
     width: 34,
     height: 34,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  title: { ...typography.title, color: colors.text, textAlign: 'center' },
+  title: { ...typography.title, color: t.colors.text, textAlign: 'center' },
   subtitle: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
   },
   streak: {
@@ -164,10 +168,10 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 4,
     paddingHorizontal: 9,
-    borderRadius: radius.pill,
-    backgroundColor: colors.goldMuted,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.goldMuted,
     borderWidth: 1,
-    borderColor: colors.gold + '55',
+    borderColor: t.colors.gold + '55',
   },
-  streakText: { fontSize: 12.5, fontWeight: '600', color: colors.gold },
-});
+  streakText: { fontSize: 12.5, fontWeight: '600', color: t.colors.gold },
+}));

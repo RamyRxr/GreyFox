@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { makeStyles } from '@/theme';
+import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import Animated, {
   Easing, useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
@@ -32,6 +33,8 @@ interface Props {
  * when nothing did.
  */
 export function AutoHeight({ children, duration = 300, style }: Props) {
+  const styles = useStyles();
+
   const height = useSharedValue(0);
   const [measured, setMeasured] = useState(false);
 
@@ -68,10 +71,10 @@ export function AutoHeight({ children, duration = 300, style }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* Clipped, so contents taller than the current height do not spill while it
      is still closing. */
   wrap: { overflow: 'hidden' },
   /* Out of flow, so what is inside cannot fight the height being animated. */
   free: { position: 'absolute', top: 0, left: 0, right: 0 },
-});
+}));

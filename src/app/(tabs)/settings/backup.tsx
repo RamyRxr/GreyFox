@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 import { DownloadSimpleIcon, UploadSimpleIcon, WarningIcon } from 'phosphor-react-native';
 
 import {
@@ -8,7 +8,7 @@ import {
 import {
   applyBackup, discardStagedBackup, exportBackup, inspectBackup, pickBackupFile,
 } from '@/db/backup';
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * `settings-backup` — added, because the prototype's General screen has a
@@ -19,6 +19,8 @@ import { colors, spacing, typography } from '@/theme';
  * phone, a reinstall, or a move to a new device.
  */
 export default function BackupSettingsScreen() {
+  const styles = useStyles();
+
   const [lastExport, setLastExport] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -149,18 +151,18 @@ export default function BackupSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   body: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     lineHeight: 17,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.md,
   },
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

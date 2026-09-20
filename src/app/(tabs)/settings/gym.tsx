@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   CaretRightIcon, ClipboardTextIcon, MinusIcon, PlusIcon,
   SquaresFourIcon, TimerIcon,
@@ -21,7 +21,7 @@ import {
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import { parseNumber } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
 /**
@@ -69,6 +69,7 @@ const CLOSED = { subject: null, open: false, opens: 0 };
  * pushes everything below it down the screen and loses your place.
  */
 export default function GymSettingsScreen() {
+  const styles = useStyles();
 
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
@@ -545,6 +546,8 @@ export default function GymSettingsScreen() {
 
 /** A link, not a button. It goes somewhere; it does not do anything. */
 function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       style={styles.seeAll}
@@ -567,6 +570,8 @@ function Stepper({
   disabled: boolean;
   label: string;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       style={[styles.stepper, disabled && styles.stepperDisabled]}
@@ -580,24 +585,24 @@ function Stepper({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* --- rest timer --- */
   rest: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.sm,
   },
   stepper: {
     width: 46,
     height: 46,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: t.colors.accent + '44',
   },
   stepperDisabled: { opacity: 0.35 },
   restBox: {
@@ -606,30 +611,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 1,
     height: 46,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   restInput: {
     textAlign: 'center',
     fontSize: 20,
     fontWeight: '700',
     letterSpacing: -0.3,
-    color: colors.text,
+    color: t.colors.text,
     // Without this the value visibly jitters as the stepper changes its width.
     fontVariant: ['tabular-nums'],
     paddingVertical: 0,
   },
-  restUnit: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  restUnit: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   restHint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     lineHeight: 15,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.md,
+    paddingBottom: t.spacing.lg,
   },
 
   /* --- group preview row --- */
@@ -640,13 +645,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: spacing.sm,
+    paddingVertical: t.spacing.sm,
   },
-  seeAllLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
+  seeAllLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

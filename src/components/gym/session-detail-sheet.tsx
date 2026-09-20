@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle, useSharedValue, withDelay, withSpring,
 } from 'react-native-reanimated';
@@ -10,7 +10,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import { formatDayLabel, formatKg, formatRest } from '@/lib';
-import { colors, radius, spacing, springs, typography } from '@/theme';
+import { colors, makeStyles, springs, typography } from '@/theme';
 import type { ExerciseHistoryEntry } from '@/types';
 
 interface Props {
@@ -39,6 +39,8 @@ interface Props {
 export function SessionDetailSheet({
   visible, inline, exerciseName, entry, restSeconds, onClose,
 }: Props) {
+  const styles = useStyles();
+
   if (!entry) return null;
 
   const sets = entry.sets;
@@ -132,6 +134,8 @@ function SetRow({
   isTop: boolean;
   delay: number;
 }) {
+  const styles = useStyles();
+
   const grown = useSharedValue(0);
 
   // In an effect, not during render: a shared value is a mutable box, and
@@ -164,6 +168,8 @@ function SetRow({
 }
 
 function Total({ label, value, hint }: { label: string; value: string; hint: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.total}>
       <Text style={styles.totalLabel}>{label}</Text>
@@ -173,16 +179,16 @@ function Total({ label, value, hint }: { label: string; value: string; hint: str
   );
 }
 
-const styles = StyleSheet.create({
-  rows: { padding: spacing.md, gap: 5 },
+const useStyles = makeStyles((t) => ({
+  rows: { padding: t.spacing.md, gap: 5 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: t.spacing.md,
     height: 40,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     overflow: 'hidden',
   },
   /* Sits behind the text, so the row is the bar rather than having one. */
@@ -191,52 +197,52 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: colors.accentDeep + '4d',
+    backgroundColor: t.colors.accentDeep + '4d',
   },
-  fillTop: { backgroundColor: colors.goldMuted },
+  fillTop: { backgroundColor: t.colors.goldMuted },
   setNumber: {
     ...typography.caption,
     fontSize: 12,
     letterSpacing: 0.8,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     width: 42,
   },
   reps: {
     flex: 1,
     ...typography.row,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   weightWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   weight: {
     ...typography.row,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  weightTop: { color: colors.gold },
+  weightTop: { color: t.colors.gold },
 
-  totals: { flexDirection: 'row', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  totals: { flexDirection: 'row', paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.lg },
   total: { flex: 1, gap: 1 },
   totalLabel: {
     ...typography.caption,
     fontSize: 12,
     letterSpacing: 0.8,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
   },
   totalValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  totalHint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  totalHint: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
 
   note: {
     ...typography.row,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     lineHeight: 20,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.lg,
   },
-});
+}));

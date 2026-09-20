@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, spacing, typography } from '@/theme';
 
 interface Props {
   label: string;
@@ -35,6 +35,8 @@ interface Props {
  * it does that: it reads as a chapter break rather than as another container.
  */
 export function SectionDivider({ label, icon, value, action, caption }: Props) {
+  const styles = useStyles();
+
   const rule = (
     <View style={styles.row}>
       <View style={styles.line} />
@@ -58,25 +60,25 @@ export function SectionDivider({ label, icon, value, action, caption }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
+    gap: t.spacing.md,
+    paddingTop: t.spacing.md,
+    paddingBottom: t.spacing.xs,
   },
   withCaption: { gap: 2 },
   caption: {
     ...typography.caption,
     fontSize: 14,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
     lineHeight: 19,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xs,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.xs,
   },
-  line: { flex: 1, height: 1, backgroundColor: colors.divider },
+  line: { flex: 1, height: 1, backgroundColor: t.colors.divider },
   labelGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   /* Two points up and bold: a chapter break should read as one. */
   label: {
@@ -84,15 +86,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 1.6,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
   value: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
-});
+}));
 
 /**
  * A break between two charts inside one card.

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { TimerIcon, XIcon } from 'phosphor-react-native';
 
 import { useRestTimer } from '@/stores/rest-timer';
 import { formatClock } from '@/lib';
-import { colors, motion, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, motion, typography } from '@/theme';
 
 /**
  * A floating rest countdown.
@@ -18,6 +18,8 @@ import { colors, motion, radius, spacing, typography } from '@/theme';
  * cannot get rid of is an irritation, not a feature.
  */
 export function RestTimerChip() {
+  const styles = useStyles();
+
   const remaining = useRestTimer((state) => state.remaining);
   const paused = useRestTimer((state) => state.paused);
   const duration = useRestTimer((state) => state.duration);
@@ -72,31 +74,31 @@ export function RestTimerChip() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
     paddingVertical: 9,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accentMuted,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
   },
-  label: { ...typography.caption, color: colors.textSecondary },
+  label: { ...typography.caption, color: t.colors.textSecondary },
   time: {
     ...typography.row,
-    color: colors.accent,
+    color: t.colors.accent,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   track: {
     flex: 1,
     height: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.bg,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.bg,
     overflow: 'hidden',
   },
-  fill: { height: '100%', backgroundColor: colors.accent, borderRadius: radius.pill },
-});
+  fill: { height: '100%', backgroundColor: t.colors.accent, borderRadius: t.radius.pill },
+}));

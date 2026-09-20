@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles } from '@/theme';
 
 interface Props {
   label: string;
@@ -10,6 +10,8 @@ interface Props {
 }
 
 export function Chip({ label, selected, onPress, icon }: Props) {
+  const styles = useStyles();
+
   return (
     <Pressable
       onPress={onPress}
@@ -24,22 +26,24 @@ export function Chip({ label, selected, onPress, icon }: Props) {
 }
 
 export function ChipRow({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
+
   return <View style={styles.row}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingVertical: 7,
     paddingHorizontal: 12,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  selected: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  label: { fontSize: 12.5, color: colors.textSecondary },
-  selectedLabel: { color: colors.accent },
-});
+  selected: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
+  label: { fontSize: 12.5, color: t.colors.textSecondary },
+  selectedLabel: { color: t.colors.accent },
+}));

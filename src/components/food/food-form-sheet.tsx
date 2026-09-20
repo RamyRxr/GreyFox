@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Animated from 'react-native-reanimated';
 import {
@@ -15,7 +15,7 @@ import { TextField } from '../ui/text-field';
 import { PANEL_MOTION } from '../layout/card-motion';
 import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
 interface Props {
@@ -64,6 +64,8 @@ interface Props {
 export function FoodFormSheet({
   visible, food, fields, onClose, onSave, onAddField,
 }: Props) {
+  const styles = useStyles();
+
   /*
     Opened once, per food.
 
@@ -450,23 +452,23 @@ export function FoodFormSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  head: { gap: spacing.md },
+const useStyles = makeStyles((t) => ({
+  head: { gap: t.spacing.md },
   /* Bottom-aligned: the square ends level with the box, not with the label. */
-  identity: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  identity: { flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing.sm },
   grow: { flex: 1 },
   /* 48 square — the height of the title field it stands beside. */
   imagePicker: {
-    width: 48, height: 48, borderRadius: radius.sm,
+    width: 48, height: 48, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',
     gap: 1,
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
     overflow: 'hidden',
   },
-  imageHint: { ...typography.caption, fontSize: 10.5, color: colors.accent },
+  imageHint: { ...typography.caption, fontSize: 10.5, color: t.colors.accent },
   preview: { width: '100%', height: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {
@@ -475,14 +477,14 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 6,
     paddingHorizontal: 12,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  chipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent + '55' },
-  chipLabel: { fontSize: 12.5, fontWeight: '500', color: colors.textSecondary },
-  chipLabelOn: { color: colors.accent },
+  chipOn: { backgroundColor: t.colors.accentMuted, borderColor: t.colors.accent + '55' },
+  chipLabel: { fontSize: 12.5, fontWeight: '500', color: t.colors.textSecondary },
+  chipLabelOn: { color: t.colors.accent },
   /* The colour, at the width of the word it belongs to. */
   chipRule: { alignSelf: 'stretch', height: 2, borderRadius: 1 },
   addValue: {
@@ -490,18 +492,18 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.accent + '66',
+    borderColor: t.colors.accent + '66',
   },
   newField: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
   },
   newFieldHead: { flexDirection: 'row', alignItems: 'center' },
   newFieldTitle: {
@@ -509,23 +511,23 @@ const styles = StyleSheet.create({
     ...typography.cardLabel,
     fontSize: 11,
     letterSpacing: 1,
-    color: colors.accent,
+    color: t.colors.accent,
   },
-  newFieldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  newFieldRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   newNameBox: {
     flex: 1,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   /* 42, matching UnitInput beside it — not the 54 a field owning its line gets. */
-  newNameInput: { ...typography.row, fontSize: 14.5, color: colors.text, height: 42 },
+  newNameInput: { ...typography.row, fontSize: 14.5, color: t.colors.text, height: 42 },
   newFieldHint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     lineHeight: 15,
   },
   /* The closed select: the answer, and the fact that there are others. */
@@ -536,24 +538,24 @@ const styles = StyleSheet.create({
     gap: 6,
     width: 78,
     height: 42,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  selectOn: { borderColor: colors.accent },
+  selectOn: { borderColor: t.colors.accent },
   selectValue: {
     ...typography.label,
     fontSize: 14,
     fontWeight: '600',
-    color: colors.accent,
+    color: t.colors.accent,
   },
   /* The open list. One line each, so it reads down rather than across. */
   options: {
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
     overflow: 'hidden',
   },
   option: {
@@ -561,15 +563,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: t.spacing.md,
   },
-  optionOn: { backgroundColor: colors.accentMuted },
+  optionOn: { backgroundColor: t.colors.accentMuted },
   optionLabel: {
     ...typography.label,
     fontSize: 14,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
-  optionLabelOn: { color: colors.accent, fontWeight: '600' },
+  optionLabelOn: { color: t.colors.accent, fontWeight: '600' },
   /*
     Centred, so a last row of two sits under the middle of the grid rather
     than hugging the left edge with a hole beside it.
@@ -594,14 +596,14 @@ const styles = StyleSheet.create({
     gap: 3,
     paddingVertical: 6,
     paddingHorizontal: 4,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   /* The caret is in this one. */
-  cellOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  cellName: { ...typography.caption, fontSize: 11.5, color: colors.textSecondary },
+  cellOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
+  cellName: { ...typography.caption, fontSize: 11.5, color: t.colors.textSecondary },
   cellRule: { width: 22, height: 2, borderRadius: 1 },
   cellValue: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   cellInput: {
@@ -609,18 +611,18 @@ const styles = StyleSheet.create({
     ...typography.value,
     fontSize: 15,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     height: 26,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
-  cellUnit: { ...typography.caption, fontSize: 11, color: colors.textMuted },
+  cellUnit: { ...typography.caption, fontSize: 11, color: t.colors.textMuted },
   warning: {
     ...typography.caption,
-    color: colors.warm,
+    color: t.colors.warm,
     textAlign: 'center',
-    paddingVertical: spacing.md,
+    paddingVertical: t.spacing.md,
   },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
-});
+}));

@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
 /**
@@ -62,6 +62,8 @@ interface Props {
 export function ValueTable({
   fields, values, faded, onToggle, onEdit, editing,
 }: Props) {
+  const styles = useStyles();
+
   const rows: NutritionField[][] = [];
   for (let at = 0; at < fields.length; at += PER_ROW) {
     rows.push(fields.slice(at, at + PER_ROW));
@@ -166,6 +168,8 @@ export function ValueTable({
  * which is exactly the platform this is built for.
  */
 function Dashes() {
+  const styles = useStyles();
+
   return (
     <View style={styles.dashes}>
       {Array.from({ length: DASHES }, (unused, at) => (
@@ -243,26 +247,26 @@ export function useVisibleValues(
   };
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.sm },
   /* Centred, so a short last row sits under the middle of the row above it. */
   card: { alignItems: 'center' },
   row: {
     flexDirection: 'row',
     alignSelf: 'stretch',
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    paddingVertical: t.spacing.md,
+    backgroundColor: t.colors.surface,
   },
   rowFirst: {
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: t.radius.lg,
+    borderTopRightRadius: t.radius.lg,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   /* A hairline where one row meets the next, so the T reads as two steps. */
   rowJoined: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   /*
     Only a row that is not full is centred and narrowed.
@@ -273,8 +277,8 @@ const styles = StyleSheet.create({
   */
   rowPartial: { alignSelf: 'center' },
   rowLast: {
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    borderBottomLeftRadius: t.radius.lg,
+    borderBottomRightRadius: t.radius.lg,
   },
   /*
     The padding lives on the column, not on the row.
@@ -288,20 +292,20 @@ const styles = StyleSheet.create({
   /* Offered, not on: dim enough to read as absent, legible enough to choose. */
   columnFaded: { opacity: 0.35 },
   dashes: { width: 1, alignSelf: 'stretch', justifyContent: 'space-between' },
-  dash: { width: 1, height: 3, backgroundColor: colors.divider },
-  name: { ...typography.caption, fontSize: 13.5, color: colors.textSecondary },
+  dash: { width: 1, height: 3, backgroundColor: t.colors.divider },
+  name: { ...typography.caption, fontSize: 13.5, color: t.colors.textSecondary },
   rule: { width: 22, height: 2, borderRadius: 1 },
   value: {
     fontSize: 17,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   unit: {
     ...typography.caption,
     fontSize: 13,
     fontWeight: '400',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
   /*
     Sits on the card's corner, over the border. Filled with the page background
@@ -317,16 +321,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.accent + '66',
+    borderColor: t.colors.accent + '66',
   },
-  cornerOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  cornerOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   hint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     lineHeight: 16,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: t.spacing.xs,
   },
-});
+}));

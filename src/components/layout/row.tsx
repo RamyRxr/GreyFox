@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CaretRightIcon } from 'phosphor-react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   label: string;
@@ -32,6 +32,8 @@ interface Props {
 export function Row({
   label, sub, value, icon, right, onPress, chevron, accent, danger,
 }: Props) {
+  const styles = useStyles();
+
   const showChevron = chevron ?? (onPress !== undefined && right === undefined);
 
   const content = (
@@ -65,19 +67,19 @@ export function Row({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   pressed: { opacity: 0.6 },
   texts: { flex: 1, gap: 2, minWidth: 0 },
-  label: { ...typography.row, color: colors.text },
-  sub: { ...typography.caption, color: colors.textMuted },
-  value: { ...typography.value, color: colors.textSecondary },
-});
+  label: { ...typography.row, color: t.colors.text },
+  sub: { ...typography.caption, color: t.colors.textMuted },
+  value: { ...typography.value, color: t.colors.textSecondary },
+}));

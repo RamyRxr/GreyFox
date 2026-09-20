@@ -19,7 +19,7 @@ import {
   useSetNutritionFieldOnGraph, useSetNutritionFieldTargetOnGraph, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { HOURS_IN_DAY, freeTargetHours } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 /** What the edit dialog is currently open on. `opens` keys its remount. */
 interface Editing {
@@ -49,6 +49,8 @@ const CLOSED: Editing = {
  * cluttering the plot, and five goal lines on a five-line chart is ten lines.
  */
 export default function GraphsSettingsScreen() {
+  const styles = useStyles();
+
   const categories = useHourCategories();
   const fields = useNutritionFields();
 
@@ -309,6 +311,8 @@ function MasterRow({
   value: boolean;
   onValueChange: (value: boolean) => void;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.masterRow}>
       <View style={styles.masterIcon}>{icon}</View>
@@ -343,6 +347,8 @@ function SeriesRow({
   onToggleGraph: (value: boolean) => void;
   onToggleTarget: (value: boolean) => void;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={[styles.series, index > 0 && styles.divided]}>
       <View style={[styles.dot, { backgroundColor: color }, !onGraph && styles.dotOff]} />
@@ -386,61 +392,61 @@ function SeriesRow({
   );
 }
 
-const styles = StyleSheet.create({
-  budget: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 6 },
+const useStyles = makeStyles((t) => ({
+  budget: { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.md, gap: 6 },
 
   masterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   masterIcon: {
-    width: 30, height: 30, borderRadius: radius.sm,
+    width: 30, height: 30, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   masterText: { flex: 1, gap: 1 },
-  masterLabel: { ...typography.row, color: colors.text },
-  masterSub: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  masterLabel: { ...typography.row, color: t.colors.text },
+  masterSub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
 
   series: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
   },
-  divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.divider },
   /* The series' identity, at the size the Hours screen gives it. */
   dot: { width: 14, height: 14, borderRadius: 7 },
   dotOff: { opacity: 0.3 },
   seriesText: { flex: 1, gap: 1 },
-  seriesName: { ...typography.row, fontWeight: '500', color: colors.text },
+  seriesName: { ...typography.row, fontWeight: '500', color: t.colors.text },
   seriesSub: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  dimmed: { color: colors.textMuted },
+  dimmed: { color: t.colors.textMuted },
   edit: {
-    width: 34, height: 34, borderRadius: radius.sm,
+    width: 34, height: 34, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
   },
   /* The two switches sit as a pair, each under its own tiny icon. */
-  toggles: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  toggles: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   toggleCell: { alignItems: 'center', gap: 3 },
   disabled: { opacity: 0.35 },
 
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

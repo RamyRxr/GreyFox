@@ -1,8 +1,8 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { CheckIcon, XIcon } from 'phosphor-react-native';
 
 import { NUTRITION_UNITS } from './add-field-dialog';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -30,6 +30,8 @@ interface Props {
  * for it would be a bigger gesture than the change it makes.
  */
 export function UnitPicker({ visible, label, value, onPick, onClose }: Props) {
+  const styles = useStyles();
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -85,44 +87,44 @@ export function UnitPicker({ visible, label, value, onPick, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: t.spacing.xl,
   },
   window: {
     width: '100%',
     maxWidth: 320,
     alignSelf: 'center',
-    borderRadius: radius.lg,
-    backgroundColor: colors.bg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     overflow: 'hidden',
   },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.lg,
+    paddingBottom: t.spacing.sm,
   },
   headText: { flex: 1, gap: 1 },
-  title: { fontSize: 15.5, fontWeight: '600', letterSpacing: -0.2, color: colors.text },
-  subtitle: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  title: { fontSize: 15.5, fontWeight: '600', letterSpacing: -0.2, color: t.colors.text },
+  subtitle: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   close: {
-    width: 30, height: 30, borderRadius: radius.sm,
+    width: 30, height: 30, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
   units: {
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.lg,
   },
   unit: {
     flex: 1,
@@ -131,17 +133,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     paddingVertical: 12,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  unitOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
+  unitOn: { backgroundColor: t.colors.accentMuted, borderColor: t.colors.accent },
   unitLabel: {
     ...typography.label,
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
-  unitLabelOn: { color: colors.accent },
-});
+  unitLabelOn: { color: t.colors.accent },
+}));

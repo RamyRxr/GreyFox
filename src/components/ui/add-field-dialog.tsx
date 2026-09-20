@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
-import { categoryColors, colors, layout, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 /**
  * The units a nutrition field can be measured in.
@@ -26,6 +26,8 @@ interface Props {
 }
 
 export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
+  const styles = useStyles();
+
   const [name, setName] = useState('');
   const [unit, setUnit] = useState<string>('g');
   // Typed as string, not inferred: `categoryColors` is a const tuple, so the
@@ -152,7 +154,6 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
               <ColorHoneycomb value={color} onChange={setColor} />
             </View>
 
-
             <View style={styles.actions}>
               <Button
                 variant="secondary"
@@ -173,12 +174,12 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: t.spacing.md,
   },
   scrollContent: {
     flexGrow: 1,
@@ -188,43 +189,43 @@ const styles = StyleSheet.create({
     maxWidth: 460,
     width: '100%',
     alignSelf: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.xl,
+    padding: t.spacing.xl,
+    gap: t.spacing.lg,
   },
   header: {
-    gap: spacing.xs,
-    marginBottom: spacing.md,
+    gap: t.spacing.xs,
+    marginBottom: t.spacing.md,
   },
   title: {
     ...typography.title,
     fontSize: 18,
     fontWeight: '700',
-    color: colors.text,
+    color: t.colors.text,
   },
   subtitle: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
   },
-  section: { gap: spacing.sm },
+  section: { gap: t.spacing.sm },
   sectionLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     letterSpacing: -0.2,
   },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: t.spacing.xs,
   },
   optional: {
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontStyle: 'italic',
   },
-  units: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  units: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   /*
     Sized to the word, not to a quarter of the dialog.
 
@@ -236,48 +237,48 @@ const styles = StyleSheet.create({
   unitChip: {
     minWidth: 58,
     alignItems: 'center',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   unitChipOn: {
-    backgroundColor: colors.accentMuted,
-    borderColor: colors.accent,
+    backgroundColor: t.colors.accentMuted,
+    borderColor: t.colors.accent,
   },
   unitLabel: {
     ...typography.label,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
-  unitLabelOn: { color: colors.accent },
+  unitLabelOn: { color: t.colors.accent },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  pairRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end' },
-  grow: { flex: 1, gap: spacing.sm },
-  targetColumn: { width: 104, gap: spacing.sm },
-  /* One height for every field on the form. See `layout.fieldHeight`. */
+  pairRow: { flexDirection: 'row', gap: t.spacing.sm, alignItems: 'flex-end' },
+  grow: { flex: 1, gap: t.spacing.sm },
+  targetColumn: { width: 104, gap: t.spacing.sm },
+  /* One height for every field on the form. See `t.layout.fieldHeight`. */
   input: {
     flex: 1,
     ...typography.row,
     fontSize: 15.5,
-    color: colors.text,
-    height: layout.fieldHeight,
+    color: t.colors.text,
+    height: t.layout.fieldHeight,
   },
   targetInput: { textAlign: 'center', fontVariant: ['tabular-nums'] },
   inputUnit: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontWeight: '600',
   },
   /* Hugs the swatch and the code rather than spanning the dialog behind them. */
@@ -285,23 +286,23 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    paddingVertical: t.spacing.sm,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
   colorDot: { width: 16, height: 16, borderRadius: 8 },
   colorName: {
     ...typography.caption,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
   actions: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
+    gap: t.spacing.sm,
+    marginTop: t.spacing.md,
   },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
-});
+}));

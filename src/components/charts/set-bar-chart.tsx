@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { formatKg, monthName } from '@/lib';
-import { colors, radius, spacing, springs, typography } from '@/theme';
+import { makeStyles, springs, typography } from '@/theme';
 
 export interface SessionBars {
   /** 'YYYY-MM-DD'. */
@@ -55,6 +55,8 @@ const GROW_STAGGER = 35;
  * own horizontal ScrollView, which fights the page's vertical one.
  */
 export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
+  const styles = useStyles();
+
   /** `${dayIndex}:${setIndex}` of the bar whose weight is showing. */
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -179,6 +181,8 @@ function Bar({
   delay: number;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   // Leaves room above the tallest bar for the label that sits on top of it.
   const full = Math.max(4, ratio * (area - 18));
   const grown = useSharedValue(0);
@@ -259,16 +263,16 @@ function formatDateTick(date: string): string {
   return `${monthName(date)} ${Number(date.split('-')[2])}`;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: { gap: 6 },
-  plot: { paddingLeft: AXIS_WIDTH, paddingRight: spacing.lg },
+  plot: { paddingLeft: AXIS_WIDTH, paddingRight: t.spacing.lg },
 
   /* --- grid --- */
   grid: {
     position: 'absolute',
     top: 0,
     left: 0,
-    right: spacing.lg,
+    right: t.spacing.lg,
     bottom: 0,
     justifyContent: 'space-between',
   },
@@ -278,11 +282,11 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  gridLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
-  gridBaseline: { height: 1, backgroundColor: colors.neutral700 },
+  gridLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
+  gridBaseline: { height: 1, backgroundColor: t.colors.neutral700 },
 
   /* --- bars --- */
   track: { gap: GROUP_GAP, alignItems: 'flex-end' },
@@ -291,54 +295,54 @@ const styles = StyleSheet.create({
   barColumn: { alignItems: 'center', gap: 3 },
   bar: {
     width: BAR_WIDTH,
-    backgroundColor: colors.accentDeep,
+    backgroundColor: t.colors.accentDeep,
     // A rounded cap, square where it meets the baseline — the RN equivalent of
     // the reference's `lineCap="round"`.
     borderTopLeftRadius: BAR_WIDTH / 2,
     borderTopRightRadius: BAR_WIDTH / 2,
   },
-  barBest: { backgroundColor: colors.gold },
-  barSelected: { backgroundColor: colors.accentBright },
+  barBest: { backgroundColor: t.colors.gold },
+  barSelected: { backgroundColor: t.colors.accentBright },
   reps: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
   weightPill: {
     paddingHorizontal: 5,
     paddingVertical: 1,
-    borderRadius: radius.sm,
-    backgroundColor: colors.accent,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.accent,
   },
   weightPillText: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '700',
-    color: colors.onAccent,
+    color: t.colors.onAccent,
     fontVariant: ['tabular-nums'],
   },
 
   /* --- axis --- */
-  axis: { paddingLeft: AXIS_WIDTH, paddingRight: spacing.lg, gap: GROUP_GAP },
+  axis: { paddingLeft: AXIS_WIDTH, paddingRight: t.spacing.lg, gap: GROUP_GAP },
   axisCell: { alignItems: 'center', paddingTop: 2 },
   axisLabel: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  axisLabelLink: { color: colors.accent, fontWeight: '600' },
+  axisLabelLink: { color: t.colors.accent, fontWeight: '600' },
 
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingLeft: AXIS_WIDTH,
-    paddingRight: spacing.lg,
+    paddingRight: t.spacing.lg,
     paddingTop: 2,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  swatch: { width: 7, height: 7, borderRadius: 2, backgroundColor: colors.gold },
-  hint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
-});
+  swatch: { width: 7, height: 7, borderRadius: 2, backgroundColor: t.colors.gold },
+  hint: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
+}));

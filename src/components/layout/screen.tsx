@@ -1,9 +1,9 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { chartFocus } from '../charts/chart-focus';
-import { colors, layout } from '@/theme';
+import { makeStyles } from '@/theme';
 
 interface Props {
   children: ReactNode;
@@ -36,6 +36,8 @@ interface Props {
  * competing for them, so it cannot take a gesture away from the scroll.
  */
 export function Screen({ children, scroll = true }: Props) {
+  const styles = useStyles();
+
   const dismissReadings = () => chartFocus.requestClear();
 
   return (
@@ -71,12 +73,12 @@ export function Screen({ children, scroll = true }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+const useStyles = makeStyles((t) => ({
+  safe: { flex: 1, backgroundColor: t.colors.bg },
   flex: { flex: 1 },
   body: {
-    paddingHorizontal: layout.screenPadding,
-    paddingBottom: layout.tabBarClearance,
-    gap: layout.cardGap,
+    paddingHorizontal: t.layout.screenPadding,
+    paddingBottom: t.layout.tabBarClearance,
+    gap: t.layout.cardGap,
   },
-});
+}));

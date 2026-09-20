@@ -18,7 +18,7 @@ import {
 } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
 import { formatClock, formatKg, todayKey } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
 
 /** Rough minutes per remaining exercise, for the "time left" estimate. */
@@ -34,6 +34,8 @@ const MINUTES_PER_EXERCISE = 5;
  * and anything finished away from the phone could never be marked complete.
  */
 export default function WorkoutScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
@@ -347,6 +349,8 @@ interface CardProps {
 function WorkoutRow({
   entry, exercise, basis, last, thumbnail, onOpen, onRemove,
 }: CardProps) {
+  const styles = useStyles();
+
   const sets = toWorkoutSets(entry);
   const complete = isEntryComplete(entry);
   const summary = summariseEntry(entry, basis);
@@ -455,68 +459,68 @@ function ElapsedClock({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* --- the empty screen, which is really the builder --- */
 
-  list: { gap: spacing.sm },
-  progressWrap: { padding: spacing.lg, gap: spacing.md },
-  progressHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  list: { gap: t.spacing.sm },
+  progressWrap: { padding: t.spacing.lg, gap: t.spacing.md },
+  progressHead: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.sm },
   progressCount: {
     fontSize: 30,
     fontWeight: '700',
     letterSpacing: -1,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  progressOf: { fontSize: 19, fontWeight: '600', color: colors.textFaint },
-  progressWord: { ...typography.caption, fontSize: 12.5, color: colors.textMuted },
-  progressStats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  progressOf: { fontSize: 19, fontWeight: '600', color: t.colors.textFaint },
+  progressWord: { ...typography.caption, fontSize: 12.5, color: t.colors.textMuted },
+  progressStats: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   progressPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
   },
   progressPillText: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   startSession: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
     paddingVertical: 13,
-    borderRadius: radius.md,
-    backgroundColor: colors.accent,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.accent,
   },
-  startSessionLabel: { fontSize: 13.5, fontWeight: '600', color: colors.onAccent },
+  startSessionLabel: { fontSize: 13.5, fontWeight: '600', color: t.colors.onAccent },
   sessionBlock: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
     overflow: 'hidden',
   },
   sessionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
   },
   sessionControls: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.md,
+    gap: t.spacing.sm,
+    padding: t.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   sessionButton: {
     flex: 1,
@@ -525,31 +529,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     paddingVertical: 12,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
   },
-  pauseButton: { backgroundColor: colors.inset, borderWidth: 1, borderColor: colors.divider },
-  pauseLabel: { fontSize: 13.5, fontWeight: '600', color: colors.text },
-  finishButton: { backgroundColor: colors.accent },
-  finishLabel: { fontSize: 13.5, fontWeight: '600', color: colors.onAccent },
-  sessionLabel: { ...typography.row, color: colors.text, flex: 1 },
+  pauseButton: { backgroundColor: t.colors.inset, borderWidth: 1, borderColor: t.colors.divider },
+  pauseLabel: { fontSize: 13.5, fontWeight: '600', color: t.colors.text },
+  finishButton: { backgroundColor: t.colors.accent },
+  finishLabel: { fontSize: 13.5, fontWeight: '600', color: t.colors.onAccent },
+  sessionLabel: { ...typography.row, color: t.colors.text, flex: 1 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
     /*
       Both sides. It had a right padding and no left, so the photo sat
       against the card's own border — which was invisible while the row led
       with a 24pt check circle and obvious the moment it led with a 46pt
       image.
     */
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    paddingHorizontal: t.spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
-  cardDone: { backgroundColor: colors.inset },
+  cardDone: { backgroundColor: t.colors.inset },
   /*
     A real control, not a grey sentence.
 
@@ -563,47 +567,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    marginTop: spacing.md,
+    marginTop: t.spacing.md,
     paddingVertical: 11,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: colors.warm + '44',
+    borderColor: t.colors.warm + '44',
   },
-  cancelLabel: { ...typography.label, fontSize: 13, fontWeight: '600', color: colors.warm },
-  grow: { flexDirection: 'row', gap: spacing.sm },
+  cancelLabel: { ...typography.label, fontSize: 13, fontWeight: '600', color: t.colors.warm },
+  grow: { flexDirection: 'row', gap: t.spacing.sm },
   growButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.accentMuted,
+    paddingVertical: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: t.colors.accent + '44',
   },
   growOff: { opacity: 0.4 },
-  growLabel: { ...typography.label, fontWeight: '600', color: colors.accent },
+  growLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
   /* The same 46pt photo the muscle-group library uses. */
   thumb: {
     width: 46,
     height: 46,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
   thumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   body: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: t.spacing.md,
   },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   remove: {
@@ -612,12 +616,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { ...typography.row, color: colors.text },
-  nameDone: { color: colors.textSecondary },
-  sub: { ...typography.caption, color: colors.textMuted },
+  name: { ...typography.row, color: t.colors.text },
+  nameDone: { color: t.colors.textSecondary },
+  sub: { ...typography.caption, color: t.colors.textMuted },
   top: {
     ...typography.caption,
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

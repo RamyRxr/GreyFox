@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -7,7 +7,7 @@ import {
 } from 'phosphor-react-native';
 
 import { MediaViewer } from './media-viewer';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
 
 interface Props {
@@ -94,6 +94,8 @@ async function pickMedia(
  * only one thing.
  */
 export function MediaAddButton({ onAdd }: { onAdd: Props['onAdd'] }) {
+  const styles = useStyles();
+
   const add = async () => {
     for (const item of await pickMedia()) onAdd(item.kind, item.uri);
   };
@@ -136,6 +138,8 @@ export function MediaAddButton({ onAdd }: { onAdd: Props['onAdd'] }) {
  * breaks every image.
  */
 export function MediaManager({ media, onAdd, onRemove }: Props) {
+  const styles = useStyles();
+
   const [openId, setOpenId] = useState<string | null>(null);
   const hasImage = media.some((item) => item.kind === 'image');
   const hasVideo = media.some((item) => item.kind === 'video');
@@ -235,6 +239,8 @@ function Slot({
   muted?: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       style={({ pressed }) => [
@@ -254,7 +260,7 @@ function Slot({
 
 const TILE = 78;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /*
     Padded at the top as well as the sides.
 
@@ -262,19 +268,19 @@ const styles = StyleSheet.create({
     — the dashed slot border and the card border became one doubled line, and
     the section read as starting above where it does.
   */
-  wrap: { padding: spacing.lg },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  wrap: { padding: t.spacing.lg },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   tile: {
     width: TILE,
     height: TILE,
-    borderRadius: radius.xl,
+    borderRadius: t.radius.xl,
     overflow: 'hidden',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   tileOpen: { flex: 1 },
   image: { width: '100%', height: '100%' },
   videoTile: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  videoLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  videoLabel: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   remove: {
     position: 'absolute',
     top: 4,
@@ -282,35 +288,35 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: colors.warm,
+    backgroundColor: t.colors.warm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   slot: {
     width: TILE,
     height: TILE,
-    borderRadius: radius.xl,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.xl,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
-  slotMuted: { borderColor: colors.divider },
+  slotMuted: { borderColor: t.colors.divider },
   slotPressed: { opacity: 0.6 },
-  slotLabel: { ...typography.caption, fontSize: 12, color: colors.accent },
-  slotLabelMuted: { color: colors.textMuted },
+  slotLabel: { ...typography.caption, fontSize: 12, color: t.colors.accent },
+  slotLabelMuted: { color: t.colors.textMuted },
   /* On the section rule, so it sits level with the label beside it. */
   sectionAdd: {
     width: 26,
     height: 26,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
   },
-});
+}));

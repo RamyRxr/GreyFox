@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 
-import { colors, motion, radius } from '@/theme';
+import { colors, makeStyles, motion } from '@/theme';
 
 interface Props {
   /** 0–1. Values outside the range are clamped so a beaten target cannot overflow. */
@@ -19,6 +19,8 @@ interface Props {
  * `scaleX` on a full-width child, which distorts the rounded end cap.
  */
 export function ProgressBar({ progress, color = colors.accent, height = 8 }: Props) {
+  const styles = useStyles();
+
   const clamped = Math.max(0, Math.min(1, progress));
   const width = useState(() => new Animated.Value(clamped))[0];
 
@@ -49,11 +51,11 @@ export function ProgressBar({ progress, color = colors.accent, height = 8 }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   track: {
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     overflow: 'hidden',
   },
-  fill: { height: '100%', borderRadius: radius.pill },
-});
+  fill: { height: '100%', borderRadius: t.radius.pill },
+}));

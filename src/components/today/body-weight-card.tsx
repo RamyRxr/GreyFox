@@ -3,7 +3,7 @@ import { ScalesIcon } from 'phosphor-react-native';
 
 import { Card, CardLabel } from '../layout/card';
 import { TextField } from '../ui/text-field';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   /** What was recorded for this day, or null if nothing was. */
@@ -42,6 +42,8 @@ interface Props {
 export function BodyWeightCard({
   value, inForce, inherited, onChange, heightM, onChangeHeight,
 }: Props) {
+  const styles = useStyles();
+
   return (
     <Card>
       <CardLabel icon={<ScalesIcon size={12} color={colors.textMuted} />}>
@@ -98,6 +100,8 @@ function Measure({
   unit: string;
   onChange: (next: number | null) => void;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.measure}>
       <Text style={styles.measureLabel}>{label.toUpperCase()}</Text>
@@ -124,37 +128,37 @@ function Measure({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    paddingTop: spacing.xs,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.md,
+    paddingTop: t.spacing.xs,
   },
   /* Splits the pair down the middle, the same rule the template form uses. */
-  rule: { width: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  rule: { width: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
   measure: {
     flex: 1,
     alignItems: 'center',
     gap: 5,
-    paddingVertical: spacing.sm,
+    paddingVertical: t.spacing.sm,
   },
   measureLabel: {
     ...typography.cardLabel,
     fontSize: 11,
     letterSpacing: 1.2,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
   },
   /* Four characters wide. A weight is never five. */
   box: {
     width: 96,
     height: 46,
     justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   input: {
     height: 44,
@@ -163,7 +167,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: -0.5,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   /* Under the number and big enough to read as the unit, not as a caption. */
@@ -171,14 +175,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     letterSpacing: 1.4,
-    color: colors.accent,
+    color: t.colors.accent,
   },
   note: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     lineHeight: 16,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.lg,
   },
-});
+}));

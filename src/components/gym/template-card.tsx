@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BarbellIcon, ClockIcon, TimerIcon } from 'phosphor-react-native';
 
@@ -6,7 +6,7 @@ import { Card } from '../layout/card';
 import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
 import { formatRest } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
 /** How many exercise names a card spells out before it gives up and counts. */
@@ -46,6 +46,8 @@ export function TemplateCard({
   template, exercisesById, defaultRestSeconds, pinned,
   onOpen, onTogglePin, onEdit, onInspect, onDelete,
 }: Props) {
+  const styles = useStyles();
+
   const names = template.exerciseIds
     .slice(0, PREVIEW_EXERCISES)
     // An exercise archived out of the library leaves a visible gap rather than
@@ -116,16 +118,16 @@ export function TemplateCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
   },
   body: { flex: 1, gap: 6 },
-  name: { ...typography.row, fontWeight: '500', color: colors.text },
+  name: { ...typography.row, fontWeight: '500', color: t.colors.text },
   pillGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   pill: {
     flexDirection: 'row',
@@ -133,26 +135,26 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
   },
-  pillOverride: { backgroundColor: colors.accentMuted },
+  pillOverride: { backgroundColor: t.colors.accentMuted },
   pillText: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  pillTextOverride: { color: colors.accent },
+  pillTextOverride: { color: t.colors.accent },
   exercises: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
   },
   empty: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontStyle: 'italic',
   },
-});
+}));

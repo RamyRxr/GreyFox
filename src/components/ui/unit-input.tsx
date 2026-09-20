@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { TextField } from './text-field';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   value: string;
@@ -47,6 +47,8 @@ export function UnitInput({
   value, onChangeText, unit, digits = 3, placeholder = '—',
   accessibilityLabel, invalid = false,
 }: Props) {
+  const styles = useStyles();
+
   // Roughly: padding, then a tabular digit's width each, then the unit's.
   const width = 26 + digits * 11 + unit.length * 7;
 
@@ -66,23 +68,23 @@ export function UnitInput({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.sm,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  boxInvalid: { borderColor: colors.warm },
+  boxInvalid: { borderColor: t.colors.warm },
   input: {
     flex: 1,
     ...typography.value,
     fontSize: 15,
-    color: colors.text,
+    color: t.colors.text,
     // 42 rather than the 54 of a standalone field. This one sits inline beside
     // a label, where a full-height box towers over the text next to it.
     height: 42,
@@ -90,7 +92,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
-  inputInvalid: { color: colors.warm },
-  unit: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-  unitInvalid: { color: colors.warm },
-});
+  inputInvalid: { color: t.colors.warm },
+  unit: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+  unitInvalid: { color: t.colors.warm },
+}));

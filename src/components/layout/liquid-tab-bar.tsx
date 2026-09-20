@@ -3,13 +3,12 @@ import {
   Animated,
   LayoutChangeEvent,
   Pressable,
-  StyleSheet,
   View,
 } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, springs } from '@/theme';
+import { colors, makeStyles, springs } from '@/theme';
 
 /**
  * What a custom tab bar is handed, declared here rather than imported.
@@ -249,7 +248,7 @@ const COMPONENT_HEIGHT = GLOW_HEADROOM + BAR_HEIGHT;
  * convex. Applied to the cut it rounds the opening *inward* and makes it
  * narrower - the opposite of a flare. So each corner is built instead from a
  * page-coloured square with a bar-coloured circle clipped inside it; what is
- * left visible is the square minus a quarter-disc. See `styles.flare`.
+ * left visible is the square minus a quarter-disc. See the `flare` style.
  *
  *
  * THE GLOW IS A RADIAL GRADIENT, NOT A SHADOW.
@@ -288,6 +287,8 @@ const COMPONENT_HEIGHT = GLOW_HEADROOM + BAR_HEIGHT;
 export function LiquidTabBar({
   state, descriptors, navigation, position,
 }: TabBarProps) {
+  const styles = useStyles();
+
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
 
@@ -528,6 +529,8 @@ function Slot({
   onPress: () => void;
   onLongPress: () => void;
 }) {
+  const styles = useStyles();
+
   const [pressed] = useState(() => new Animated.Value(0));
 
   const fade = useMemo(() => {
@@ -581,7 +584,7 @@ function Slot({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: {
     position: 'absolute',
     left: 0, right: 0, bottom: 0,
@@ -589,7 +592,7 @@ const styles = StyleSheet.create({
   safeFill: {
     position: 'absolute',
     left: 0, right: 0, bottom: 0,
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
   /** Tall enough to contain the halo, not just the bar. See `GLOW_HEADROOM`. */
   bar: { height: COMPONENT_HEIGHT },
@@ -598,9 +601,9 @@ const styles = StyleSheet.create({
     left: 0, right: 0,
     top: GLOW_HEADROOM,
     height: BAR_HEIGHT,
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
     // `rx="22"` in the reference. Only the top corners are rounded here: the
-    // bottom two sit against the screen edge, where a radius would show a
+    // bottom two sit against the screen edge, where a t.radius would show a
     // sliver of page colour in the corners.
     borderTopLeftRadius: BAR_CORNER_RADIUS,
     borderTopRightRadius: BAR_CORNER_RADIUS,
@@ -621,7 +624,7 @@ const styles = StyleSheet.create({
     top: 0,
     width: CUT_RADIUS * 2,
     height: CUT_DEPTH,
-    backgroundColor: colors.bg,
+    backgroundColor: t.colors.bg,
     borderBottomLeftRadius: CUT_RADIUS,
     borderBottomRightRadius: CUT_RADIUS,
   },
@@ -636,7 +639,7 @@ const styles = StyleSheet.create({
     top: 0,
     width: CUT_FLARE,
     height: CUT_FLARE,
-    backgroundColor: colors.bg,
+    backgroundColor: t.colors.bg,
     overflow: 'hidden',
   },
   flareLeft: { left: 0 },
@@ -645,7 +648,7 @@ const styles = StyleSheet.create({
    * The bar-coloured disc that carves the wedge.
    *
    * Twice the flare across, positioned so its centre lands on the square's
-   * *lower outer* corner. Everything within one flare-radius of that corner
+   * *lower outer* corner. Everything within one flare-t.radius of that corner
    * stays bar-coloured; the rest of the square shows through as page colour,
    * and the boundary between them is the concave arc.
    */
@@ -655,7 +658,7 @@ const styles = StyleSheet.create({
     width: CUT_FLARE * 2,
     height: CUT_FLARE * 2,
     borderRadius: CUT_FLARE,
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
   flareDiscLeft: { left: -CUT_FLARE },
   flareDiscRight: { left: 0 },
@@ -681,7 +684,7 @@ const styles = StyleSheet.create({
     width: DISC_RADIUS * 2,
     height: DISC_RADIUS * 2,
     borderRadius: DISC_RADIUS,
-    backgroundColor: colors.accentDeep,
+    backgroundColor: t.colors.accentDeep,
   },
   row: {
     position: 'absolute',
@@ -719,4 +722,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

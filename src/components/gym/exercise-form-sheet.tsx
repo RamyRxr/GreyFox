@@ -1,4 +1,5 @@
-import { Alert, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
+import { makeStyles } from '@/theme';
 
 import { Button } from '../ui/button';
 import { ExerciseFormFields } from './exercise-form-fields';
@@ -69,6 +70,8 @@ export function ExerciseFormSheet({
   visible, inline, exercise, groups, onAddGroup, measurementOptions, onAddMeasurement,
   initialGroupId, media, onAddMedia, onRemoveMedia, onClose, onSave,
 }: Props) {
+  const styles = useStyles();
+
   /*
     A new exercise starts from whatever was parked by the last X, if anything.
     An existing one starts from itself: it *is* the draft until Save says
@@ -196,6 +199,6 @@ export function ExerciseFormSheet({
  * reached from a settings screen keeps that screen's rhythm instead of
  * becoming a column of anonymous boxes.
  */
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   action: { flex: 1 },
-});
+}));

@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
+import { Pressable, Text, ViewStyle } from 'react-native';
 import { PlusIcon } from 'phosphor-react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   label: string;
@@ -12,6 +12,8 @@ interface Props {
 }
 
 export function Button({ label, onPress, variant = 'primary', icon, style }: Props) {
+  const styles = useStyles();
+
   return (
     <Pressable
       onPress={onPress}
@@ -42,6 +44,8 @@ export function Button({ label, onPress, variant = 'primary', icon, style }: Pro
 
 /** The dashed full-width "Add …" affordance used at the end of lists. */
 export function AddButton({ label, onPress }: { label: string; onPress?: () => void }) {
+  const styles = useStyles();
+
   return (
     <Pressable onPress={onPress} style={styles.add} accessibilityRole="button">
       <PlusIcon size={14} color={colors.textMuted} />
@@ -50,20 +54,20 @@ export function AddButton({ label, onPress }: { label: string; onPress?: () => v
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   base: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
     paddingVertical: 11,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.md,
   },
-  primary: { backgroundColor: colors.accent },
-  secondary: { backgroundColor: colors.inset, borderWidth: 1, borderColor: colors.divider },
+  primary: { backgroundColor: t.colors.accent },
+  secondary: { backgroundColor: t.colors.inset, borderWidth: 1, borderColor: t.colors.divider },
   /* The destructive colour at outline strength, not a hand-mixed maroon. */
-  danger: { backgroundColor: colors.inset, borderWidth: 1, borderColor: colors.warm + '44' },
+  danger: { backgroundColor: t.colors.inset, borderWidth: 1, borderColor: t.colors.warm + '44' },
   pressed: { opacity: 0.75 },
   label: { fontSize: 13.5, fontWeight: '600' },
   add: {
@@ -71,11 +75,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    paddingVertical: t.spacing.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  addLabel: { ...typography.label, color: colors.textMuted },
-});
+  addLabel: { ...typography.label, color: t.colors.textMuted },
+}));

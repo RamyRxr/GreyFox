@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ForkKnifeIcon, PlusIcon, ScalesIcon, SparkleIcon } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
@@ -9,7 +9,7 @@ import { ValueTable } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
 import { totalsForItems } from '@/features/nutrition';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
 /**
@@ -53,6 +53,8 @@ interface Props {
 export function FoodEntrySheet({
   visible, fields, foods, onClose, onSave, onAddFood,
 }: Props) {
+  const styles = useStyles();
+
   const [foodId, setFoodId] = useState<string | null>(null);
   /*
     Grams as text, not a number: a half-typed value is not one. "" and "12."
@@ -221,8 +223,8 @@ export function FoodEntrySheet({
   );
 }
 
-const styles = StyleSheet.create({
-  section: { gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  section: { gap: t.spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {
     flexDirection: 'row',
@@ -230,37 +232,37 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 8,
     paddingHorizontal: 13,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  chipOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
   addFood: {
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.accent + '66',
+    borderColor: t.colors.accent + '66',
   },
-  chipLabel: { fontSize: 12.5, color: colors.textSecondary },
-  chipLabelOn: { color: colors.accent },
+  chipLabel: { fontSize: 12.5, color: t.colors.textSecondary },
+  chipLabelOn: { color: t.colors.accent },
   weightCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.bg,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   /* Shrinks if the name is long; never grows to push the box off centre. */
-  weightName: { flexShrink: 1, ...typography.row, fontWeight: '500', color: colors.text },
+  weightName: { flexShrink: 1, ...typography.row, fontWeight: '500', color: t.colors.text },
   /* 40pt tall: a real target, rather than something to aim at. */
   gramsBox: {
     flexDirection: 'row',
@@ -268,30 +270,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     height: 40,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   gramsInput: {
     minWidth: 48,
     textAlign: 'right',
     fontSize: 17,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     paddingVertical: 0,
     fontVariant: ['tabular-nums'],
   },
-  gramsUnit: { ...typography.caption, color: colors.textMuted },
-  totalsEmpty: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 17 },
+  gramsUnit: { ...typography.caption, color: t.colors.textMuted },
+  totalsEmpty: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, lineHeight: 17 },
   hint: {
     ...typography.caption,
     fontSize: 12.5,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
-    paddingVertical: spacing.md,
+    paddingVertical: t.spacing.md,
   },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
-});
+}));

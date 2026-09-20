@@ -17,9 +17,9 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
-import { StyleSheet } from 'react-native';
+
 import { BarbellIcon, CheckCircleIcon, PlusCircleIcon } from 'phosphor-react-native';
-import { colors } from '@/theme';
+import { colors, makeStyles } from '@/theme';
 
 /**
  * Which way into the session is open, or null for none.
@@ -61,6 +61,8 @@ interface Props {
  * empty screen and the running screen share it without either one owning it.
  */
 export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
+  const styles = useStyles();
+
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
@@ -408,7 +410,7 @@ function SelectMark({ on }: { on: boolean }) {
     : <PlusCircleIcon size={19} color={colors.textMuted} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   footerAction: { flex: 1 },
   footerOff: { opacity: 0.4 },
-});
+}));

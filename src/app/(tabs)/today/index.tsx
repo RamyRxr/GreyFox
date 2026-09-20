@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon, ScalesIcon,
   SneakerMoveIcon,
@@ -22,7 +22,7 @@ import {
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
 import { HOURS_IN_DAY, formatFullDate, parseNumber, todayKey } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey, NutritionField, TodoItem } from '@/types';
 
 /**
@@ -38,6 +38,8 @@ import type { DateKey, NutritionField, TodoItem } from '@/types';
  * that day arrives.
  */
 export default function TodayScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const params = useLocalSearchParams<{ date?: string }>();
   const settings = useSettings();
@@ -225,7 +227,6 @@ export default function TodayScreen() {
             />
           </View>
         ) : null}
-
 
         {/*
           The day's targets, shown only while editing them. Out of edit mode it
@@ -558,6 +559,8 @@ interface SummaryProps {
  * read as a pair of buttons, which is what they are.
  */
 function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
+  const styles = useStyles();
+
   return (
     <PressableScale style={styles.summary} onPress={onPress} accessibilityRole="button">
       <View style={styles.summaryIcon}>{icon}</View>
@@ -567,7 +570,7 @@ function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* Names what the rings are, since they no longer carry a legend. */
   /*
     A chip, not a banner.
@@ -585,51 +588,51 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: 6,
     /* Clear of the grid above it: this is a way out of the panel, not its last row. */
-    marginTop: spacing.md,
+    marginTop: t.spacing.md,
     marginBottom: 12,
     paddingVertical: 9,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  mealsLabel: { ...typography.label, fontSize: 13, color: colors.accent, fontWeight: '600' },
+  mealsLabel: { ...typography.label, fontSize: 13, color: t.colors.accent, fontWeight: '600' },
   allHidden: {
     ...typography.caption,
     fontSize: 12.5,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     paddingHorizontal: 11,
-    paddingBottom: spacing.sm,
+    paddingBottom: t.spacing.sm,
   },
-  /* 2pt of headroom put the bar almost against the chart above it. */
+  /* 2pt of headroom put the bar almost against the t.chart above it. */
   /*
     Air on both sides of the bar.
 
-    It sits between a chart above and the grid of cells below, and was close
+    It sits between a t.chart above and the grid of cells below, and was close
     enough to both to read as attached to whichever you looked at first.
   */
-  barWrap: { paddingHorizontal: 12, paddingBottom: spacing.lg, paddingTop: spacing.md },
-  pair: { flexDirection: 'row', gap: spacing.sm },
+  barWrap: { paddingHorizontal: 12, paddingBottom: t.spacing.lg, paddingTop: t.spacing.md },
+  pair: { flexDirection: 'row', gap: t.spacing.sm },
   contextNote: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  contextText: { ...typography.caption, color: colors.textMuted, lineHeight: 16 },
+  contextText: { ...typography.caption, color: t.colors.textMuted, lineHeight: 16 },
   summary: {
     flex: 1,
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
+    borderTopColor: t.colors.edgeHighlight,
+    paddingVertical: t.spacing.lg,
+    paddingHorizontal: t.spacing.md,
     gap: 4,
   },
   /* A disc rather than a rounded square: round reads as a button face. */
@@ -639,9 +642,9 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
     marginBottom: 4,
   },
-  summaryTitle: { fontSize: 15, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  summarySub: { ...typography.caption, fontSize: 12.5, color: colors.textMuted },
-});
+  summaryTitle: { fontSize: 15, fontWeight: '600', color: t.colors.text, textAlign: 'center' },
+  summarySub: { ...typography.caption, fontSize: 12.5, color: t.colors.textMuted },
+}));

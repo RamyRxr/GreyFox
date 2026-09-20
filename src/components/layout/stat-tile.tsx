@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   value: string;
@@ -17,6 +17,8 @@ interface Props {
  * recording runs, and proportional digits make the number visibly jitter.
  */
 export function StatTile({ value, label, accent }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.tile}>
       <Text style={[styles.value, accent && { color: colors.accent }]}>{value}</Text>
@@ -26,26 +28,28 @@ export function StatTile({ value, label, accent }: Props) {
 }
 
 export function StatRow({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
+
   return <View style={styles.row}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  row: { flexDirection: 'row', gap: t.spacing.sm },
   tile: {
     flex: 1,
     alignItems: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    borderColor: t.colors.divider,
+    borderRadius: t.radius.md,
+    paddingVertical: t.spacing.md,
     gap: 3,
   },
   value: {
     fontSize: 19,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  label: { ...typography.caption, color: colors.textMuted },
-});
+  label: { ...typography.caption, color: t.colors.textMuted },
+}));

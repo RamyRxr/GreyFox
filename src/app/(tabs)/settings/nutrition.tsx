@@ -1,4 +1,4 @@
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import {
   ArchiveIcon, CarrotIcon, PencilSimpleIcon, QuestionIcon,
 } from 'phosphor-react-native';
@@ -12,7 +12,7 @@ import {
   useNutritionFields, useRestoreAllNutritionFields, useRestoreNutritionField,
   useUpdateNutritionField,
 } from '@/features/nutrition';
-import { colors, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * The values nutrition is measured in — Kcal, Protein, anything added later.
@@ -28,6 +28,8 @@ import { colors, typography } from '@/theme';
  * why it earns a screen rather than a footnote.
  */
 export default function NutritionSettingsScreen() {
+  const styles = useStyles();
+
   const fields = useNutritionFields();
   const archivedFields = useArchivedNutritionFields();
   const addField = useAddNutritionField();
@@ -93,12 +95,12 @@ export default function NutritionSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   note: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,
   },
-});
+}));

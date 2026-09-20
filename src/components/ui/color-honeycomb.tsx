@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
-import { colors, dataPalette, radius, spacing, typography } from '@/theme';
+import { colors, dataPalette, makeStyles, typography } from '@/theme';
 
 /* ---------------------------------------------------------------- palette */
 
@@ -101,6 +101,8 @@ const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
  * for that.
  */
 export function ColorHoneycomb({ value, onChange }: Props) {
+  const styles = useStyles();
+
   /*
     The typed value is kept separately while it is being typed. Half a hex code
     is not a colour, and feeding "#3f" back as the swatch would flash the field
@@ -182,39 +184,39 @@ export function ColorHoneycomb({ value, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: spacing.md },
+const useStyles = makeStyles((t) => ({
+  wrap: { alignItems: 'center', gap: t.spacing.md },
   hexRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
     alignSelf: 'stretch',
   },
   preview: {
     width: 34,
     height: 34,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   hexInput: {
     flex: 1,
     ...typography.value,
-    color: colors.text,
+    color: t.colors.text,
     paddingVertical: 9,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     fontVariant: ['tabular-nums'],
   },
   /* Red would read as an error; this just says "not a colour yet". */
-  hexInvalid: { borderColor: colors.warm + '66' },
+  hexInvalid: { borderColor: t.colors.warm + '66' },
   hint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     alignSelf: 'flex-start',
   },
-});
+}));

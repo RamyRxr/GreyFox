@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
+import { makeStyles } from '@/theme';
+import { TextInput, type TextInputProps } from 'react-native';
 
 type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
   value: string;
@@ -46,6 +47,8 @@ type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
  * on the platform's own behaviour.
  */
 export function TextField({ value, onChangeText, style, ...rest }: Props) {
+  const styles = useStyles();
+
   const [text, setText] = useState(value);
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export function TextField({ value, onChangeText, style, ...rest }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /*
     Android draws its own padding on a TextInput, which makes a field taller
     than the box around it and pushes the text off centre. Every caller here
@@ -80,4 +83,4 @@ const styles = StyleSheet.create({
     // box unless told otherwise. Multiline callers set 'top' after this and win.
     textAlignVertical: 'center',
   },
-});
+}));

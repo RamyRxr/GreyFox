@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { FlagIcon, MapPinIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import {
@@ -11,7 +11,7 @@ import { useCardioType, useSaveCardioSession } from '@/features/cardio';
 import {
   estimateCalories, formatClock, formatPace, paceSecondsPerKm, parseNumber, todayKey,
 } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /** Stand-in pace until GPS is wired: a steady 6:15 per kilometre. */
 const SIMULATED_METRES_PER_SECOND = 1000 / 375;
@@ -33,6 +33,8 @@ const SIMULATED_METRES_PER_SECOND = 1000 / 375;
  * everything downstream stays as it is.
  */
 export default function RecordingScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const params = useLocalSearchParams<{
     typeId?: string; distance?: string; duration?: string; calories?: string;
@@ -182,47 +184,47 @@ export default function RecordingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   clockPanel: {
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xl,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.sm,
+    paddingVertical: t.spacing.xl,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   clockCaption: {
     ...typography.caption,
     fontSize: 12,
     letterSpacing: 1.4,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
   },
   map: {
     height: 180,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
-  mapLabel: { ...typography.row, color: colors.textSecondary },
-  mapHint: { ...typography.caption, color: colors.textFaint },
+  mapLabel: { ...typography.row, color: t.colors.textSecondary },
+  mapHint: { ...typography.caption, color: t.colors.textFaint },
   progressWrap: { paddingHorizontal: 12, paddingBottom: 12, gap: 6 },
   progressLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  controls: { flexDirection: 'row', gap: spacing.sm },
+  controls: { flexDirection: 'row', gap: t.spacing.sm },
   control: { flex: 1 },
   hint: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import {
   ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon, FireIcon,
 } from 'phosphor-react-native';
@@ -8,7 +8,7 @@ import { SwipeDeck } from '../ui/swipe-deck';
 import { useWeek, type Day, type DayState } from '@/features/days';
 import { useSettings } from '@/features/settings';
 import { addDays, dayNumber, formatFullDate, todayKey, weekdayInitials } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 interface Props {
@@ -43,6 +43,8 @@ interface Props {
  * obscured.
  */
 export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
+  const styles = useStyles();
+
   const settings = useSettings();
   const initials = weekdayInitials(settings.startOfWeek);
 
@@ -143,6 +145,8 @@ interface CircleProps {
 }
 
 function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps) {
+  const styles = useStyles();
+
   const logged = day.state === 'completed';
   const isToday = day.date === todayKey();
   const future = day.state === 'future';
@@ -239,6 +243,8 @@ function Step({
   disabled?: boolean;
   label: string;
 }) {
+  const styles = useStyles();
+
   const Icon = direction === -1 ? CaretLeftIcon : CaretRightIcon;
   return (
     <Pressable
@@ -254,27 +260,27 @@ function Step({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    gap: spacing.md,
+    borderTopColor: t.colors.edgeHighlight,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.md,
+    gap: t.spacing.md,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  date: { ...typography.row, fontWeight: '500', color: colors.text },
+  date: { ...typography.row, fontWeight: '500', color: t.colors.text },
   step: {
     width: 32, height: 32, borderRadius: 16,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   stepDisabled: { opacity: 0.3 },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   cell: { alignItems: 'center', gap: 4, flex: 1 },
-  initial: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  initial: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   circle: {
     width: 34, height: 34, borderRadius: 17,
     alignItems: 'center', justifyContent: 'center',
@@ -297,10 +303,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 9,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.today + '55',
+    borderColor: t.colors.today + '55',
   },
-  jumpLabel: { ...typography.label, color: colors.today, fontWeight: '500' },
-});
+  jumpLabel: { ...typography.label, color: t.colors.today, fontWeight: '500' },
+}));

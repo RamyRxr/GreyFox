@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ProgressBar } from '../ui/progress-bar';
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   name: string;
@@ -41,6 +41,8 @@ interface Props {
 export function CategoryBar({
   name, color, total, goal, days, peak, unit = 'h', decimals = 1,
 }: Props) {
+  const styles = useStyles();
+
   const reached = goal !== null && goal > 0 && total >= goal;
   const progress = goal !== null && goal > 0
     ? total / goal
@@ -91,22 +93,22 @@ function format(value: number, decimals: number): string {
   });
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
     gap: 6,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  name: { flex: 1, ...typography.row, color: colors.text },
+  name: { flex: 1, ...typography.row, color: t.colors.text },
   total: {
     ...typography.row,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  goal: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-});
+  goal: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+}));

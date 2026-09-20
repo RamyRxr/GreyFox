@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { TextField } from './text-field';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   label: string;
@@ -51,6 +51,8 @@ export function Field({
   label, value, placeholder, onChangeText, keyboardType = 'default', multiline,
   suffix, size = 'body', right, leading, accessibilityLabel,
 }: Props) {
+  const styles = useStyles();
+
   const [focused, setFocused] = useState(false);
 
   return (
@@ -89,29 +91,29 @@ export function Field({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: { gap: 5 },
   label: {
     ...typography.caption,
     fontSize: 11,
     fontWeight: '600',
     letterSpacing: 1,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     paddingLeft: 2,
   },
   /* The label answers the border: both go accent while the field has focus. */
-  labelOn: { color: colors.accent },
+  labelOn: { color: t.colors.accent },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
+    borderColor: t.colors.divider,
+    borderRadius: t.radius.sm,
+    paddingHorizontal: t.spacing.md,
   },
-  boxOn: { borderColor: colors.accent },
+  boxOn: { borderColor: t.colors.accent },
   /*
     Nudged down by a hair rather than centred.
 
@@ -122,15 +124,15 @@ const styles = StyleSheet.create({
   leading: { paddingTop: 1 },
   /* On a multiline field the box aligns to the top, so the mark meets line one. */
   leadingTop: { paddingTop: 13 },
-  multilineBox: { alignItems: 'flex-start', paddingVertical: spacing.sm },
+  multilineBox: { alignItems: 'flex-start', paddingVertical: t.spacing.sm },
   /*
     44, not the 32 this used to be.
 
     A field is the thing on a form most likely to be tapped at arm's length on
     a phone, and 32 is under every minimum target there is.
   */
-  input: { flex: 1, ...typography.row, fontSize: 15, color: colors.text, height: 44 },
+  input: { flex: 1, ...typography.row, fontSize: 15, color: t.colors.text, height: 44 },
   inputTitle: { fontSize: 16.5, fontWeight: '600', height: 46 },
   multiline: { height: undefined, minHeight: 56, textAlignVertical: 'top' },
-  suffix: { ...typography.label, fontSize: 13, color: colors.textMuted },
-});
+  suffix: { ...typography.label, fontSize: 13, color: t.colors.textMuted },
+}));

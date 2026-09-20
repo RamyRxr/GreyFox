@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { EyeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import { PinButton } from './pin-button';
-import { colors, spacing } from '@/theme';
+import { colors, makeStyles } from '@/theme';
 
 interface Props {
   /** What the card is called. Used to build the accessibility labels. */
@@ -55,6 +55,8 @@ export function CardActions({
   name, pinned, onTogglePin, onInspect, onEdit, onDelete, deleteIcon,
   deleteVerb = 'Delete',
 }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.actions}>
       <PinButton pinned={pinned} label={name} onPress={onTogglePin} />
@@ -92,6 +94,6 @@ export function CardActions({
   );
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-});
+const useStyles = makeStyles((t) => ({
+  actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
+}));

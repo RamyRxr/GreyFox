@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import {
   BarbellIcon, ClockIcon, ForkKnifeIcon, PencilSimpleIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
@@ -15,7 +15,7 @@ import {
   measurementBasis, summariseEntry, useExercises, useMeasurementOptions, useWorkout,
 } from '@/features/gym';
 import { formatDuration, formatKm, todayKey } from '@/lib';
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 /**
@@ -30,6 +30,8 @@ import type { DateKey } from '@/types';
  * version always drew a cardio card, which claimed a session on days with none.
  */
 export default function DayDetailsScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const params = useLocalSearchParams<{ date: string }>();
   const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
@@ -187,13 +189,13 @@ export default function DayDetailsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   dot: { width: 8, height: 8, borderRadius: 4 },
   hint: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
-    paddingTop: spacing.xs,
+    paddingTop: t.spacing.xs,
     lineHeight: 15,
   },
-});
+}));

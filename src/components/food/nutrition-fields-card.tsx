@@ -12,7 +12,7 @@ import { ColorHoneycomb } from '../ui/color-honeycomb';
 import { NUTRITION_UNITS } from '../ui/add-field-dialog';
 import { Row } from '../layout/row';
 import { parseNumber } from '@/lib';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
 interface Props {
@@ -50,6 +50,8 @@ interface Props {
 export function NutritionFieldsCard({
   fields, archived, onAdd, onUpdate, onArchive, onRestore, onRestoreAll,
 }: Props) {
+  const styles = useStyles();
+
   /** `'new'` while adding, a field id while editing, null when closed. */
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -307,80 +309,80 @@ export function NutritionFieldsCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   dot: { width: 10, height: 10, borderRadius: 5 },
   dotArchived: { opacity: 0.4 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   editor: {
-    padding: spacing.lg,
-    gap: spacing.md,
-    backgroundColor: colors.bg,
+    padding: t.spacing.lg,
+    gap: t.spacing.md,
+    backgroundColor: t.colors.bg,
     borderTopWidth: 1,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
-  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  fieldTitle: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  fieldTitle: { ...typography.caption, fontSize: 12, color: t.colors.textSecondary },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.sm,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   nameBox: { flex: 1 },
-  /* 42, matching UnitInput. `layout.fieldHeight` is 54 — right for a field
+  /* 42, matching UnitInput. `t.layout.fieldHeight` is 54 — right for a field
      that owns its line, far too tall for one sitting inline beside a label. */
-  nameInput: { flex: 1, ...typography.row, color: colors.text, height: 42, paddingVertical: 0 },
-  units: { flexDirection: 'row', gap: spacing.sm },
+  nameInput: { flex: 1, ...typography.row, color: t.colors.text, height: 42, paddingVertical: 0 },
+  units: { flexDirection: 'row', gap: t.spacing.sm },
   unitChip: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    paddingVertical: t.spacing.sm,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  unitChipOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
-  unitLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
-  unitLabelOn: { color: colors.accent },
-  hint: { ...typography.caption, fontSize: 12, color: colors.textFaint, lineHeight: 16 },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  unitChipOn: { backgroundColor: t.colors.accentMuted, borderColor: t.colors.accent },
+  unitLabel: { ...typography.label, fontWeight: '600', color: t.colors.textSecondary },
+  unitLabelOn: { color: t.colors.accent },
+  hint: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, lineHeight: 16 },
+  actions: { flexDirection: 'row', gap: t.spacing.sm },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  restoreLabel: { ...typography.label, color: colors.accent },
+  restoreLabel: { ...typography.label, color: t.colors.accent },
   restoreAll: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
+    paddingVertical: t.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
-  restoreAllLabel: { ...typography.label, color: colors.accent },
+  restoreAllLabel: { ...typography.label, color: t.colors.accent },
   empty: {
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xl,
+    paddingHorizontal: t.spacing.xl,
+    paddingVertical: t.spacing.xl,
   },
   emptyIcon: {
     width: 46, height: 46, borderRadius: 23,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     marginBottom: 2,
   },
-  emptyTitle: { ...typography.row, fontWeight: '600', color: colors.textSecondary },
+  emptyTitle: { ...typography.row, fontWeight: '600', color: t.colors.textSecondary },
   emptyHint: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,
   },
@@ -388,12 +390,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
+    paddingVertical: t.spacing.md,
     paddingHorizontal: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.divider,
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    borderTopColor: t.colors.divider,
+    borderBottomLeftRadius: t.radius.lg,
+    borderBottomRightRadius: t.radius.lg,
   },
-  addLabel: { ...typography.row, color: colors.accent },
-});
+  addLabel: { ...typography.row, color: t.colors.accent },
+}));

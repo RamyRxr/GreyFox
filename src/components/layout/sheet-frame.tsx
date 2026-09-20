@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaretLeftIcon } from 'phosphor-react-native';
 
 import { useKeyboardHeight, useStableFrame } from './keyboard-lift';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, spacing, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -51,6 +51,8 @@ interface Props {
 export function SheetFrame({
   visible, title, subtitle, onClose, action, header, footer, inline, children,
 }: Props) {
+  const styles = useStyles();
+
   /*
     The status bar's height, asked for rather than guessed at.
 
@@ -189,20 +191,20 @@ export function SheetFrame({
   );
 }
 
-const styles = StyleSheet.create({
-  sheet: { backgroundColor: colors.bg },
-  /* Until the first layout has been measured. See the note in the body. */
+const useStyles = makeStyles((t) => ({
+  sheet: { backgroundColor: t.colors.bg },
+  /* Until the first t.layout has been measured. See the note in the body. */
   sheetFill: { flex: 1 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.md,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.xl,
+    paddingBottom: t.spacing.md,
     // A rule under the title, so the body scrolls *under* a header rather
     // than starting in an ambiguous gap below one.
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.divider,
+    borderBottomColor: t.colors.divider,
   },
   /*
     40pt, so the one way out of a full-screen sheet is not a 32pt target, and
@@ -210,33 +212,33 @@ const styles = StyleSheet.create({
     nearly invisible against this palette.
   */
   back: {
-    width: 40, height: 40, borderRadius: radius.md,
+    width: 40, height: 40, borderRadius: t.radius.md,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   /* Padded to match `bodyContent`, so a search bar lines up with the list. */
-  header: { paddingTop: spacing.lg, paddingHorizontal: spacing.xl },
+  header: { paddingTop: t.spacing.lg, paddingHorizontal: t.spacing.xl },
   headText: { flex: 1, alignItems: 'center', gap: 1 },
-  title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: colors.text },
-  subtitle: { ...typography.caption, color: colors.textMuted },
+  title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3, color: t.colors.text },
+  subtitle: { ...typography.caption, color: t.colors.textMuted },
   body: { flex: 1 },
   bodyContent: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
+    paddingHorizontal: t.spacing.xl,
+    paddingTop: t.spacing.lg,
     // Panels are their own surfaces now, so they need air between them; at
     // 7pt they read as one block with seams in it.
-    gap: spacing.md,
+    gap: t.spacing.md,
   },
   footer: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.xl,
+    paddingTop: t.spacing.md,
+    paddingBottom: t.spacing.xl,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
-    backgroundColor: colors.bg,
+    borderTopColor: t.colors.divider,
+    backgroundColor: t.colors.bg,
   },
-});
+}));

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, {
   Easing, useAnimatedProps, useSharedValue, withDelay, withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { formatNumber } from '@/lib';
-import { colors, radius as radii, spacing, typography } from '@/theme';
+import { colors, makeStyles, radius as radii, typography } from '@/theme';
 import type { Segment } from './stacked-bar';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -59,6 +59,8 @@ interface Props {
  * chart is for.
  */
 export function HoursPie({ slices, total }: Props) {
+  const styles = useStyles();
+
   const [available, setAvailable] = useState(0);
   /** Which slice is being read, or null for the day as a whole. */
   const [selected, setSelected] = useState<string | null>(null);
@@ -273,15 +275,15 @@ function wedge(cx: number, cy: number, r: number, fromDeg: number, toDeg: number
   return `M ${cx} ${cy} L ${point(fromDeg)} A ${r} ${r} 0 ${large} 1 ${point(end)} Z`;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: {
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.sm,
+    paddingBottom: t.spacing.lg,
   },
-  /* A fixed minimum height, so selecting a slice never moves the chart. */
+  /* A fixed minimum height, so selecting a slice never moves the t.chart. */
   readout: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -289,27 +291,27 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
     minHeight: 30,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: t.spacing.md,
     paddingVertical: 4,
     borderRadius: radii.pill,
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   readoutValue: {
     ...typography.statValue,
     fontSize: 17,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   readoutDot: { width: 7, height: 7, borderRadius: 4 },
-  readoutName: { ...typography.caption, fontSize: 13, color: colors.textSecondary },
-  readoutSub: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  readoutName: { ...typography.caption, fontSize: 13, color: t.colors.textSecondary },
+  readoutSub: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   empty: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
-    paddingVertical: spacing.xxl,
+    paddingVertical: t.spacing.xxl,
   },
-});
+}));

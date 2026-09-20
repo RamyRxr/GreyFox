@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { ChartLineUpIcon, ClockCounterClockwiseIcon } from 'phosphor-react-native';
 
@@ -13,7 +13,7 @@ import { useWeekCardioKm } from '@/features/home';
 import {
   findCardioRecords, formatDuration, formatKm, formatPace, paceSecondsPerKm,
 } from '@/lib';
-import { colors, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
 const VIEWS = ['week', 'month', 'year'] as const;
@@ -21,6 +21,8 @@ const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /** `cardio-type-detail` — one activity's graph and its saved records. */
 export default function CardioTypeScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { typeId } = useLocalSearchParams<{ typeId: string }>();
   const [view, setView] = useState<GraphView>('week');
@@ -137,14 +139,14 @@ export default function CardioTypeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   badges: {
     flexDirection: 'row',
     gap: 5,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.sm,
   },
-  chart: { paddingHorizontal: 10, paddingBottom: spacing.md },
-  axisLabel: { color: colors.textFaint, fontSize: 12 },
-  goal: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
-});
+  chart: { paddingHorizontal: 10, paddingBottom: t.spacing.md },
+  axisLabel: { color: t.colors.textFaint, fontSize: 12 },
+  goal: { ...typography.caption, color: t.colors.textMuted, textAlign: 'center' },
+}));

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import {
   BarbellIcon, ImagesIcon, LinkSimpleIcon, PlusIcon, ReadCvLogoIcon, RulerIcon,
@@ -12,12 +12,11 @@ import { Field } from '../ui/field';
 import { MediaAddButton, MediaManager } from './media-manager';
 import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type {
   DraftMedia, Exercise, MeasurementKind, MeasurementOption, MuscleGroup,
 } from '@/types';
 import type { ExerciseForm } from './use-exercise-form';
-
 
 /** `youtube.com/watch?v=x` -> `youtube.com`, for the link row's first line. */
 function hostOf(link: string): string {
@@ -90,6 +89,8 @@ export function ExerciseFormFields({
   form, exercise, groups, onAddGroup, measurementOptions, onAddMeasurement,
   media, onAddMedia, onRemoveMedia,
 }: Props) {
+  const styles = useStyles();
+
   const {
     name, setName, groupId, setGroupId, equipment, setEquipment,
     description, setDescription, measurementKind, setMeasurementKind,
@@ -434,6 +435,8 @@ function Panel({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const styles = useStyles();
+
   return (
     <>
       <SectionDivider label={label} icon={icon} action={action} />
@@ -445,136 +448,136 @@ function Panel({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   action: { flex: 1 },
   panel: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.md,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   panelTitle: {
     fontSize: 17,
     fontWeight: "700",
     letterSpacing: -0.3,
-    color: colors.text,
+    color: t.colors.text,
   },
   hint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     lineHeight: 16,
-    marginTop: -spacing.xs,
+    marginTop: -t.spacing.xs,
   },
   measurements: { gap: 6 },
   measurement: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.md,
     borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.inset,
+    borderColor: t.colors.divider,
+    backgroundColor: t.colors.inset,
   },
-  measurementSelected: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  measurementSelected: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
   measureText: { flex: 1, gap: 2 },
-  measureLabel: { ...typography.row, color: colors.text },
-  measureHint: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  measureLabel: { ...typography.row, color: t.colors.text },
+  measureHint: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   customTag: {
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.goldMuted,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.goldMuted,
   },
-  customTagText: { ...typography.caption, fontSize: 12, fontWeight: '700', color: colors.gold },
+  customTagText: { ...typography.caption, fontSize: 12, fontWeight: '700', color: t.colors.gold },
   inline: {
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.md,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: t.colors.accent + '44',
   },
   inlineLabel: {
     ...typography.cardLabel,
     fontSize: 12,
     letterSpacing: 1,
-    color: colors.textMuted,
-    marginBottom: -spacing.sm,
+    color: t.colors.textMuted,
+    marginBottom: -t.spacing.sm,
   },
-  inlineActions: { flexDirection: 'row', gap: spacing.sm },
-  bases: { gap: spacing.sm },
+  inlineActions: { flexDirection: 'row', gap: t.spacing.sm },
+  bases: { gap: t.spacing.sm },
   basis: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.sm,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.sm,
     borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.bg,
+    borderColor: t.colors.divider,
+    backgroundColor: t.colors.bg,
     gap: 1,
   },
-  basisOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
-  basisLabel: { ...typography.row, fontWeight: '600', color: colors.text },
+  basisOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
+  basisLabel: { ...typography.row, fontWeight: '600', color: t.colors.text },
   basisHint: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     lineHeight: 16,
   },
   links: { gap: 5 },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.sm,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
   linkTile: {
     width: 30,
     height: 30,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
   },
   linkTextWrap: { flex: 1, gap: 1 },
-  linkHost: { ...typography.row, fontSize: 13, fontWeight: '600', color: colors.text },
-  linkPath: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  linkHost: { ...typography.row, fontSize: 13, fontWeight: '600', color: t.colors.text },
+  linkPath: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   linkRemove: {
     width: 26,
     height: 26,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: t.colors.bg,
   },
-  linkAdd: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  linkAdd: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   linkField: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.bg,
+    gap: t.spacing.sm,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
-    paddingHorizontal: spacing.md,
+    borderColor: t.colors.divider,
+    paddingHorizontal: t.spacing.md,
   },
-  linkInput: { flex: 1, height: 46, paddingVertical: 0, fontSize: 14, color: colors.text },
+  linkInput: { flex: 1, height: 46, paddingVertical: 0, fontSize: 14, color: t.colors.text },
   linkButton: {
     width: 42,
     height: 42,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: t.colors.accent,
   },
   linkButtonOff: { opacity: 0.35 },
-  mediaWrap: { margin: -spacing.lg },
-});
+  mediaWrap: { margin: -t.spacing.lg },
+}));

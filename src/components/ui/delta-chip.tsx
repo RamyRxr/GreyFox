@@ -1,8 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from 'phosphor-react-native';
 
 import { delta, formatNumber, isImprovement, type Polarity } from '@/lib';
-import { colors, radius, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   current: number;
@@ -27,6 +27,8 @@ interface Props {
  * red/green-only signal is invisible to a large minority of people.
  */
 export function DeltaChip({ current, previous, unit, polarity = 'higher-is-better', percent }: Props) {
+  const styles = useStyles();
+
   const result = delta(current, previous);
   const good = isImprovement(result.direction, polarity);
 
@@ -51,17 +53,16 @@ export function DeltaChip({ current, previous, unit, polarity = 'higher-is-bette
   );
 }
 
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     paddingVertical: 2,
     paddingHorizontal: 6,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
     alignSelf: 'flex-start',
   },
   label: { ...typography.caption, fontSize: 12, fontWeight: '600' },
-});
+}));

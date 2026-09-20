@@ -9,7 +9,7 @@ import {
 } from '@/components';
 import { useWorkoutHistory } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * One finished session, with the ones either side of it a tap away.
@@ -20,6 +20,8 @@ import { colors, radius, spacing, typography } from '@/theme';
  * every press lands on something worth reading.
  */
 export default function WorkoutSessionScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const params = useLocalSearchParams<{ date: string }>();
   const history = useWorkoutHistory();
@@ -151,6 +153,8 @@ function Step({
   disabled: boolean;
   label: string;
 }) {
+  const styles = useStyles();
+
   const Icon = direction === -1 ? CaretLeftIcon : CaretRightIcon;
   return (
     <Pressable
@@ -166,31 +170,31 @@ function Step({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.md,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    borderTopColor: t.colors.edgeHighlight,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
   },
-  stepperLabel: { ...typography.label, color: colors.textSecondary },
+  stepperLabel: { ...typography.label, color: t.colors.textSecondary },
   step: {
     width: 32, height: 32, borderRadius: 16,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   stepDisabled: { opacity: 0.3 },
   sets: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.md,
   },
   setChip: {
     flexDirection: 'row',
@@ -198,39 +202,39 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  setReps: { ...typography.value, color: colors.text, fontVariant: ['tabular-nums'] },
-  setTimes: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  setReps: { ...typography.value, color: t.colors.text, fontVariant: ['tabular-nums'] },
+  setTimes: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   setWeight: {
     ...typography.value,
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
   note: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontStyle: 'italic',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.md,
   },
   open: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: spacing.md,
+    paddingVertical: t.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
-  openLabel: { ...typography.label, color: colors.accent },
+  openLabel: { ...typography.label, color: t.colors.accent },
   hint: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

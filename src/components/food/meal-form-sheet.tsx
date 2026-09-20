@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { Button } from '../ui/button';
 import { TextField } from '../ui/text-field';
@@ -7,7 +7,7 @@ import { FoodFormSheet } from './food-form-sheet';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
 interface Props {
@@ -41,6 +41,8 @@ interface Props {
 export function MealFormSheet({
   visible, meal, foods, fields, onClose, onSave, onSaveFood, onAddField,
 }: Props) {
+  const styles = useStyles();
+
   /*
     Opened once, per meal — the caller keys this sheet on what is being edited,
     so a fresh mount does the work a reset effect otherwise would. See the same
@@ -171,27 +173,27 @@ export function MealFormSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   section: {
     ...typography.caption,
     fontSize: 12,
     letterSpacing: 0.7,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     paddingLeft: 1,
   },
   nameBox: {
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  /* One height for every field on the form. See `layout.fieldHeight`. */
+  /* One height for every field on the form. See `t.layout.fieldHeight`. */
   nameInput: {
     ...typography.row,
     fontSize: 15.5,
-    color: colors.text,
-    height: layout.fieldHeight,
+    color: t.colors.text,
+    height: t.layout.fieldHeight,
   },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pill: {
@@ -200,38 +202,38 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 6,
     paddingHorizontal: 11,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
   },
   pillDot: { width: 6, height: 6, borderRadius: 3 },
   pillText: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   card: {
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   panel: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   note: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
-    paddingTop: spacing.sm,
+    paddingTop: t.spacing.sm,
   },
   action: { flex: 1 },
-});
+}));

@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Animated, Easing, Text, View, ViewStyle } from 'react-native';
 
-import { colors, motion, radius, spacing, typography } from '@/theme';
+import { makeStyles, motion, typography } from '@/theme';
 
 interface CardProps {
   children: ReactNode;
@@ -23,6 +23,8 @@ interface CardProps {
  * so nothing moves; the colour and a faint tint cross-fade instead.
  */
 export function Card({ children, dimmed, style }: CardProps) {
+  const styles = useStyles();
+
   const focus = useState(() => new Animated.Value(dimmed ? 1 : 0))[0];
 
   useEffect(() => {
@@ -69,6 +71,8 @@ interface CardLabelProps {
  * inserts commas.
  */
 export function CardLabel({ children, icon, action }: CardLabelProps) {
+  const styles = useStyles();
+
   return (
     <View style={styles.labelRow}>
       {icon}
@@ -78,30 +82,30 @@ export function CardLabel({ children, icon, action }: CardLabelProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     overflow: 'hidden',
     // A single lighter pixel along the top edge implies a light source above
     // the screen. Cheaper and more consistent across platforms than a shadow,
     // which Android renders differently from iOS.
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
     paddingTop: 9,
     paddingBottom: 5,
     paddingHorizontal: 12,
   },
   label: {
     ...typography.cardLabel,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textTransform: 'uppercase',
     flexShrink: 1,
   },
   action: { marginLeft: 'auto' },
-});
+}));

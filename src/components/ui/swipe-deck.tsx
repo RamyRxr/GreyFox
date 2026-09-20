@@ -15,7 +15,8 @@
 */
 /* eslint-disable react-hooks/immutability */
 import { type ReactNode, useLayoutEffect, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { makeStyles } from '@/theme';
+import { LayoutChangeEvent, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming,
@@ -76,6 +77,8 @@ interface Props {
 export function SwipeDeck({
   renderPage, onStep, page, canGoForward = true, canGoBack = true,
 }: Props) {
+  const styles = useStyles();
+
   const [width, setWidth] = useState(0);
   const translateX = useSharedValue(0);
 
@@ -183,7 +186,7 @@ export function SwipeDeck({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /*
     `overflow: hidden` is what makes the neighbours invisible until they are
     dragged in. Without it both would sit beside the deck permanently.
@@ -191,4 +194,4 @@ const styles = StyleSheet.create({
   window: { overflow: 'hidden' },
   track: { flexDirection: 'row' },
   slot: { justifyContent: 'center' },
-});
+}));

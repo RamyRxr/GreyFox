@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { PlusIcon, TrashIcon } from 'phosphor-react-native';
 
 import { TextField } from '../ui/text-field';
 import { parseNumber } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField } from '@/types';
 
 /**
@@ -69,6 +69,8 @@ export function PortionEditor({
   foods, fields, portions, onChange, totals, label = 'FROM YOUR LIBRARY',
   onAddFood, showTotals = true,
 }: Props) {
+  const styles = useStyles();
+
   const foodById = (id: string) => foods.find((food) => food.id === id);
 
   const toggle = (food: Food) =>
@@ -207,9 +209,9 @@ export function PortionEditor({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
-  label: { ...typography.caption, fontSize: 12, letterSpacing: 0.6, color: colors.textMuted },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.sm },
+  label: { ...typography.caption, fontSize: 12, letterSpacing: 0.6, color: t.colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {
     flexDirection: 'row',
@@ -217,44 +219,44 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 8,
     paddingHorizontal: 13,
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  chipOn: { borderColor: colors.accent, backgroundColor: colors.accentMuted },
+  chipOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
   addFood: {
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
+    borderRadius: t.radius.pill,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.accent + '66',
+    borderColor: t.colors.accent + '66',
   },
-  chipLabel: { fontSize: 12.5, color: colors.textSecondary },
+  chipLabel: { fontSize: 12.5, color: t.colors.textSecondary },
   contribution: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: t.spacing.md,
   },
   contributionItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   /* The field's own colour, so a value ties to its column on the day total. */
   contributionDot: { width: 5, height: 5, borderRadius: 3 },
-  contributionValue: { ...typography.caption, color: colors.text, fontWeight: '500' },
-  contributionLabel: { ...typography.caption, fontSize: 11, color: colors.textFaint },
-  contributionEmpty: { ...typography.caption, fontSize: 11, color: colors.textFaint },
+  contributionValue: { ...typography.caption, color: t.colors.text, fontWeight: '500' },
+  contributionLabel: { ...typography.caption, fontSize: 11, color: t.colors.textFaint },
+  contributionEmpty: { ...typography.caption, fontSize: 11, color: t.colors.textFaint },
   portion: {
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.bg,
+    gap: t.spacing.sm,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  portionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  portionName: { flex: 1, ...typography.row, fontWeight: '500', color: colors.text },
+  portionHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  portionName: { flex: 1, ...typography.row, fontWeight: '500', color: t.colors.text },
   /* 40pt square: a real target, rather than something to aim at. */
   gramsBox: {
     flex: 1,
@@ -263,35 +265,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   gramsInput: {
     minWidth: 42,
     textAlign: 'right',
     fontSize: 17,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     paddingVertical: 0,
     fontVariant: ['tabular-nums'],
   },
-  gramsUnit: { ...typography.caption, color: colors.textMuted },
+  gramsUnit: { ...typography.caption, color: t.colors.textMuted },
   totals: {
     flexDirection: 'row',
-    paddingVertical: spacing.md,
-    borderRadius: radius.sm,
-    backgroundColor: colors.accentMuted,
+    paddingVertical: t.spacing.md,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: t.colors.accent + '44',
   },
   total: { flex: 1, alignItems: 'center', gap: 1 },
   totalValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  totalLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-});
+  totalLabel: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+}));

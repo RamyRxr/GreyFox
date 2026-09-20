@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { SneakerMoveIcon, RecordIcon } from 'phosphor-react-native';
 
@@ -8,7 +8,7 @@ import {
 } from '@/components';
 import { useCardioTypes } from '@/features/cardio';
 import { formatKm } from '@/lib';
-import { colors, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * `settings-cardio`.
@@ -18,6 +18,8 @@ import { colors, typography } from '@/theme';
  * min/km, with nothing to configure.
  */
 export default function CardioSettingsScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const types = useCardioTypes();
 
@@ -77,11 +79,11 @@ function describeGoals(distanceM: number | null, sessions: number | null): strin
   return parts.length > 0 ? parts.join(' · ') : 'No weekly goal';
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   note: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

@@ -12,7 +12,7 @@ import {
 
 import { AutoHeight } from '../layout/auto-height';
 import { Card } from '../layout/card';
-import { colors, quadrantColors, radius, spacing, springs, typography } from '@/theme';
+import { colors, makeStyles, quadrantColors, springs, typography } from '@/theme';
 import type { TodoItem, TodoQuadrant } from '@/types';
 
 /**
@@ -87,6 +87,8 @@ const QUADRANTS: { id: TodoQuadrant; title: string; hint: string }[] = [
 export function TodoCard({
   todos, mode, onModeChange, onAdd, onToggle, onRemove, onMove, onOpenTask,
 }: Props) {
+  const styles = useStyles();
+
   /*
     Each mode holds its own tasks, and they do not mix.
 
@@ -177,6 +179,8 @@ export function TodoCard({
  * than as one heading.
  */
 function Heading({ done, total }: { done: number; total: number }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.heading}>
       <View style={styles.rule} />
@@ -219,6 +223,8 @@ function ModeTabs({
   mode: 'simple' | 'matrix';
   onModeChange: (mode: 'simple' | 'matrix') => void;
 }) {
+  const styles = useStyles();
+
   // 0 is the left tab, 1 the right. Not React state: this drives an animation
   // and nothing re-renders when it moves.
   const travel = useSharedValue(mode === 'simple' ? 0 : 1);
@@ -294,6 +300,8 @@ function Tab({
   active: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       style={styles.mode}
@@ -332,6 +340,8 @@ function QuadrantBox({
    */
   onOpenTask: (todo: TodoItem) => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Animated.View
       style={[styles.quadrant, { borderColor: color }]}
@@ -378,6 +388,8 @@ function TaskList({
   onOpenTask: (todo: TodoItem) => void;
   emptyText: string;
 }) {
+  const styles = useStyles();
+
   if (todos.length === 0) {
     return (
       <View style={styles.empty}>
@@ -433,6 +445,8 @@ function TaskRow({
   onMove: (direction: -1 | 1) => void;
   onOpen: () => void;
 }) {
+  const styles = useStyles();
+
   const offsetY = useSharedValue(0);
   const dragging = useSharedValue(false);
   /** How many rows this drag has already committed, so it never double-counts. */
@@ -565,6 +579,8 @@ function AddRow({
   onAdd: (text: string) => void;
   compact?: boolean;
 }) {
+  const styles = useStyles();
+
   const [draft, setDraft] = useState('');
 
   const submit = () => {
@@ -597,22 +613,22 @@ function AddRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.lg,
+    paddingBottom: t.spacing.sm,
   },
-  rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
   headingLabel: {
     ...typography.cardLabel,
     fontSize: 13,
     fontWeight: '600',
     letterSpacing: 1.2,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
   /* The interpunct sits at mid-height on its own — no baseline nudging needed. */
   headingCount: {
@@ -620,7 +636,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     letterSpacing: 0.6,
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
 
@@ -630,20 +646,20 @@ const styles = StyleSheet.create({
     Every boxed version of this read as two independent controls; a word with
     a rule under it reads as a tab, which is what it is.
   */
-  modes: { marginHorizontal: spacing.lg, gap: 5 },
+  modes: { marginHorizontal: t.spacing.lg, gap: 5 },
   tabs: { flexDirection: 'row' },
   mode: { flex: 1, alignItems: 'center', paddingVertical: 6 },
-  modeLabel: { ...typography.caption, fontSize: 13.5, color: colors.textMuted },
-  modeLabelOn: { color: colors.accent, fontWeight: '600' },
+  modeLabel: { ...typography.caption, fontSize: 13.5, color: t.colors.textMuted },
+  modeLabelOn: { color: t.colors.accent, fontWeight: '600' },
   /* A gap either side of the dot, so the line arrives at it rather than in it. */
   rails: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   railSide: { flex: 1, height: 2, justifyContent: 'center' },
-  rail: { height: 2, borderRadius: 1, backgroundColor: colors.divider },
+  rail: { height: 2, borderRadius: 1, backgroundColor: t.colors.divider },
   /*
     Absolute, and anchored at the end nearest the dot — which is what makes the
     line shrink *towards* the dot rather than towards the edge of the card.
   */
-  railLit: { position: 'absolute', top: 0, height: 2, borderRadius: 1, backgroundColor: colors.accent },
+  railLit: { position: 'absolute', top: 0, height: 2, borderRadius: 1, backgroundColor: t.colors.accent },
   railLitLeft: { right: 0 },
   railLitRight: { left: 0 },
   dot: { width: 4, height: 4, borderRadius: 2 },
@@ -655,14 +671,14 @@ const styles = StyleSheet.create({
     the full width of the panel and their borders met the panel's own rounded
     corners — which reads as a card escaping the section it belongs to.
   */
-  simple: { paddingTop: spacing.md, paddingHorizontal: spacing.md },
-  matrix: { gap: spacing.sm, padding: spacing.md, paddingTop: spacing.md },
+  simple: { paddingTop: t.spacing.md, paddingHorizontal: t.spacing.md },
+  matrix: { gap: t.spacing.sm, padding: t.spacing.md, paddingTop: t.spacing.md },
 
   quadrant: {
     gap: 5,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.sm,
+    borderRadius: t.radius.md,
     borderWidth: 1,
   },
   quadrantHead: { alignItems: 'center', gap: 1, paddingTop: 2 },
@@ -677,10 +693,10 @@ const styles = StyleSheet.create({
   quadrantHint: {
     ...typography.caption,
     fontSize: 11.5,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
   },
-  quadrantRule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  quadrantRule: { height: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
 
   list: { gap: 4 },
   /*
@@ -693,28 +709,28 @@ const styles = StyleSheet.create({
   task: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: t.spacing.sm,
     paddingVertical: 7,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.sm,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   check: {
     width: 17,
     height: 17,
     borderRadius: 9,
     borderWidth: 1.5,
-    borderColor: colors.neutral700,
+    borderColor: t.colors.neutral700,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  checkOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   /* 14.5, not 13: this is the sentence the screen exists to show. */
   textTarget: { flex: 1, minWidth: 0, justifyContent: 'center' },
-  text: { ...typography.row, fontSize: 14.5, color: colors.text },
-  textDone: { color: colors.textFaint, textDecorationLine: 'line-through' },
+  text: { ...typography.row, fontSize: 14.5, color: t.colors.text },
+  textDone: { color: t.colors.textFaint, textDecorationLine: 'line-through' },
   arrowOff: { opacity: 0.25 },
 
   /* One line, icon and words together, centred. */
@@ -723,15 +739,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.sm,
   },
   emptyText: {
     /* Shrinks so the simple list's longer line wraps beside the icon. */
     flexShrink: 1,
     ...typography.caption,
     fontSize: 12.5,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 17,
   },
@@ -739,11 +755,11 @@ const styles = StyleSheet.create({
   addRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    gap: t.spacing.sm,
+    marginTop: t.spacing.sm,
+    paddingHorizontal: t.spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   /*
     Narrower, but it keeps the rule above it.
@@ -754,8 +770,8 @@ const styles = StyleSheet.create({
   */
   addRowCompact: {
     marginTop: 2,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: t.spacing.sm,
   },
-  input: { flex: 1, paddingVertical: 9, ...typography.row, fontSize: 14.5, color: colors.text },
-  add: { ...typography.label, fontSize: 14, color: colors.accent, fontWeight: '600' },
-});
+  input: { flex: 1, paddingVertical: 9, ...typography.row, fontSize: 14.5, color: t.colors.text },
+  add: { ...typography.label, fontSize: 14, color: t.colors.accent, fontWeight: '600' },
+}));

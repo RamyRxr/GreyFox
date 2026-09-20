@@ -18,7 +18,7 @@ import {
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import { formatKg, formatRest, isWeightRecord, parseNumber, relativeDay } from '@/lib';
-import { colors, motion, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, motion, typography } from '@/theme';
 import type { DraftSet, MeasurementKind, WorkoutSet } from '@/types';
 
 /**
@@ -40,6 +40,8 @@ import type { DraftSet, MeasurementKind, WorkoutSet } from '@/types';
  * reps into is zero, which is the whole fix.
  */
 export default function SetLoggerScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const exercise = useExercise(exerciseId);
@@ -378,6 +380,8 @@ interface MarkProps {
  * a six-rep set rather than a single.
  */
 function MarkPanel({ tone, icon, label, set, basis, detail }: MarkProps) {
+  const styles = useStyles();
+
   const gold = tone === 'gold';
   return (
     <View style={[styles.mark, gold && styles.markGold]}>
@@ -418,6 +422,8 @@ interface SetCardProps {
 function SetCard({
   index, set, bodyweight, added, suggestion, onChange, onRepeat, onRemove,
 }: SetCardProps) {
+  const styles = useStyles();
+
   const reps = parseNumber(set.reps);
   const weight = parseNumber(set.weightKg);
   const complete = reps !== null && (bodyweight || weight !== null);
@@ -551,6 +557,8 @@ interface BoxProps {
 function NumberBox({
   label, value, placeholder, prefix, onChangeText, accessibilityLabel,
 }: BoxProps) {
+  const styles = useStyles();
+
   const filled = parseNumber(value) !== null;
   return (
     <View style={[styles.box, filled && styles.boxFilled]}>
@@ -599,44 +607,44 @@ function measure(set: WorkoutSet, basis: MeasurementKind): string {
 const BOX_HEIGHT = 62;
 const BOX_ROW = 28;
 
-const styles = StyleSheet.create({
-  missing: { ...typography.row, color: colors.textMuted, textAlign: 'center', paddingTop: 40 },
+const useStyles = makeStyles((t) => ({
+  missing: { ...typography.row, color: t.colors.textMuted, textAlign: 'center', paddingTop: 40 },
 
   /* marks to beat */
-  marks: { flexDirection: 'row', gap: spacing.sm },
+  marks: { flexDirection: 'row', gap: t.spacing.sm },
   mark: {
     flex: 1,
     gap: 2,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.lg,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    borderTopColor: t.colors.edgeHighlight,
+    paddingVertical: t.spacing.lg,
+    paddingHorizontal: t.spacing.lg,
   },
-  markGold: { backgroundColor: colors.goldMuted },
+  markGold: { backgroundColor: t.colors.goldMuted },
   markHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  markLabel: { ...typography.cardLabel, letterSpacing: 1.2, color: colors.textMuted },
+  markLabel: { ...typography.cardLabel, letterSpacing: 1.2, color: t.colors.textMuted },
   markValue: {
     fontSize: 26,
     fontWeight: '700',
     letterSpacing: -0.8,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  markDetail: { ...typography.caption, fontSize: 12, color: colors.textMuted },
+  markDetail: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
 
   /* the empty set list */
-  empty: { alignItems: 'center', gap: 7, paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl },
+  empty: { alignItems: 'center', gap: 7, paddingVertical: t.spacing.xxl, paddingHorizontal: t.spacing.xl },
   emptyBadge: {
     width: 38, height: 38, borderRadius: 19,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
   },
-  emptyTitle: { ...typography.row, fontWeight: '600', color: colors.text },
+  emptyTitle: { ...typography.row, fontWeight: '600', color: t.colors.text },
   emptyBody: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
     lineHeight: 17,
   },
@@ -645,30 +653,30 @@ const styles = StyleSheet.create({
   setHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.sm,
+    paddingTop: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
   },
   setBadge: {
     width: 24, height: 24, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.inset,
+    borderColor: t.colors.divider,
+    backgroundColor: t.colors.inset,
   },
-  setBadgeDone: { backgroundColor: colors.accent, borderColor: colors.accent },
+  setBadgeDone: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   setBadgeText: {
     ...typography.label,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  setTitle: { ...typography.row, fontWeight: '600', color: colors.textSecondary },
-  setTitleDone: { color: colors.text },
+  setTitle: { ...typography.row, fontWeight: '600', color: t.colors.textSecondary },
+  setTitleDone: { color: t.colors.text },
   setVolume: {
     marginLeft: 'auto',
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
   setRemove: {
@@ -681,9 +689,9 @@ const styles = StyleSheet.create({
 
   setInputs: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.lg,
-    paddingTop: spacing.md,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
+    paddingTop: t.spacing.md,
   },
   /*
     Every box on a set is exactly this tall, and so is the row of type inside
@@ -701,16 +709,16 @@ const styles = StyleSheet.create({
     height: BOX_HEIGHT,
     justifyContent: 'center',
     gap: 2,
-    backgroundColor: colors.bg,
+    backgroundColor: t.colors.bg,
     borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    borderColor: t.colors.divider,
+    borderRadius: t.radius.md,
+    paddingHorizontal: t.spacing.md,
   },
-  boxFilled: { borderColor: colors.accent + '66', backgroundColor: colors.accentMuted },
-  boxLabel: { ...typography.cardLabel, fontSize: 11, letterSpacing: 1.1, color: colors.textFaint },
+  boxFilled: { borderColor: t.colors.accent + '66', backgroundColor: t.colors.accentMuted },
+  boxLabel: { ...typography.cardLabel, fontSize: 11, letterSpacing: 1.1, color: t.colors.textFaint },
   boxRow: { flexDirection: 'row', alignItems: 'center', gap: 2, height: BOX_ROW },
-  boxPrefix: { fontSize: 21, fontWeight: '600', color: colors.textMuted },
+  boxPrefix: { fontSize: 21, fontWeight: '600', color: t.colors.textMuted },
   boxInput: {
     flex: 1,
     height: BOX_ROW,
@@ -718,13 +726,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '600',
     letterSpacing: -0.5,
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   boxStaticValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
   },
 
   repeat: {
@@ -732,19 +740,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
+    paddingVertical: t.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
-  repeatLabel: { ...typography.label, color: colors.accent },
+  repeatLabel: { ...typography.label, color: t.colors.accent },
 
   /* note */
   note: {
     minHeight: 84,
-    padding: spacing.lg,
+    padding: t.spacing.lg,
     ...typography.row,
     lineHeight: 20,
-    color: colors.text,
+    color: t.colors.text,
     textAlignVertical: 'top',
   },
 
@@ -752,20 +760,20 @@ const styles = StyleSheet.create({
   detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
+    gap: t.spacing.md,
+    padding: t.spacing.md,
   },
-  detailThumb: { width: 46, height: 46, borderRadius: radius.xl, backgroundColor: colors.inset },
+  detailThumb: { width: 46, height: 46, borderRadius: t.radius.xl, backgroundColor: t.colors.inset },
   detailThumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   detailText: { flex: 1, gap: 2 },
-  detailTitle: { ...typography.row, fontWeight: '500', color: colors.accent },
-  detailSub: { ...typography.caption, color: colors.textMuted },
+  detailTitle: { ...typography.row, fontWeight: '500', color: t.colors.accent },
+  detailSub: { ...typography.caption, color: t.colors.textMuted },
   description: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     lineHeight: 17,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.md,
+    paddingBottom: t.spacing.lg,
   },
 
   /* Full width and filled: the last thing you do on this screen. */
@@ -773,24 +781,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.accent,
+    gap: t.spacing.sm,
+    paddingVertical: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.accent,
   },
   /* Undoing is not the same act, so it does not wear the same colour. */
   doneOn: {
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  doneLabel: { ...typography.row, fontWeight: '600', color: colors.onAccent },
-  doneLabelOn: { color: colors.textSecondary },
+  doneLabel: { ...typography.row, fontWeight: '600', color: t.colors.onAccent },
+  doneLabelOn: { color: t.colors.textSecondary },
 
   hint: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
   },
-});
+}));

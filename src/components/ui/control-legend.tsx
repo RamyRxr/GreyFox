@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, typography } from '@/theme';
 
 interface Props {
   icon: ReactNode;
@@ -26,6 +26,8 @@ interface Props {
  * a wall of text.
  */
 export function ControlLegend({ icon, title, body }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.row}>
       <View style={styles.icon}>{icon}</View>
@@ -37,19 +39,19 @@ export function ControlLegend({ icon, title, body }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: {
     flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.divider,
+    borderTopColor: t.colors.divider,
   },
   icon: {
-    width: 30, height: 30, borderRadius: radius.sm,
+    width: 30, height: 30, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   text: { flex: 1, gap: 3 },
   title: {
@@ -57,12 +59,12 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '600',
     letterSpacing: -0.1,
-    color: colors.text,
+    color: t.colors.text,
   },
   body: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     lineHeight: 17.5,
   },
-});
+}));

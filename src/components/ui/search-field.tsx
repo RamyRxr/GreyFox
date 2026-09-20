@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { MagnifyingGlassIcon, XCircleIcon } from 'phosphor-react-native';
 
 import { TextField } from './text-field';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   value: string;
@@ -29,6 +29,8 @@ interface Props {
  * one is a permanent invitation to wonder what it does.
  */
 export function SearchField({ value, onChangeText, placeholder = 'Search' }: Props) {
+  const styles = useStyles();
+
   const [focused, setFocused] = useState(false);
 
   return (
@@ -68,16 +70,16 @@ export function SearchField({ value, onChangeText, placeholder = 'Search' }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* The outer hairline, and the only thing that changes on focus. */
   ring: {
     padding: 2,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  ringFocused: { borderColor: colors.accent + '77' },
+  ringFocused: { borderColor: t.colors.accent + '77' },
   /*
     The inset panel the reference nests inside its ring.
 
@@ -89,17 +91,17 @@ const styles = StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
   input: {
     flex: 1,
     ...typography.row,
     fontSize: 15.5,
-    color: colors.text,
+    color: t.colors.text,
     // `searchHeight`, not `fieldHeight`. See the note on the token.
-    height: layout.searchHeight,
+    height: t.layout.searchHeight,
   },
-});
+}));

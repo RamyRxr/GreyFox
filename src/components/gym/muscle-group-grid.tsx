@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { ArrowDownIcon, ArrowUpIcon, BarbellIcon, CaretRightIcon } from 'phosphor-react-native';
 
 import { CARD_MOTION } from '../layout/card-motion';
-import { categoryColors, colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { MuscleGroup } from '@/types';
 
 interface Props {
@@ -36,6 +36,8 @@ interface Props {
  * Overlaid on the tile they read as belonging to the group they move.
  */
 export function MuscleGroupGrid({ groups, counts, onSelect, onMove }: Props) {
+  const styles = useStyles();
+
   return (
     <View style={styles.grid}>
       {groups.map((group, index) => (
@@ -69,6 +71,8 @@ function GroupCard({
   onMoveUp: () => void;
   onMoveDown: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Animated.View style={styles.cell} layout={CARD_MOTION.layout}>
       <Pressable
@@ -146,6 +150,8 @@ function Arrow({
   onPress: () => void;
   label: string;
 }) {
+  const styles = useStyles();
+
   const Icon = direction === -1 ? ArrowUpIcon : ArrowDownIcon;
   return (
     <Pressable
@@ -161,19 +167,19 @@ function Arrow({
   );
 }
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   /*
     `flexGrow` is what makes the last card span the row when the count is odd.
     `flexBasis` under half leaves room for the gap between two on a full row.
   */
   cell: { flexGrow: 1, flexBasis: '47%' },
   card: {
-    borderRadius: radius.lg,
+    borderRadius: t.radius.lg,
     overflow: 'hidden',
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   tile: { height: 64, alignItems: 'center', justifyContent: 'center' },
   initial: { fontSize: 26, fontWeight: '700', letterSpacing: -1 },
@@ -183,14 +189,14 @@ const styles = StyleSheet.create({
     left: 8,
     minWidth: 16,
     paddingHorizontal: 4,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg + 'cc',
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.bg + 'cc',
   },
   rankText: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '700',
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -198,16 +204,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingHorizontal: t.spacing.md,
+    paddingVertical: t.spacing.md,
   },
   names: { flex: 1, gap: 2 },
-  name: { ...typography.row, fontWeight: '500', color: colors.text },
+  name: { ...typography.row, fontWeight: '500', color: t.colors.text },
   countRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   count: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
   /* Top-right of the tile, over the colour rather than under the card. */
@@ -221,12 +227,12 @@ const styles = StyleSheet.create({
   arrow: {
     width: 26,
     height: 26,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg + 'cc',
+    backgroundColor: t.colors.bg + 'cc',
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   arrowDisabled: { opacity: 0.35 },
-});
+}));

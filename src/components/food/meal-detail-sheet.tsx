@@ -5,7 +5,7 @@ import { DetailHero } from '../layout/detail-hero';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField, SavedMeal } from '@/types';
 
 interface Props {
@@ -42,6 +42,8 @@ interface Props {
 export function MealDetailSheet({
   visible, meal, foods, fields, onClose, onEdit,
 }: Props) {
+  const styles = useStyles();
+
   const totals = meal ? totalsForItems(meal.items, foods) : {};
   const present = fields.filter((field) => totals[field.id] !== undefined);
 
@@ -149,55 +151,55 @@ export function MealDetailSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   headAction: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
   },
   card: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
     overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
   },
-  rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  rowDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.divider },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  name: { flex: 1, ...typography.row, color: colors.text },
-  value: { ...typography.value, color: colors.text, fontVariant: ['tabular-nums'] },
-  unit: { ...typography.caption, color: colors.textMuted, minWidth: 26 },
+  name: { flex: 1, ...typography.row, color: t.colors.text },
+  value: { ...typography.value, color: t.colors.text, fontVariant: ['tabular-nums'] },
+  unit: { ...typography.caption, color: t.colors.textMuted, minWidth: 26 },
   foodHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.md,
   },
-  foodName: { flex: 1, ...typography.row, fontWeight: '500', color: colors.text },
+  foodName: { flex: 1, ...typography.row, fontWeight: '500', color: t.colors.text },
   grams: {
     ...typography.label,
     fontWeight: '600',
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
   foodValues: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.sm,
+    paddingBottom: t.spacing.md,
   },
   pill: {
     flexDirection: 'row',
@@ -205,29 +207,29 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 4,
     paddingHorizontal: 9,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
   },
   pillDot: { width: 6, height: 6, borderRadius: 3 },
   pillText: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  missing: { ...typography.caption, color: colors.textFaint, fontStyle: 'italic' },
+  missing: { ...typography.caption, color: t.colors.textFaint, fontStyle: 'italic' },
   empty: {
     ...typography.caption,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
-    paddingVertical: spacing.lg,
+    paddingVertical: t.spacing.lg,
   },
   note: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 15,
-    paddingTop: spacing.md,
+    paddingTop: t.spacing.md,
   },
-});
+}));

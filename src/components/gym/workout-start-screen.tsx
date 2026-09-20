@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, ClipboardTextIcon, PlayIcon, PlusIcon,
 } from 'phosphor-react-native';
@@ -10,7 +10,7 @@ import { ScreenHeader } from '../layout/screen-header';
 import { SectionDivider } from '../layout/section-divider';
 import { useSessionsOn, useWorkoutTemplates } from '@/features/gym';
 import { todayKey } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { BuilderSurface } from './workout-builder-host';
 
 interface Props {
@@ -26,6 +26,8 @@ interface Props {
  * with nothing in common but a route.
  */
 export function WorkoutStartScreen({ onChangeSurface }: Props) {
+  const styles = useStyles();
+
   const templates = useWorkoutTemplates();
   /*
     What is already done today, if anything.
@@ -134,6 +136,8 @@ function Mode({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <Card>
       <Pressable
@@ -158,60 +162,59 @@ function Mode({
   );
 }
 
-
-const styles = StyleSheet.create({
-  intro: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+const useStyles = makeStyles((t) => ({
+  intro: { alignItems: 'center', gap: t.spacing.sm, paddingVertical: t.spacing.lg },
   introIcon: {
     width: 56,
     height: 56,
-    borderRadius: radius.lg,
+    borderRadius: t.radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentMuted,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
-    marginBottom: spacing.xs,
+    borderColor: t.colors.accent + '44',
+    marginBottom: t.spacing.xs,
   },
   introTitle: {
     fontSize: 21,
     fontWeight: '700',
     letterSpacing: -0.4,
-    color: colors.text,
+    color: t.colors.text,
   },
   introBody: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     textAlign: 'center',
     lineHeight: 18,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
   },
   introNote: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 16,
   },
   mode: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    gap: t.spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.lg,
   },
   modeOff: { opacity: 0.4 },
   modePressed: { opacity: 0.7 },
   modeIcon: {
     width: 42,
     height: 42,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   modeText: { flex: 1, gap: 2 },
-  modeTitle: { ...typography.row, fontWeight: '600', color: colors.text },
-  modeSub: { ...typography.caption, fontSize: 12, color: colors.textMuted, lineHeight: 15 },
-});
+  modeTitle: { ...typography.row, fontWeight: '600', color: t.colors.text },
+  modeSub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted, lineHeight: 15 },
+}));

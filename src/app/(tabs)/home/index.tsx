@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import {
   BarbellIcon, ClockIcon, ForkKnifeIcon, GearIcon, SneakerMoveIcon,
@@ -16,7 +16,7 @@ import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
 import { useStreak } from '@/features/settings';
 import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
-import { chart, colors, spacing, typography } from '@/theme';
+import { chart, colors, makeStyles, typography } from '@/theme';
 import type { GraphView, HourCategory, NutritionField } from '@/types';
 
 /**
@@ -52,6 +52,8 @@ const MAX_SERIES = 8;
  * This tab never writes. Every figure is an aggregate computed on read.
  */
 export default function HomeScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const streak = useStreak();
   const categories = useHourCategories();
@@ -162,6 +164,8 @@ export default function HomeScreen() {
  * that it existed.
  */
 function GraphSettingsButton({ label }: { label: string }) {
+  const styles = useStyles();
+
   const router = useRouter();
   return (
     <PressableScale
@@ -242,6 +246,8 @@ function ChartHeading({
   caption: string;
   action?: React.ReactNode;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.heading}>
       <View style={styles.headingRow}>
@@ -258,6 +264,8 @@ function ChartHeading({
 function HoursSection({
   data, view, offset, categories, onView, onStep, onNow,
 }: SectionProps & { categories: HourCategory[] }) {
+  const styles = useStyles();
+
   const { labels } = axisFor(data);
 
   const visible = categories
@@ -514,6 +522,8 @@ function UnitChart({
 function GymSection({
   data, view, offset, onView, onStep, onNow, onOpenDay,
 }: SectionProps & { onOpenDay: (index: number) => void }) {
+  const styles = useStyles();
+
   const { labels, barWidth, barSpacing } = axisFor(data);
 
   // Minutes, in tens. A session is remembered as "about forty minutes", not as
@@ -670,6 +680,8 @@ function CardioSection({
   sessions: { durationSeconds: number; distanceM: number }[];
   onOpenDay: (index: number) => void;
 }) {
+  const styles = useStyles();
+
   const { labels, barWidth, barSpacing } = axisFor(data);
 
   const bars = data.cardioKm.map((km, index) => ({
@@ -767,6 +779,8 @@ function formatMinutes(total: number): string {
 }
 
 function LegendSwatch({ color, label }: { color: string; label: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.legendItem}>
       <View style={[styles.swatch, { backgroundColor: color }]} />
@@ -775,66 +789,66 @@ function LegendSwatch({ color, label }: { color: string; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  cardActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  cardActions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
 
-  /* A chart's own heading: a real title, and a line saying what it plots. */
+  /* A t.chart's own heading: a real title, and a line saying what it plots. */
   heading: {
     gap: 3,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingTop: t.spacing.md,
+    paddingBottom: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
   },
-  headingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   headingTitle: {
     flex: 1,
     fontSize: 17,
     fontWeight: '600',
     letterSpacing: -0.2,
-    color: colors.text,
+    color: t.colors.text,
   },
-  headingCaption: { ...typography.caption, fontSize: 14, color: colors.textMuted, lineHeight: 19 },
+  headingCaption: { ...typography.caption, fontSize: 14, color: t.colors.textMuted, lineHeight: 19 },
 
-  /* Beside the chart's own name, where the question about it is asked. */
+  /* Beside the t.chart's own name, where the question about it is asked. */
   barTooltip: {
     paddingVertical: 5,
     paddingHorizontal: 9,
     borderRadius: 8,
-    backgroundColor: colors.surface,
+    backgroundColor: t.colors.surface,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
     marginBottom: 6,
   },
   barTooltipText: {
     ...typography.caption,
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   sectionSettings: {
     width: 28, height: 28, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
-  chart: { paddingHorizontal: 8, paddingBottom: spacing.sm },
-  axisLabel: { color: colors.textFaint, fontSize: 12 },
+  chart: { paddingHorizontal: 8, paddingBottom: t.spacing.sm },
+  axisLabel: { color: t.colors.textFaint, fontSize: 12 },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    gap: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.md,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  legendLabel: { ...typography.caption, color: colors.textMuted },
+  legendLabel: { ...typography.caption, color: t.colors.textMuted },
   dotDashed: { borderWidth: 1, backgroundColor: 'transparent' },
   swatch: { width: 8, height: 8, borderRadius: 2 },
   note: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     textAlign: 'center',
     lineHeight: 14,
   },
-});
+}));

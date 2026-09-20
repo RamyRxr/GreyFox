@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   useAnimatedProps,
   useSharedValue,
@@ -13,7 +13,7 @@ import Svg, {
 import { FireIcon } from 'phosphor-react-native';
 
 import type { Ring } from './progress-bars';
-import { colors, spacing } from '@/theme';
+import { colors, makeStyles } from '@/theme';
 
 /**
  * Parked, not deleted.
@@ -30,7 +30,6 @@ import { colors, spacing } from '@/theme';
 export type { Ring };
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
 
 /**
  * The diameter this chart wants, and gets unless the card is narrower.
@@ -90,6 +89,8 @@ const LABEL_CHAR_W = 0.62;
  * would sit under the moving end of the stroke.
  */
 export function ActivityRings({ rings }: { rings: Ring[] }) {
+  const styles = useStyles();
+
   /** How much room the card is actually giving this chart. */
   const [available, setAvailable] = useState(0);
 
@@ -200,6 +201,8 @@ function RingArc({
   stroke: number;
   labelSize: number;
 }) {
+  const styles = useStyles();
+
   const centre = outer / 2;
   const radius = centre - index * band - band / 2;
   const circumference = radius * 2 * Math.PI;
@@ -351,13 +354,13 @@ function RingArc({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   /* Centred, and the whole width — there is no legend competing for it now. */
   wrap: {
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.sm,
+    paddingBottom: t.spacing.lg,
   },
   plot: { alignItems: 'center', justifyContent: 'center' },
   /* Every ring occupies the same box and is centred in it. */
@@ -369,6 +372,6 @@ const styles = StyleSheet.create({
     borderRadius: HUB / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.goldMuted,
+    backgroundColor: t.colors.goldMuted,
   },
-});
+}));

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import { AnimatedDigits } from '../ui/animated-digits';
 import { useRestTimer } from '@/stores/rest-timer';
 import { formatClock } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 const SIZE = 188;
 const STROKE = 8;
@@ -59,6 +59,8 @@ interface Props {
  * resumes from there.
  */
 export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
+  const styles = useStyles();
+
   // Subscribing to booleans and the duration only — never to `remaining`, so
   // this component renders on start/pause/stop rather than on every tick.
   const active = useRestTimer((state) => state.remaining !== null);
@@ -220,6 +222,8 @@ function TimerText({
 }
 
 function Adjust({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
+
   return (
     <Pressable
       style={styles.adjust}
@@ -232,8 +236,8 @@ function Adjust({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, alignItems: 'center', gap: spacing.xl },
+const useStyles = makeStyles((t) => ({
+  wrap: { paddingVertical: t.spacing.xxl, paddingHorizontal: t.spacing.lg, alignItems: 'center', gap: t.spacing.xl },
   shape: { width: SIZE, height: SIZE },
   center: {
     position: 'absolute',
@@ -242,28 +246,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 1,
   },
-  caption: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  caption: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
   adjust: {
     paddingVertical: 9,
     paddingHorizontal: 15,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   adjustLabel: {
     ...typography.label,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   play: {
     width: 52, height: 52, borderRadius: 26,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: t.colors.accent,
   },
-  playPaused: { backgroundColor: colors.gold },
-  secondary: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
+  playPaused: { backgroundColor: t.colors.gold },
+  secondary: { flexDirection: 'row', gap: t.spacing.sm, alignSelf: 'stretch' },
   secondaryButton: {
     flex: 1,
     flexDirection: 'row',
@@ -271,12 +275,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     paddingVertical: 12,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  stopButton: { borderColor: colors.warm + '55' },
-  secondaryLabel: { ...typography.label, fontWeight: '600', color: colors.textSecondary },
-  hint: { ...typography.caption, fontSize: 12, color: colors.textFaint },
-});
+  stopButton: { borderColor: t.colors.warm + '55' },
+  secondaryLabel: { ...typography.label, fontWeight: '600', color: t.colors.textSecondary },
+  hint: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
+}));

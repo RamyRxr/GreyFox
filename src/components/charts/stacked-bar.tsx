@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Text, View } from 'react-native';
 
-import { colors, motion, radius, typography } from '@/theme';
+import { makeStyles, motion, typography } from '@/theme';
 
 export interface Segment {
   id: string;
@@ -29,6 +29,8 @@ interface Props {
  * Widths ease outward on mount so the bar arrives rather than appearing.
  */
 export function StackedBar({ segments, total, caption }: Props) {
+  const styles = useStyles();
+
   const sum = segments.reduce((acc, segment) => acc + segment.value, 0);
   const denominator = total ?? sum;
   const grow = useState(() => new Animated.Value(0))[0];
@@ -80,18 +82,18 @@ export function StackedBar({ segments, total, caption }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: { gap: 7 },
   track: {
     flexDirection: 'row',
     height: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     overflow: 'hidden',
   },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  legendLabel: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-  caption: { ...typography.caption, fontSize: 12, color: colors.textFaint, marginLeft: 'auto' },
-});
+  legendLabel: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+  caption: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, marginLeft: 'auto' },
+}));

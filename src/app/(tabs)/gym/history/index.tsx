@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, ChartLineUpIcon, ClockCounterClockwiseIcon,
 } from 'phosphor-react-native';
@@ -9,7 +9,7 @@ import {
 } from '@/components';
 import { useWorkoutHistory } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * Every session, newest first.
@@ -20,6 +20,8 @@ import { colors, radius, spacing, typography } from '@/theme';
  * training is planned and remembered.
  */
 export default function WorkoutHistoryScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const history = useWorkoutHistory();
 
@@ -111,6 +113,8 @@ export default function WorkoutHistoryScreen() {
 }
 
 function Meta({ value, label }: { value: string; label: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.metaItem}>
       <Text style={styles.metaValue}>{value}</Text>
@@ -126,32 +130,32 @@ function formatHours(total: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
-    padding: spacing.lg,
-    gap: spacing.md,
+    borderTopColor: t.colors.edgeHighlight,
+    padding: t.spacing.lg,
+    gap: t.spacing.md,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
   headText: { flex: 1, gap: 2 },
   date: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.text,
+    color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
-  relative: { ...typography.caption, color: colors.textMuted },
-  meta: { flexDirection: 'row', gap: spacing.lg },
+  relative: { ...typography.caption, color: t.colors.textMuted },
+  meta: { flexDirection: 'row', gap: t.spacing.lg },
   metaItem: { gap: 1 },
   metaValue: {
     ...typography.value,
     fontWeight: '600',
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  metaLabel: { ...typography.caption, fontSize: 12, color: colors.textFaint },
-  exercises: { ...typography.caption, color: colors.textSecondary, lineHeight: 16 },
-});
+  metaLabel: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
+  exercises: { ...typography.caption, color: t.colors.textSecondary, lineHeight: 16 },
+}));

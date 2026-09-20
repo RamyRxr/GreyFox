@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, ClipboardTextIcon, ClockCounterClockwiseIcon,
   GearSixIcon, MagnifyingGlassIcon, PlusIcon, SquaresFourIcon,
@@ -16,7 +16,7 @@ import {
 } from '@/features/gym';
 import { useStreak } from '@/features/settings';
 import { formatKg, relativeDay } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 /**
  * `muscle-groups` — the entry point to the exercise library.
@@ -32,6 +32,8 @@ import { colors, radius, spacing, typography } from '@/theme';
  * the common case rather than the organising principle.
  */
 export default function MuscleGroupsScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
   const groups = useMuscleGroups();
   const counts = useExerciseCounts();
@@ -272,104 +274,104 @@ export default function MuscleGroupsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
     paddingVertical: 11,
     paddingHorizontal: 13,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  searchLabel: { ...typography.value, color: colors.textFaint },
-  section: { gap: spacing.sm },
+  searchLabel: { ...typography.value, color: t.colors.textFaint },
+  section: { gap: t.spacing.sm },
   /* On a section rule, so it reads as belonging to the section not the name. */
   ruleAction: {
     width: 26,
     height: 26,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   tile: {
     width: '48%',
     flexGrow: 1,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    paddingVertical: t.spacing.lg,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
     gap: 6,
   },
-  tileEmpty: { backgroundColor: colors.inset },
-  tileName: { fontSize: 14, fontWeight: '500', color: colors.text },
-  tileNameEmpty: { color: colors.textSecondary },
+  tileEmpty: { backgroundColor: t.colors.inset },
+  tileName: { fontSize: 14, fontWeight: '500', color: t.colors.text },
+  tileNameEmpty: { color: t.colors.textSecondary },
   tileCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   tileCount: {
     fontSize: 26,
     fontWeight: '700',
     letterSpacing: -0.8,
-    color: colors.accent,
+    color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  tileCountEmpty: { color: colors.neutral700 },
-  tileUnit: { ...typography.caption, fontSize: 12, color: colors.textMuted },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  tileCountEmpty: { color: t.colors.neutral700 },
+  tileUnit: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+  actions: { flexDirection: 'row', gap: t.spacing.sm },
   action: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.accentMuted,
+    paddingVertical: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: t.colors.accent + '44',
   },
-  actionLabel: { ...typography.label, color: colors.accent, fontWeight: '600' },
+  actionLabel: { ...typography.label, color: t.colors.accent, fontWeight: '600' },
   // Bigger than a row, smaller than a card of its own — these are destinations,
   // not list items.
   feature: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.lg,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   featureIcon: {
-    width: 42, height: 42, borderRadius: radius.md,
+    width: 42, height: 42, borderRadius: t.radius.md,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
   },
   featureText: { flex: 1, gap: 2 },
-  featureTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  featureSub: { ...typography.caption, color: colors.textMuted },
-  recentRow: { flexDirection: 'row', gap: spacing.sm },
+  featureTitle: { fontSize: 15, fontWeight: '600', color: t.colors.text },
+  featureSub: { ...typography.caption, color: t.colors.textMuted },
+  recentRow: { flexDirection: 'row', gap: t.spacing.sm },
   recentCard: {
     flex: 1,
     padding: 11,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
+    borderRadius: t.radius.xl,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
     gap: 5,
   },
-  recentName: { fontSize: 12.5, fontWeight: '500', color: colors.text },
+  recentName: { fontSize: 12.5, fontWeight: '500', color: t.colors.text },
   recentBest: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

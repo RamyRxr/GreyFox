@@ -1,8 +1,8 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, ThemeProvider as NavigationThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,7 +11,8 @@ import { db, useFirstRunSeed } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
 import { hydrateWorkoutDraft } from '@/stores/workout';
 import { navigationTheme, stackScreenOptions } from '@/components/layout/stack-options';
-import { colors, radius, spacing, typography } from '@/theme';
+import { useSettings } from '@/features/settings';
+import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme';
 
 /**
  * Root layout, and the gate in front of the database.
@@ -65,18 +66,57 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         {/*
-          The navigation theme, not just the screens'. See `navigationTheme`
-          — without it every push and pop shows React Navigation's default
-          near-white background in the gap between two screens.
+          Below the migration gate, deliberately. It reads `settings.theme`,
+          and the settings row does not exist until the migrations and the
+          first-run seed have both finished — which is exactly what the
+          returns above are waiting for.
         */}
-        <ThemeProvider value={navigationTheme}>
-          <StatusBar style="light" />
-          <Stack screenOptions={stackScreenOptions}>
-            <Stack.Screen name="(tabs)" />
-          </Stack>
-        </ThemeProvider>
+        <Themed />
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/**
+ * The app, under both themes — the app's own and React Navigation's.
+ *
+ * Two providers because they colour different things. Ours drives every
+ * `StyleSheet` through `makeStyles` and the live `colors` object; React
+ * Navigation's colours the card and container *between* two screens, which
+ * is what showed as a white flash during a push before it was set.
+ *
+ * Split into its own component so `useSettings` is called below the gate
+ * rather than beside it — the hook needs a database that has finished
+ * migrating.
+ */
+function Themed() {
+  const settings = useSettings();
+
+  return (
+    <ThemeProvider preference={settings.theme}>
+      <Shell />
+    </ThemeProvider>
+  );
+}
+
+/**
+ * Inside the provider, so it can read the *resolved* scheme.
+ *
+ * `settings.theme` can say `system`, which is not an answer — the phone's
+ * own setting decides, and only `useTheme` knows what that resolved to. The
+ * navigation colours and the status bar both need the answer rather than
+ * the preference.
+ */
+function Shell() {
+  const { scheme } = useTheme();
+
+  return (
+    <NavigationThemeProvider value={navigationTheme(scheme)}>
+      <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+      <Stack screenOptions={stackScreenOptions}>
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+    </NavigationThemeProvider>
   );
 }
 
@@ -112,6 +152,8 @@ function Gate({
 }: {
   title: string; detail?: string; busy?: boolean; onRetry?: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.gate}>
       {busy ? <ActivityIndicator color={colors.accent} /> : null}
@@ -126,32 +168,32 @@ function Gate({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   gate: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.xl,
-    backgroundColor: colors.bg,
+    gap: t.spacing.md,
+    padding: t.spacing.xl,
+    backgroundColor: t.colors.bg,
   },
-  gateTitle: { ...typography.row, color: colors.text, textAlign: 'center' },
+  gateTitle: { ...typography.row, color: t.colors.text, textAlign: 'center' },
   gateDetail: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.warm,
+    color: t.colors.warm,
     textAlign: 'center',
     lineHeight: 18,
   },
   gateRetry: {
-    marginTop: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.md,
-    backgroundColor: colors.accent,
+    marginTop: t.spacing.sm,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.xl,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.accent,
   },
-  gateRetryText: { ...typography.row, color: colors.bg },
-});
+  gateRetryText: { ...typography.row, color: t.colors.bg },
+}));
 
 /**
  * Drives the rest timer from the root, so it keeps counting no matter which

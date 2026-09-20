@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BarbellIcon, FireIcon } from 'phosphor-react-native';
 
@@ -8,7 +8,7 @@ import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
 import type { LastPerformed } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise } from '@/types';
 
 interface Props {
@@ -48,6 +48,8 @@ export function ExerciseCard({
   exercise, pinned, last, bestKg, onOpen, onTogglePin, onEdit, onDelete,
   deleteIcon, deleteVerb,
 }: Props) {
+  const styles = useStyles();
+
   // A best that equals the last set is the same fact twice. Showing the flame
   // only when the record is older than the last session is what makes it mean
   // "you have been here before and done better".
@@ -129,29 +131,29 @@ export function ExerciseCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
   },
   body: { flex: 1, gap: 6 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   names: { flex: 1, gap: 1 },
   thumb: {
     width: 34,
     height: 34,
-    borderRadius: radius.sm,
+    borderRadius: t.radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.inset,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  name: { ...typography.row, fontWeight: '500', color: colors.text },
-  equipment: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  name: { ...typography.row, fontWeight: '500', color: t.colors.text },
+  equipment: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   /* Pills sized to their own contents, wrapping as they need to. */
   pillGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   pill: {
@@ -160,16 +162,16 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
   },
-  pillBest: { backgroundColor: colors.goldMuted },
+  pillBest: { backgroundColor: t.colors.goldMuted },
   pillText: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  pillTextBest: { color: colors.gold },
-  pillMuted: { ...typography.caption, fontSize: 12, color: colors.textFaint },
-});
+  pillTextBest: { color: t.colors.gold },
+  pillMuted: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
+}));

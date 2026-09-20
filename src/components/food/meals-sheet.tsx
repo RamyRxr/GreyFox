@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   BowlFoodIcon, CaretRightIcon, ForkKnifeIcon, PlusIcon,
 } from 'phosphor-react-native';
@@ -13,7 +13,7 @@ import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { usePinFirst } from '@/features/pins';
 import { formatFieldValue, formatFullDate, todayKey } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { MealClash } from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -85,6 +85,8 @@ export function MealsSheet({
   visible, date, fields, meals, foods, savedMeals,
   onClose, onAdd, onUpdate, onRemove, onSaveRecipe, onAddFood, onAddField,
 }: Props) {
+  const styles = useStyles();
+
   /*
     Composing happens in its own window.
 
@@ -327,6 +329,8 @@ function LoggedMeal({
   fields: NutritionField[];
   onOpen: () => void;
 }) {
+  const styles = useStyles();
+
   const shown = fields
     .filter((field) => (meal.values[field.id] ?? 0) > 0)
     .slice(0, VALUES_PER_CARD);
@@ -383,23 +387,23 @@ function LoggedMeal({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   meal: {
     gap: 6,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
-  mealName: { ...typography.row, fontWeight: '500', color: colors.text },
-  mealRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  mealName: { ...typography.row, fontWeight: '500', color: t.colors.text },
+  mealRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   /*
     Pills sized to their own contents, wrapping if they must.
 
     They are a label, not a column: a pill should be as wide as what it says.
-    Four of them fit on one line at this width, which is the layout this is
+    Four of them fit on one line at this width, which is the t.layout this is
     drawn for — wrapping is the fallback for a narrow phone, not the intent.
   */
   pillGrid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
@@ -409,22 +413,22 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: radius.sm,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
   },
   pillDot: { width: 5, height: 5, borderRadius: 3 },
   pillText: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   details: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  detailsLabel: { ...typography.label, fontSize: 12.5, fontWeight: '600', color: colors.accent },
+  detailsLabel: { ...typography.label, fontSize: 12.5, fontWeight: '600', color: t.colors.accent },
   portions: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textFaint,
+    color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
   /*
@@ -440,11 +444,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentMuted,
+    paddingVertical: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: colors.accent + '44',
+    borderColor: t.colors.accent + '44',
   },
-  addLabel: { ...typography.label, fontSize: 13, color: colors.accent },
-});
+  addLabel: { ...typography.label, fontSize: 13, color: t.colors.accent },
+}));

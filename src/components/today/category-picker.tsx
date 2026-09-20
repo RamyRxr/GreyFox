@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { CaretRightIcon, PlusIcon } from 'phosphor-react-native';
 
 import { NameDialog } from '../ui/name-dialog';
 import { WindowFrame } from '../layout/window-frame';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 import type { MuscleGroup } from '@/types';
 
 interface Props {
@@ -37,6 +37,8 @@ interface Props {
 export function CategoryPicker({
   visible, groups, counts, onCancel, onPick, onAddGroup,
 }: Props) {
+  const styles = useStyles();
+
   const [adding, setAdding] = useState(false);
 
   return (
@@ -97,30 +99,30 @@ export function CategoryPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    gap: t.spacing.md,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.edgeHighlight,
+    borderTopColor: t.colors.edgeHighlight,
   },
   rowText: { flex: 1, gap: 2 },
-  rowName: { ...typography.row, fontWeight: '500', color: colors.text },
-  rowCount: { ...typography.caption, color: colors.textMuted },
+  rowName: { ...typography.row, fontWeight: '500', color: t.colors.text },
+  rowCount: { ...typography.caption, color: t.colors.textMuted },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.lg,
+    paddingVertical: t.spacing.lg,
+    borderRadius: t.radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.accent + '55',
+    borderColor: t.colors.accent + '55',
   },
-  addLabel: { ...typography.row, color: colors.accent },
-});
+  addLabel: { ...typography.row, color: t.colors.accent },
+}));

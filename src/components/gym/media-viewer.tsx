@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import type { VideoPlayer } from 'expo-video';
 
 import { WindowFrame } from '../layout/window-frame';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
 
 /**
@@ -105,6 +105,8 @@ export function MediaViewer({ item, onClose }: Props) {
 }
 
 function Viewed({ item }: { item: DraftMedia }) {
+  const styles = useStyles();
+
   if (item.kind === 'image') {
     return <Image source={{ uri: item.uri }} style={styles.image} resizeMode="contain" />;
   }
@@ -119,6 +121,8 @@ function Viewed({ item }: { item: DraftMedia }) {
 
 /** Shown when the running build predates `expo-video` being added. */
 function Unavailable() {
+  const styles = useStyles();
+
   return (
     <View style={styles.unavailable}>
       <Text style={styles.unavailableTitle}>Video needs a new build</Text>
@@ -141,6 +145,8 @@ function Unavailable() {
  * Speed is the one it does not offer, so it is the one written here.
  */
 function Clip({ uri }: { uri: string }) {
+  const styles = useStyles();
+
   // Non-null by construction: `Viewed` renders `Unavailable` otherwise.
   const { useVideoPlayer, VideoView } = video!;
   const [speed, setSpeed] = useState(1);
@@ -201,60 +207,60 @@ function Clip({ uri }: { uri: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   image: {
     width: '100%',
     // Portrait-ish, which is how a phone films a lift and how it photographs
     // a rack. A landscape clip letterboxes inside it; `contain` never crops.
     aspectRatio: 3 / 4,
-    borderRadius: radius.lg,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.inset,
   },
-  clipWrap: { gap: spacing.md },
+  clipWrap: { gap: t.spacing.md },
   video: {
     width: '100%',
     aspectRatio: 3 / 4,
-    borderRadius: radius.lg,
+    borderRadius: t.radius.lg,
     backgroundColor: '#000',
   },
   speedLabel: {
     ...typography.cardLabel,
     fontSize: 11,
     letterSpacing: 1.2,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
   },
-  speeds: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  speeds: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   speed: {
     minWidth: 52,
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.inset,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  speedOn: { backgroundColor: colors.accentMuted, borderColor: colors.accent },
+  speedOn: { backgroundColor: t.colors.accentMuted, borderColor: t.colors.accent },
   speedText: {
     ...typography.label,
     fontSize: 13,
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  speedTextOn: { color: colors.accent, fontWeight: '600' },
+  speedTextOn: { color: t.colors.accent, fontWeight: '600' },
   unavailable: {
     gap: 6,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.inset,
+    padding: t.spacing.lg,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
-  unavailableTitle: { ...typography.row, fontWeight: '600', color: colors.text },
+  unavailableTitle: { ...typography.row, fontWeight: '600', color: t.colors.text },
   unavailableBody: {
     ...typography.caption,
     fontSize: 12,
-    color: colors.textMuted,
+    color: t.colors.textMuted,
     lineHeight: 17,
   },
-});
+}));

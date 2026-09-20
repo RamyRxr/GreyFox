@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
-import { colors, layout, radius, spacing, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -30,6 +30,8 @@ interface Props {
 export function EditSeriesDialog({
   visible, kind, initialName, initialColor, onCancel, onSubmit,
 }: Props) {
+  const styles = useStyles();
+
   /*
     Seeded on mount, not synced by an effect. The caller keys this dialog on
     what is being edited, so opening it on a different series is a fresh
@@ -102,51 +104,51 @@ export function EditSeriesDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: t.spacing.md,
   },
   scrollContent: { flexGrow: 1, justifyContent: 'center' },
   sheet: {
     maxWidth: 460,
     width: '100%',
     alignSelf: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.lg,
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.xl,
+    padding: t.spacing.xl,
+    gap: t.spacing.lg,
   },
-  header: { gap: spacing.xs, marginBottom: spacing.xs },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, letterSpacing: -0.3 },
-  subtitle: { ...typography.caption, color: colors.textMuted },
-  section: { gap: spacing.sm },
+  header: { gap: t.spacing.xs, marginBottom: t.spacing.xs },
+  title: { fontSize: 18, fontWeight: '700', color: t.colors.text, letterSpacing: -0.3 },
+  subtitle: { ...typography.caption, color: t.colors.textMuted },
+  section: { gap: t.spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: t.colors.textSecondary,
     letterSpacing: -0.2,
   },
   swatchRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 14, height: 14, borderRadius: 7 },
-  hex: { ...typography.caption, fontSize: 12, color: colors.textFaint },
+  hex: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   inputBox: {
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.inset,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.colors.divider,
   },
   input: {
     ...typography.row,
     fontSize: 15.5,
-    color: colors.text,
-    height: layout.fieldHeight,
+    color: t.colors.text,
+    height: t.layout.fieldHeight,
   },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  actions: { flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.xs },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
-});
+}));
