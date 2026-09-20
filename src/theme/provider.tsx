@@ -8,7 +8,7 @@ import {
   applyColorScheme, categoryColors, chart, dataPalette, darkColors,
   layout, lightColors, quadrantColors, radius, spacing, typography,
   type ColorScheme, type Colors,
-} from './index';
+} from './tokens';
 
 /** What `settings.theme` can hold. `system` follows the phone. */
 export type ThemePreference = 'dark' | 'light' | 'system';

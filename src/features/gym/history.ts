@@ -6,7 +6,7 @@ import { todayKey, volumeKg } from '@/lib';
 import { useWeightOn } from '@/features/body';
 import { useWorkoutStore } from '@/stores/workout';
 import { measurementBasis, useAllExercises, useMeasurementOptions } from './library';
-import { toWorkoutSets } from './session';
+import { toWorkoutSets } from './entry';
 import { useWorkoutTemplates } from './templates';
 import type {
   Exercise, ExerciseHistoryEntry, WorkoutSession, WorkoutTemplate,
@@ -239,4 +239,59 @@ export function useSessionsOn(date: string): WorkoutSession[] {
     () => history.filter((session) => session.date === date),
     [history, date],
   );
+}
+
+/**
+ * Every day's minutes trained.
+ *
+ * Summed from the sessions themselves rather than kept as a separate map. The
+ * in-memory version banked it alongside the history and the two could drift;
+ * two sessions in one day now sum because they are two rows.
+ */
+export function useAllGymMinutes(): Record<string, number> {
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const session of history) {
+      out[session.date] = (out[session.date] ?? 0) + session.minutes;
+    }
+    return out;
+  }, [history]);
+}
+
+export function useGymMinutes(date: string): number {
+  return useAllGymMinutes()[date] ?? 0;
+}
+
+/*
+  Re-exported so a screen reading a session's arithmetic imports it from the
+  same place as the rest of that arithmetic, rather than knowing that two of
+  the functions happen to be pure enough to live in `lib`.
+*/
+
+/**
+ * What history says about one template: how often it has been run, and how
+ * long it actually takes rather than how long it was planned to.
+ *
+ * **Matched by name, and that now survives a rename.** A session stores its
+ * `template_id` and the name is resolved from it, so renaming "Push Day" keeps
+ * its twelve past sessions attached. The in-memory version stored the name on
+ * the session, which orphaned them and restarted the count at one.
+ *
+ * `avgMinutes` is null until the template has actually been done — averaging
+ * an empty list gives NaN, and a stat tile reading "NaN min" is worse than one
+ * reading "—".
+ */
+export function useTemplateHistory(templateName: string | undefined): {
+  times: number;
+  avgMinutes: number | null;
+} {
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    if (!templateName) return { times: 0, avgMinutes: null };
+    const done = history.filter((session) => session.templateName === templateName);
+    if (done.length === 0) return { times: 0, avgMinutes: null };
+    const total = done.reduce((sum, session) => sum + session.minutes, 0);
+    return { times: done.length, avgMinutes: Math.round(total / done.length) };
+  }, [history, templateName]);
 }

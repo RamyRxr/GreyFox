@@ -13,7 +13,11 @@
  * - `templates` — the days you have written down.
  * - `session` — the workout in progress, its writes, and its arithmetic.
  *   Client state, not rows; see `stores/workout.ts`.
- * - `history` — everything read back out of finished sessions.
+ * - `history` — everything read back out of finished sessions, including
+ *   how often a template has been run and how many minutes a day took.
+ * - `entry` — the pure arithmetic over a half-typed entry. Its own module
+ *   because `session` and `history` both need it, and keeping it in
+ *   `session` made the two import each other.
  *
  * `useAllExercises` is shared between them and deliberately not re-exported:
  * it returns archived exercises too, and a screen asking for "the exercises"
@@ -26,16 +30,17 @@ export {
   useAddMuscleGroup, useMoveMuscleGroup,
 } from './library';
 
-export { useWorkoutTemplates, useTemplateHistory, useUpdateTemplate, useTemplateActions } from './templates';
+export { useWorkoutTemplates, useUpdateTemplate, useTemplateActions } from './templates';
+
+export { useWorkout, useWorkoutEntry, useGymActions } from './session';
 
 export {
-  useWorkout, useWorkoutEntry, useGymActions,
-  toWorkoutSets, isEntryComplete, summariseEntry,
-  useAllGymMinutes, useGymMinutes, volumeKg, topSetKg,
-} from './session';
+  toWorkoutSets, isEntryComplete, summariseEntry, volumeKg, topSetKg,
+} from './entry';
 
 export {
-  useWorkoutHistory, useWorkoutSession, useSessionsOn,
+  useWorkoutHistory, useWorkoutSession, useSessionsOn, useTemplateHistory,
+  useAllGymMinutes, useGymMinutes,
   useExerciseHistory, useLastPerformedAll, useLastPerformed, useLastSessionSummary,
   useBestWeights, useBestWeight, useVolumeByGroup,
   type LastPerformed,

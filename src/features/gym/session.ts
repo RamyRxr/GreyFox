@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 
 import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/gym';
-import { parseNumber, templateWasFollowed, topSetKg, volumeKg } from '@/lib';
+import { templateWasFollowed } from '@/lib';
 import { elapsedMinutes, useWorkoutStore } from '@/stores/workout';
-import { useWorkoutHistory } from './history';
+import { toWorkoutSets } from './entry';
 import { useWorkoutTemplates } from './templates';
-import type { MeasurementKind, WorkoutEntry, WorkoutSet } from '@/types';
+import type { WorkoutEntry } from '@/types';
 
 /**
  * The workout in progress, its writes, and its arithmetic.
@@ -121,77 +121,3 @@ export function useGymActions() {
   );
 }
 
-/** Turns half-typed draft sets into numbers, dropping incomplete rows. */
-export function toWorkoutSets(entry: WorkoutEntry | undefined): WorkoutSet[] {
-  if (!entry) return [];
-  return entry.sets.flatMap((draft, index) => {
-    const reps = parseNumber(draft.reps);
-    const weight = parseNumber(draft.weightKg);
-    if (reps === null) return [];
-    return [{
-      id: `${entry.exerciseId}-${index}`,
-      createdAt: '', updatedAt: '', deletedAt: null,
-      workoutExerciseId: entry.exerciseId,
-      setNumber: index + 1,
-      reps,
-      weightKg: weight ?? 0,
-    }];
-  });
-}
-
-/** An exercise is finished if it was marked done, or if it carries sets. */
-export function isEntryComplete(entry: WorkoutEntry): boolean {
-  return entry.done || toWorkoutSets(entry).length > 0;
-}
-
-/**
- * A one-line summary of what has been logged for an exercise today.
- *
- * Takes the resolved `basis` rather than the exercise, so a custom
- * measurement option is read the same way a built-in one is. See
- * `measurementBasis`.
- */
-export function summariseEntry(
-  entry: WorkoutEntry,
-  basis: MeasurementKind,
-): string | null {
-  const sets = toWorkoutSets(entry);
-  if (sets.length === 0) return null;
-  const reps = sets.map((set) => set.reps).join('/');
-  const heaviest = topSetKg(sets);
-  const weight = basis === 'bodyweight'
-    ? 'bodyweight'
-    : `${basis === 'bodyweight_plus' ? '+' : ''}${heaviest} kg`;
-  return `${sets.length} set${sets.length === 1 ? '' : 's'} · ${reps} · ${weight}`;
-}
-
-/* ---------------------------------------------------------------- minutes */
-
-/**
- * Every day's minutes trained.
- *
- * Summed from the sessions themselves rather than kept as a separate map. The
- * in-memory version banked it alongside the history and the two could drift;
- * two sessions in one day now sum because they are two rows.
- */
-export function useAllGymMinutes(): Record<string, number> {
-  const history = useWorkoutHistory();
-  return useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const session of history) {
-      out[session.date] = (out[session.date] ?? 0) + session.minutes;
-    }
-    return out;
-  }, [history]);
-}
-
-export function useGymMinutes(date: string): number {
-  return useAllGymMinutes()[date] ?? 0;
-}
-
-/*
-  Re-exported so a screen reading a session's arithmetic imports it from the
-  same place as the rest of that arithmetic, rather than knowing that two of
-  the functions happen to be pure enough to live in `lib`.
-*/
-export { volumeKg, topSetKg };
