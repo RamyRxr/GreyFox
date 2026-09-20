@@ -99,7 +99,7 @@ export default function BackupSettingsScreen() {
       <ScreenHeader variant="page" subtitle="Settings" title="Backup & restore" />
 
       <Card>
-        <CardLabel icon={<WarningIcon size={14} color="#d9b784" />}>
+        <CardLabel icon={<WarningIcon size={14} color={colors.gold} />}>
           The phone is the only copy
         </CardLabel>
         <Text style={styles.body}>

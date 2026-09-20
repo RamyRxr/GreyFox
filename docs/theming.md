@@ -1,0 +1,262 @@
+# GreyFox — theming
+
+How colour works in this app, what the new palette is, and the order to apply it
+in. [`design-system.md`](design-system.md) explains what the tokens *mean*;
+this file is the values themselves and the plan for getting them into the code.
+
+The full set of screens in both modes is on the design canvas —
+**GreyFox — Full UI Design**, rows `Palette study — light mode` and
+`Palette study — GreyFox dark (proposed)`.
+
+---
+
+## The one rule: two colour systems, kept apart
+
+Three palettes were tried and rejected before this one, and they all failed the
+same way — one set of colours asked to be both the interface and the data.
+
+They pull in opposite directions:
+
+| | Job | Wants to be |
+|---|---|---|
+| **The UI ramp** | surfaces, lines, text, one accent | invisible. A near-black ground you stop noticing. |
+| **The data palette** | which series is which | maximally distinguishable. Eight hues that survive colour blindness. |
+
+A monochrome palette can do the first and not the second: five hours categories
+become five shades of one colour and the legend stops helping. A saturated
+palette can do the second and not the first: every card fights every chart.
+
+So there are two, and they never borrow from each other. **Colour in the chrome
+means one of four things; colour in a chart means identity and nothing else.**
+
+---
+
+## The UI ramp
+
+### Dark
+
+| Token | Hex | Where |
+|---|---|---|
+| `bg` | `#0b0d14` | the page behind everything |
+| `inset` | `#070911` | inputs and cells pressed back into a card |
+| `surface` | `#181d29` | cards, panels, the tab bar |
+| `raised` | `#252c3e` | sheets, windows and menus over a card |
+| `divider` | `#2b3242` | dividers, outlines, input rings, empty tracks |
+| `edgeHighlight` | `rgba(255,255,255,0.05)` | the lit top edge of a raised surface |
+| `text` | `#e8ebf2` | headings and figures |
+| `textSecondary` | `#a6afc2` | body |
+| `textMuted` | `#828ca3` | captions |
+| `textFaint` | `#6b7589` | hints, axis labels |
+| `accent` | `#9384f7` | active · in progress · selected |
+| `accentBright` | `#b3a8fa` | hover, links |
+| `accentMuted` | `rgba(147,132,247,0.16)` | accent fills behind text |
+| `onAccent` | `#0b0d14` | text and icons on an accent fill |
+| `gold` | `#e3b55f` | achievement — streak, PR, milestone |
+| `goldMuted` | `rgba(227,181,95,0.14)` | achievement fills |
+| `warm` | `#f2657e` | destructive — discard, delete |
+| `today` | `#3987e5` | "this is the current day" |
+
+Four elevation steps — `inset` → `bg` → `surface` → `raised` — lifted by the
+top edge and a two-layer shadow (`0 1px 2px rgba(0,0,0,.45)`, `0 10px 28px
+rgba(0,0,0,.26)`) rather than by borders. On a near-black ground a border reads
+as a box; a shadow reads as lift.
+
+### Light
+
+| Token | Hex | Where |
+|---|---|---|
+| `bg` | `#dee8ef` | the page |
+| `surface` | `#e7fcff` | cards — lighter than the ground, so a card lifts |
+| `inset` | `#dee8ef` | recessed cells inside a card |
+| `raised` | `#e7fcff` + shadow | sheets and windows; near white already, so depth comes from the shadow alone |
+| `divider` | `#afcfe4` | every line, and the full outline on a card |
+| `text` | `#000031` | headings and figures |
+| `textSecondary` | `rgba(0,0,49,0.72)` | body |
+| `textMuted` | `rgba(0,0,49,0.56)` | captions |
+| `textFaint` | `rgba(0,0,49,0.42)` | hints, axis labels |
+| `accent` | `#00679f` | accent as **text or a thin line** |
+| `accentFill` | `#00a1f1` | accent as a **large fill** — the tab disc, a button, a bar |
+| `onAccent` | `#e7fcff` | text on `accent`; on `accentFill` it must be `#000031` |
+| `accentMuted` | `rgba(0,161,241,0.14)` | accent fills behind text |
+| `gold` | `#8a5a00` | achievement |
+| `warm` | `#b3003c` | destructive |
+| `today` | `#00a1f1` | the current day |
+
+**The two azures are not interchangeable and this is the single easiest thing to
+get wrong.** `#00a1f1` is 2.3:1 against the ground — fine as a 40px disc,
+unreadable as a word or a 2px line. Anything text-sized takes `#00679f`.
+Anything filled takes `#00a1f1`, with `#000031` on top of it.
+
+Light mode's ground is `#dee8ef`, not white, because that is what makes a
+`#e7fcff` card lift without a shadow doing all the work.
+
+---
+
+## The data palette
+
+Eight hues in a **fixed order**. A series takes slot 1, then 2, then 3 — never a
+generated hue, never a cycle. The order *is* the colourblind-safety mechanism.
+
+| Slot | Hue | Dark | Light |
+|---|---|---|---|
+| 1 | blue | `#3987e5` | `#2a78d6` |
+| 2 | orange | `#d95926` | `#eb6834` |
+| 3 | aqua | `#199e70` | `#1baf7a` |
+| 4 | yellow | `#c98500` | `#eda100` |
+| 5 | magenta | `#d55181` | `#e87ba4` |
+| 6 | green | `#008300` | `#008300` |
+| 7 | violet | `#9085e9` | `#4a3aa7` |
+| 8 | red | `#e66767` | `#e34948` |
+
+Hours categories, nutrition values and cardio types all draw from here. So does
+`categoryColors` in the theme file, which is what a new category is assigned.
+
+### Rules these charts follow
+
+- **One axis, ever.** Two measures of different scale means two charts, not two
+  y-scales. Home already does this — kcal and grams are separate charts because
+  40 g of fat is not a slice of 2,400 kcal.
+- **A legend whenever there are two or more series**, and the leading four also
+  directly labelled, so identity is never carried by colour alone.
+- **Values wear ink tokens, never the series colour.** A coloured dot beside the
+  number carries the identity; the number itself stays `text` / `textSecondary`.
+- **A dashed goal line is drawn in its own series' colour.** It is that series
+  said twice, not a ninth series.
+- **Reserved colours are never a series.** `accent`, `gold`, `warm` and `today`
+  mean what they mean everywhere; a red line on a chart must never read as a
+  warning.
+
+### Two limits, both measured
+
+- **Eight series is the ceiling for lines, bars and stacks**, where only
+  neighbouring colours touch.
+- **Three is the ceiling for scatter, bubble and small multiples**, where any two
+  marks can sit side by side. Past three, fold into "Other" or facet — do not add
+  a hue.
+- **In light mode, aqua, yellow and magenta sit below 3:1 on the card.** They are
+  legal only with relief: visible direct labels or a table view. Dark mode has no
+  such constraint — all eight clear 3:1 there.
+
+---
+
+## Where the colours actually live
+
+This is the trap. Colour is in **two** places, and only one of them is the theme
+file.
+
+| | Lives in | Changing the theme file… |
+|---|---|---|
+| Surfaces, text, accent, gold, warm | `src/theme/index.ts` | …changes them everywhere, immediately |
+| A category's / field's / type's colour | the **database** — `hour_categories.color`, `nutrition_fields.color` | …changes nothing. Existing rows keep the hex they were created with. |
+
+So a palette change is **two** changes: the theme constants, and a migration that
+remaps the stored hexes onto the new slots. Without the second one, a database
+seeded before the change keeps the old teal and pink forever, and the app ends up
+showing both palettes at once.
+
+`src/db/seed.ts` also carries hard-coded hexes for the first-run categories and
+nutrition fields. Those have to move to the new slots too, or a fresh install and
+an upgraded install look different.
+
+---
+
+## Applying it — three phases
+
+The phases are ordered so the cheapest, highest-value one ships first and nothing
+later depends on a risky step.
+
+### Phase 1 — dark, by value swap · **one file**
+
+The whole point of `src/theme/index.ts` is that no other file contains a raw hex.
+That holds, so the new dark palette is a swap of the values in that one file. All
+**1,378** `colors.*` references keep working untouched.
+
+1. Replace the palette in `src/theme/index.ts` with the dark table above. Keep
+   every token *name*; only the values change. Add `raised` and `accentFill` as
+   new tokens.
+2. Replace `categoryColors` with the dark data palette's first five slots.
+3. Fix the **14 stray hex literals** that bypass the theme — `grep -rn "#[0-9a-fA-F]\{6\}" src --include=*.tsx --include=*.ts | grep -v src/theme`.
+   They are in `settings/backup.tsx`, `settings/graphs.tsx`, `layout/row.tsx`,
+   `ui/button.tsx`, `ui/color-honeycomb.tsx` and `db/seed.ts`. Every one becomes a
+   token.
+4. Update `src/db/seed.ts` to seed from the new slots.
+5. Write a Drizzle migration remapping stored colours:
+   `#9184d9→#3987e5`, `#7ab8b0→#199e70`, `#7a9fd9→#3987e5`, `#d98fa8→#d55181`,
+   `#d9b784→#c98500`, for `hour_categories` and `nutrition_fields`. **Never edit a
+   shipped migration — add a new one.**
+6. Update `ui/color-honeycomb.tsx` so the picker offers the eight slots plus a
+   neutral row, rather than the old ramp.
+
+**Done when:** the app builds, the emulator shows the new dark theme on every
+tab, a category created before the change and one created after are the same two
+colours, and no screen still shows a purple `#9184d9`.
+
+### Phase 2 — light mode · **the expensive one**
+
+There are **109 module-scope `StyleSheet.create` blocks**. A module-scope
+stylesheet is evaluated once at import, so it cannot follow a theme that changes
+at runtime. That is the whole job.
+
+1. Add a `ThemeProvider` and a `useTheme()` hook over `{ colors, categoryColors }`,
+   reading `settings.theme` from the database — the settings row already has the
+   column, and Settings → General already shows the row as a static value.
+2. Add a `makeStyles(theme => ({ … }))` helper that returns a hook, so a component
+   converts by wrapping its existing object and swapping `const styles =` for
+   `const styles = useStyles()`. The bodies do not change.
+3. Convert in this order, so the app is usable throughout:
+   `layout/` → `ui/` → `charts/` → `today/` → `gym/` → `food/` → screens.
+4. Charts take their series colours from the hook, because the light and dark
+   steps of a hue are different values.
+5. Turn Settings → General's Theme row into a real three-way control: Dark /
+   Light / Follow system.
+
+**Done when:** flipping the toggle restyles every screen with no remount and no
+flash, and neither mode has a hard-coded colour left.
+
+### Phase 3 — hold the line
+
+1. Keep `scripts/check-contrast.mjs` (below) in the repo and run it whenever a
+   token changes.
+2. Add a lint rule, or a grep in CI, that fails on a hex literal outside
+   `src/theme/`.
+3. Light mode's three low-contrast chart hues need the relief rule honoured —
+   direct labels on the Home charts, or the table view.
+
+---
+
+## Keeping it honest
+
+Every number in this file was measured, not judged. The data palette was
+validated with the `dataviz` skill's own validator against **this** ground and
+**this** card:
+
+```
+[PASS] Lightness band       all 8 inside L 0.48–0.67
+[PASS] Chroma floor         all 8 >= 0.10
+[PASS] CVD separation       worst adjacent ΔE 8.4 (protanopia)
+[PASS] Normal-vision floor  worst adjacent ΔE 19.3
+[PASS] Contrast vs surface  all 8 >= 3:1
+```
+
+Text contrast, dark mode, measured: heading on a card **14.1:1**, body **7.7:1**,
+caption **5.0:1**, accent as text **5.5:1**, label on an accent fill **6.4:1**.
+Caption on a *window* is 4.1:1 — fine for the 14px labels that live there, but a
+genuinely small caption inside a window steps up to `textSecondary`.
+
+The three rejected palettes all failed on exactly one number: **caption on a
+card**, between 2.0:1 and 4.4:1. If a future palette is proposed, that is the
+first figure to check.
+
+---
+
+## The prompt to hand the next session
+
+> Apply the new GreyFox theme, Phase 1 only, exactly as `docs/theming.md`
+> specifies. Dark mode is a value swap in `src/theme/index.ts` — do not start the
+> light-mode provider work. Read `docs/theming.md` first, then:
+> the dark token table, `categoryColors` from the dark data palette's first five
+> slots, the 14 stray hex literals, `src/db/seed.ts`, a **new** Drizzle migration
+> remapping stored category and field colours, and the colour picker's options.
+> Verify by typechecking, running the app in the emulator, and confirming a
+> pre-existing category and a newly created one draw from the same palette.
+> Tell me the commands; I will run them.

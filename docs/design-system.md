@@ -61,28 +61,54 @@ less to maintain and less to explain than two screens that did the same job.
 
 ## Colour: two systems, not one
 
-Purple was doing every job at once — progress, selection, buttons, the streak
-flame, achievement. That is one colour carrying four meanings.
+> **The values live in [`theming.md`](theming.md)**, along with the light/dark
+> pair and the order to apply them in. This section is the *rules*; that file is
+> the numbers. Until Phase 1 of that plan lands, `src/theme/index.ts` still
+> carries the older palette described by the hexes below.
+
+The split that matters is not between two accent colours. It is between the
+**interface** and the **data**, and they want opposite things:
+
+| | Job | Wants to be |
+|---|---|---|
+| **The UI ramp** | surfaces, lines, text, one accent | invisible — a ground you stop noticing |
+| **The data palette** | which series is which | maximally distinguishable, colourblind-safe |
+
+One palette cannot do both. A monochrome one turns five hours categories into
+five shades of the same colour; a saturated one makes every card fight every
+chart. So there are two, and neither borrows from the other.
+
+### Inside the interface, colour means one of four things
+
+Purple was originally doing every job at once — progress, selection, buttons,
+the streak flame, achievement. That is one colour carrying four meanings.
 
 | | Means | Used for |
 |---|---|---|
-| **Purple** `#9184d9` | active, in progress, selected | progress bars, selection, primary buttons, active tab |
-| **Gold** `#d9b784` | achieved | streak flame, PR badges, milestones, the celebration |
+| **Accent** | active, in progress, selected | progress bars, selection, primary buttons, active tab |
+| **Gold** | achieved | streak flame, PR badges, milestones, the celebration |
+| **Warm** | regression, destructive | discard, delete, a slower run |
+| **Today** | the current calendar day | the ring in the week strip |
 
-Once both exist, a PR badge reads as a reward rather than as one more
-highlight. `warm` `#d98fa8` is the third and smallest: regression and
-destructive actions.
+Once all four exist, a PR badge reads as a reward rather than as one more
+highlight. **None of them is ever a chart series** — a red line must never read
+as a warning.
 
 **Colour never carries meaning alone.** `DeltaChip` pairs its tint with an
 arrow; `Badge` pairs gold with an icon; day circles pair the fill with a flame
-glyph. A red/green-only signal is invisible to a large minority of people.
+glyph. A red/green-only signal is invisible to a large minority of people. The
+same rule is why a chart with two or more series always carries a legend.
 
 ### Surfaces
 
-`bg` → `surface` → `inset`, stacking by depth. Raised surfaces carry
+`inset` → `bg` → `surface` → `raised`, stacking by depth. Raised surfaces carry
 `edgeHighlight` — a single lighter pixel along the top edge — which implies a
 light source above the screen. Cheaper and more consistent than a shadow, which
-Android renders differently from iOS.
+Android renders differently from iOS; on the near-black dark ground a shadow
+joins it, because at that darkness an edge alone stops reading as lift.
+
+In light mode the stack inverts: a card is *lighter* than the ground, so the
+edge highlight does nothing and the card takes a full `divider` outline instead.
 
 ---
 
@@ -152,9 +178,13 @@ counts.
 
 Recorded so they are decisions rather than omissions:
 
-- **Light mode.** Settings shows Theme = Dark as a static value, not a toggle.
-  None of the 24 prototype frames have a light variant, and a half-built one is
-  worse than none. Revisit as real scope or drop the row.
+- **Light mode — no longer "not done", now Phase 2.** It used to say a half-built
+  light mode is worse than none, and that was right while there was no design for
+  one. There is one now: both modes are drawn screen by screen on the design
+  canvas and specified in [`theming.md`](theming.md). What is still true is the
+  cost — 109 module-scope `StyleSheet.create` blocks cannot follow a theme that
+  changes at runtime, so light mode is a provider migration, not a palette swap.
+  Settings still shows Theme = Dark as a static value until that lands.
 - **Odometer digit rolls** on the live recording. Each digit needs its own
   animated column; the tabular figures already stop the layout jumping, which
   was the actual problem.

@@ -2,67 +2,54 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, dataPalette, radius, spacing, typography } from '@/theme';
 
 /* ---------------------------------------------------------------- palette */
 
-/** Hues per row, evenly spaced round the wheel. */
-const COLUMNS = 8;
 /**
- * Lightness for each row, darkest last.
+ * What the picker offers: the eight data slots, then neutrals.
  *
- * Saturation is held well below full on purpose. The app shows five or six of
- * these at once on the Today screen, and fully saturated colours at that
- * density read as a row of warning lights rather than one palette.
+ * **It used to generate its own ramp** — four rows of eight hues stepped
+ * round the wheel by HSL, plus a neutral row. That was a colour picker, and
+ * this is not one. A category's colour is a *series* colour: it lands on the
+ * Home charts beside four others, and the eight in `dataPalette` are eight
+ * because that set was validated adjacent-pair by adjacent-pair for
+ * colourblind separation and for 3:1 against a card. A generated wheel
+ * offers 32 colours, most of which fail one of those and none of which were
+ * checked against the others.
+ *
+ * So the choice is the eight, and the honeycomb now says which eight rather
+ * than implying the whole spectrum is available.
+ *
+ * The neutral row stays. "This category should not shout" is a real thing to
+ * want — a catch-all bucket you log against daily but do not want dominating
+ * a chart — and a grey is the honest way to say it. They are steps of the
+ * app's own ramp rather than invented greys.
  */
-const ROWS = [
-  { lightness: 74, saturation: 46 },
-  { lightness: 64, saturation: 52 },
-  { lightness: 54, saturation: 50 },
-  { lightness: 44, saturation: 44 },
+const NEUTRALS = [
+  colors.neutral200,
+  colors.neutral300,
+  colors.neutral400,
+  colors.neutral500,
+  colors.neutral600,
+  colors.neutral700,
+  colors.neutral800,
+  colors.surface,
 ];
-/** A final row of neutrals, for categories that should not shout. */
-const NEUTRALS = ['#e9e9ed', '#c7c9d4', '#a4a7b8', '#83879b', '#666a7d', '#4c4f63', '#3a3d4d', '#2b2d3a'];
-
-/** Hex, because every colour in the app's theme is written that way. */
-function hslToHex(hue: number, saturation: number, lightness: number): string {
-  const s = saturation / 100;
-  const l = lightness / 100;
-  const chroma = (1 - Math.abs(2 * l - 1)) * s;
-  const secondary = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const offset = l - chroma / 2;
-
-  const [r, g, b] = (() => {
-    if (hue < 60) return [chroma, secondary, 0];
-    if (hue < 120) return [secondary, chroma, 0];
-    if (hue < 180) return [0, chroma, secondary];
-    if (hue < 240) return [0, secondary, chroma];
-    if (hue < 300) return [secondary, 0, chroma];
-    return [chroma, 0, secondary];
-  })();
-
-  const channel = (value: number) =>
-    Math.round((value + offset) * 255).toString(16).padStart(2, '0');
-
-  return `#${channel(r)}${channel(g)}${channel(b)}`;
-}
 
 /**
  * Every swatch, as rows — the honeycomb's shape comes from this grid.
  *
- * Built once at module scope rather than per render: it depends on nothing and
- * never changes, so a hook would only be memoising a constant.
+ * Four to a row so the eight read as two rows of related hues rather than
+ * one long strip, and so the offset that makes a honeycomb has something to
+ * offset against.
  */
-function buildPalette(): string[][] {
-  const hueRows = ROWS.map(({ lightness, saturation }) =>
-    Array.from({ length: COLUMNS }, (_, column) =>
-      hslToHex((column * 360) / COLUMNS, saturation, lightness),
-    ),
-  );
-  return [...hueRows, NEUTRALS];
-}
-
-const PALETTE = buildPalette();
+const PALETTE: string[][] = [
+  [dataPalette[0], dataPalette[1], dataPalette[2], dataPalette[3]],
+  [dataPalette[4], dataPalette[5], dataPalette[6], dataPalette[7]],
+  NEUTRALS.slice(0, 4),
+  NEUTRALS.slice(4),
+];
 
 /* -------------------------------------------------------------- geometry */
 
@@ -124,7 +111,9 @@ export function ColorHoneycomb({ value, onChange }: Props) {
   const hexIsValid = HEX_PATTERN.test(hexText);
 
   const rowCount = PALETTE.length;
-  const width = CELL_WIDTH * COLUMNS + CELL_WIDTH / 2 + GAP;
+  /* Widest row, plus the half-cell the offset rows are pushed out by. */
+  const columns = Math.max(...PALETTE.map((row) => row.length));
+  const width = CELL_WIDTH * columns + CELL_WIDTH / 2 + GAP;
   const height = ROW_SPACING * (rowCount - 1) + CELL_RADIUS * 2 + GAP;
 
   const chosen = value.toLowerCase();
@@ -180,7 +169,7 @@ export function ColorHoneycomb({ value, onChange }: Props) {
           autoCapitalize="none"
           autoCorrect={false}
           maxLength={7}
-          placeholder="#9184d9"
+          placeholder={dataPalette[0]}
           placeholderTextColor={colors.textFaint}
           accessibilityLabel="Colour hex code"
         />

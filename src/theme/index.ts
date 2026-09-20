@@ -1,52 +1,73 @@
 /**
  * Design tokens.
  *
- * Every value here is lifted from the prototype in `design/`, not invented.
  * Nothing else in the app should contain a raw hex code, a magic padding
  * number, or a font size — if a screen needs one, it belongs here first.
+ * That rule is what made the palette swap below a one-file change.
  *
- * The app is dark-only, so there is a single palette rather than a light/dark
- * pair. That is a deliberate simplification, not an oversight.
+ * The values are the dark ramp from [`docs/theming.md`](../../docs/theming.md),
+ * which also holds the light pair and the reasoning. **Phase 1 of that plan —
+ * dark only — is what is in here.** Light mode is Phase 2 and needs a
+ * provider, because the 109 module-scope `StyleSheet.create` blocks in this
+ * app are evaluated once at import and cannot follow a theme that changes at
+ * runtime. Until that lands, this file is the only theme there is.
  */
 
 /**
- * Surfaces stack from darkest to lightest as they come *forward*:
+ * Four elevation steps, darkest to lightest as they come *forward*:
  *
- *   bg        the screen behind everything
- *   surface   cards and the tab bar, lifted off the background
  *   inset     cells and inputs pressed back into a card
+ *   bg        the page behind everything
+ *   surface   cards, panels, the tab bar
+ *   raised    sheets, windows and menus over a card
  *
- * An input sitting inside a cell inside a card drops back to `bg`, which is
- * why the same value appears at both ends of the stack.
+ * `inset` is darker than `bg` on purpose — on a near-black ground you cannot
+ * recess something by making it darker than the page unless the page itself
+ * has somewhere to go. Lift comes from the top edge and a shadow rather than
+ * from a border: at this darkness a border reads as a box, a shadow as depth.
  */
 const palette = {
-  bg: '#161826',
-  surface: '#232532',
-  inset: '#1d1f2b',
+  bg: '#0b0d14',
+  inset: '#070911',
+  surface: '#181d29',
+  raised: '#252c3e',
 
-  // Neutral ramp — higher number is darker, matching the prototype's usage.
-  neutral200: '#e9e9ed',
-  neutral300: '#b2b6ca',
-  neutral400: '#9397ab',
-  neutral500: '#75798c',
-  neutral600: '#595d6c',
-  neutral700: '#4c4f63',
-  neutral800: '#3f424d',
+  /*
+    Neutral ramp — higher number is darker, matching the prototype's usage.
+    The semantic names below are what components should use; these are here
+    because a handful of places need a step between two of them.
+  */
+  neutral200: '#e8ebf2',
+  neutral300: '#c3cad8',
+  neutral400: '#a6afc2',
+  neutral500: '#828ca3',
+  neutral600: '#6b7589',
+  neutral700: '#464f63',
+  neutral800: '#2b3242',
 
-  accent: '#9184d9',
-  accentBright: '#b3a9e6',
-  accentMuted: '#2b2741',
+  accent: '#9384f7',
+  accentBright: '#b3a8fa',
+  accentMuted: 'rgba(147,132,247,0.16)',
 
   /**
-   * A deeper accent, for a large filled shape rather than a small one.
+   * The accent as a **large fill** rather than as text or a line.
    *
-   * `accent` is tuned to read against a dark surface as a thin line, a chip
-   * border or a few words of text. Filling something the size of the tab bar's
-   * disc with it puts far more of that colour on screen at once, and the same
-   * hue that looks right at 2pt wide glares at 40. This is the same colour
-   * taken down in value so a large area of it sits at the same visual weight.
+   * Equal to `accent` in dark, and that is not an oversight — it is the token
+   * light mode needs. There, `#00679f` is the only azure readable as a word
+   * and `#00a1f1` the only one right as a 40px disc, and the two are not
+   * interchangeable. Naming the job now means Phase 2 changes a value rather
+   * than hunting for every filled shape.
    */
-  accentDeep: '#6d61b5',
+  accentFill: '#9384f7',
+
+  /**
+   * A deeper accent, for a gradient that has to fade into the page.
+   *
+   * Distinct from `accentFill`: that is the accent at full strength on a
+   * surface, this is the end of a gradient where the same hue has to sit
+   * *behind* content without lifting it. The chart fills use it.
+   */
+  accentDeep: '#6b5cd6',
 
   /**
    * A second accent, for achievement only.
@@ -54,27 +75,26 @@ const palette = {
    * Purple was doing every job at once — progress, selection, buttons, the
    * streak flame. Splitting achievement out means the two read as separate
    * systems: purple is "active / in progress", gold is "you did a thing".
-   * The flame was already this colour, so the language was half there.
    */
-  gold: '#d9b784',
-  goldBright: '#efd4a6',
-  goldMuted: '#33291c',
+  gold: '#e3b55f',
+  goldBright: '#f0cd8b',
+  goldMuted: 'rgba(227,181,95,0.14)',
 
   /**
    * "This is the current day."
    *
    * A third meaning needed a third colour: purple is active/selected and gold
-   * is achieved, so neither could also mean "today" without one of them
-   * carrying two jobs again. Taken from the category palette so it already
-   * belongs to the app.
+   * is achieved, so neither could also mean "today" without carrying two jobs.
+   * It is data-palette slot 1, which is the one reserved colour that is
+   * allowed to be a hue from that set — nothing plots "today" as a series.
    */
-  today: '#7a9fd9',
+  today: '#3987e5',
 
   /** A wash for the selected day, light enough to keep the number legible. */
   selectedWash: 'rgba(255,255,255,0.13)',
 
   /** Regression, and the destructive action colour. */
-  warm: '#d98fa8',
+  warm: '#f2657e',
 } as const;
 
 export const colors = {
@@ -97,39 +117,68 @@ export const colors = {
    * suggest a light source above the screen, and it costs one border property
    * rather than a shadow that Android renders differently anyway.
    */
-  edgeHighlight: 'rgba(255,255,255,0.055)',
+  edgeHighlight: 'rgba(255,255,255,0.05)',
 } as const;
 
 /**
- * Colours assigned to user-created things — hours categories today, and
- * anything else that needs to be visually distinguishable later.
+ * The eight-hue data palette, in a **fixed order**.
  *
- * Deliberately muted rather than saturated: a Today screen showing six of
- * these at once should read as one palette, not a set of warning lights.
- * New categories cycle through this list by index.
+ * Slot 1, then 2, then 3 — never a generated hue and never a cycle. The order
+ * *is* the colourblind-safety mechanism: the set was validated adjacent-pair
+ * by adjacent-pair, and shuffling it or inserting into the middle breaks the
+ * guarantee. Measured against this ground and this card, worst adjacent ΔE is
+ * 8.4 under protanopia and every hue clears 3:1 on a surface.
+ *
+ * This is the *other* colour system. Chrome colour means one of four things —
+ * active, achieved, destructive, today. Colour here means identity and
+ * nothing else, and the two never borrow from each other. See
+ * `docs/theming.md` for why three earlier palettes failed by trying to be
+ * both.
  */
+export const dataPalette = [
+  '#3987e5', // 1 · blue
+  '#d95926', // 2 · orange
+  '#199e70', // 3 · aqua
+  '#c98500', // 4 · yellow
+  '#d55181', // 5 · magenta
+  '#008300', // 6 · green
+  '#9085e9', // 7 · violet
+  '#e66767', // 8 · red
+] as const;
+
 /**
  * The four Eisenhower quadrants, in the order they are read.
  *
- * Red / orange / yellow / green, but pitched to this palette rather than taken
- * from a traffic light. Everything else here sits around 60% lightness and
- * middling saturation; four fully saturated primaries dropped into that would
- * read as error states rather than as categories, and the matrix would shout
- * louder than anything else on the screen.
+ * Not from `dataPalette`, deliberately. These are four fixed meanings rather
+ * than four series, and they want the traffic-light reading the data palette
+ * is built to avoid — but pitched to this ground so the matrix does not
+ * shout louder than everything around it.
  */
 export const quadrantColors = {
-  'urgent-important': '#d98f8f',
-  'urgent-only': '#d9a87a',
-  'important-only': '#d9c47a',
-  neither: '#8fc49a',
+  'urgent-important': '#e07a7a',
+  'urgent-only': '#dd9a52',
+  'important-only': '#cdb45c',
+  neither: '#6fb98a',
 } as const;
 
+/**
+ * What a newly created category, nutrition value or cardio type is assigned.
+ *
+ * The first five slots of `dataPalette`, in its order, so a category made
+ * today and one made next year sit in the same system — and so a chart of
+ * five categories is five colours that were checked against each other.
+ *
+ * **Changing this does not change anything already created.** A category's
+ * colour is a column in the database, written when the row was. A palette
+ * change is therefore two changes: this, and a migration remapping the stored
+ * hexes. Without the second, the app shows both palettes at once.
+ */
 export const categoryColors = [
-  '#9184d9', // purple
-  '#7ab8b0', // teal
-  '#7a9fd9', // blue
-  '#d98fa8', // pink
-  '#d9b784', // gold
+  dataPalette[0],
+  dataPalette[1],
+  dataPalette[2],
+  dataPalette[3],
+  dataPalette[4],
 ] as const;
 
 /**

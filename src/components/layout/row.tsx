@@ -42,7 +42,7 @@ export function Row({
           style={[
             styles.label,
             accent && { color: colors.accent },
-            danger && { color: '#d98fa8' },
+            danger && { color: colors.warm },
           ]}
           numberOfLines={1}
         >

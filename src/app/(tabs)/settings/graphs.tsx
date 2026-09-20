@@ -19,7 +19,7 @@ import {
   useSetNutritionFieldOnGraph, useSetNutritionFieldTargetOnGraph, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { HOURS_IN_DAY, freeTargetHours } from '@/lib';
-import { colors, radius, spacing, typography } from '@/theme';
+import { categoryColors, colors, radius, spacing, typography } from '@/theme';
 
 /** What the edit dialog is currently open on. `opens` keys its remount. */
 interface Editing {
@@ -32,7 +32,7 @@ interface Editing {
 }
 
 const CLOSED: Editing = {
-  id: null, kind: 'Category', name: '', color: '#9184d9', open: false, opens: 0,
+  id: null, kind: 'Category', name: '', color: categoryColors[0], open: false, opens: 0,
 };
 
 /**

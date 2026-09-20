@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 
 import { db } from './client';
 import { newEntity } from './entity';
+import { categoryColors } from '@/theme';
 import {
   cardioTypes, hourCategories, measurementOptions, muscleGroups,
   nutritionFields, settings,
@@ -54,18 +55,26 @@ import {
  * usable on launch; the numbers are yours to set.
  */
 
-/** Per `docs/data-model.md`: Dev, Gym, Sleep. Colours are `categoryColors`. */
+/**
+ * Per `docs/data-model.md`: Dev, Gym, Sleep.
+ *
+ * Colours are taken from `categoryColors` by index rather than written out,
+ * so a fresh install and an upgraded one end up the same. They used to be
+ * literals here, which meant the palette lived in two places and the seed
+ * quietly kept the old one — a new phone and an old phone showing different
+ * colours for the same three categories.
+ */
 const HOUR_CATEGORIES = [
-  { name: 'Dev', color: '#7ab8b0' },
-  { name: 'Gym', color: '#d98fa8' },
-  { name: 'Sleep', color: '#9184d9' },
+  { name: 'Dev', color: categoryColors[0] },
+  { name: 'Gym', color: categoryColors[1] },
+  { name: 'Sleep', color: categoryColors[2] },
 ];
 
 const NUTRITION_FIELDS = [
-  { name: 'Kcal', unit: 'kcal', color: '#d98fa8' },
-  { name: 'Protein', unit: 'g', color: '#7ab8b0' },
-  { name: 'Carbs', unit: 'g', color: '#d9b784' },
-  { name: 'Fat', unit: 'g', color: '#7a9fd9' },
+  { name: 'Kcal', unit: 'kcal', color: categoryColors[0] },
+  { name: 'Protein', unit: 'g', color: categoryColors[1] },
+  { name: 'Carbs', unit: 'g', color: categoryColors[2] },
+  { name: 'Fat', unit: 'g', color: categoryColors[3] },
 ];
 
 /** The starting seven. Reorderable and renameable; more can be added. */

@@ -31,7 +31,7 @@ export function Button({ label, onPress, variant = 'primary', icon, style }: Pro
           styles.label,
           variant === 'primary' && { color: colors.onAccent },
           variant === 'secondary' && { color: colors.text },
-          variant === 'danger' && { color: '#d98fa8' },
+          variant === 'danger' && { color: colors.warm },
         ]}
       >
         {label}
@@ -62,7 +62,8 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: colors.accent },
   secondary: { backgroundColor: colors.inset, borderWidth: 1, borderColor: colors.divider },
-  danger: { backgroundColor: colors.inset, borderWidth: 1, borderColor: '#4a2f3a' },
+  /* The destructive colour at outline strength, not a hand-mixed maroon. */
+  danger: { backgroundColor: colors.inset, borderWidth: 1, borderColor: colors.warm + '44' },
   pressed: { opacity: 0.75 },
   label: { fontSize: 13.5, fontWeight: '600' },
   add: {
