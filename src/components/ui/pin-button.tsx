@@ -39,6 +39,17 @@ interface Props {
 export function PinButton({ pinned, onPress, label }: Props) {
   const styles = useStyles();
 
+  /*
+    Pulled out of the worklet rather than read inside it.
+
+    A worklet captures what it closes over and Reanimated serialises that to
+    the UI thread — closing over `colors` sends the whole palette across and
+    ties the animation to a module binding it cannot see change. Two plain
+    strings are the actual dependency, and naming them is what makes the
+    re-capture on a theme change obvious instead of incidental.
+  */
+  const { inset, accent } = colors;
+
   const on = useSharedValue(pinned ? 1 : 0);
   const pressed = useSharedValue(0);
 
@@ -50,7 +61,7 @@ export function PinButton({ pinned, onPress, label }: Props) {
     backgroundColor: interpolateColor(
       on.value,
       [0, 1],
-      [colors.inset, colors.accent],
+      [inset, accent],
     ),
     transform: [{ scale: 1 - pressed.value * 0.12 }],
   }));

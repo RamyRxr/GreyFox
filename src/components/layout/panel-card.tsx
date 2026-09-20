@@ -168,6 +168,17 @@ function EditPill({
 }) {
   const styles = useStyles();
 
+  /*
+    Pulled out of the worklet rather than read inside it.
+
+    A worklet captures what it closes over and Reanimated serialises that to
+    the UI thread — closing over `colors` sends the whole palette across and
+    ties the animation to a module binding it cannot see change. Two plain
+    strings are the actual dependency, and naming them is what makes the
+    re-capture on a theme change obvious instead of incidental.
+  */
+  const { inset, accent, divider } = colors;
+
   const progress = useSharedValue(editing ? 1 : 0);
 
   useEffect(() => {
@@ -178,12 +189,12 @@ function EditPill({
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
-      [colors.inset, colors.accent],
+      [inset, accent],
     ),
     borderColor: interpolateColor(
       progress.value,
       [0, 1],
-      [colors.divider, colors.accent],
+      [divider, accent],
     ),
   }));
 

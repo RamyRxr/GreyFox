@@ -227,6 +227,17 @@ function ModeTabs({
 
   // 0 is the left tab, 1 the right. Not React state: this drives an animation
   // and nothing re-renders when it moves.
+  /*
+    Pulled out of the worklet rather than read inside it.
+
+    A worklet captures what it closes over and Reanimated serialises that to
+    the UI thread — closing over `colors` sends the whole palette across and
+    ties the animation to a module binding it cannot see change. Two plain
+    strings are the actual dependency, and naming them is what makes the
+    re-capture on a theme change obvious instead of incidental.
+  */
+  const { neutral700, accent } = colors;
+
   const travel = useSharedValue(mode === 'simple' ? 0 : 1);
 
   useEffect(() => {
@@ -255,7 +266,7 @@ function ModeTabs({
     const holding = 1 - Math.abs(travel.value - 0.5) * 2;
     return {
       backgroundColor: interpolateColor(
-        holding, [0, 1], [colors.neutral700, colors.accent],
+        holding, [0, 1], [neutral700, accent],
       ),
       transform: [{ scale: 1 + holding * 0.7 }],
     };

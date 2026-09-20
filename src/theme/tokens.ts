@@ -97,7 +97,7 @@ const darkPalette = {
   warm: '#f2657e',
 } as const;
 
-export const darkColors = {
+export const darkColors = Object.freeze({
   ...darkPalette,
 
   // Semantic names. Prefer these in components — they survive a palette change.
@@ -118,7 +118,7 @@ export const darkColors = {
    * rather than a shadow that Android renders differently anyway.
    */
   edgeHighlight: 'rgba(255,255,255,0.05)',
-} as const;
+} as const);
 
 /**
  * Every colour token, widened to `string`.
@@ -147,7 +147,7 @@ export type Colors = { [K in keyof typeof darkColors]: string };
  * `edgeHighlight` is black at low alpha, not white. A lit top edge on a light
  * surface is invisible; what reads as depth here is a darker hairline.
  */
-export const lightColors: Colors = {
+export const lightColors: Colors = Object.freeze({
   ...darkColors,
 
   bg: '#dee8ef',
@@ -187,7 +187,7 @@ export const lightColors: Colors = {
   onAccent: '#000031',
 
   edgeHighlight: 'rgba(0,0,49,0.06)',
-};
+});
 
 /**
  * The colours in force right now.
@@ -202,13 +202,32 @@ export const lightColors: Colors = {
  * not destructure it at module scope; that copies the values and freezes
  * them at whatever was in force when the file was first imported.
  */
-export const colors: Colors = { ...darkColors };
-
 export type ColorScheme = 'dark' | 'light';
+
+/**
+ * The colours in force right now.
+ *
+ * **Replaced on a scheme change, never mutated**, and the difference is not
+ * stylistic. Reanimated serialises whatever a worklet closes over to the UI
+ * thread; three components pass `colors` into `interpolateColor` inside
+ * `useAnimatedStyle`. Writing to the object after that point makes Worklets
+ * warn once per key — and the copy already on the UI thread keeps the old
+ * palette, so those animations would interpolate to the wrong colour in
+ * light mode and nothing would say so.
+ *
+ * Reassigning a `let` export is safe because module bindings are live: a
+ * `colors.x` in JSX compiles to a read through the binding, so all 1,325 of
+ * them see the new object on the next render, and a worklet re-captures it
+ * because the scheme change re-renders everything below the provider.
+ *
+ * Both ramps are frozen, so a future `Object.assign` here fails loudly in
+ * development instead of reintroducing this quietly.
+ */
+export let colors: Colors = darkColors;
 
 /** Swaps the live palette. Called by `ThemeProvider`, nowhere else. */
 export function applyColorScheme(scheme: ColorScheme): void {
-  Object.assign(colors, scheme === 'light' ? lightColors : darkColors);
+  colors = scheme === 'light' ? lightColors : darkColors;
 }
 
 /**
