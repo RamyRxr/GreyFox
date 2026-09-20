@@ -57,6 +57,13 @@
       "when": 1789867200816,
       "tag": "0007_remap_palette_colours",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1789934635740,
+      "tag": "0008_set_parts",
+      "breakpoints": true
     }
   ]
 }

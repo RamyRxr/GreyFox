@@ -425,10 +425,25 @@ export const workoutSets = sqliteTable('workout_sets', {
   workoutExerciseId: text('workout_exercise_id').notNull()
     .references(() => workoutExercises.id),
   setNumber: integer('set_number').notNull(),
+  /**
+   * Which piece of the set this row is.
+   *
+   * **`(set_number, part_number)` is what a set is now, not `set_number`
+   * alone.** A drop set — `8 × 14 kg` straight into `4 × 12 kg` with no rest
+   * — is one set holding two pieces of work, and writing it as two rows with
+   * two `set_number`s would claim a rest that never happened and make a
+   * five-set session count as ten.
+   *
+   * Defaults to 1, so every row written before this became part one of its
+   * own set and nothing had to be rewritten. See migration 0008.
+   */
+  partNumber: integer('part_number').notNull().default(1),
   reps: integer('reps').notNull(),
   /** Meaning depends on the exercise's `measurement_kind`. Always kilograms. */
   weightKg: real('weight_kg').notNull(),
-});
+}, (t) => [
+  index('ix_workout_sets_entry').on(t.workoutExerciseId, t.setNumber, t.partNumber),
+]);
 
 /* ------------------------------------------------------------- body weight */
 

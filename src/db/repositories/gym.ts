@@ -1,8 +1,9 @@
 import { and, eq, isNull, isNotNull } from 'drizzle-orm';
 import { Directory, File, Paths } from 'expo-file-system';
 
+import { groupSets } from '@/lib';
 import type {
-  DraftMedia, Exercise, MeasurementKind,
+  DraftMedia, Exercise, MeasurementKind, SessionSet,
   WorkoutSession, WorkoutSet, WorkoutTemplate,
 } from '@/types';
 import { db } from '../client';
@@ -550,12 +551,19 @@ export function workoutSetsQuery() {
   return db
     .select({
       workoutExerciseId: workoutSets.workoutExerciseId,
+      setNumber: workoutSets.setNumber,
       reps: workoutSets.reps,
       weightKg: workoutSets.weightKg,
     })
     .from(workoutSets)
     .where(isNull(workoutSets.deletedAt))
-    .orderBy(workoutSets.setNumber);
+    /*
+      By part within the set, not by set alone. Ordering on `set_number` only
+      left the parts of a dropped set in whatever order SQLite returned them,
+      so `8 × 14` into `4 × 12` could come back the light half first and be
+      drawn as a set that got *heavier* without racking.
+    */
+    .orderBy(workoutSets.setNumber, workoutSets.partNumber);
 }
 
 /**
@@ -570,14 +578,20 @@ export function workoutSetsQuery() {
 export function assembleSessions(
   rows: { id: string; workoutDate: string; templateId: string | null; minutes: number | null }[],
   entries: { id: string; workoutId: string; exerciseId: string; note: string | null }[],
-  sets: { workoutExerciseId: string; reps: number; weightKg: number }[],
+  sets: { workoutExerciseId: string; setNumber: number; reps: number; weightKg: number }[],
   exerciseNames: Map<string, string>,
   templateNames: Map<string, string>,
 ): WorkoutSession[] {
-  const setsByEntry = new Map<string, { reps: number; weightKg: number }[]>();
+  /*
+    `setNumber` is carried through rather than dropped here. A session's rows
+    are one per *part*, so without it a three-set workout with two drops in it
+    is indistinguishable from a five-set workout — and every screen that says
+    "5 sets" would say the wrong number. See `countSets`.
+  */
+  const setsByEntry = new Map<string, SessionSet[]>();
   for (const set of sets) {
     const list = setsByEntry.get(set.workoutExerciseId) ?? [];
-    list.push({ reps: set.reps, weightKg: set.weightKg });
+    list.push({ setNumber: set.setNumber, reps: set.reps, weightKg: set.weightKg });
     setsByEntry.set(set.workoutExerciseId, list);
   }
 
@@ -645,13 +659,25 @@ export function finishWorkout(input: {
         })
         .run();
 
-      const setRows = entry.sets.map((set, setIndex) => ({
-        ...newEntity(now),
-        workoutExerciseId: workoutExercise.id,
-        setNumber: setIndex + 1,
-        reps: set.reps,
-        weightKg: set.weightKg,
-      }));
+      /*
+        Numbered from the grouping, not from row position.
+
+        A row is a *part* now, so `setIndex + 1` would have given a dropped
+        set two set numbers and banked it as two sets — the exact thing the
+        column was added to stop. Grouping first and numbering the groups
+        also renumbers densely, so a blank set left in the middle of the
+        draft does not leave a gap in what gets stored.
+      */
+      const setRows = groupSets(entry.sets).flatMap((group, setIndex) =>
+        group.map((set, partIndex) => ({
+          ...newEntity(now),
+          workoutExerciseId: workoutExercise.id,
+          setNumber: setIndex + 1,
+          partNumber: partIndex + 1,
+          reps: set.reps,
+          weightKg: set.weightKg,
+        })),
+      );
       if (setRows.length > 0) tx.insert(workoutSets).values(setRows).run();
     });
   });

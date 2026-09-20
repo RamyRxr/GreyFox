@@ -15,7 +15,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { formatDayLabel, formatKg, formatRest } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest, groupSets } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind } from '@/types';
 
@@ -71,16 +71,27 @@ export function ExerciseDetailSheet({
 
   if (!exercise) return null;
 
-  const allSets = history.flatMap((entry) => entry.sets);
-  const best = allSets.reduce((top, set) => Math.max(top, set.weightKg), 0);
-  const avgReps = allSets.length > 0
-    ? allSets.reduce((sum, set) => sum + set.reps, 0) / allSets.length
+  const allParts = history.flatMap((entry) => entry.sets);
+  const best = allParts.reduce((top, set) => Math.max(top, set.weightKg), 0);
+  /*
+    Reps per *set*, not per row.
+
+    A set dropped from 8 reps into 4 is a twelve-rep set; averaging the rows
+    scores it as six and quietly reports the drop set as the lightest work in
+    the history, which is the opposite of what it was.
+  */
+  const setCount = history.reduce((count, entry) => count + countSets(entry.sets), 0);
+  const avgReps = setCount > 0
+    ? allParts.reduce((sum, set) => sum + set.reps, 0) / setCount
     : 0;
 
   // Oldest first, so the chart reads left to right as progress over time.
+  // Grouped, because the chart draws one bar per *set* — a dropped set is one
+  // bar in bands, not two bars pretending to be two sets.
   const sessions: SessionBars[] = [...history].reverse().map((entry) => ({
     date: entry.date,
-    sets: entry.sets.map((set) => ({ reps: set.reps, weightKg: set.weightKg })),
+    sets: groupSets(entry.sets).map((set) =>
+      set.map((part) => ({ reps: part.reps, weightKg: part.weightKg }))),
   }));
 
   return (
@@ -183,7 +194,7 @@ export function ExerciseDetailSheet({
       <StatRow>
         <StatTile value={String(history.length)} label="times done" />
         <StatTile value={best > 0 ? String(best) : '—'} label="kg best" accent />
-        <StatTile value={allSets.length > 0 ? avgReps.toFixed(1) : '—'} label="avg reps" />
+        <StatTile value={setCount > 0 ? avgReps.toFixed(1) : '—'} label="avg reps" />
         <StatTile value={formatRest(restSeconds)} label="rest" />
       </StatRow>
 
@@ -192,7 +203,7 @@ export function ExerciseDetailSheet({
       <SectionDivider
         label="Every set"
         icon={<ChartBarIcon size={13} color={colors.textSecondary} />}
-        value={allSets.length > 0 ? String(allSets.length) : undefined}
+        value={setCount > 0 ? String(setCount) : undefined}
       />
 
       <Card>
@@ -352,7 +363,13 @@ function HistoryRow({
 }) {
   const styles = useStyles();
 
-  const reps = entry.sets.map((set) => set.reps).join(' · ');
+  /*
+    Sets separated by `·`, drops within a set joined by `+`, so `8+4 · 10 · 10`
+    is three sets with the first one dropped. The flat join said `8 · 4 · 10 ·
+    10` and read as four.
+  */
+  const sets = groupSets(entry.sets);
+  const reps = sets.map((set) => set.map((part) => part.reps).join('+')).join(' · ');
   const totalReps = entry.sets.reduce((sum, set) => sum + set.reps, 0);
 
   return (
@@ -361,7 +378,7 @@ function HistoryRow({
         style={styles.historyRow}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${formatDayLabel(entry.date)}, ${entry.sets.length} sets`}
+        accessibilityLabel={`${formatDayLabel(entry.date)}, ${sets.length} sets`}
       >
         <View style={styles.historyText}>
           <View style={styles.historyHead}>
@@ -375,7 +392,7 @@ function HistoryRow({
           </View>
 
           <Text style={styles.historySets} numberOfLines={1}>
-            {entry.sets.length} sets · {reps} · {totalReps} reps
+            {sets.length} sets · {reps} · {totalReps} reps
           </Text>
           <Text style={styles.historyRest}>{formatRest(restSeconds)} rest</Text>
         </View>

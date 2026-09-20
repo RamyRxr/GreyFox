@@ -19,6 +19,7 @@ const set = (reps: number, weightKg: number): WorkoutSet => ({
   deletedAt: null,
   workoutExerciseId: 'we1',
   setNumber: 1,
+  partNumber: 1,
   reps,
   weightKg,
 });

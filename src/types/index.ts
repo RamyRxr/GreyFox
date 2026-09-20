@@ -290,9 +290,27 @@ export interface WorkoutExercise extends Entity {
   note: string | null;
 }
 
+/**
+ * One rep×weight inside a set.
+ *
+ * **A set is no longer one row.** Dropping the weight without racking the bar
+ * — `8 × 14 kg` straight into `4 × 12 kg` — is one set containing two pieces
+ * of work, and logging it as two sets says something different: it claims two
+ * rests that never happened, and it makes a five-set session read as ten.
+ *
+ * So rows sharing a `setNumber` under one `workoutExerciseId` are parts of the
+ * same set, ordered by `partNumber`. A plain set is a set with one part, which
+ * is exactly what every row written before this was.
+ *
+ * Volume, top set and total reps all still read straight off the flat list of
+ * rows and stay correct without knowing any of this — only *counting sets*
+ * needs the grouping, which is what `countSets` is for.
+ */
 export interface WorkoutSet extends Entity {
   workoutExerciseId: string;
   setNumber: number;
+  /** 1 for a plain set; 2, 3… for each drop within the same set. */
+  partNumber: number;
   reps: number;
   /** Meaning depends on the exercise's `measurementKind`. */
   weightKg: number;
@@ -434,9 +452,21 @@ export type PinKind = 'exercise' | 'food' | 'savedMeal' | 'template';
  * "7." and "" both have to survive a render, and coercing them early makes the
  * cursor jump and the field fight the user.
  */
-export interface DraftSet {
+export interface DraftPart {
   reps: string;
   weightKg: string;
+}
+
+/**
+ * A set while it is being typed: one part, or several.
+ *
+ * `parts` is never empty — an empty set is removed rather than kept as a set
+ * with nothing in it. See `WorkoutSet` for why a set holds parts at all, and
+ * `normaliseDraftSet` for how a session parked under the old one-part shape is
+ * read back.
+ */
+export interface DraftSet {
+  parts: DraftPart[];
 }
 
 /** One exercise inside today's workout, with its draft sets and note. */
@@ -479,9 +509,23 @@ export interface WorkoutSession {
   entries: {
     exerciseId: string;
     name: string;
-    sets: { reps: number; weightKg: number }[];
+    sets: SessionSet[];
     note: string;
   }[];
+}
+
+/**
+ * One part of one set, as a finished session records it.
+ *
+ * Carries `setNumber` because without it a session cannot tell a five-set
+ * workout from a three-set workout with two drops in it — the flat list looks
+ * identical either way. Everything that sums (volume, reps) ignores it;
+ * everything that counts sets needs it.
+ */
+export interface SessionSet {
+  setNumber: number;
+  reps: number;
+  weightKg: number;
 }
 
 /** One past session of a single exercise, for the history list. */

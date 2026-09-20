@@ -4,7 +4,7 @@ import { BarbellIcon, CheckCircleIcon, ClockIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { measurementBasis, useExercises, useMeasurementOptions } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { formatKg, volumeKg } from '@/lib';
+import { countSets, formatKg, volumeKg } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { WorkoutSession } from '@/types';
 
@@ -40,7 +40,8 @@ export function FinishedSessionCard({ session, index, total }: Props) {
   */
   const bodyweight = useWeightOn(session.date);
 
-  const sets = session.entries.reduce((count, entry) => count + entry.sets.length, 0);
+  // Sets, not rows: a set dropped into a second weight is still one set.
+  const sets = session.entries.reduce((count, entry) => count + countSets(entry.sets), 0);
 
   /*
     Volume through `volumeKg`, not `reps × weightKg`.
@@ -106,7 +107,7 @@ export function FinishedSessionCard({ session, index, total }: Props) {
           <View key={entry.exerciseId} style={styles.row}>
             <Text style={styles.name} numberOfLines={1}>{entry.name}</Text>
             <Text style={styles.count}>
-              {entry.sets.length} × {topOf(entry.sets)}
+              {countSets(entry.sets)} × {topOf(entry.sets)}
             </Text>
           </View>
         ))}

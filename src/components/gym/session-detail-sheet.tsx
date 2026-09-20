@@ -9,7 +9,7 @@ import { Card, CardLabel } from '../layout/card';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { formatDayLabel, formatKg, formatRest } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest } from '@/lib';
 import { colors, makeStyles, springs, typography } from '@/theme';
 import type { ExerciseHistoryEntry } from '@/types';
 
@@ -44,6 +44,8 @@ export function SessionDetailSheet({
   if (!entry) return null;
 
   const sets = entry.sets;
+  /* Sets, not rows: a set dropped into a second weight is still one set. */
+  const setCount = countSets(sets);
   const top = sets.reduce((best, set) => Math.max(best, set.weightKg), 0);
   const totalReps = sets.reduce((sum, set) => sum + set.reps, 0);
   /*
@@ -61,7 +63,7 @@ export function SessionDetailSheet({
       onClose={onClose}
     >
       <StatRow>
-        <StatTile value={String(sets.length)} label="sets" />
+        <StatTile value={String(setCount)} label="sets" />
         <StatTile value={formatKg(top)} label="top set" accent />
         <StatTile value={String(totalReps)} label="total reps" />
       </StatRow>
@@ -69,7 +71,7 @@ export function SessionDetailSheet({
       <SectionDivider
         label="Every set"
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
-        value={String(sets.length)}
+        value={String(setCount)}
       />
 
       <Card>
@@ -78,6 +80,7 @@ export function SessionDetailSheet({
             <SetRow
               key={set.id}
               number={set.setNumber || index + 1}
+              partNumber={set.partNumber}
               reps={set.reps}
               weightKg={set.weightKg}
               ratio={top > 0 ? set.weightKg / top : 1}
@@ -100,7 +103,7 @@ export function SessionDetailSheet({
           <Total label="Rest" value={formatRest(restSeconds)} hint="between each set" />
           <Total
             label="Average"
-            value={sets.length > 0 ? formatKg(volume / totalReps) : '—'}
+            value={setCount > 0 ? formatKg(volume / totalReps) : '—'}
             hint="per rep"
           />
         </View>
@@ -125,9 +128,11 @@ export function SessionDetailSheet({
  * being laid out rather than appearing at once.
  */
 function SetRow({
-  number, reps, weightKg, ratio, isTop, delay,
+  number, partNumber, reps, weightKg, ratio, isTop, delay,
 }: {
   number: number;
+  /** 1 for a plain set; 2 and up mark a drop that continued the same set. */
+  partNumber: number;
   reps: number;
   weightKg: number;
   ratio: number;
@@ -155,7 +160,9 @@ function SetRow({
         style={[styles.fill, isTop && styles.fillTop, fillStyle]}
         pointerEvents="none"
       />
-      <Text style={styles.setNumber}>SET {number}</Text>
+      <Text style={styles.setNumber}>
+        {partNumber > 1 ? `↳ DROP ${partNumber - 1}` : `SET ${number}`}
+      </Text>
       <Text style={styles.reps}>{reps} reps</Text>
       <View style={styles.weightWrap}>
         {isTop ? <FireIcon size={11} color={colors.gold} weight="fill" /> : null}

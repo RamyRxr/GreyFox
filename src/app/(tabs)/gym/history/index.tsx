@@ -8,7 +8,7 @@ import {
   Card, EmptyState, Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useWorkoutHistory } from '@/features/gym';
-import { formatKg, relativeDay } from '@/lib';
+import { countSets, formatKg, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -26,9 +26,10 @@ export default function WorkoutHistoryScreen() {
   const history = useWorkoutHistory();
 
   const totalMinutes = history.reduce((sum, session) => sum + session.minutes, 0);
+  // Sets, not rows: a set dropped into a second weight is still one set.
   const totalSets = history.reduce(
     (sum, session) =>
-      sum + session.entries.reduce((count, entry) => count + entry.sets.length, 0),
+      sum + session.entries.reduce((count, entry) => count + countSets(entry.sets), 0),
     0,
   );
 
@@ -69,7 +70,7 @@ export default function WorkoutHistoryScreen() {
 
           {history.map((session) => {
             const sets = session.entries.reduce(
-              (count, entry) => count + entry.sets.length,
+              (count, entry) => count + countSets(entry.sets),
               0,
             );
             const volume = session.entries.reduce(

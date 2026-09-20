@@ -1,15 +1,70 @@
 import { create } from 'zustand';
 
 import { clearDraft, readDraft, writeDraft } from '@/db/repositories/workout-draft';
-import type { DraftSet, WorkoutEntry } from '@/types';
+import type { DraftPart, DraftSet, WorkoutEntry } from '@/types';
+
+/**
+ * Reads a parked set back, whichever shape it was parked in.
+ *
+ * A set used to be `{ reps, weightKg }` and is now `{ parts: [...] }`. The
+ * blob is written whole by whatever build was running, so an upgrade that
+ * lands mid-session finds the old shape in the row — and the rule above
+ * ("a draft that cannot be parsed is dropped") would throw away a real
+ * workout over a rename.
+ *
+ * This is not guessing at a translation: a one-part set is *exactly* what
+ * every set written before this was, so the upgrade is lossless and the
+ * session comes back with the same numbers in it.
+ */
+function normaliseDraftSet(value: unknown): DraftSet {
+  const record = (value ?? {}) as { parts?: unknown; reps?: unknown; weightKg?: unknown };
+
+  if (Array.isArray(record.parts)) {
+    const parts = record.parts.filter(isDraftPart);
+    if (parts.length > 0) return { parts };
+  }
+
+  // The old shape: the set was its own only part.
+  if (typeof record.reps === 'string' || typeof record.weightKg === 'string') {
+    return {
+      parts: [{
+        reps: typeof record.reps === 'string' ? record.reps : '',
+        weightKg: typeof record.weightKg === 'string' ? record.weightKg : '',
+      }],
+    };
+  }
+
+  return { parts: [{ reps: '', weightKg: '' }] };
+}
+
+function isDraftPart(value: unknown): value is DraftPart {
+  const part = value as DraftPart | null;
+  return !!part && typeof part.reps === 'string' && typeof part.weightKg === 'string';
+}
+
+/** Every entry in a parked session, with its sets normalised. */
+function normaliseEntries(value: unknown): WorkoutEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const entry = (item ?? {}) as Partial<WorkoutEntry>;
+    if (typeof entry.exerciseId !== 'string') return [];
+    return [{
+      exerciseId: entry.exerciseId,
+      sets: Array.isArray(entry.sets) ? entry.sets.map(normaliseDraftSet) : [],
+      note: typeof entry.note === 'string' ? entry.note : '',
+      done: entry.done === true,
+    }];
+  });
+}
 
 /**
  * The workout in progress.
  *
  * ## Why this is client state and not rows
  *
- * What it holds is half-typed text. A draft set is `{ reps: '8', weightKg:
- * '77.' }` — strings, mid-keystroke — and `workout_sets` stores real numbers.
+ * What it holds is half-typed text. A draft set's part is `{ reps: '8',
+ * weightKg: '77.' }` — strings, mid-keystroke — and `workout_sets` stores
+ * real numbers.
  * Writing every keystroke through would mean either storing `'77.'` in a `REAL`
  * column or discarding it, and discarding it is what makes a decimal
  * impossible to type. A half-typed number is not data.
@@ -242,7 +297,7 @@ export function hydrateWorkoutDraft(): void {
     useWorkoutStore.setState({
       templateId: state.templateId ?? null,
       templateName: state.templateName ?? null,
-      entries: state.entries ?? [],
+      entries: normaliseEntries(state.entries),
       startedAt: state.startedAt ?? null,
       pausedAt: state.pausedAt ?? null,
       pausedMs: state.pausedMs ?? 0,

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
 import * as repo from '@/db/repositories/gym';
-import { todayKey, volumeKg } from '@/lib';
+import { countSets, todayKey, volumeKg } from '@/lib';
 import { useWeightOn } from '@/features/body';
 import { useWorkoutStore } from '@/stores/workout';
 import { measurementBasis, useAllExercises, useMeasurementOptions } from './library';
@@ -109,18 +109,29 @@ export function useExerciseHistory(exerciseId: string | undefined): ExerciseHist
     for (const session of history) {
       const entry = session.entries.find((item) => item.exerciseId === exerciseId);
       if (!entry || entry.sets.length === 0) continue;
+      /*
+        `setNumber` comes from the row, not from the index. The index counts
+        parts, so a dropped set would have been renumbered into two sets on
+        the way out and the chart would have drawn it as two bars.
+      */
+      const partCounts = new Map<number, number>();
       out.push({
         date: session.date,
         topSetKg: Math.max(...entry.sets.map((set) => set.weightKg)),
         note: entry.note || null,
-        sets: entry.sets.map((set, index) => ({
-          id: `${session.date}-${exerciseId}-${index}`,
-          createdAt: '', updatedAt: '', deletedAt: null,
-          workoutExerciseId: exerciseId,
-          setNumber: index + 1,
-          reps: set.reps,
-          weightKg: set.weightKg,
-        })),
+        sets: entry.sets.map((set, index) => {
+          const partNumber = (partCounts.get(set.setNumber) ?? 0) + 1;
+          partCounts.set(set.setNumber, partNumber);
+          return {
+            id: `${session.date}-${exerciseId}-${index}`,
+            createdAt: '', updatedAt: '', deletedAt: null,
+            workoutExerciseId: exerciseId,
+            setNumber: set.setNumber,
+            partNumber,
+            reps: set.reps,
+            weightKg: set.weightKg,
+          };
+        }),
       });
     }
     return out;
@@ -141,7 +152,8 @@ export function useLastPerformedAll(): Record<string, LastPerformed> {
           date: session.date,
           topKg: Math.max(...entry.sets.map((set) => set.weightKg)),
           reps: entry.sets[0].reps,
-          sets: entry.sets.length,
+          // Sets, not rows — a dropped set is one set, however many parts.
+          sets: countSets(entry.sets),
         };
       }
     }

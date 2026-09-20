@@ -4,9 +4,9 @@ import {
   Animated, Easing, Image, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import {
-  ArrowUUpLeftIcon, ArrowUUpRightIcon, BarbellIcon, CaretRightIcon, CheckCircleIcon,
-  CheckIcon, ClockCounterClockwiseIcon, FireIcon, NoteIcon, PlusIcon, TimerIcon,
-  TrashIcon,
+  ArrowBendDownRightIcon, ArrowUUpLeftIcon, ArrowUUpRightIcon, BarbellIcon,
+  CaretRightIcon, CheckCircleIcon, CheckIcon, ClockCounterClockwiseIcon, FireIcon,
+  NoteIcon, PlusIcon, TimerIcon, TrashIcon, XIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -14,13 +14,16 @@ import {
   Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
-  toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
-  useMeasurementBasis, useMuscleGroups, useWorkoutEntry,
+  emptyDraftSet, emptyPart, toWorkoutSets, useExercise, useExerciseHistory,
+  useExerciseMedia, useGymActions, useMeasurementBasis, useMuscleGroups,
+  useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { formatKg, formatRest, isWeightRecord, parseNumber, relativeDay } from '@/lib';
+import {
+  countSets, formatKg, formatRest, isWeightRecord, parseNumber, relativeDay,
+} from '@/lib';
 import { colors, makeStyles, motion, typography } from '@/theme';
-import type { DraftSet, MeasurementKind, WorkoutSet } from '@/types';
+import type { DraftPart, DraftSet, MeasurementKind, WorkoutSet } from '@/types';
 
 /**
  * `set-logger` — the screen you are holding between sets.
@@ -91,13 +94,22 @@ export default function SetLoggerScreen() {
   /** At least one set with real numbers in it — see the Done button below. */
   const anySetLogged = loggedToday.length > 0;
   const todayTop = bestSet(loggedToday, basis);
-  const doneCount = loggedToday.length;
+  /* Sets, not rows: a set dropped into a second weight is still one set. */
+  const doneCount = countSets(loggedToday);
 
   const group = groups.find((item) => item.id === exercise.muscleGroupId);
   const thumb = media.find((item) => item.kind === 'image');
 
-  const update = (index: number, key: keyof DraftSet, text: string) => {
-    setWorkoutSets(exerciseId, sets.map((set, i) => (i === index ? { ...set, [key]: text } : set)));
+  const update = (index: number, partIndex: number, key: keyof DraftPart, text: string) => {
+    setWorkoutSets(exerciseId, sets.map((set, i) => (
+      i === index
+        ? {
+            parts: set.parts.map((part, p) => (
+              p === partIndex ? { ...part, [key]: text } : part
+            )),
+          }
+        : set
+    )));
 
     if (key !== 'weightKg') return;
     const weight = parseNumber(text);
@@ -120,10 +132,37 @@ export default function SetLoggerScreen() {
    * is chosen. Adding a set also does not start the rest timer: rest begins
    * when the bar is racked, not when the number is typed.
    */
-  const addSet = () => setWorkoutSets(exerciseId, [...sets, { reps: '', weightKg: '' }]);
+  const addSet = () => setWorkoutSets(exerciseId, [...sets, emptyDraftSet()]);
 
   const removeSet = (index: number) =>
     setWorkoutSets(exerciseId, sets.filter((_, i) => i !== index));
+
+  /**
+   * Adds a drop to a set that has already been done.
+   *
+   * **This is one set, not two.** Stripping a plate and going again without
+   * racking the bar is a single set with two pieces of work in it, and logging
+   * it as two sets says something that did not happen: it claims a rest
+   * between them, and it makes a five-set session read as ten. So the parts
+   * live inside the set, share its number, and the chart draws them as one
+   * bar in two shades.
+   */
+  const addPart = (index: number) =>
+    setWorkoutSets(exerciseId, sets.map((set, i) => (
+      i === index ? { parts: [...set.parts, emptyPart()] } : set
+    )));
+
+  /** Removing the only part would leave a set with nothing in it, so it goes. */
+  const removePart = (index: number, partIndex: number) => {
+    const set = sets[index];
+    if (!set || set.parts.length <= 1) {
+      removeSet(index);
+      return;
+    }
+    setWorkoutSets(exerciseId, sets.map((item, i) => (
+      i === index ? { parts: item.parts.filter((_, p) => p !== partIndex) } : item
+    )));
+  };
 
   /*
     What to offer for the next set: the top set of the last session, or — once
@@ -134,12 +173,21 @@ export default function SetLoggerScreen() {
     ? loggedToday[loggedToday.length - 1]
     : lastBest;
 
-  /** Fills one row from the suggestion, so a repeated set is a single tap. */
+  /** Fills a set's first part from the suggestion, so a repeat is one tap. */
   const repeatInto = (index: number) => {
     if (!suggestion) return;
     setWorkoutSets(exerciseId, sets.map((set, i) => (
       i === index
-        ? { reps: String(suggestion.reps), weightKg: bodyweight ? '' : String(suggestion.weightKg) }
+        ? {
+            parts: set.parts.map((part, p) => (
+              p === 0
+                ? {
+                    reps: String(suggestion.reps),
+                    weightKg: bodyweight ? '' : String(suggestion.weightKg),
+                  }
+                : part
+            )),
+          }
         : set
     )));
   };
@@ -235,7 +283,9 @@ export default function SetLoggerScreen() {
             bodyweight={bodyweight}
             added={added}
             suggestion={index === sets.length - 1 ? suggestion : null}
-            onChange={(key, text) => update(index, key, text)}
+            onChange={(partIndex, key, text) => update(index, partIndex, key, text)}
+            onAddPart={() => addPart(index)}
+            onRemovePart={(partIndex) => removePart(index, partIndex)}
             onRepeat={() => repeatInto(index)}
             onRemove={() => removeSet(index)}
           />
@@ -452,7 +502,9 @@ interface SetCardProps {
   added: boolean;
   /** Offered on the last row only, so there is one suggestion, not a column. */
   suggestion: WorkoutSet | null;
-  onChange: (key: keyof DraftSet, text: string) => void;
+  onChange: (partIndex: number, key: keyof DraftPart, text: string) => void;
+  onAddPart: () => void;
+  onRemovePart: (partIndex: number) => void;
   onRepeat: () => void;
   onRemove: () => void;
 }
@@ -466,13 +518,23 @@ interface SetCardProps {
  * can read without looking closely.
  */
 function SetCard({
-  index, set, bodyweight, added, suggestion, onChange, onRepeat, onRemove,
+  index, set, bodyweight, added, suggestion, onChange, onAddPart, onRemovePart,
+  onRepeat, onRemove,
 }: SetCardProps) {
   const styles = useStyles();
 
-  const reps = parseNumber(set.reps);
-  const weight = parseNumber(set.weightKg);
+  /*
+    The set is complete when its *first* part is, not when all of them are.
+
+    A drop just added is blank by definition, and holding the whole set open
+    because of it would un-tick a set that was genuinely done the moment you
+    reached for the second weight.
+  */
+  const first = set.parts[0];
+  const reps = parseNumber(first?.reps ?? '');
+  const weight = parseNumber(first?.weightKg ?? '');
   const complete = reps !== null && (bodyweight || weight !== null);
+  const dropped = set.parts.length > 1;
 
   /*
     A completed set gets a small scale bounce, so logging one reads as a win
@@ -496,8 +558,18 @@ function SetCard({
     ]).start();
   }, [complete, bounce]);
 
-  const volume = reps !== null && weight !== null && weight > 0 ? reps * weight : null;
-  const showRepeat = suggestion !== null && set.reps === '' && set.weightKg === '';
+  /* Every part counts towards what the set moved — that is the point of it. */
+  const volume = set.parts.reduce((total, part) => {
+    const partReps = parseNumber(part.reps);
+    const partWeight = parseNumber(part.weightKg);
+    if (partReps === null || partWeight === null || partWeight <= 0) return total;
+    return total + partReps * partWeight;
+  }, 0);
+
+  const showRepeat = suggestion !== null
+    && set.parts.length === 1
+    && first?.reps === ''
+    && first?.weightKg === '';
 
   return (
     <Card>
@@ -520,7 +592,16 @@ function SetCard({
           Set {index + 1}
         </Text>
 
-        {volume !== null ? (
+        {/* Says the set holds more than one weight without reading the boxes. */}
+        {dropped ? (
+          <View style={styles.dropPill}>
+            <Text style={styles.dropPillText}>
+              {set.parts.length} drops
+            </Text>
+          </View>
+        ) : null}
+
+        {volume > 0 ? (
           <Text style={styles.setVolume}>{formatKg(volume)} moved</Text>
         ) : null}
       </View>
@@ -543,33 +624,93 @@ function SetCard({
         <TrashIcon size={14} color={colors.textFaint} />
       </Pressable>
 
-      <View style={styles.setInputs}>
-        <NumberBox
-          label="Reps"
-          value={set.reps}
-          placeholder={suggestion ? String(suggestion.reps) : '0'}
-          onChangeText={(text) => onChange('reps', text)}
-          accessibilityLabel={`Set ${index + 1} reps`}
-        />
-
-        {bodyweight ? (
-          <View style={styles.box}>
-            <Text style={styles.boxLabel}>LOAD</Text>
-            <View style={styles.boxRow}>
-              <Text style={styles.boxStaticValue}>Bodyweight</Text>
+      {set.parts.map((part, partIndex) => (
+        <View key={partIndex}>
+          {/*
+            Only a drop announces itself. The first part *is* the set, so
+            labelling it "Drop 1" would put a word on every card to describe
+            the ordinary case.
+          */}
+          {partIndex > 0 ? (
+            <View style={styles.dropHead}>
+              <ArrowBendDownRightIcon size={13} color={colors.textFaint} />
+              <Text style={styles.dropLabel}>Drop {partIndex}</Text>
+              <Pressable
+                style={styles.dropRemove}
+                onPress={() => onRemovePart(partIndex)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove drop ${partIndex} from set ${index + 1}`}
+              >
+                <XIcon size={12} color={colors.textFaint} />
+              </Pressable>
             </View>
+          ) : null}
+
+          <View style={styles.setInputs}>
+            <NumberBox
+              label="Reps"
+              value={part.reps}
+              placeholder={partIndex === 0 && suggestion ? String(suggestion.reps) : '0'}
+              onChangeText={(text) => onChange(partIndex, 'reps', text)}
+              accessibilityLabel={
+                partIndex === 0
+                  ? `Set ${index + 1} reps`
+                  : `Set ${index + 1} drop ${partIndex} reps`
+              }
+            />
+
+            {bodyweight ? (
+              <View style={styles.box}>
+                <Text style={styles.boxLabel}>LOAD</Text>
+                <View style={styles.boxRow}>
+                  <Text style={styles.boxStaticValue}>Bodyweight</Text>
+                </View>
+              </View>
+            ) : (
+              <NumberBox
+                label={added ? 'Added kg' : 'Weight kg'}
+                value={part.weightKg}
+                placeholder={
+                  partIndex === 0 && suggestion ? String(suggestion.weightKg) : '0'
+                }
+                prefix={added ? '+' : undefined}
+                onChangeText={(text) => onChange(partIndex, 'weightKg', text)}
+                accessibilityLabel={
+                  partIndex === 0
+                    ? `Set ${index + 1} weight in kilograms`
+                    : `Set ${index + 1} drop ${partIndex} weight in kilograms`
+                }
+              />
+            )}
           </View>
-        ) : (
-          <NumberBox
-            label={added ? 'Added kg' : 'Weight kg'}
-            value={set.weightKg}
-            placeholder={suggestion ? String(suggestion.weightKg) : '0'}
-            prefix={added ? '+' : undefined}
-            onChangeText={(text) => onChange('weightKg', text)}
-            accessibilityLabel={`Set ${index + 1} weight in kilograms`}
-          />
-        )}
-      </View>
+        </View>
+      ))}
+
+      {/*
+        The drop control, and why it is not "add set".
+
+        Stripping a plate and going again without racking is one set with two
+        pieces of work in it. Logged as two sets it claims a rest that never
+        happened and makes a five-set session read as ten — so it lives inside
+        the set, under the numbers it continues from.
+
+        Hidden on a bodyweight exercise: there is no weight to drop to, and a
+        second part at the same load is just more reps of the same set.
+      */}
+      {bodyweight ? null : (
+        <Pressable
+          style={styles.addDrop}
+          onPress={onAddPart}
+          accessibilityRole="button"
+          accessibilityLabel={`Add a drop to set ${index + 1}`}
+        >
+          <ArrowBendDownRightIcon size={13} color={colors.accent} />
+          <Text style={styles.addDropLabel}>
+            {dropped ? 'Add another drop' : 'Drop the weight, same set'}
+          </Text>
+        </Pressable>
+      )}
 
       {showRepeat ? (
         <Pressable
@@ -742,6 +883,53 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  /* A set that holds more than one weight says so beside its number. */
+  dropPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.accentMuted,
+  },
+  dropPillText: {
+    ...typography.caption,
+    fontSize: 11,
+    fontWeight: '700',
+    color: t.colors.accent,
+  },
+
+  /* Each drop is indented under the part it continues from. */
+  dropHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: t.spacing.lg,
+    paddingTop: t.spacing.sm,
+  },
+  dropLabel: {
+    ...typography.cardLabel,
+    fontSize: 11,
+    letterSpacing: 1.1,
+    color: t.colors.textFaint,
+  },
+  dropRemove: {
+    marginLeft: 'auto',
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  addDrop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: t.spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: t.colors.divider,
+  },
+  addDropLabel: { ...typography.label, color: t.colors.accent },
 
   setInputs: {
     flexDirection: 'row',

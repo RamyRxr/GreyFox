@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BarbellIcon, CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
 
@@ -8,7 +8,7 @@ import {
   SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useWorkoutHistory } from '@/features/gym';
-import { formatKg, relativeDay } from '@/lib';
+import { countSets, formatKg, groupSets, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -47,7 +47,8 @@ export default function WorkoutSessionScreen() {
     );
   }
 
-  const sets = session.entries.reduce((count, entry) => count + entry.sets.length, 0);
+  // Sets, not rows: a set dropped into a second weight is still one set.
+  const sets = session.entries.reduce((count, entry) => count + countSets(entry.sets), 0);
   const volume = session.entries.reduce(
     (sum, entry) => sum + entry.sets.reduce((v, set) => v + set.reps * set.weightKg, 0),
     0,
@@ -115,11 +116,21 @@ export default function WorkoutSessionScreen() {
             </CardLabel>
 
             <View style={styles.sets}>
-              {entry.sets.map((set, setIndex) => (
+              {/*
+                One chip per set, not per row. A dropped set keeps its parts
+                inside a single chip joined by an arrow — `8×14 → 4×12` — so
+                the row still reads as the number of sets that were done.
+              */}
+              {groupSets(entry.sets).map((set, setIndex) => (
                 <View key={setIndex} style={styles.setChip}>
-                  <Text style={styles.setReps}>{set.reps}</Text>
-                  <Text style={styles.setTimes}>×</Text>
-                  <Text style={styles.setWeight}>{set.weightKg}</Text>
+                  {set.map((part, partIndex) => (
+                    <Fragment key={partIndex}>
+                      {partIndex > 0 ? <Text style={styles.setDrop}>→</Text> : null}
+                      <Text style={styles.setReps}>{part.reps}</Text>
+                      <Text style={styles.setTimes}>×</Text>
+                      <Text style={styles.setWeight}>{part.weightKg}</Text>
+                    </Fragment>
+                  ))}
                 </View>
               ))}
             </View>
@@ -209,6 +220,13 @@ const useStyles = makeStyles((t) => ({
   },
   setReps: { ...typography.value, color: t.colors.text, fontVariant: ['tabular-nums'] },
   setTimes: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
+  /* The arrow inside a chip: this set carried on at a second weight. */
+  setDrop: {
+    ...typography.caption,
+    fontSize: 12,
+    color: t.colors.accent,
+    paddingHorizontal: 3,
+  },
   setWeight: {
     ...typography.value,
     color: t.colors.accent,

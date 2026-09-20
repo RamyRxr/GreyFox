@@ -35,7 +35,8 @@ export { useWorkoutTemplates, useUpdateTemplate, useTemplateActions } from './te
 export { useWorkout, useWorkoutEntry, useGymActions } from './session';
 
 export {
-  toWorkoutSets, isEntryComplete, summariseEntry, volumeKg, topSetKg,
+  toWorkoutSets, isEntryComplete, isDraftSetEmpty, summariseEntry,
+  emptyDraftSet, emptyPart, volumeKg, topSetKg, countSets, groupSets,
 } from './entry';
 
 export {
