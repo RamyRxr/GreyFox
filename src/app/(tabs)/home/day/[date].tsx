@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import {
-  BarbellIcon, ClockIcon, ForkKnifeIcon, PencilSimpleIcon, SneakerMoveIcon,
+  BarbellIcon, ClockIcon, ForkKnifeIcon, PencilSimpleIcon, ScalesIcon,
+  SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -14,7 +15,8 @@ import { useCardioSessions } from '@/features/cardio';
 import {
   measurementBasis, summariseEntry, useExercises, useMeasurementOptions, useWorkout,
 } from '@/features/gym';
-import { formatDuration, formatKm, todayKey } from '@/lib';
+import { useWeightTrend } from '@/features/body';
+import { formatDayLabel, formatDuration, formatKg, formatKm, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -57,11 +59,28 @@ export default function DayDetailsScreen() {
     }))
     .filter((row) => row.summary !== null);
 
+  /*
+    The weight in force on *this* day, not the latest one.
+
+    A reading carries forward until it is replaced, so a day almost never has
+    an entry of its own — record 82 today and the six days before you change
+    it to 81 still read 82, because that is what you weighed. Looking
+    backwards from a past day must never see a reading taken afterwards, or a
+    page about last Tuesday changes because of this morning. `weightTrend`
+    owns that rule; this screen only asks.
+  */
+  const weight = useWeightTrend(date);
+  const weighedOnThisDay = weight.setOn === date;
+
   const totalHours = Object.values(hourEntries).reduce((sum, hours) => sum + hours, 0);
   const hasHours = Object.keys(hourEntries).length > 0;
   const hasNutrition = meals.length > 0;
   const isToday = date === todayKey();
-  const empty = !hasHours && !hasNutrition && sessions.length === 0
+  /*
+    A weight carried forward is not something logged on this day, so it does
+    not stop the day being empty — but stepping on the scales *is*.
+  */
+  const empty = !hasHours && !hasNutrition && sessions.length === 0 && !weighedOnThisDay
     && (!isToday || loggedExercises.length === 0);
 
   return (
@@ -69,6 +88,30 @@ export default function DayDetailsScreen() {
       <ScreenHeader variant="page" subtitle="Home · day" title="Day details" />
 
       <DayStrip selected={date} onSelectDay={setDate} />
+
+      {/*
+        Before the rest, because it is a property of the day rather than
+        something done in it — and because it is what a set of pull-ups on
+        this day was scored against.
+      */}
+      {weight.current !== null ? (
+        <>
+          <SectionDivider
+            label="Body"
+            icon={<ScalesIcon size={13} color={colors.textSecondary} />}
+          />
+          <Card>
+            <View style={styles.weight}>
+              <Text style={styles.weightValue}>{formatKg(weight.current)}</Text>
+              <Text style={styles.weightNote}>
+                {weighedOnThisDay
+                  ? 'weighed on this day'
+                  : `still in force from ${formatDayLabel(weight.setOn!)}`}
+              </Text>
+            </View>
+          </Card>
+        </>
+      ) : null}
 
       {empty ? (
         <Card>
@@ -190,6 +233,23 @@ export default function DayDetailsScreen() {
 }
 
 const useStyles = makeStyles((t) => ({
+  /* The figure leads; the line under it says where the figure came from. */
+  weight: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.lg,
+    paddingVertical: t.spacing.md,
+  },
+  weightValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    color: t.colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  weightNote: { flex: 1, ...typography.caption, color: t.colors.textMuted },
+
   dot: { width: 8, height: 8, borderRadius: 4 },
   hint: {
     ...typography.caption,
