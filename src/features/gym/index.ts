@@ -119,6 +119,49 @@ export function useWorkoutEntry(exerciseId: string | undefined): WorkoutEntry | 
 
 /* ---------------------------------------------------------------- history */
 
+/**
+ * The last assembly, and what it was built from.
+ *
+ * **Shared across every caller of `useWorkoutHistory`, deliberately.** Five
+ * hooks call it — `useWorkoutSession`, `useTemplateHistory`,
+ * `useExerciseHistory`, `useLastPerformedAll`, `useSessionsOn` — plus three
+ * screens directly, and several of those mount together. A `useMemo` inside
+ * the hook is per *call site*, so Today's workout screen was stitching every
+ * workout ever logged back together four times over, and a set field writes
+ * on every keystroke, so it was doing it while you typed. The cost is
+ * invisible at twenty sessions and grows with every one you log.
+ *
+ * One entry is enough: the inputs only change when a table does, and when
+ * one does every caller wants the new answer anyway. Keyed on identity, so
+ * it can go stale only if `useRows` hands back an equal-but-different array
+ * — which costs a recompute, never a wrong answer.
+ */
+let historyInputs: readonly unknown[] | null = null;
+let historyResult: WorkoutSession[] = [];
+
+function assembleHistoryOnce(
+  rows: Parameters<typeof repo.assembleSessions>[0],
+  entries: Parameters<typeof repo.assembleSessions>[1],
+  sets: Parameters<typeof repo.assembleSessions>[2],
+  exercises: Exercise[],
+  templates: WorkoutTemplate[],
+): WorkoutSession[] {
+  const inputs = [rows, entries, sets, exercises, templates] as const;
+  if (historyInputs && inputs.every((value, at) => value === historyInputs![at])) {
+    return historyResult;
+  }
+
+  historyInputs = inputs;
+  historyResult = repo.assembleSessions(
+    rows,
+    entries,
+    sets,
+    new Map(exercises.map((item) => [item.id, item.name])),
+    new Map(templates.map((item) => [item.id, item.name])),
+  );
+  return historyResult;
+}
+
 /** Finished sessions, newest first. */
 export function useWorkoutHistory(): WorkoutSession[] {
   const rows = useRows(repo.workoutsQuery());
@@ -127,11 +170,10 @@ export function useWorkoutHistory(): WorkoutSession[] {
   const exercises = useAllExercises();
   const templates = useWorkoutTemplates();
 
-  return useMemo(() => {
-    const exerciseNames = new Map(exercises.map((item) => [item.id, item.name]));
-    const templateNames = new Map(templates.map((item) => [item.id, item.name]));
-    return repo.assembleSessions(rows, entries, sets, exerciseNames, templateNames);
-  }, [rows, entries, sets, exercises, templates]);
+  return useMemo(
+    () => assembleHistoryOnce(rows, entries, sets, exercises, templates),
+    [rows, entries, sets, exercises, templates],
+  );
 }
 
 export function useWorkoutSession(date: string | undefined): WorkoutSession | undefined {
