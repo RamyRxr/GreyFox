@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as body from '@/db/repositories/body';
-import { weightOn, type BodyWeightLog } from '@/lib';
+import { weightOn, weightTrend, type BodyWeightLog, type WeightTrend } from '@/lib';
 import type { DateKey } from '@/types';
 
 /**
@@ -52,6 +52,15 @@ export function useWeightOn(date: string): number {
 export function useWeightResolver(): (date: string) => number {
   const log = useBodyWeights();
   return useCallback((date: string) => weightOn(log, date), [log]);
+}
+
+/**
+ * What the body card needs: the weight in force, the one before it, and how
+ * long ago it was set. See `weightTrend`.
+ */
+export function useWeightTrend(date: DateKey): WeightTrend {
+  const log = useBodyWeights();
+  return useMemo(() => weightTrend(log, date), [log, date]);
 }
 
 /** Records, changes or clears a day's weight. `null` clears it. */

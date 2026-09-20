@@ -5,6 +5,7 @@ export * from './periods';
 export * from './records';
 export * from './streak';
 export * from './targets';
+export * from './body';
 export * from './meals';
 export * from './templates';
 export * from './volume';

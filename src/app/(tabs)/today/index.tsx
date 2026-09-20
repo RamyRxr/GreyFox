@@ -14,7 +14,7 @@ import {
   SectionDivider, StackedBar,
   TaskReader, TodoCard, UnitPicker, useHoursPanel, useNutritionPanel,
 } from '@/components';
-import { useBodyWeight, useSetBodyWeight, useWeightOn } from '@/features/body';
+import { useSetBodyWeight, useWeightTrend } from '@/features/body';
 import { useWeek } from '@/features/days';
 import {
   useAddTodo, useMoveTodo, useRemoveTodo, useTodos, useToggleTodo,
@@ -46,8 +46,7 @@ export default function TodayScreen() {
 
   const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
 
-  const bodyWeight = useBodyWeight(date);
-  const weightInForce = useWeightOn(date);
+  const weightTrend = useWeightTrend(date);
   const setBodyWeight = useSetBodyWeight();
 
   // Arriving from another tab with a date carries that date in.
@@ -411,13 +410,11 @@ export default function TodayScreen() {
       <SectionDivider
         label="Body"
         icon={<ScalesIcon size={13} color={colors.textSecondary} />}
-        value={weightInForce > 0 ? `${weightInForce} kg` : undefined}
+        value={weightTrend.current !== null ? `${weightTrend.current} kg` : undefined}
       />
 
       <BodyWeightCard
-        value={bodyWeight}
-        inForce={weightInForce}
-        inherited={bodyWeight === null}
+        trend={weightTrend}
         onChange={(kg) => setBodyWeight(date, kg)}
         heightM={settings.heightM}
         onChangeHeight={(metres) => updateSettings({ heightM: metres })}
