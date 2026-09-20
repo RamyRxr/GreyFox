@@ -26,7 +26,7 @@
  * has somewhere to go. Lift comes from the top edge and a shadow rather than
  * from a border: at this darkness a border reads as a box, a shadow as depth.
  */
-const palette = {
+const darkPalette = {
   bg: '#0b0d14',
   inset: '#070911',
   surface: '#181d29',
@@ -97,18 +97,18 @@ const palette = {
   warm: '#f2657e',
 } as const;
 
-export const colors = {
-  ...palette,
+export const darkColors = {
+  ...darkPalette,
 
   // Semantic names. Prefer these in components — they survive a palette change.
-  text: palette.neutral200,
-  textSecondary: palette.neutral400,
-  textMuted: palette.neutral500,
-  textFaint: palette.neutral600,
-  divider: palette.neutral800,
+  text: darkPalette.neutral200,
+  textSecondary: darkPalette.neutral400,
+  textMuted: darkPalette.neutral500,
+  textFaint: darkPalette.neutral600,
+  divider: darkPalette.neutral800,
 
   /** Text and icons drawn on top of an accent-filled surface. */
-  onAccent: palette.bg,
+  onAccent: darkPalette.bg,
 
   /**
    * A 1px lighter top edge on raised surfaces.
@@ -119,6 +119,97 @@ export const colors = {
    */
   edgeHighlight: 'rgba(255,255,255,0.05)',
 } as const;
+
+/**
+ * Every colour token, widened to `string`.
+ *
+ * `darkColors` is `as const`, which makes each value its own literal type —
+ * useful for catching a typo in the dark set, useless for a second palette,
+ * because `#dee8ef` is then "not assignable to `#0b0d14`". The two ramps have
+ * to agree on the *keys*, not the values.
+ */
+export type Colors = { [K in keyof typeof darkColors]: string };
+
+/**
+ * The light ramp, from `docs/theming.md`.
+ *
+ * **The two azures are not interchangeable and this is the easiest thing here
+ * to get wrong.** `accentFill` (`#00a1f1`) is 2.3:1 against the ground — fine
+ * as a 40px disc, unreadable as a word or a 2px line. Anything text-sized
+ * takes `accent` (`#00679f`). Anything filled takes `accentFill`, with
+ * `#000031` on top of it, which is why `onAccent` differs from dark's.
+ *
+ * The ground is `#dee8ef` rather than white on purpose: that is what makes an
+ * `#e7fcff` card lift without a shadow doing all the work. `inset` equals the
+ * ground for the same reason `inset` is darker than `bg` in dark — a recessed
+ * cell has to go somewhere, and here that direction is down toward the page.
+ *
+ * `edgeHighlight` is black at low alpha, not white. A lit top edge on a light
+ * surface is invisible; what reads as depth here is a darker hairline.
+ */
+export const lightColors: Colors = {
+  ...darkColors,
+
+  bg: '#dee8ef',
+  surface: '#e7fcff',
+  inset: '#dee8ef',
+  raised: '#e7fcff',
+
+  neutral200: '#000031',
+  neutral300: 'rgba(0,0,49,0.72)',
+  neutral400: 'rgba(0,0,49,0.72)',
+  neutral500: 'rgba(0,0,49,0.56)',
+  neutral600: 'rgba(0,0,49,0.42)',
+  neutral700: '#9dbdd4',
+  neutral800: '#afcfe4',
+
+  accent: '#00679f',
+  accentBright: '#0090d8',
+  accentMuted: 'rgba(0,161,241,0.14)',
+  accentFill: '#00a1f1',
+  accentDeep: '#00a1f1',
+
+  gold: '#8a5a00',
+  goldBright: '#a86e00',
+  goldMuted: 'rgba(138,90,0,0.12)',
+
+  today: '#00a1f1',
+  selectedWash: 'rgba(0,0,49,0.10)',
+  warm: '#b3003c',
+
+  text: '#000031',
+  textSecondary: 'rgba(0,0,49,0.72)',
+  textMuted: 'rgba(0,0,49,0.56)',
+  textFaint: 'rgba(0,0,49,0.42)',
+  divider: '#afcfe4',
+
+  /* On `accentFill`, which is the only accent large enough to sit text on. */
+  onAccent: '#000031',
+
+  edgeHighlight: 'rgba(0,0,49,0.06)',
+};
+
+/**
+ * The colours in force right now.
+ *
+ * **Mutated in place rather than replaced, and that is the whole mechanism.**
+ * Every `colors.x` written inside JSX is read on each render, so mutating
+ * this object and re-rendering the tree updates all 1,325 of them with no
+ * edit. A `StyleSheet.create` block is the opposite — evaluated once at
+ * import — which is why those, and only those, move to `makeStyles`.
+ *
+ * Exported as a live binding so existing imports keep working unchanged. Do
+ * not destructure it at module scope; that copies the values and freezes
+ * them at whatever was in force when the file was first imported.
+ */
+export const colors: Colors = { ...darkColors };
+
+export type ColorScheme = 'dark' | 'light';
+
+/** Swaps the live palette. Called by `ThemeProvider`, nowhere else. */
+export function applyColorScheme(scheme: ColorScheme): void {
+  Object.assign(colors, scheme === 'light' ? lightColors : darkColors);
+}
 
 /**
  * The eight-hue data palette, in a **fixed order**.
@@ -383,3 +474,10 @@ export const theme = {
 } as const;
 
 export type Theme = typeof theme;
+
+/*
+  The provider lives beside this file rather than in it: it is a component and
+  a hook, and `theme/index.ts` is imported by `db/seed.ts`, which must not
+  pull React rendering in behind it.
+*/
+export * from './provider';
