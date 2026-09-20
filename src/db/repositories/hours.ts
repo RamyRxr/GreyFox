@@ -2,6 +2,7 @@ import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
 import type { DateKey, HourCategory } from '@/types';
 import { db } from '../client';
+import { datedWrite } from '../dated-write';
 import { newEntity, stamp } from '../entity';
 import { hourCategories, hourEntries } from '../schema';
 
@@ -83,16 +84,9 @@ export function allEntriesQuery() {
 /**
  * Sets, changes or clears one category's hours for one day.
  *
- * **Clearing writes a tombstone rather than removing the row**, per the soft
- * delete convention — a row that simply vanishes is indistinguishable from one
- * that was never written, which is what makes a deletion undo itself the first
- * time two devices meet.
- *
- * **Re-logging revives that tombstone instead of inserting beside it.** Typing
- * a value, clearing it and typing it again is ordinary use, and inserting each
- * time would grow one row per keystroke-session for a single day. Reviving
- * keeps at most one row per `(category, date)` forever, which is also what the
- * partial unique index describes.
+ * Which of the four things to do is `datedWrite`'s decision, and the reason
+ * each branch exists is written out there — body weights follow the same
+ * rule and it used to be spelled out in both.
  */
 export function setHourEntry(categoryId: string, date: DateKey, hours: number | null): void {
   const now = stamp();
@@ -103,28 +97,26 @@ export function setHourEntry(categoryId: string, date: DateKey, hours: number | 
     .limit(1)
     .all();
 
-  if (hours === null) {
-    // Nothing logged and nothing to clear: writing a tombstone for a row that
-    // never existed would invent a deletion.
-    if (existing.length === 0) return;
-    db.update(hourEntries)
-      .set({ deletedAt: now, updatedAt: now })
-      .where(eq(hourEntries.id, existing[0].id))
-      .run();
-    return;
+  switch (datedWrite(existing.length > 0, hours !== null)) {
+    case 'ignore':
+      return;
+    case 'clear':
+      db.update(hourEntries)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(eq(hourEntries.id, existing[0].id))
+        .run();
+      return;
+    case 'revive':
+      db.update(hourEntries)
+        .set({ hours: hours as number, deletedAt: null, updatedAt: now })
+        .where(eq(hourEntries.id, existing[0].id))
+        .run();
+      return;
+    case 'insert':
+      db.insert(hourEntries)
+        .values({ ...newEntity(now), categoryId, entryDate: date, hours: hours as number })
+        .run();
   }
-
-  if (existing.length > 0) {
-    db.update(hourEntries)
-      .set({ hours, deletedAt: null, updatedAt: now })
-      .where(eq(hourEntries.id, existing[0].id))
-      .run();
-    return;
-  }
-
-  db.insert(hourEntries)
-    .values({ ...newEntity(now), categoryId, entryDate: date, hours })
-    .run();
 }
 
 export function addHourCategory(
