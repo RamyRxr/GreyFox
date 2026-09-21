@@ -50,7 +50,7 @@ export function UnitPicker({ visible, label, value, onPick, onClose }: Props) {
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <XIcon size={15} color={colors.neutral300} />
+              <XIcon size={15} color={colors.text} weight="bold" />
             </Pressable>
           </View>
 

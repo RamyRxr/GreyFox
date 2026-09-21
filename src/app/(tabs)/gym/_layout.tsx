@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
 
-import { stackScreenOptions } from '@/components/layout/stack-options';
+import { useStackScreenOptions } from '@/components/layout/stack-options';
 
 export default function GymLayout() {
-  return <Stack screenOptions={stackScreenOptions} />;
+  const screenOptions = useStackScreenOptions();
+
+  return <Stack screenOptions={screenOptions} />;
 }

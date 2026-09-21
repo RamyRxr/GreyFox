@@ -231,10 +231,57 @@ flash, and neither mode has a hard-coded colour left.
 
 1. Keep `scripts/check-contrast.mjs` (below) in the repo and run it whenever a
    token changes.
-2. Add a lint rule, or a grep in CI, that fails on a hex literal outside
-   `src/theme/`.
+2. ~~Add a lint rule, or a grep in CI, that fails on a hex literal outside
+   `src/theme/`.~~ **Done** — `npm run check:theme`, and it now guards three
+   things rather than one. See below.
 3. Light mode's three low-contrast chart hues need the relief rule honoured —
    direct labels on the Home charts, or the table view.
+
+#### The third failure mode: a colour read once
+
+Phase 2 assumed two kinds of colour reference — a `colors.x` inside JSX, which
+is read per render and therefore follows the scheme, and a `StyleSheet.create`
+block, which is not and therefore moves to `makeStyles`. That is the right
+split and it missed a case: **anything else evaluated while a module is being
+imported.** `colors` is a `let` that `applyColorScheme` reassigns, so a read at
+import time takes whichever ramp is in force then, which is always dark.
+
+Four of these survived Phase 2, and the reason none of them was reported is
+that **they do not look like bugs. They look like colours, just the wrong
+ones**:
+
+| Where | What froze | What you saw in light mode |
+|---|---|---|
+| `tokens.ts` | `chart.grid: colors.neutral800` | Near-black rules across a near-white chart |
+| `section-divider.tsx` | a module-scope `StyleSheet.create` | The same, on the rule between two charts |
+| `color-honeycomb.tsx` | a `const NEUTRALS = […]` | The picker offered dark greys — and wrote the chosen hex to the database |
+| `stack-options.ts` | `contentStyle.backgroundColor` | A near-black content background behind every pushed page, in all five tabs |
+
+The fixes are all the same shape: defer the read. A getter, a `makeStyles`
+call, a function, or a hook that caches one object per scheme.
+
+The colour-picker row is the one worth remembering, because it is the only one
+that outlives the session: a swatch picked from the frozen row is stored, so a
+category created in light mode kept a dark-mode grey for good.
+
+#### What `check:theme` now fails on
+
+1. A six-digit hex literal outside `src/theme/`.
+2. A top-level declaration that names `colors.` with no function of its own to
+   defer the read — the class above. Matched by bracket depth over the whole
+   file, so a `colors.` nested in a callback is not flagged.
+3. `color:` or `placeholderTextColor:` set to `t.colors.neutral…` — a raw ramp
+   step used as *text*. The neutral steps exist to build `text`,
+   `textSecondary`, `textMuted`, `textFaint` and `divider`; on their own they
+   carry no promise, and `neutral700` lands between **1.8:1 and 2.4:1** on
+   these grounds in both schemes. Deliberately narrow: it matches the
+   `makeStyles` form only, because a bare `colors.neutral…` in a JSX prop is
+   usually a pie slice or a ring track, where a quiet grey is the point.
+
+`src/theme/__tests__/scheme.test.ts` covers what a grep cannot: that
+`applyColorScheme` actually reaches `chart.grid`, that the two ramps carry the
+same token names, and that `textFaint` and `divider` still clear their
+thresholds in both schemes.
 
 ---
 

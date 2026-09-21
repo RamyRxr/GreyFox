@@ -1,6 +1,6 @@
 import type { WorkoutSet } from '@/types';
 
-import { topSetKg, volumeKg, weightOn } from '../volume';
+import { loadKg, topSetKg, volumeKg, weightOn } from '../volume';
 
 /**
  * Training volume.
@@ -120,5 +120,49 @@ describe('volumeKg with a body weight', () => {
 
   test('reproduces the old zero for bodyweight when nothing has been weighed', () => {
     expect(volumeKg(sets, 'bodyweight')).toBe(0);
+  });
+});
+
+/**
+ * `loadKg` — what one set actually moved.
+ *
+ * Tested directly, and not only through `volumeKg`, because this is the
+ * function behind every figure a *person* reads: the set row in a session log,
+ * the best set on a library card, the top-set line, the personal best. The
+ * totals were right for a long time while all of those printed the stored
+ * number instead — a pull-up stores zero, so the log read `12 × 0`, which says
+ * the set moved nothing.
+ *
+ * Silent in the worst way: `12 × 0` is a plausible-looking row, and the volume
+ * beside it was correct, so nothing disagreed with anything.
+ */
+describe('loadKg', () => {
+  test('is the stored number for barbell work', () => {
+    expect(loadKg(set(8, 75), 'weight_reps', 82)).toBe(75);
+  });
+
+  test('is you, for bodyweight work — this is the `12 × 0` fix', () => {
+    expect(loadKg(set(12, 0), 'bodyweight', 82)).toBe(82);
+  });
+
+  test('is you plus the belt, for weighted bodyweight work', () => {
+    expect(loadKg(set(8, 20), 'bodyweight_plus', 82)).toBe(102);
+  });
+
+  test('falls back to zero when no body weight has ever been recorded', () => {
+    // Matches `weightOn`'s answer for an empty log, so the two agree.
+    expect(loadKg(set(12, 0), 'bodyweight')).toBe(0);
+    expect(loadKg(set(8, 20), 'bodyweight_plus')).toBe(20);
+  });
+
+  test('agrees with volumeKg, which is the same rule summed', () => {
+    const sets = [set(12, 0), set(10, 0)];
+    const byHand = sets.reduce(
+      (total, one) => total + one.reps * loadKg(one, 'bodyweight', 82),
+      0,
+    );
+
+    expect(volumeKg(sets, 'bodyweight', 82)).toBe(byHand);
+    expect(byHand).toBe(22 * 82);
   });
 });

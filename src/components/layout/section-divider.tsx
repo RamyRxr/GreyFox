@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, makeStyles, spacing, typography } from '@/theme';
+import { makeStyles, typography } from '@/theme';
 
 interface Props {
   label: string;
@@ -113,6 +113,8 @@ const useStyles = makeStyles((t) => ({
  * start rather than running past them to the card's edge.
  */
 export function PanelDivider() {
+  const panel = usePanelStyles();
+
   return (
     <View style={panel.wrap}>
       <View style={panel.line} />
@@ -122,20 +124,30 @@ export function PanelDivider() {
   );
 }
 
-const panel = StyleSheet.create({
+/*
+  `makeStyles`, not a module-scope `StyleSheet.create`.
+
+  It was the second one, and a `StyleSheet.create` at module scope is
+  evaluated while the file is being imported — when `colors` is still the dark
+  ramp. Both values below were therefore frozen dark, so in light mode this
+  rule drew a near-black hairline and a near-black mark across a near-white
+  card. Nothing said so, because a divider that is too dark still looks like a
+  divider.
+*/
+const usePanelStyles = makeStyles((t) => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: t.spacing.md,
     paddingHorizontal: 32,
-    paddingVertical: spacing.lg,
+    paddingVertical: t.spacing.lg,
   },
-  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
   /* A square on its corner: the smallest mark that does not read as dirt. */
   mark: {
     width: 5,
     height: 5,
-    backgroundColor: colors.neutral700,
+    backgroundColor: t.colors.textFaint,
     transform: [{ rotate: '45deg' }],
   },
-});
+}));

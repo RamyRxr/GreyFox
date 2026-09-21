@@ -10,7 +10,7 @@ import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { useRestTimer } from '@/stores/rest-timer';
 import { hydrateWorkoutDraft, useWorkoutStore } from '@/stores/workout';
-import { navigationTheme, stackScreenOptions } from '@/components/layout/stack-options';
+import { navigationTheme, useStackScreenOptions } from '@/components/layout/stack-options';
 import { useSettings } from '@/features/settings';
 import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme';
 
@@ -112,11 +112,12 @@ function Themed() {
  */
 function Shell() {
   const { scheme } = useTheme();
+  const screenOptions = useStackScreenOptions();
 
   return (
     <NavigationThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
-      <Stack screenOptions={stackScreenOptions}>
+      <Stack screenOptions={screenOptions}>
         <Stack.Screen name="(tabs)" />
       </Stack>
     </NavigationThemeProvider>

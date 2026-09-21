@@ -171,7 +171,8 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  activityLast: { ...typography.caption, fontSize: 12, color: t.colors.neutral700 },
+  /* `textFaint`, not a raw ramp step — `neutral700` is 2.4:1 here. */
+  activityLast: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   note: {
     ...typography.caption,
     color: t.colors.textFaint,

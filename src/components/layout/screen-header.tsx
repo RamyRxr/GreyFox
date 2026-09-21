@@ -57,15 +57,31 @@ export function ScreenHeader({ variant, title, subtitle, streak, control }: Prop
       <View style={styles.bar}>
         {/* Fixed-width side slots keep the middle optically centred whether or
             not a back button or streak badge is present. */}
+        {/*
+          Full-strength ink, and bold.
+
+          The glyph used to take `neutral300` — a raw ramp step, and the
+          quietest thing that could still be called visible. That was a
+          deliberate choice on the argument below that a back button is the
+          least interesting thing on a page, and it was wrong about which
+          thing that makes it: the least *interesting* control on a screen is
+          still the one you reach for without looking, so it has to be found
+          at a glance rather than read.
+
+          `text` rather than `textSecondary`, because in the light ramp
+          `textSecondary` is the same value `neutral300` already was — so the
+          semantic swap alone would have changed nothing in the mode where
+          this was reported. This is stronger in both.
+        */}
         <View style={styles.side}>
           {variant === 'page' ? (
             <NavButton onPress={() => router.back()} label="Go back">
-              <CaretLeftIcon size={18} color={colors.neutral300} />
+              <CaretLeftIcon size={18} color={colors.text} weight="bold" />
             </NavButton>
           ) : null}
           {variant === 'modal' ? (
             <NavButton onPress={() => router.back()} label="Close">
-              <XIcon size={17} color={colors.neutral300} />
+              <XIcon size={17} color={colors.text} weight="bold" />
             </NavButton>
           ) : null}
         </View>

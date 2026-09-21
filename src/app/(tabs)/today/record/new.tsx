@@ -177,7 +177,8 @@ export default function NewRecordScreen() {
 
 const useStyles = makeStyles((t) => ({
   section: { gap: t.spacing.sm },
-  optional: { ...typography.caption, fontSize: 12, color: t.colors.neutral700 },
+  /* `textFaint`, not a raw ramp step — `neutral700` is 2.4:1 here. */
+  optional: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
   tile: {
     width: '48%',

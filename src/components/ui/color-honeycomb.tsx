@@ -26,16 +26,18 @@ import { colors, dataPalette, makeStyles, typography } from '@/theme';
  * a chart — and a grey is the honest way to say it. They are steps of the
  * app's own ramp rather than invented greys.
  */
-const NEUTRALS = [
-  colors.neutral200,
-  colors.neutral300,
-  colors.neutral400,
-  colors.neutral500,
-  colors.neutral600,
-  colors.neutral700,
-  colors.neutral800,
-  colors.surface,
-];
+function neutrals(): string[] {
+  return [
+    colors.neutral200,
+    colors.neutral300,
+    colors.neutral400,
+    colors.neutral500,
+    colors.neutral600,
+    colors.neutral700,
+    colors.neutral800,
+    colors.surface,
+  ];
+}
 
 /**
  * Every swatch, as rows — the honeycomb's shape comes from this grid.
@@ -43,13 +45,27 @@ const NEUTRALS = [
  * Four to a row so the eight read as two rows of related hues rather than
  * one long strip, and so the offset that makes a honeycomb has something to
  * offset against.
+ *
+ * **Built on call, not at module scope.** As a `const` the neutral row was
+ * read while this file was being imported, when `colors` is still the dark
+ * ramp — so the picker offered dark-mode greys to a user in light mode, and
+ * stored whichever one they tapped. That is worse than looking wrong: the
+ * chosen hex is written to the database, so a swatch picked from the frozen
+ * row would have stayed dark on a light chart for good.
+ *
+ * The eight data slots are fixed in both schemes and could have stayed up
+ * here; they are rebuilt alongside the neutrals so there is one rule for this
+ * grid rather than two.
  */
-const PALETTE: string[][] = [
-  [dataPalette[0], dataPalette[1], dataPalette[2], dataPalette[3]],
-  [dataPalette[4], dataPalette[5], dataPalette[6], dataPalette[7]],
-  NEUTRALS.slice(0, 4),
-  NEUTRALS.slice(4),
-];
+function buildPalette(): string[][] {
+  const grey = neutrals();
+  return [
+    [dataPalette[0], dataPalette[1], dataPalette[2], dataPalette[3]],
+    [dataPalette[4], dataPalette[5], dataPalette[6], dataPalette[7]],
+    grey.slice(0, 4),
+    grey.slice(4),
+  ];
+}
 
 /* -------------------------------------------------------------- geometry */
 
@@ -112,9 +128,12 @@ export function ColorHoneycomb({ value, onChange }: Props) {
   const hexText = typed ?? value;
   const hexIsValid = HEX_PATTERN.test(hexText);
 
-  const rowCount = PALETTE.length;
+  /* Rebuilt per render so the neutral row follows the scheme in force. */
+  const palette = buildPalette();
+
+  const rowCount = palette.length;
   /* Widest row, plus the half-cell the offset rows are pushed out by. */
-  const columns = Math.max(...PALETTE.map((row) => row.length));
+  const columns = Math.max(...palette.map((row) => row.length));
   const width = CELL_WIDTH * columns + CELL_WIDTH / 2 + GAP;
   const height = ROW_SPACING * (rowCount - 1) + CELL_RADIUS * 2 + GAP;
 
@@ -123,7 +142,7 @@ export function ColorHoneycomb({ value, onChange }: Props) {
   return (
     <View style={styles.wrap}>
       <Svg width={width} height={height}>
-        {PALETTE.map((row, rowIndex) =>
+        {palette.map((row, rowIndex) =>
           row.map((color, columnIndex) => {
             // Every other row steps half a cell sideways; that offset is the
             // honeycomb.

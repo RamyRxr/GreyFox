@@ -461,7 +461,26 @@ const useStyles = makeStyles((t) => ({
     borderTopColor: t.colors.edgeHighlight,
     gap: 6,
   },
-  tileEmpty: { backgroundColor: t.colors.inset },
+  /*
+    An edge, not only a paler fill.
+
+    A group with nothing in it read as loose text on the page rather than as a
+    tile you can press. It was distinguished from a filled tile purely by
+    swapping `surface` for `inset`, and at the light end of the ramp that step
+    is about five points of L* — a real difference between two adjacent
+    blocks, and not nearly enough to draw a box on its own.
+
+    `divider` is the app's existing "this is a container" line — cards, the
+    back button, windows and sheets all use it — and it sits ~17 points of L*
+    off the page in *both* schemes, so the tile reads as a control either way.
+    The fill stays the recessed one: empty should still look emptier.
+  */
+  tileEmpty: {
+    backgroundColor: t.colors.inset,
+    borderWidth: 1,
+    borderColor: t.colors.divider,
+    borderTopColor: t.colors.divider,
+  },
   tileName: { fontSize: 14, fontWeight: '500', color: t.colors.text },
   tileNameEmpty: { color: t.colors.textSecondary },
   tileCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
@@ -472,7 +491,17 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  tileCountEmpty: { color: t.colors.neutral700 },
+  /*
+    `textFaint`, not `neutral700`.
+
+    The ramp steps are there for the semantic tokens to be built from, not for
+    components to reach into — and this one reached in for a *number*.
+    `neutral700` is 1.8:1 on the recessed fill in light and 2.4:1 in dark, so
+    the zero on an empty tile was below the threshold for text in both
+    schemes. `textFaint` is the token that means "present but quiet" and it is
+    measured: 4.4:1 and 3.6:1 on the same grounds.
+  */
+  tileCountEmpty: { color: t.colors.textFaint },
   tileUnit: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   // Bigger than a row, smaller than a card of its own — these are destinations,
   // not list items.

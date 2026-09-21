@@ -480,8 +480,21 @@ export const layout = {
  * one source of truth; the only difference is the delivery.
  */
 export const chart = {
-  /** The horizontal rules behind a plot. Readable, not decorative. */
-  grid: colors.neutral800,
+  /**
+   * The horizontal rules behind a plot. Readable, not decorative.
+   *
+   * **A getter, because a plain property here was frozen to dark.** This
+   * object is built while the module is being imported, and at that moment
+   * `colors` is still `darkColors` — so `grid: colors.neutral800` captured
+   * `#2b3242` once and kept it, and `applyColorScheme` could never reach it.
+   * Every chart on Graphs then drew near-black rules across a near-white card
+   * in light mode, which is the same class of bug as a module-scope
+   * `StyleSheet.create`: a colour read once instead of on every render.
+   *
+   * A getter defers the read to the call, so it follows the live binding the
+   * way a `colors.x` written inside JSX does.
+   */
+  get grid(): string { return colors.neutral800; },
   /**
    * The area fill under a line, top and bottom of its gradient.
    *

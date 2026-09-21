@@ -21,6 +21,185 @@ const THEME = join(SRC, 'theme');
 /** Six-digit hex, the form every colour in this app is written in. */
 const HEX = /#[0-9a-fA-F]{6}\b/;
 
+/**
+ * The third way colour goes wrong: reaching past the semantic names.
+ *
+ * The ramp steps exist so `text`, `textMuted`, `textFaint` and `divider` can
+ * be built from them. A component that takes one directly gets a value with
+ * no promise attached — `neutral700` is 1.8:1 on a recessed fill in light and
+ * 2.4:1 in dark, and three styles were writing *text* in it.
+ *
+ * Matched against `t.colors.neutral…` specifically, which is the `makeStyles`
+ * form — so this sees style objects and nothing else. A bare `colors.neutral…`
+ * is a JSX prop, and a ramp step is a perfectly reasonable pie slice, legend
+ * swatch, gridline or ring track. Narrow on purpose: a guard that fires on
+ * things that are fine is a guard people learn to skip.
+ */
+const RAMP_AS_TEXT = /\b(?:color|placeholderTextColor):\s*t\.colors\.neutral\d/;
+
+/**
+ * The second thing that silently defeats a palette swap: reading a colour
+ * once, while the module is being imported.
+ *
+ * `colors` is a live binding that `applyColorScheme` reassigns. A `colors.x`
+ * written inside JSX, or inside the function `makeStyles` is given, is read on
+ * every render and therefore follows the scheme. A `colors.x` evaluated at
+ * module scope is read exactly once — when `colors` is still the dark ramp —
+ * and keeps that value for the life of the process.
+ *
+ * Three of these were live at once and none of them was visible as a bug:
+ * chart gridlines frozen near-black on a near-white card, a panel divider the
+ * same, and a colour picker offering dark-mode greys whose hex then went into
+ * the database. All three looked like colours, just the wrong ones, which is
+ * exactly the kind of wrong nobody reports.
+ *
+ * The check asks, of each `colors.` in a top-level declaration, whether it
+ * sits inside something that defers it — an arrow body, a `function`, a
+ * getter. See `eagerColourRead`.
+ */
+const TOP_LEVEL_DECL = /^(?:export\s+)?(?:const|let|var)\s/;
+const MODULE_STYLESHEET = /^(?:export\s+)?const\s+\w+\s*=\s*StyleSheet\.create\(/;
+
+/**
+ * Does this declaration read `colors.` anywhere that is *not* deferred?
+ *
+ * **Per occurrence, not per declaration, and the difference is the whole
+ * point.** The first version of this asked two questions of the same blob of
+ * text — "does it mention `colors.`" and "does it contain a function" — and
+ * passed the declaration if both were true. So a single object literal
+ * holding a getter *and* a frozen sibling read would be waved through on the
+ * strength of the getter, which is precisely the bug this guard exists to
+ * catch, one property along:
+ *
+ * ```js
+ * const chart = {
+ *   get grid() { return colors.neutral800; },  // fine
+ *   axis: colors.divider,                      // frozen — and unreported
+ * };
+ * ```
+ *
+ * So instead: walk the text, track which spans are inside a deferred body,
+ * and only flag a `colors.` that falls outside all of them.
+ *
+ * A deferred span opens at `=>`, `function`, `get x(` or `set x(`. A braced
+ * body closes with its brace. A concise arrow body — `build: (t) =>
+ * t.colors.text,` — has no brace, so it closes at the next comma or semicolon
+ * at its own depth.
+ *
+ * Known gap: an object shorthand method (`grid() { … }`) has no keyword to
+ * key on and would be treated as eager. None exists in this codebase, and a
+ * false *positive* is the safe direction for a guard — it asks a human to
+ * look rather than staying quiet.
+ */
+function eagerColourRead(text) {
+  const OPEN = '([{';
+  const CLOSE = ')]}';
+
+  let depth = 0;
+  /**
+   * Open deferred bodies, as `{ at, concise }`.
+   *
+   * A braced body ends with its brace. A *concise* arrow body has no brace to
+   * end it — `build: (t) => t.colors.text,` — so it runs to the next comma or
+   * semicolon at its own depth, whichever comes first. Without that, one
+   * concise arrow early in an object literal would defer every property after
+   * it, which is the same masking bug in a different costume.
+   */
+  const deferred = [];
+  /** Waiting for a `{` to open a body — `function`, `get`, `set`, `=> {`. */
+  let awaitingBrace = false;
+  /** Just saw `=>`; the next non-space character decides which kind it is. */
+  let awaitingArrow = false;
+  let arrowDepth = 0;
+
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+
+    if (awaitingArrow && !/\s/.test(char)) {
+      if (char === '{') awaitingBrace = true;
+      else deferred.push({ at: arrowDepth, concise: true });
+      awaitingArrow = false;
+    }
+
+    if (OPEN.includes(char)) {
+      depth += 1;
+      if (awaitingBrace && char === '{') {
+        deferred.push({ at: depth, concise: false });
+        awaitingBrace = false;
+      }
+      continue;
+    }
+
+    if (CLOSE.includes(char)) {
+      depth -= 1;
+      while (deferred.length > 0 && depth < deferred[deferred.length - 1].at) deferred.pop();
+      continue;
+    }
+
+    if (char === ',' || char === ';') {
+      const open = deferred[deferred.length - 1];
+      if (open && open.concise && depth === open.at) deferred.pop();
+      continue;
+    }
+
+    if (text.startsWith('=>', at)) {
+      awaitingArrow = true;
+      arrowDepth = depth;
+      at += 1;
+      continue;
+    }
+
+    if (/^(?:function\b|(?:get|set)\s+[\w$]+\s*\()/.test(text.slice(at))) {
+      awaitingBrace = true;
+      continue;
+    }
+
+    // `colors.` or `t.colors.` — the read itself, if nothing defers it.
+    if (deferred.length === 0 && /^colors\s*\./.test(text.slice(at))) {
+      const before = text[at - 1];
+      // Not the tail of some other identifier, e.g. `categoryColors.`
+      if (before === undefined || !/[\w$]/.test(before)) return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Top-level declarations, as `{ startLine, text }`, by bracket depth.
+ *
+ * Depth is counted over the whole file rather than per line, so a declaration
+ * spanning forty lines is still one unit — which is the only way to tell a
+ * `colors.` at module scope from one nested inside a callback.
+ */
+function topLevelDeclarations(source) {
+  const lines = source.split('\n');
+  const found = [];
+  let depth = 0;
+  let current = null;
+
+  lines.forEach((line, at) => {
+    if (depth === 0 && current === null && TOP_LEVEL_DECL.test(line)) {
+      current = { startLine: at + 1, text: '' };
+    }
+    if (current) current.text += `${line}\n`;
+
+    for (const char of line) {
+      if ('([{'.includes(char)) depth += 1;
+      else if (')]}'.includes(char)) depth -= 1;
+    }
+
+    if (current && depth <= 0) {
+      found.push(current);
+      current = null;
+      depth = 0;
+    }
+  });
+
+  if (current) found.push(current);
+  return found;
+}
+
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -29,21 +208,63 @@ function walk(dir) {
   });
 }
 
-const offences = [];
+const literals = [];
+const frozen = [];
+const rawRamp = [];
+
 for (const path of walk(SRC)) {
   // The theme is where colour is allowed to be literal; tests seed fixtures.
   if (path.startsWith(THEME) || path.includes('__tests__')) continue;
 
-  readFileSync(path, 'utf8').split('\n').forEach((line, at) => {
-    if (HEX.test(line)) offences.push(`${relative(ROOT, path)}:${at + 1}  ${line.trim()}`);
+  const source = readFileSync(path, 'utf8');
+  const where = relative(ROOT, path);
+
+  source.split('\n').forEach((line, at) => {
+    if (HEX.test(line)) literals.push(`${where}:${at + 1}  ${line.trim()}`);
+    if (RAMP_AS_TEXT.test(line)) rawRamp.push(`${where}:${at + 1}  ${line.trim()}`);
   });
+
+  for (const decl of topLevelDeclarations(source)) {
+    const first = decl.text.split('\n')[0].trim();
+
+    if (MODULE_STYLESHEET.test(first)) {
+      frozen.push(`${where}:${decl.startLine}  ${first}   (use makeStyles)`);
+      continue;
+    }
+    if (eagerColourRead(decl.text)) {
+      frozen.push(`${where}:${decl.startLine}  ${first}   (read at import)`);
+    }
+  }
 }
 
-if (offences.length > 0) {
-  console.error(`\n${offences.length} colour literal(s) outside src/theme:\n`);
-  for (const offence of offences) console.error(`  ${offence}`);
+if (literals.length > 0) {
+  console.error(`\n${literals.length} colour literal(s) outside src/theme:\n`);
+  for (const offence of literals) console.error(`  ${offence}`);
   console.error('\nEvery colour belongs to a token. See docs/theming.md.\n');
-  process.exit(1);
 }
 
-console.log('No colour literals outside src/theme.');
+if (frozen.length > 0) {
+  console.error(`\n${frozen.length} colour(s) frozen at module scope:\n`);
+  for (const offence of frozen) console.error(`  ${offence}`);
+  console.error(
+    '\n`colors` is reassigned by applyColorScheme, so a read at import keeps\n'
+    + 'the dark ramp for good. Move it inside makeStyles, into JSX, or behind\n'
+    + 'a function. See docs/theming.md.\n',
+  );
+}
+
+if (rawRamp.length > 0) {
+  console.error(`\n${rawRamp.length} text colour(s) taken from the raw ramp:\n`);
+  for (const offence of rawRamp) console.error(`  ${offence}`);
+  console.error(
+    '\nThe neutral steps build the semantic tokens; they are not text colours\n'
+    + 'themselves. Use text / textSecondary / textMuted / textFaint.\n',
+  );
+}
+
+if (literals.length > 0 || frozen.length > 0 || rawRamp.length > 0) process.exit(1);
+
+console.log(
+  'Colour is clean: no literals outside src/theme, none frozen at module '
+  + 'scope, no raw ramp steps used as text.',
+);

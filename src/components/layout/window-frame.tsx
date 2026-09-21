@@ -151,7 +151,7 @@ export function WindowFrame({
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <XIcon size={16} color={colors.neutral300} />
+              <XIcon size={16} color={colors.text} weight="bold" />
             </Pressable>
           </View>
 

@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, type Stack, type Theme } from 'expo-router';
 import type { ComponentProps } from 'react';
 
-import { colors, darkColors, lightColors, type ColorScheme } from '@/theme';
+import { darkColors, lightColors, useTheme, type ColorScheme } from '@/theme';
 
 /**
  * The navigator's own colours.
@@ -56,18 +56,13 @@ type ScreenOptions = NonNullable<ComponentProps<typeof Stack>['screenOptions']>;
  * — under about 200 the slide reads as a flicker, over about 350 it starts
  * costing you time on a screen you open twenty times a day.
  *
- * The background is set here as well as on each screen: without it the
- * window behind a sliding page is the theme's default white for exactly as
- * long as the animation lasts, which is the flash you see at the edge.
+ * **The background is deliberately not here.** It used to be, and being here
+ * is what froze it to the dark ramp — see `useStackScreenOptions` below,
+ * which is where it lives now. What is left in this object is everything that
+ * is the same in both schemes, which is why it can still be a plain constant.
  */
-export const stackScreenOptions: ScreenOptions = {
+const BASE_SCREEN_OPTIONS = {
   headerShown: false,
-  /*
-    Read at module scope, so this is whichever ramp was in force when the
-    file was imported. It is a fallback: the navigation theme above is what
-    actually paints the gap between screens, and it follows the scheme.
-  */
-  contentStyle: { backgroundColor: colors.bg },
   animation: 'slide_from_right',
   animationDuration: 260,
   /*
@@ -76,4 +71,43 @@ export const stackScreenOptions: ScreenOptions = {
     follow your thumb reads as a button that happens to be a swipe.
   */
   gestureEnabled: true,
-};
+} satisfies ScreenOptions;
+
+/** One built stylesheet per scheme, for the reason `makeStyles` caches. */
+const cache = new Map<ColorScheme, ScreenOptions>();
+
+/**
+ * A hook, because the background below is a colour and colours move.
+ *
+ * **This used to be a plain exported object, and its background was frozen
+ * dark.** `contentStyle` was written as `{ backgroundColor: colors.bg }` at
+ * module scope, and `colors` is a binding `applyColorScheme` reassigns — so
+ * the value taken was whichever ramp happened to be in force when the module
+ * was first imported, which is always the dark one. Every pushed page in all
+ * five tabs then carried a near-black content background in light mode.
+ *
+ * The comment that used to sit here called it a harmless fallback behind the
+ * navigation theme. That was half right: the navigation theme does paint the
+ * gap between two screens, and it does follow the scheme. But `contentStyle`
+ * paints the screen's own content container, which is not the gap — it is
+ * what sits behind the page itself for as long as the page is open.
+ *
+ * Cached per scheme rather than rebuilt per render: React Navigation compares
+ * `screenOptions` by identity, and a fresh object every render would re-apply
+ * them on every frame.
+ */
+export function useStackScreenOptions(): ScreenOptions {
+  const { scheme } = useTheme();
+
+  const cached = cache.get(scheme);
+  if (cached) return cached;
+
+  const built: ScreenOptions = {
+    ...BASE_SCREEN_OPTIONS,
+    contentStyle: {
+      backgroundColor: (scheme === 'light' ? lightColors : darkColors).bg,
+    },
+  };
+  cache.set(scheme, built);
+  return built;
+}

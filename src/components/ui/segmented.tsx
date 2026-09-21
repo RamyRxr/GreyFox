@@ -89,47 +89,78 @@ export function Segmented<T extends string>({ options, value, onChange, full }: 
     });
 
   return (
-    <View style={[styles.wrap, full && styles.wrapFull]}>
-      {/* Behind the labels, so the text is never dimmed by the fill. */}
-      {target ? (
-        <Animated.View style={[styles.indicator, indicatorStyle]} pointerEvents="none" />
-      ) : null}
+    /*
+      The edge lives on a frame around the track, not on the track itself.
 
-      {options.map((option, at) => {
-        const selected = option === value;
-        return (
-          <Pressable
-            key={option}
-            onPress={() => onChange(option)}
-            onLayout={(event) => {
-              const { x: left, width: cellWidth } = event.nativeEvent.layout;
-              measure(at, { x: left, width: cellWidth });
-            }}
-            style={[styles.segment, full && styles.segmentFull]}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-          >
-            <Text style={[styles.label, selected && styles.selectedLabel]}>
-              {option[0].toUpperCase() + option.slice(1)}
-            </Text>
-          </Pressable>
-        );
-      })}
+      **The control needed an outline**: only the selected segment was drawn,
+      so the other three were unmarked text and the thing did not read as a
+      switch with four positions at all. The track is `inset`, which sits
+      about five points of L* off the page at the light end of the ramp —
+      a real step between two adjacent blocks, and not enough to draw a box.
+
+      It is a separate view rather than a `borderWidth` on `wrap` because the
+      indicator below is absolutely positioned and travels to an `x` measured
+      from the segments by `onLayout`. A border on their shared parent moves
+      those two by different amounts — an absolute child is placed from the
+      padding box, a flow child's reported `x` includes the border — so the
+      pill would sit a pixel off its segment on every screen that uses this.
+      A frame leaves the track's interior coordinates exactly as they were.
+    */
+    <View style={[styles.frame, full && styles.frameFull]}>
+      <View style={styles.wrap}>
+        {/* Behind the labels, so the text is never dimmed by the fill. */}
+        {target ? (
+          <Animated.View style={[styles.indicator, indicatorStyle]} pointerEvents="none" />
+        ) : null}
+
+        {options.map((option, at) => {
+          const selected = option === value;
+          return (
+            <Pressable
+              key={option}
+              onPress={() => onChange(option)}
+              onLayout={(event) => {
+                const { x: left, width: cellWidth } = event.nativeEvent.layout;
+                measure(at, { x: left, width: cellWidth });
+              }}
+              style={[styles.segment, full && styles.segmentFull]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+            >
+              <Text style={[styles.label, selected && styles.selectedLabel]}>
+                {option[0].toUpperCase() + option.slice(1)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  /* Carries the outline; sized to the track inside it. */
+  frame: {
+    borderRadius: t.radius.sm,
+    borderWidth: 1,
+    borderColor: t.colors.divider,
+    alignSelf: 'flex-start',
+  },
+  frameFull: { alignSelf: 'stretch' },
+  /*
+    Untouched geometry: no border, same padding as before, so the measured
+    segment positions and the indicator still share one origin. The radius is
+    one point tighter than the frame's so the fill does not bleed past the
+    outline at the corners.
+  */
   wrap: {
     flexDirection: 'row',
     gap: 2,
     padding: 2,
-    borderRadius: t.radius.sm,
+    borderRadius: t.radius.sm - 1,
     backgroundColor: t.colors.inset,
-    alignSelf: 'flex-start',
   },
   segment: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: 6 },
-  wrapFull: { alignSelf: 'stretch' },
   segmentFull: { flex: 1, alignItems: 'center', paddingVertical: 8 },
   /*
     Absolutely placed and inset from the row's padding, so it lands exactly on

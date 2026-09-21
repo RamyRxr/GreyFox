@@ -56,6 +56,66 @@ describe('weightTrend', () => {
   });
 });
 
+/*
+  The worked example, as it was actually specified: set 82, leave it ten days,
+  change it on the eleventh.
+
+  The cases above cover each rule once. This covers them together, because the
+  interesting failures are at the joins — a weight that carries but loses its
+  `previous`, so the arrows vanish on every day except the one it was typed
+  on; or a `daysSince` counted from the last *entry* rather than from the entry
+  in force. Both render as an ordinary card.
+*/
+describe('a weight set once and changed on day 11', () => {
+  const log = [
+    { entryDate: '2026-09-01', kg: 82 },
+    { entryDate: '2026-09-11', kg: 80.5 },
+  ];
+
+  test('every day in between still reads 82', () => {
+    for (const day of ['2026-09-02', '2026-09-05', '2026-09-10']) {
+      expect(weightTrend(log, day).current).toBe(82);
+    }
+  });
+
+  test('shows no arrows while the first weight is the only one', () => {
+    // Nothing to compare against — see the note on `WeightTrend.previous`.
+    expect(weightTrend(log, '2026-09-10').previous).toBeNull();
+  });
+
+  test('switches on day 11 and stays switched', () => {
+    expect(weightTrend(log, '2026-09-11').current).toBe(80.5);
+    expect(weightTrend(log, '2026-09-30').current).toBe(80.5);
+  });
+
+  /*
+    The rule most likely to be got wrong: the difference is a fact about where
+    you are, not an event on the day you typed it, so it shows on every day the
+    new weight is in force.
+  */
+  test('carries the difference forward, not just onto the day it was typed', () => {
+    for (const day of ['2026-09-11', '2026-09-14', '2026-09-30']) {
+      const trend = weightTrend(log, day);
+      expect(trend.previous).toBe(82);
+      expect(Number((trend.current! - trend.previous!).toFixed(1))).toBe(-1.5);
+    }
+  });
+
+  test('ages from the weight in force, not from the newest entry', () => {
+    expect(weightTrend(log, '2026-09-10').daysSince).toBe(9);
+    expect(weightTrend(log, '2026-09-11').daysSince).toBe(0);
+    expect(weightTrend(log, '2026-09-14').daysSince).toBe(3);
+  });
+
+  test('a past day is unmoved by a later weigh-in', () => {
+    const beforeTheChange = [{ entryDate: '2026-09-01', kg: 82 }];
+
+    expect(weightTrend(log, '2026-09-05')).toEqual(
+      weightTrend(beforeTheChange, '2026-09-05'),
+    );
+  });
+});
+
 describe('weightMood', () => {
   test('is empty until a weight exists', () => {
     expect(weightMood(weightTrend([], '2026-09-05'))).toBe('empty');
