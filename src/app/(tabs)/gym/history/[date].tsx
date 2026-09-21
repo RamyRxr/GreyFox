@@ -1,13 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { BarbellIcon, CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
+import { Image, Pressable, Text, View } from 'react-native';
+import {
+  BarbellIcon, CaretLeftIcon, CaretRightIcon, FloppyDiskIcon,
+} from 'phosphor-react-native';
 
 import {
-  Badge, Card, CardLabel, DetailHero, EmptyState, Screen, ScreenHeader,
+  Badge, Card, DetailHero, EmptyState, Screen, ScreenHeader,
   SectionDivider, StatRow, StatTile,
 } from '@/components';
-import { useWorkoutHistory } from '@/features/gym';
+import {
+  useExerciseThumbnails, useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
+} from '@/features/gym';
 import { countSets, formatKg, groupSets, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -25,6 +29,9 @@ export default function WorkoutSessionScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ date: string }>();
   const history = useWorkoutHistory();
+  const thumbnails = useExerciseThumbnails();
+  const templates = useWorkoutTemplates();
+  const { addTemplate, addExerciseToTemplate } = useTemplateActions();
 
   const [index, setIndex] = useState(() => {
     const found = history.findIndex((session) => session.date === params.date);
@@ -58,15 +65,72 @@ export default function WorkoutSessionScreen() {
     0,
   );
 
+  /*
+    Whether this session is already a template.
+
+    Matched on the exercises it holds, in order, rather than on a name — the
+    same reasoning as the meal bookmark. A template is the *shape* of a day,
+    so a session whose shape is already saved should offer nothing, whatever
+    that template happens to be called.
+  */
+  const shape = session.entries.map((entry) => entry.exerciseId);
+  const savedAs = templates.find((template) =>
+    template.exerciseIds.length === shape.length
+    && template.exerciseIds.every((id, at) => id === shape[at])) ?? null;
+
+  const saveAsTemplate = () => {
+    if (savedAs || shape.length === 0) return;
+    const id = addTemplate({
+      name: session.templateName ?? `Session ${session.date}`,
+      description: `Saved from the session on ${session.date}.`,
+      restSeconds: null,
+      plannedMinutes: session.minutes,
+    });
+    shape.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
+  };
+
   // history[0] is the newest, so "newer" means a lower index.
   const hasNewer = index > 0;
   const hasOlder = index < history.length - 1;
 
   return (
     <Screen>
-      {/* The header says what kind of screen this is; the session names
-          itself in the body. See `DetailHero`. */}
-      <ScreenHeader variant="page" title="Session" subtitle="Workout log" />
+      {/*
+        The header says what kind of screen this is; the session names itself
+        in the body. See `DetailHero`.
+
+        The control is "save as template", which is the only verb a *finished*
+        session has. Nothing here can be edited — it is a record of what
+        happened — but a session worth reading back is usually one worth
+        repeating, and this is the moment you know that. It is disabled once
+        a template of the same shape exists, rather than silently making a
+        second copy of it.
+      */}
+      <ScreenHeader
+        variant="page"
+        title="Session"
+        subtitle="Workout log"
+        control={
+          <Pressable
+            style={[styles.save, savedAs && styles.saveOn]}
+            onPress={savedAs ? undefined : saveAsTemplate}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: savedAs !== null }}
+            accessibilityLabel={
+              savedAs
+                ? `Already saved as the template "${savedAs.name}"`
+                : 'Save this session as a template'
+            }
+          >
+            <FloppyDiskIcon
+              size={16}
+              color={savedAs ? colors.onAccent : colors.accent}
+              weight={savedAs ? 'fill' : 'regular'}
+            />
+          </Pressable>
+        }
+      />
 
       <DetailHero
         name={session.templateName ?? 'Workout'}
@@ -103,48 +167,72 @@ export default function WorkoutSessionScreen() {
         value={String(session.entries.length)}
       />
 
+      {/*
+        One row per exercise: what it was, what was done, and the way in.
+
+        It used to be a stacked card — a label, a wrapped row of chips, then a
+        full-width "Open exercise" strip along the bottom — which gave a
+        six-exercise session six tall blocks and made the list of what you did
+        something to scroll rather than something to read. The thumbnail is
+        what makes it scannable: you recognise a movement by its picture long
+        before you have read its name.
+      */}
       {session.entries.map((entry) => {
         const topSet = Math.max(...entry.sets.map((set) => set.weightKg), 0);
+        const thumb = thumbnails[entry.exerciseId];
         return (
           <Card key={entry.exerciseId}>
-            <CardLabel
-              action={
-                topSet === best && best > 0 ? <Badge label="Top set" /> : undefined
-              }
-            >
-              {entry.name}
-            </CardLabel>
+            <View style={styles.row}>
+              {thumb ? (
+                <Image source={{ uri: thumb }} style={styles.thumb} resizeMode="cover" />
+              ) : (
+                <View style={[styles.thumb, styles.thumbEmpty]}>
+                  <BarbellIcon size={18} color={colors.textFaint} />
+                </View>
+              )}
 
-            <View style={styles.sets}>
-              {/*
-                One chip per set, not per row. A dropped set keeps its parts
-                inside a single chip joined by an arrow — `8×14 → 4×12` — so
-                the row still reads as the number of sets that were done.
-              */}
-              {groupSets(entry.sets).map((set, setIndex) => (
-                <View key={setIndex} style={styles.setChip}>
-                  {set.map((part, partIndex) => (
-                    <Fragment key={partIndex}>
-                      {partIndex > 0 ? <Text style={styles.setDrop}>→</Text> : null}
-                      <Text style={styles.setReps}>{part.reps}</Text>
-                      <Text style={styles.setTimes}>×</Text>
-                      <Text style={styles.setWeight}>{part.weightKg}</Text>
-                    </Fragment>
+              <View style={styles.rowText}>
+                <View style={styles.rowHead}>
+                  <Text style={styles.rowName} numberOfLines={1}>{entry.name}</Text>
+                  {topSet === best && best > 0 ? <Badge label="Top set" /> : null}
+                </View>
+
+                <View style={styles.sets}>
+                  {/*
+                    One chip per set, not per row. A dropped set keeps its
+                    parts inside a single chip joined by an arrow —
+                    `8×14 → 4×12` — so the row still reads as the number of
+                    sets that were done.
+                  */}
+                  {groupSets(entry.sets).map((set, setIndex) => (
+                    <View key={setIndex} style={styles.setChip}>
+                      {set.map((part, partIndex) => (
+                        <Fragment key={partIndex}>
+                          {partIndex > 0 ? <Text style={styles.setDrop}>→</Text> : null}
+                          <Text style={styles.setReps}>{part.reps}</Text>
+                          <Text style={styles.setTimes}>×</Text>
+                          <Text style={styles.setWeight}>{part.weightKg}</Text>
+                        </Fragment>
+                      ))}
+                    </View>
                   ))}
                 </View>
-              ))}
+
+                {entry.note ? <Text style={styles.note}>{entry.note}</Text> : null}
+              </View>
+
+              {/* On the right, where the way onward lives on every other row. */}
+              <Pressable
+                style={styles.open}
+                onPress={() => router.push(`/gym/exercise/${entry.exerciseId}`)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`See details for ${entry.name}`}
+              >
+                <Text style={styles.openLabel}>Details</Text>
+                <CaretRightIcon size={13} color={colors.accent} />
+              </Pressable>
             </View>
-
-            {entry.note ? <Text style={styles.note}>{entry.note}</Text> : null}
-
-            <Pressable
-              style={styles.open}
-              onPress={() => router.push(`/gym/exercise/${entry.exerciseId}`)}
-              accessibilityRole="button"
-            >
-              <Text style={styles.openLabel}>Open exercise</Text>
-              <CaretRightIcon size={13} color={colors.accent} />
-            </Pressable>
           </Card>
         );
       })}
@@ -182,6 +270,36 @@ function Step({
 }
 
 const useStyles = makeStyles((t) => ({
+  /* Fills once this session's shape is already a template. */
+  save: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.accentMuted,
+    borderWidth: 1,
+    borderColor: t.colors.accent + '55',
+  },
+  saveOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
+
+  /* --- one exercise --- */
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: t.spacing.md,
+    padding: t.spacing.md,
+  },
+  thumb: {
+    width: 46,
+    height: 46,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
+  },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, gap: 6 },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  rowName: { flexShrink: 1, ...typography.row, fontWeight: '600', color: t.colors.text },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -200,13 +318,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.inset,
   },
   stepDisabled: { opacity: 0.3 },
-  sets: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    paddingHorizontal: t.spacing.lg,
-    paddingBottom: t.spacing.md,
-  },
+  sets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   setChip: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -232,21 +344,15 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.accent,
     fontVariant: ['tabular-nums'],
   },
-  note: {
-    ...typography.caption,
-    color: t.colors.textMuted,
-    fontStyle: 'italic',
-    paddingHorizontal: t.spacing.lg,
-    paddingBottom: t.spacing.md,
-  },
+  note: { ...typography.caption, color: t.colors.textMuted, fontStyle: 'italic' },
   open: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: t.spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.colors.divider,
+    gap: 3,
+    paddingVertical: 6,
+    paddingHorizontal: 9,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.accentMuted,
   },
   openLabel: { ...typography.label, color: t.colors.accent },
   hint: {
