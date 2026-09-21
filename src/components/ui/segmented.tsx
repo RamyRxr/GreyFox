@@ -49,32 +49,34 @@ export function Segmented<T extends string>({ options, value, onChange, full }: 
   const index = Math.max(0, options.indexOf(value));
   const target = cells[index];
 
-  const x = useSharedValue(0);
-  const width = useSharedValue(0);
   /*
-    First placement is instant, every later one springs.
+    `-1` means "never placed". The first target is taken instantly and every
+    later one springs.
 
-    Springing from zero on mount would send the indicator sliding in from the
-    left edge on every screen that mounts one, which reads as something
-    loading rather than as a control that is simply already set.
+    **This is why the control used to flash a sliver down its left edge.** The
+    values started at zero and were placed from an effect, so the frame in
+    which the indicator first rendered was drawn *before* that effect ran — a
+    box of no width at x = 0, which is exactly a thin coloured border on the
+    left, corrected a tick later. It read as the page loading badly.
+
+    A zero width now draws nothing at all, so that frame is invisible rather
+    than wrong, and nothing animates on mount: a control that is simply
+    already set should not appear to slide into position.
   */
-  const placed = useSharedValue(false);
+  const x = useSharedValue(-1);
+  const width = useSharedValue(0);
 
   useEffect(() => {
     if (!target) return;
-    if (placed.value) {
-      x.value = withSpring(target.x, springs.snap);
-      width.value = withSpring(target.width, springs.snap);
-      return;
-    }
-    placed.value = true;
-    x.value = target.x;
-    width.value = target.width;
-  }, [target, x, width, placed]);
+    const first = x.value < 0;
+    x.value = first ? target.x : withSpring(target.x, springs.snap);
+    width.value = first ? target.width : withSpring(target.width, springs.snap);
+  }, [target, x, width]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }],
     width: width.value,
+    opacity: width.value > 0 ? 1 : 0,
   }));
 
   const measure = (at: number, cell: Cell) =>

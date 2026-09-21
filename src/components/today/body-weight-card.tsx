@@ -17,6 +17,8 @@ interface Props {
   history: BodyWeightLog[];
   /** The day being looked at, so "today" can be marked in the list. */
   date: string;
+  /** Whether the section's edit button is on. The parent owns it. */
+  editing: boolean;
 }
 
 /**
@@ -26,18 +28,37 @@ interface Props {
  * moves your body, so its volume is reps times you — and the only honest
  * source for "you" is a number recorded on a day.
  *
- * **It shows the weight in force, not the weight typed today.** A reading
- * carries forward until it is replaced, so most days have no entry of their
- * own and the field would otherwise sit empty on a screen that knows
- * perfectly well what you weigh. See `weightTrend`.
+ * ## It reads, it does not ask
+ *
+ * Both figures used to be live text fields, permanently. That is the wrong
+ * default for a number you change once a week and read every day: the screen
+ * looked like a form waiting to be filled in, a stray tap put a keyboard over
+ * the page, and backspacing through 82 to type 81 wrote 8, then nothing, then
+ * 8 again on the way past — three real entries for one edit.
+ *
+ * So the resting state is a *reading* — the figure, the change since last
+ * time, then the height — and the fields only exist while the section's edit
+ * button is on.
+ *
+ * The one exception is a body that has never been weighed. There is nothing
+ * to read then, so the fields open themselves: the first useful thing this
+ * card can do is ask.
+ *
+ * ## The arrows appear on the second reading, not the first
+ *
+ * A first weight has nothing to compare against, and an arrow pointing at
+ * nothing is worse than no arrow. From the second reading on they show for
+ * *every* day that weight is in force, not only the day it was typed —
+ * because "down 1 kg" is a fact about where you are, not an event that
+ * happened on Tuesday.
  *
  * **Height sits beside it and behaves differently on purpose.** It is a
- * setting rather than a dated entry: an adult's height does not move. That
- * is also why it never touches the line underneath — congratulating someone
- * for typing their own height would be nonsense.
+ * setting rather than a dated entry: an adult's height does not move. That is
+ * also why it never touches the line above — congratulating someone for
+ * typing their own height would be nonsense.
  */
 export function BodyWeightCard({
-  trend, onChange, heightM, onChangeHeight, history, date,
+  trend, onChange, heightM, onChangeHeight, history, date, editing,
 }: Props) {
   const styles = useStyles();
   const mood = weightMood(trend);
@@ -65,44 +86,48 @@ export function BodyWeightCard({
     ? Number((trend.current - trend.previous).toFixed(1))
     : null;
 
+  /* Nothing recorded yet means there is nothing to read, so it asks instead. */
+  const showFields = editing || trend.current === null;
+
   return (
     <Card>
       {/*
         A line, not the word "Body".
 
-        A section rule already says where you are. What the top of this card
-        is for is the one thing the numbers below cannot say on their own —
-        whether the figure you are looking at is current.
+        A section rule already says where you are. What the top of this card is
+        for is the one thing the numbers below cannot say on their own —
+        whether the figure you are looking at is current, and what to do about
+        it if it is not.
       */}
       <View style={styles.quote}>
         <Text style={styles.quoteText}>
           {mood === 'empty'
-            ? 'Nothing here yet.'
+            ? 'Add your weight and height to start following your progress.'
             : mood === 'fresh'
-              ? 'Logged today.'
-              : `Set ${trend.daysSince} day${trend.daysSince === 1 ? '' : 's'} ago.`}
+              ? 'Nice — keep your weight updated to follow your progress better.'
+              : `Your last weight update was ${trend.daysSince} day${trend.daysSince === 1 ? '' : 's'} ago.`}
         </Text>
-        <Text style={styles.quoteSub}>
-          {mood === 'empty'
-            ? 'Add your weight and height, and every bodyweight set starts counting.'
-            : mood === 'fresh'
-              ? 'Bodyweight sets are scored against this from here on.'
-              : 'Up, down, or holding? Type the new one whenever you step on the scales.'}
-        </Text>
+        {mood === 'ageing' ? (
+          <Text style={styles.quoteSub}>Enter the new one to see the progress.</Text>
+        ) : null}
       </View>
 
       <View style={styles.row}>
         <View style={styles.half}>
-          <Measure
-            value={trend.current === null ? '' : String(trend.current)}
-            placeholder="—"
-            unit="KG"
-            onChange={onChange}
-            accessibilityLabel="Weight in kilograms"
-          />
+          {showFields ? (
+            <Measure
+              value={trend.current === null ? '' : String(trend.current)}
+              unit="KG"
+              onChange={onChange}
+              accessibilityLabel="Weight in kilograms"
+            />
+          ) : (
+            <Reading value={String(trend.current)} unit="KG" />
+          )}
+
           {/*
-            Only once there is something to compare against. An arrow on a
-            first weight would be pointing at nothing.
+            Only once there is something to compare against. See the note on
+            the component for why this is the second reading and not the first.
           */}
           {change !== null && change !== 0 ? (
             <View style={styles.change}>
@@ -128,38 +153,35 @@ export function BodyWeightCard({
         <View style={styles.rule} />
 
         <View style={styles.half}>
-          <Measure
-            value={heightCm}
-            placeholder="—"
-            unit="CM"
-            onChange={(cm) => onChangeHeight(cm === null ? null : cm / 100)}
-            accessibilityLabel="Height in centimetres"
-          />
+          {showFields ? (
+            <Measure
+              value={heightCm}
+              unit="CM"
+              onChange={(cm) => onChangeHeight(cm === null ? null : cm / 100)}
+              accessibilityLabel="Height in centimetres"
+            />
+          ) : (
+            <Reading value={heightCm === '' ? '—' : heightCm} unit="CM" />
+          )}
         </View>
       </View>
 
       {/*
         Every weigh-in, newest first.
 
-        **This is the proof, not decoration.** A weight carries forward, so
-        the field above shows a figure on days it was never typed on — which
-        makes it impossible to tell, from the card alone, whether the app is
-        keeping each reading or overwriting one. The list is the only place
-        that answers it, and the answer has to be visible: a past day scored
-        against the wrong weight is silent, and the volume that follows from
-        it looks exactly like progress.
-
-        Newest first rather than oldest, because the useful question is what
-        changed lately, and capped so a year of weigh-ins does not push the
-        rest of Today off the screen.
+        **This is the proof, not decoration.** A weight carries forward, so the
+        figure above shows on days it was never typed on — which makes it
+        impossible to tell, from the card alone, whether the app is keeping
+        each reading or overwriting one. The list is the only place that
+        answers it, and the answer has to be visible: a past day scored against
+        the wrong weight is silent, and the volume that follows from it looks
+        exactly like progress.
       */}
       {history.length > 0 ? (
         <View style={styles.history}>
           <View style={styles.historyHead}>
             <Text style={styles.historyTitle}>Every weigh-in</Text>
-            <Text style={styles.historyCount}>
-              {history.length} recorded
-            </Text>
+            <Text style={styles.historyCount}>{history.length} recorded</Text>
           </View>
 
           {[...history].reverse().slice(0, HISTORY_SHOWN).map((entry, index, shown) => {
@@ -204,17 +226,32 @@ export function BodyWeightCard({
 const HISTORY_SHOWN = 5;
 
 /**
- * One figure with its unit inside the box.
+ * A figure being read. The resting state of both halves.
  *
- * The unit used to sit under the field, which made it read as a caption
- * about the number rather than as part of it. In the box, "82 KG" is one
- * thing you read at once.
+ * The unit sits on the same line as the number, on its baseline, because a
+ * measurement is one thing: "82 KG", not "82" with a label attached to it.
+ */
+function Reading({ value, unit }: { value: string; unit: string }) {
+  const styles = useStyles();
+
+  return (
+    <View style={styles.reading}>
+      <Text style={styles.readingValue}>{value}</Text>
+      <Text style={styles.unit}>{unit}</Text>
+    </View>
+  );
+}
+
+/**
+ * A figure being changed. Only on screen while the section is being edited.
+ *
+ * The unit is inside the box and on the input's baseline, so moving between
+ * reading and editing moves the number rather than rearranging the card.
  */
 function Measure({
-  value, placeholder, unit, onChange, accessibilityLabel,
+  value, unit, onChange, accessibilityLabel,
 }: {
   value: string;
-  placeholder: string;
   unit: string;
   onChange: (next: number | null) => void;
   accessibilityLabel: string;
@@ -226,7 +263,7 @@ function Measure({
       <TextField
         style={styles.input}
         value={value}
-        placeholder={placeholder}
+        placeholder="—"
         placeholderTextColor={colors.textFaint}
         keyboardType="decimal-pad"
         onChangeText={(text) => {
@@ -251,7 +288,13 @@ const useStyles = makeStyles((t) => ({
     paddingTop: t.spacing.lg,
     paddingHorizontal: t.spacing.lg,
   },
-  quoteText: { fontSize: 15, fontWeight: '600', color: t.colors.text },
+  quoteText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: t.colors.text,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
   quoteSub: {
     ...typography.caption,
     fontSize: 12,
@@ -263,6 +306,74 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     alignItems: 'stretch',
     padding: t.spacing.lg,
+  },
+  rule: { width: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
+  half: { flex: 1, alignItems: 'center', gap: 6 },
+
+  /* --- resting: a figure and its unit, one line --- */
+  reading: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+    gap: 6,
+    height: 52,
+  },
+  readingValue: {
+    fontSize: 30,
+    fontWeight: '700',
+    letterSpacing: -0.8,
+    color: t.colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+
+  /* --- editing: the same figure, in a box --- */
+  box: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+    gap: 6,
+    width: 128,
+    height: 52,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
+    borderWidth: 1,
+    borderColor: t.colors.accent,
+  },
+  input: {
+    height: 50,
+    padding: 0,
+    minWidth: 52,
+    textAlign: 'right',
+    fontSize: 25,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+    color: t.colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  /*
+    Reads as part of the figure, not as a footnote to it.
+
+    At 13pt beside a 25pt number the unit looked like a superscript — "82"
+    with something small attached, rather than "82 KG". A measurement is the
+    number *and* its unit. Still lighter than the figure, so the eye lands on
+    the number first.
+  */
+  unit: {
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    color: t.colors.accent,
+  },
+
+  change: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  /* Both arrows always drawn; the one that happened is the one with colour. */
+  arrows: { flexDirection: 'row', alignItems: 'center', gap: -2 },
+  changeText: {
+    ...typography.caption,
+    fontSize: 12,
+    fontWeight: '600',
+    color: t.colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
 
   /* --- every weigh-in --- */
@@ -306,55 +417,4 @@ const useStyles = makeStyles((t) => ({
     fontVariant: ['tabular-nums'],
   },
   historyMore: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, paddingTop: 4 },
-  rule: { width: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
-  half: { flex: 1, alignItems: 'center', gap: 6 },
-  box: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
-    gap: 6,
-    width: 128,
-    height: 52,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.inset,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-  },
-  input: {
-    height: 50,
-    padding: 0,
-    minWidth: 52,
-    textAlign: 'right',
-    fontSize: 25,
-    fontWeight: '700',
-    letterSpacing: -0.5,
-    color: t.colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  /*
-    Reads as part of the figure, not as a footnote to it.
-
-    At 13pt beside a 25pt number the unit looked like a superscript — "82"
-    with something small attached, rather than "82 KG". A measurement is the
-    number *and* its unit; shrinking one half of it to half the size says the
-    unit is optional, and on a card whose whole content is one measurement
-    that is the wrong emphasis. Still lighter than the figure, so the eye
-    lands on the number first.
-  */
-  unit: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    color: t.colors.accent,
-  },
-  change: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  /* Both arrows always drawn; the one that happened is the one with colour. */
-  arrows: { flexDirection: 'row', alignItems: 'center', gap: -2 },
-  changeText: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: '600',
-    color: t.colors.textSecondary,
-    fontVariant: ['tabular-nums'],
-  },
 }));

@@ -97,12 +97,32 @@ export function volumeKg(
   kind: MeasurementKind,
   bodyweightKg: number = 0,
 ): number {
-  const loadOf = (set: SetLoad) => {
-    if (kind === 'bodyweight') return bodyweightKg;
-    if (kind === 'bodyweight_plus') return bodyweightKg + set.weightKg;
-    return set.weightKg;
-  };
-  return sets.reduce((total, set) => total + set.reps * loadOf(set), 0);
+  return sets.reduce((total, set) => total + set.reps * loadKg(set, kind, bodyweightKg), 0);
+}
+
+/**
+ * What one set actually moved, in kilograms.
+ *
+ * **The number stored is not always the number lifted**, and every screen that
+ * printed `weightKg` straight out got that wrong for two of the three
+ * measurement kinds. A pull-up stores zero — there is no weight to type — so
+ * the session log read `12 × 0`, which says the set moved nothing. A weighted
+ * dip stores only the belt, so it read `8 × 20` for a set that moved you plus
+ * twenty.
+ *
+ * Extracted from `volumeKg`, which has always done this correctly inside
+ * itself. That was the whole problem: the rule existed, in one place, where
+ * only the arithmetic could reach it — so the totals were right and every
+ * figure a human actually read was wrong.
+ */
+export function loadKg(
+  set: SetLoad,
+  kind: MeasurementKind,
+  bodyweightKg: number = 0,
+): number {
+  if (kind === 'bodyweight') return bodyweightKg;
+  if (kind === 'bodyweight_plus') return bodyweightKg + set.weightKg;
+  return set.weightKg;
 }
 
 /** The heaviest single set, used for the "best set" stat and history lines. */

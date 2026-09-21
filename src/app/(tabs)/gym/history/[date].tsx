@@ -10,9 +10,11 @@ import {
   SectionDivider, StatRow, StatTile,
 } from '@/components';
 import {
-  useExerciseThumbnails, useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
+  measurementBasis, useExerciseThumbnails, useExercises, useMeasurementOptions,
+  useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
-import { countSets, formatKg, groupSets, relativeDay } from '@/lib';
+import { useWeightOn } from '@/features/body';
+import { countSets, formatKg, groupSets, loadKg, relativeDay, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -30,6 +32,9 @@ export default function WorkoutSessionScreen() {
   const params = useLocalSearchParams<{ date: string }>();
   const history = useWorkoutHistory();
   const thumbnails = useExerciseThumbnails();
+  const exercises = useExercises();
+  const measurements = useMeasurementOptions();
+  const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const templates = useWorkoutTemplates();
   const { addTemplate, addExerciseToTemplate } = useTemplateActions();
 
@@ -39,6 +44,17 @@ export default function WorkoutSessionScreen() {
   });
 
   const session = history[index];
+
+  /*
+    The body weight in force on *this* session's date, not today's. Scoring a
+    session from March against this morning's reading would rewrite it every
+    time you step on the scales — see `weightOn`.
+
+    Above the "not found" guard below, because a hook cannot be called after an
+    early return: stepping off the end of the history would change how many
+    hooks this component ran and React would throw.
+  */
+  const bodyweight = useWeightOn(session?.date ?? todayKey());
 
   if (!session) {
     return (
@@ -53,6 +69,9 @@ export default function WorkoutSessionScreen() {
       </Screen>
     );
   }
+
+  const basisOf = (exerciseId: string) =>
+    measurementBasis(measurements, byId.get(exerciseId)?.measurementKind ?? '');
 
   // Sets, not rows: a set dropped into a second weight is still one set.
   const sets = session.entries.reduce((count, entry) => count + countSets(entry.sets), 0);
@@ -211,7 +230,15 @@ export default function WorkoutSessionScreen() {
                           {partIndex > 0 ? <Text style={styles.setDrop}>→</Text> : null}
                           <Text style={styles.setReps}>{part.reps}</Text>
                           <Text style={styles.setTimes}>×</Text>
-                          <Text style={styles.setWeight}>{part.weightKg}</Text>
+                          {/*
+                            What was moved, not what was typed. A pull-up
+                            stores no weight, so this printed `12 × 0` — a set
+                            that moved nothing — for the exercises the body
+                            weight log exists for. See `loadKg`.
+                          */}
+                          <Text style={styles.setWeight}>
+                            {round1(loadKg(part, basisOf(entry.exerciseId), bodyweight))}
+                          </Text>
                         </Fragment>
                       ))}
                     </View>
@@ -267,6 +294,11 @@ function Step({
       <Icon size={15} color={colors.textSecondary} />
     </Pressable>
   );
+}
+
+/** One decimal, so a bodyweight of 82.4 does not print fifteen of them. */
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
 }
 
 const useStyles = makeStyles((t) => ({

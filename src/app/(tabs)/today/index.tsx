@@ -2,8 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretRightIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon, ScalesIcon,
-  SneakerMoveIcon,
+  BarbellIcon, CaretRightIcon, CheckIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon,
+  PencilSimpleIcon, ScalesIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -48,6 +48,7 @@ export default function TodayScreen() {
 
   const weightTrend = useWeightTrend(date);
   const weightHistory = useBodyWeights();
+  const [bodyEditing, setBodyEditing] = useState(false);
   const setBodyWeight = useSetBodyWeight();
 
   // Arriving from another tab with a date carries that date in.
@@ -412,6 +413,26 @@ export default function TodayScreen() {
         label="Body"
         icon={<ScalesIcon size={13} color={colors.textSecondary} />}
         value={weightTrend.current !== null ? `${weightTrend.current} kg` : undefined}
+        /*
+          The card reads by default and only asks when told to. Weight is a
+          number you change once a week and look at every day, so the fields
+          were a form standing permanently open over a figure nobody was
+          editing — see `BodyWeightCard`.
+        */
+        action={
+          <Pressable
+            style={[styles.bodyEdit, bodyEditing && styles.bodyEditOn]}
+            onPress={() => setBodyEditing((on) => !on)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: bodyEditing }}
+            accessibilityLabel={bodyEditing ? 'Done editing body' : 'Edit weight and height'}
+          >
+            {bodyEditing
+              ? <CheckIcon size={14} color={colors.onAccent} weight="bold" />
+              : <PencilSimpleIcon size={14} color={colors.accent} />}
+          </Pressable>
+        }
       />
 
       <BodyWeightCard
@@ -421,6 +442,7 @@ export default function TodayScreen() {
         onChangeHeight={(metres) => updateSettings({ heightM: metres })}
         history={weightHistory}
         date={date}
+        editing={bodyEditing}
       />
 
       {isToday ? (
@@ -572,6 +594,18 @@ function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
 }
 
 const useStyles = makeStyles((t) => ({
+  /* On the Body rule: turns the card's two figures into fields and back. */
+  bodyEdit: {
+    width: 26,
+    height: 26,
+    borderRadius: t.radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.accentMuted,
+    borderWidth: 1,
+    borderColor: t.colors.accent + '55',
+  },
+  bodyEditOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   /* Names what the rings are, since they no longer carry a legend. */
   /*
     A chip, not a banner.

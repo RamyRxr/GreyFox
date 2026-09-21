@@ -140,9 +140,17 @@ export type Colors = { [K in keyof typeof darkColors]: string };
  * `#000031` on top of it, which is why `onAccent` differs from dark's.
  *
  * The ground is `#dee8ef` rather than white on purpose: that is what makes an
- * `#e7fcff` card lift without a shadow doing all the work. `inset` equals the
- * ground for the same reason `inset` is darker than `bg` in dark — a recessed
- * cell has to go somewhere, and here that direction is down toward the page.
+ * `#e7fcff` card lift without a shadow doing all the work.
+ *
+ * **`inset` used to equal the ground, and that was wrong on device.** The
+ * reasoning was that a recessed cell goes *down* toward the page, so on a card
+ * it should land on the page's own colour — which is sound for a cell inside a
+ * card and false everywhere else. Ninety-two styles use `inset` as a
+ * background and a great many of them sit directly on the page, so they simply
+ * vanished: a muscle group with no exercises was unstyled text, the period
+ * switch showed only its selected segment, and every toggle in the app lost
+ * its off state. It is now a real step below the ground, which reads as
+ * recessed against both the page and a card.
  *
  * `edgeHighlight` is black at low alpha, not white. A lit top edge on a light
  * surface is invisible; what reads as depth here is a darker hairline.
@@ -152,16 +160,17 @@ export const lightColors: Colors = Object.freeze({
 
   bg: '#dee8ef',
   surface: '#e7fcff',
-  inset: '#dee8ef',
-  raised: '#e7fcff',
+  inset: '#cbdae6',
+  /* A window over a card. Near-white already, so it lifts by going whiter. */
+  raised: '#f4feff',
 
   neutral200: '#000031',
   neutral300: 'rgba(0,0,49,0.72)',
   neutral400: 'rgba(0,0,49,0.72)',
-  neutral500: 'rgba(0,0,49,0.56)',
-  neutral600: 'rgba(0,0,49,0.42)',
-  neutral700: '#9dbdd4',
-  neutral800: '#afcfe4',
+  neutral500: 'rgba(0,0,49,0.66)',
+  neutral600: 'rgba(0,0,49,0.54)',
+  neutral700: '#7ea9c6',
+  neutral800: '#94b8d2',
 
   accent: '#00679f',
   accentBright: '#0090d8',
@@ -179,9 +188,17 @@ export const lightColors: Colors = Object.freeze({
 
   text: '#000031',
   textSecondary: 'rgba(0,0,49,0.72)',
-  textMuted: 'rgba(0,0,49,0.56)',
-  textFaint: 'rgba(0,0,49,0.42)',
-  divider: '#afcfe4',
+  /*
+    Raised from 0.56 and 0.42.
+
+    Dark mode's figures were measured and light mode's never were, and at those
+    alphas an icon or a caption on this ground came out around 2.5:1 — legal
+    for nothing, and the reason every icon in the app read as washed out.
+  */
+  textMuted: 'rgba(0,0,49,0.66)',
+  textFaint: 'rgba(0,0,49,0.54)',
+  /* Darkened from #afcfe4: a hairline that pale did not draw a button's edge. */
+  divider: '#94b8d2',
 
   /* On `accentFill`, which is the only accent large enough to sit text on. */
   onAccent: '#000031',
