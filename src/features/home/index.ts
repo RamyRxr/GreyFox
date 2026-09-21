@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useCardioSessions } from '@/features/cardio';
-import { useAllGymMinutes, useWorkoutHistory } from '@/features/gym';
+import { useAllGymMinutes, useSessionVolume, useWorkoutHistory } from '@/features/gym';
 import { useAllHourEntries, useHourCategories } from '@/features/hours';
 import { useAllMeals, useNutritionFields } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
@@ -175,6 +175,16 @@ interface Inputs {
   meals: Record<DateKey, Meal[]>;
   gymMinutes: Record<string, number>;
   workoutHistory: WorkoutSession[];
+  /**
+   * What one finished session moved, in kilograms.
+   *
+   * Passed in rather than computed here, because answering it needs two things
+   * this module has no business knowing: how each exercise is measured, and
+   * what you weighed on the session's own date. The Graphs tab was totalling
+   * `reps × weightKg`, which scores a session of pull-ups as nothing moved —
+   * see `loadKg`.
+   */
+  volumeOf: (session: WorkoutSession) => number;
   sessions: CardioSession[];
   weekStartsOn: 0 | 1;
 }
@@ -198,7 +208,7 @@ function round1(value: number): number {
 function computePeriod(period: GraphView, offset: number, input: Inputs) {
   const {
     categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
-    sessions, weekStartsOn,
+    volumeOf, sessions, weekStartsOn,
   } = input;
 
   const dates = periodDates(period, offset, weekStartsOn);
@@ -295,13 +305,8 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
   const gymDaily = dates.map((date) => {
     const session = sessionByDate.get(date);
     if (session) {
-      const kg = sum(
-        session.entries.flatMap((entry) =>
-          entry.sets.map((set) => set.reps * set.weightKg),
-        ),
-      );
       return {
-        kg: Math.round(kg),
+        kg: Math.round(volumeOf(session)),
         minutes: session.minutes || (gymMinutes[date] ?? 0),
         exercises: session.entries.length,
         planned: session.templateName !== null,
@@ -377,10 +382,13 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const settings = useSettings();
   const weekStartsOn = settings.startOfWeek;
 
+  /* See `Inputs.volumeOf` for why this is taken as a hook and passed down. */
+  const volumeOf = useSessionVolume();
+
   return useMemo(() => {
     const input: Inputs = {
       categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
-      sessions, weekStartsOn,
+      volumeOf, sessions, weekStartsOn,
     };
     const current = computePeriod(period, offset, input);
     // The period before, through the identical code path, so the deltas are
@@ -395,7 +403,7 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
     };
   }, [
     categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
-    sessions, weekStartsOn, period, offset,
+    volumeOf, sessions, weekStartsOn, period, offset,
   ]);
 }
 

@@ -101,9 +101,12 @@ export function ExerciseCard({
               {last ? (
                 <>
                   {/*
-                    Bodyweight movements log a weight of zero, and "0 kg" reads
-                    as a missing value rather than as the whole point of the
-                    exercise. The rep shape carries the session instead.
+                    `topKg` is the load, not the stored number — see
+                    `useLoadResolver`. A bodyweight movement used to arrive
+                    here as zero and the pill was dropped rather than show
+                    "0 kg"; it now reads what the set actually moved, and the
+                    pill is only withheld when there is genuinely no weight
+                    on record to score it against.
                   */}
                   {last.topKg > 0 ? (
                     <View style={styles.pill}>

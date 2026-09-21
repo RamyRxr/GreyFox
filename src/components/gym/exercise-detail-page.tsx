@@ -102,6 +102,7 @@ export function ExerciseDetailPage() {
         visible={openDate !== null}
         exerciseName={exercise?.name ?? 'Exercise'}
         entry={session}
+        basis={measurementBasis(measurementOptions, exercise?.measurementKind ?? '')}
         restSeconds={settings.restTimerSeconds}
         onClose={() => setOpenDate(null)}
       />

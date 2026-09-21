@@ -2,14 +2,14 @@ import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
 import * as repo from '@/db/repositories/gym';
-import { countSets, todayKey, volumeKg } from '@/lib';
-import { useWeightOn } from '@/features/body';
+import { countSets, loadKg, todayKey, volumeKg } from '@/lib';
+import { useWeightOn, useWeightResolver } from '@/features/body';
 import { useWorkoutStore } from '@/stores/workout';
 import { measurementBasis, useAllExercises, useMeasurementOptions } from './library';
 import { toWorkoutSets } from './entry';
 import { useWorkoutTemplates } from './templates';
 import type {
-  Exercise, ExerciseHistoryEntry, WorkoutSession, WorkoutTemplate,
+  Exercise, ExerciseHistoryEntry, MeasurementKind, WorkoutSession, WorkoutTemplate,
 } from '@/types';
 
 /** Everything read back out of finished sessions. */
@@ -90,6 +90,106 @@ export function useWorkoutSession(date: string | undefined): WorkoutSession | un
   return useMemo(() => history.find((session) => session.date === date), [history, date]);
 }
 
+/* ------------------------------------------------- what a set actually lifted */
+
+/** The two fields the load rule needs. Stored rows and drafts both satisfy it. */
+interface Scorable {
+  reps: number;
+  weightKg: number;
+}
+
+/**
+ * What one set moved, for any exercise, on the date it was done.
+ *
+ * **This is the fix for `12 × 0`, and it belongs here rather than on the
+ * screens.** `loadKg` has always known that the stored number is not the
+ * number lifted — a pull-up stores zero because there is nothing to type, a
+ * weighted dip stores only the belt — but every summary below reduced over
+ * `set.weightKg` raw. So the rule existed, in `lib`, where only the volume
+ * arithmetic ever called it, and every figure a person actually read came out
+ * of these hooks instead: the library row, the recent card, the sparkline, the
+ * personal best. Fixing them one screen at a time would have left the next
+ * screen to make the same mistake again.
+ *
+ * Two things have to be in hand at once to answer it, and this is the only
+ * layer holding both: the exercise, which says *how* it is measured, and the
+ * session's own date, which says what you weighed **then**. Resolving against
+ * today's weight instead would rewrite last March's records every time you
+ * step on the scales — see `weightOn`.
+ *
+ * **Exported, and screens should use it rather than looking the basis up
+ * themselves.** Four of them did, through `useExercises`, which hides archived
+ * exercises — so the day a pull-up variation was retired, every session it
+ * ever appeared in fell back to `weight_reps` and scored itself as nothing
+ * moved. This reads `useAllExercises`, because history names exercises the
+ * library no longer lists.
+ */
+export function useLoadResolver(): (exerciseId: string, date: string, set: Scorable) => number {
+  const exercises = useAllExercises();
+  const options = useMeasurementOptions();
+  const weightOnDate = useWeightResolver();
+
+  return useMemo(() => {
+    const kindOf = new Map(exercises.map((item) => [item.id, item.measurementKind]));
+    return (exerciseId: string, date: string, set: Scorable) => {
+      const kg = loadKg(
+        set,
+        measurementBasis(options, kindOf.get(exerciseId) ?? ''),
+        weightOnDate(date),
+      );
+      // One decimal: 82.4 + 0.1 is 82.50000000000001 in binary floating point,
+      // and that reaches a screen as a personal best of 82.50000000000001 kg.
+      return Math.round(kg * 10) / 10;
+    };
+  }, [exercises, options, weightOnDate]);
+}
+
+/**
+ * Which arithmetic any exercise is measured by, archived ones included.
+ *
+ * The companion to `useLoadResolver`, for the handful of places that need the
+ * *kind* rather than a number — deciding whether to say "bodyweight" at all,
+ * say. Exported for the same reason: a screen doing this lookup for itself
+ * reaches for `useExercises`, which hides archived exercises and answers
+ * `weight_reps` for every one of them.
+ */
+export function useBasisResolver(): (exerciseId: string) => MeasurementKind {
+  const exercises = useAllExercises();
+  const options = useMeasurementOptions();
+
+  return useMemo(() => {
+    const kindOf = new Map(exercises.map((item) => [item.id, item.measurementKind]));
+    return (exerciseId: string) => measurementBasis(options, kindOf.get(exerciseId) ?? '');
+  }, [exercises, options]);
+}
+
+/**
+ * What a whole finished session moved, in kilograms.
+ *
+ * The same rule as `useLoadResolver`, summed — and the one every screen that
+ * prints a session total should call. Three of them were computing it inline
+ * as `reps × weightKg`, which is the `12 × 0` bug wearing a different hat: a
+ * session of pull-ups headlined "0 kg moved" on the workout log, on the day
+ * page, and on the Graphs tab.
+ */
+export function useSessionVolume(): (session: WorkoutSession) => number {
+  const exercises = useAllExercises();
+  const options = useMeasurementOptions();
+  const weightOnDate = useWeightResolver();
+
+  return useMemo(() => {
+    const kindOf = new Map(exercises.map((item) => [item.id, item.measurementKind]));
+    return (session: WorkoutSession) => session.entries.reduce(
+      (total, entry) => total + volumeKg(
+        entry.sets,
+        measurementBasis(options, kindOf.get(entry.exerciseId) ?? ''),
+        weightOnDate(session.date),
+      ),
+      0,
+    );
+  }, [exercises, options, weightOnDate]);
+}
+
 /* -------------------------------------------------- history, per exercise */
 
 /*
@@ -103,6 +203,7 @@ export function useWorkoutSession(date: string | undefined): WorkoutSession | un
 /** Past sessions for one exercise, newest first. */
 export function useExerciseHistory(exerciseId: string | undefined): ExerciseHistoryEntry[] {
   const history = useWorkoutHistory();
+  const load = useLoadResolver();
   return useMemo(() => {
     if (!exerciseId) return [];
     const out: ExerciseHistoryEntry[] = [];
@@ -117,7 +218,19 @@ export function useExerciseHistory(exerciseId: string | undefined): ExerciseHist
       const partCounts = new Map<number, number>();
       out.push({
         date: session.date,
-        topSetKg: Math.max(...entry.sets.map((set) => set.weightKg)),
+        /*
+          Resolved, while the per-set rows below stay exactly as stored.
+
+          The two are read for different jobs and must not be conflated. This
+          is a *figure*, shown as the day's top set, so it has to be what was
+          lifted. The rows are the log, and two callers — the set logger and
+          the exercise sheet — apply the load rule to them themselves; doing
+          it here as well would add the body weight twice on a `bodyweight_plus`
+          exercise and quietly double every weighted dip.
+        */
+        topSetKg: Math.max(
+          ...entry.sets.map((set) => load(exerciseId, session.date, set)),
+        ),
         note: entry.note || null,
         sets: entry.sets.map((set, index) => {
           const partNumber = (partCounts.get(set.setNumber) ?? 0) + 1;
@@ -135,12 +248,13 @@ export function useExerciseHistory(exerciseId: string | undefined): ExerciseHist
       });
     }
     return out;
-  }, [history, exerciseId]);
+  }, [history, exerciseId, load]);
 }
 
 /** When each exercise was last done, and the shape of that session. */
 export function useLastPerformedAll(): Record<string, LastPerformed> {
   const history = useWorkoutHistory();
+  const load = useLoadResolver();
   return useMemo(() => {
     const out: Record<string, LastPerformed> = {};
     // History is newest first, so the first sighting of an exercise is the most
@@ -150,7 +264,9 @@ export function useLastPerformedAll(): Record<string, LastPerformed> {
         if (out[entry.exerciseId] || entry.sets.length === 0) continue;
         out[entry.exerciseId] = {
           date: session.date,
-          topKg: Math.max(...entry.sets.map((set) => set.weightKg)),
+          topKg: Math.max(
+            ...entry.sets.map((set) => load(entry.exerciseId, session.date, set)),
+          ),
           reps: entry.sets[0].reps,
           // Sets, not rows — a dropped set is one set, however many parts.
           sets: countSets(entry.sets),
@@ -158,7 +274,7 @@ export function useLastPerformedAll(): Record<string, LastPerformed> {
       }
     }
     return out;
-  }, [history]);
+  }, [history, load]);
 }
 
 export function useLastPerformed(exerciseId: string | undefined): LastPerformed | undefined {
@@ -181,17 +297,19 @@ export function useLastSessionSummary(): Record<string, string> {
 /** The heaviest set ever logged, per exercise. */
 export function useBestWeights(): Record<string, number> {
   const history = useWorkoutHistory();
+  const load = useLoadResolver();
   return useMemo(() => {
     const out: Record<string, number> = {};
     for (const session of history) {
       for (const entry of session.entries) {
         for (const set of entry.sets) {
-          out[entry.exerciseId] = Math.max(out[entry.exerciseId] ?? 0, set.weightKg);
+          const kg = load(entry.exerciseId, session.date, set);
+          out[entry.exerciseId] = Math.max(out[entry.exerciseId] ?? 0, kg);
         }
       }
     }
     return out;
-  }, [history]);
+  }, [history, load]);
 }
 
 /**
@@ -202,26 +320,31 @@ export function useBestWeights(): Record<string, number> {
  * row showing only the weight invites the wrong comparison. Same traversal,
  * one more field.
  *
- * A bodyweight exercise has no weight to rank by, so its best is whichever
- * set came first — the same behaviour `useBestWeights` has always had, and
- * the reason the reps are worth showing beside it.
+ * **`weightKg` here is the load, not the stored number.** A bodyweight
+ * exercise reported `12 × 0` everywhere this hook is read, because the row it
+ * ranks over holds nothing to type. Resolved through `useLoadResolver`, a set
+ * of twelve pull-ups at 82 kg ranks — and reads — as the 984 kg of work it
+ * was. Ties break on whichever came first, which is the behaviour a set of
+ * pure bodyweight work has always had.
  */
 export function useBestSets(): Record<string, { reps: number; weightKg: number }> {
   const history = useWorkoutHistory();
+  const load = useLoadResolver();
   return useMemo(() => {
     const out: Record<string, { reps: number; weightKg: number }> = {};
     for (const session of history) {
       for (const entry of session.entries) {
         for (const set of entry.sets) {
+          const weightKg = load(entry.exerciseId, session.date, set);
           const best = out[entry.exerciseId];
-          if (!best || set.weightKg > best.weightKg) {
-            out[entry.exerciseId] = { reps: set.reps, weightKg: set.weightKg };
+          if (!best || weightKg > best.weightKg) {
+            out[entry.exerciseId] = { reps: set.reps, weightKg };
           }
         }
       }
     }
     return out;
-  }, [history]);
+  }, [history, load]);
 }
 
 /**
@@ -238,6 +361,7 @@ export function useBestSets(): Record<string, { reps: number; weightKg: number }
  */
 export function useTopSetSeries(points: number = 6): Record<string, number[]> {
   const history = useWorkoutHistory();
+  const load = useLoadResolver();
   return useMemo(() => {
     const out: Record<string, number[]> = {};
     // History is newest first, so build backwards and reverse at the end.
@@ -246,7 +370,9 @@ export function useTopSetSeries(points: number = 6): Record<string, number[]> {
         if (entry.sets.length === 0) continue;
         const series = out[entry.exerciseId] ?? [];
         if (series.length >= points) continue;
-        series.push(Math.max(...entry.sets.map((set) => set.weightKg)));
+        series.push(Math.max(
+          ...entry.sets.map((set) => load(entry.exerciseId, session.date, set)),
+        ));
         out[entry.exerciseId] = series;
       }
     }
@@ -254,7 +380,7 @@ export function useTopSetSeries(points: number = 6): Record<string, number[]> {
       out[id] = series.length < 2 ? [] : series.reverse();
     }
     return out;
-  }, [history, points]);
+  }, [history, points, load]);
 }
 
 export function useBestWeight(exerciseId: string | undefined): number {

@@ -2,9 +2,9 @@ import { Text, View } from 'react-native';
 import { BarbellIcon, CheckCircleIcon, ClockIcon } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
-import { measurementBasis, useExercises, useMeasurementOptions } from '@/features/gym';
+import { useBasisResolver, useLoadResolver, useSessionVolume } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { countSets, formatKg, volumeKg } from '@/lib';
+import { countSets, formatKg } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { WorkoutSession } from '@/types';
 
@@ -31,40 +31,31 @@ interface Props {
 export function FinishedSessionCard({ session, index, total }: Props) {
   const styles = useStyles();
 
-  const exercises = useExercises();
-  const measurements = useMeasurementOptions();
   /*
     The weight in force on the day this session happened, not today's. A
     card for last Tuesday must not change because you stepped on the scales
     this morning — see `weightOn`.
   */
   const bodyweight = useWeightOn(session.date);
+  const load = useLoadResolver();
+  const basisOf = useBasisResolver();
+  const volumeOf = useSessionVolume();
 
   // Sets, not rows: a set dropped into a second weight is still one set.
   const sets = session.entries.reduce((count, entry) => count + countSets(entry.sets), 0);
 
   /*
-    Volume through `volumeKg`, not `reps × weightKg`.
+    Volume through the shared rule, not `reps × weightKg`.
 
     Computing it here by hand was wrong for exactly the exercises the body
     weight exists for: a pull-up logs no weight, so multiplying by
-    `weightKg` scored a whole session of them as nothing moved. The rule for
-    what a set actually lifted lives in one place and this is one of its
-    callers.
+    `weightKg` scored a whole session of them as nothing moved.
   */
-  const volume = session.entries.reduce((sum, entry) => {
-    const exercise = exercises.find((item) => item.id === entry.exerciseId);
-    return sum + volumeKg(
-      entry.sets,
-      measurementBasis(measurements, exercise?.measurementKind ?? ''),
-      bodyweight,
-    );
-  }, 0);
+  const volume = volumeOf(session);
 
   /** True when a bodyweight movement here had no weight to be scored against. */
   const unweighed = bodyweight === 0 && session.entries.some((entry) => {
-    const exercise = exercises.find((item) => item.id === entry.exerciseId);
-    const basis = measurementBasis(measurements, exercise?.measurementKind ?? '');
+    const basis = basisOf(entry.exerciseId);
     return basis === 'bodyweight' || basis === 'bodyweight_plus';
   });
 
@@ -107,7 +98,10 @@ export function FinishedSessionCard({ session, index, total }: Props) {
           <View key={entry.exerciseId} style={styles.row}>
             <Text style={styles.name} numberOfLines={1}>{entry.name}</Text>
             <Text style={styles.count}>
-              {countSets(entry.sets)} × {topOf(entry.sets)}
+              {countSets(entry.sets)} × {topOf(
+                entry.sets,
+                (set) => load(entry.exerciseId, session.date, set),
+              )}
             </Text>
           </View>
         ))}
@@ -116,11 +110,24 @@ export function FinishedSessionCard({ session, index, total }: Props) {
   );
 }
 
-/** The heaviest set of the lot, or the rep count when nothing was loaded. */
-function topOf(sets: { reps: number; weightKg: number }[]): string {
+/**
+ * The heaviest set of the lot, by what it actually moved.
+ *
+ * **Ranked and printed through the resolved load, not through `weightKg`.**
+ * The stored number is zero for a pull-up and the belt alone for a weighted
+ * dip, so this used to pick whichever row came first among a session of equal
+ * zeroes and then report it as a rep count. Falling back to reps is still
+ * right when there is no body weight on record — that is a real "we cannot
+ * say", not a bodyweight exercise being scored as nothing.
+ */
+function topOf(
+  sets: { reps: number; weightKg: number }[],
+  loadOf: (set: { reps: number; weightKg: number }) => number,
+): string {
   if (sets.length === 0) return '—';
-  const heaviest = sets.reduce((best, set) => (set.weightKg > best.weightKg ? set : best));
-  return heaviest.weightKg > 0 ? formatKg(heaviest.weightKg) : `${heaviest.reps} reps`;
+  const heaviest = sets.reduce((best, set) => (loadOf(set) > loadOf(best) ? set : best));
+  const kg = loadOf(heaviest);
+  return kg > 0 ? formatKg(kg) : `${heaviest.reps} reps`;
 }
 
 function Stat({ icon, value }: { icon: React.ReactNode; value: string }) {

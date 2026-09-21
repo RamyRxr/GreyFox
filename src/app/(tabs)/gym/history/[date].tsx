@@ -10,11 +10,10 @@ import {
   SectionDivider, StatRow, StatTile,
 } from '@/components';
 import {
-  measurementBasis, useExerciseThumbnails, useExercises, useMeasurementOptions,
+  useExerciseThumbnails, useLoadResolver, useSessionVolume,
   useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
-import { useWeightOn } from '@/features/body';
-import { countSets, formatKg, groupSets, loadKg, relativeDay, todayKey } from '@/lib';
+import { countSets, formatKg, groupSets, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -32,9 +31,6 @@ export default function WorkoutSessionScreen() {
   const params = useLocalSearchParams<{ date: string }>();
   const history = useWorkoutHistory();
   const thumbnails = useExerciseThumbnails();
-  const exercises = useExercises();
-  const measurements = useMeasurementOptions();
-  const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const templates = useWorkoutTemplates();
   const { addTemplate, addExerciseToTemplate } = useTemplateActions();
 
@@ -46,15 +42,17 @@ export default function WorkoutSessionScreen() {
   const session = history[index];
 
   /*
-    The body weight in force on *this* session's date, not today's. Scoring a
+    What each set moved and what the day came to, both scored against the body
+    weight in force on *this* session's date rather than today's. Scoring a
     session from March against this morning's reading would rewrite it every
-    time you step on the scales — see `weightOn`.
+    time you step on the scales — see `useLoadResolver`.
 
     Above the "not found" guard below, because a hook cannot be called after an
     early return: stepping off the end of the history would change how many
     hooks this component ran and React would throw.
   */
-  const bodyweight = useWeightOn(session?.date ?? todayKey());
+  const load = useLoadResolver();
+  const volumeOf = useSessionVolume();
 
   if (!session) {
     return (
@@ -70,17 +68,20 @@ export default function WorkoutSessionScreen() {
     );
   }
 
-  const basisOf = (exerciseId: string) =>
-    measurementBasis(measurements, byId.get(exerciseId)?.measurementKind ?? '');
-
   // Sets, not rows: a set dropped into a second weight is still one set.
   const sets = session.entries.reduce((count, entry) => count + countSets(entry.sets), 0);
-  const volume = session.entries.reduce(
-    (sum, entry) => sum + entry.sets.reduce((v, set) => v + set.reps * set.weightKg, 0),
-    0,
-  );
+  /*
+    Both through the load rule, not through `weightKg`.
+
+    These two figures at the top of the screen were reducing over the stored
+    number while the per-exercise rows below them already resolved it, so a
+    session of pull-ups headlined "0 kg moved, best 0 kg" above rows that
+    named the real loads. See `useSessionVolume` and `useLoadResolver`.
+  */
+  const volume = volumeOf(session);
   const best = Math.max(
-    ...session.entries.flatMap((entry) => entry.sets.map((set) => set.weightKg)),
+    ...session.entries.flatMap((entry) =>
+      entry.sets.map((set) => load(entry.exerciseId, session.date, set))),
     0,
   );
 
@@ -197,7 +198,10 @@ export default function WorkoutSessionScreen() {
         before you have read its name.
       */}
       {session.entries.map((entry) => {
-        const topSet = Math.max(...entry.sets.map((set) => set.weightKg), 0);
+        const topSet = Math.max(
+          ...entry.sets.map((set) => load(entry.exerciseId, session.date, set)),
+          0,
+        );
         const thumb = thumbnails[entry.exerciseId];
         return (
           <Card key={entry.exerciseId}>
@@ -237,7 +241,7 @@ export default function WorkoutSessionScreen() {
                             weight log exists for. See `loadKg`.
                           */}
                           <Text style={styles.setWeight}>
-                            {round1(loadKg(part, basisOf(entry.exerciseId), bodyweight))}
+                            {load(entry.exerciseId, session.date, part)}
                           </Text>
                         </Fragment>
                       ))}
@@ -296,10 +300,11 @@ function Step({
   );
 }
 
-/** One decimal, so a bodyweight of 82.4 does not print fifteen of them. */
-function round1(value: number): number {
-  return Math.round(value * 10) / 10;
-}
+/*
+  `round1` used to live here, because this screen applied the load rule itself
+  and had to tidy the float afterwards. Both now happen inside
+  `useLoadResolver`, so there is nothing left to round.
+*/
 
 const useStyles = makeStyles((t) => ({
   /* Fills once this session's shape is already a template. */

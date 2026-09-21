@@ -44,5 +44,13 @@ export {
   useAllGymMinutes, useGymMinutes,
   useExerciseHistory, useLastPerformedAll, useLastPerformed, useLastSessionSummary,
   useBestWeights, useBestWeight, useBestSets, useTopSetSeries, useVolumeByGroup,
+  /*
+    The load rule, as screens should reach it.
+
+    Exported so nothing outside this feature has to look a measurement basis up
+    for itself — four screens did, through `useExercises`, and silently scored
+    an archived exercise's whole history as zero. See `useLoadResolver`.
+  */
+  useLoadResolver, useBasisResolver, useSessionVolume,
   type LastPerformed,
 } from './history';

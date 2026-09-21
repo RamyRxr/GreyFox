@@ -7,7 +7,7 @@ import {
 import {
   Card, EmptyState, Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
-import { useWorkoutHistory } from '@/features/gym';
+import { useSessionVolume, useWorkoutHistory } from '@/features/gym';
 import { countSets, formatKg, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -24,6 +24,14 @@ export default function WorkoutHistoryScreen() {
 
   const router = useRouter();
   const history = useWorkoutHistory();
+  /*
+    What each session actually moved, rather than `reps × weightKg`.
+
+    The stored number is zero for a pull-up and the belt alone for a weighted
+    dip, so a session of either read as no volume at all in this list while the
+    same session's own page named a real figure. See `useSessionVolume`.
+  */
+  const volumeOf = useSessionVolume();
 
   const totalMinutes = history.reduce((sum, session) => sum + session.minutes, 0);
   // Sets, not rows: a set dropped into a second weight is still one set.
@@ -73,11 +81,7 @@ export default function WorkoutHistoryScreen() {
               (count, entry) => count + countSets(entry.sets),
               0,
             );
-            const volume = session.entries.reduce(
-              (sum, entry) =>
-                sum + entry.sets.reduce((v, set) => v + set.reps * set.weightKg, 0),
-              0,
-            );
+            const volume = volumeOf(session);
             return (
               <View
                 key={session.date}

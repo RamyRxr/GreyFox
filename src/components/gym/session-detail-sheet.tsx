@@ -9,9 +9,10 @@ import { Card, CardLabel } from '../layout/card';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest, loadKg } from '@/lib';
+import { useWeightResolver } from '@/features/body';
 import { colors, makeStyles, springs, typography } from '@/theme';
-import type { ExerciseHistoryEntry } from '@/types';
+import type { ExerciseHistoryEntry, MeasurementKind } from '@/types';
 
 interface Props {
   visible: boolean;
@@ -19,6 +20,14 @@ interface Props {
   inline?: boolean;
   exerciseName: string;
   entry: ExerciseHistoryEntry | null;
+  /**
+   * Which arithmetic this exercise is measured by — see `measurementBasis`.
+   *
+   * Without it every figure on this sheet was the *stored* number, which is
+   * not the number lifted for two of the three kinds: a session of pull-ups
+   * read "bodyweight" on every row, a top set of 0 kg and a volume of nothing.
+   */
+  basis: MeasurementKind;
   /** The rest that was in force, for the third stat tile. */
   restSeconds: number;
   onClose: () => void;
@@ -37,13 +46,26 @@ interface Props {
  * The heaviest set of the day takes the flame, matching the exercise page.
  */
 export function SessionDetailSheet({
-  visible, inline, exerciseName, entry, restSeconds, onClose,
+  visible, inline, exerciseName, entry, basis, restSeconds, onClose,
 }: Props) {
   const styles = useStyles();
+  /* Above the guard: a hook cannot be called after an early return. */
+  const weightOnDate = useWeightResolver();
 
   if (!entry) return null;
 
-  const sets = entry.sets;
+  /*
+    Every row scored by what it actually moved, against the weight in force on
+    **this session's own date** — not today's. A sheet for last March that
+    changes because you stepped on the scales this morning is a sheet that
+    cannot be trusted about anything. See `loadKg` and `weightOn`.
+  */
+  const bodyweight = weightOnDate(entry.date);
+  const sets = entry.sets.map((set) => ({
+    ...set,
+    weightKg: Math.round(loadKg(set, basis, bodyweight) * 10) / 10,
+  }));
+
   /* Sets, not rows: a set dropped into a second weight is still one set. */
   const setCount = countSets(sets);
   const top = sets.reduce((best, set) => Math.max(best, set.weightKg), 0);

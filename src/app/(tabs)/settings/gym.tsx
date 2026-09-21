@@ -534,6 +534,7 @@ export default function GymSettingsScreen() {
         visible={sessionOpen}
         exerciseName={readExercise?.name ?? 'Exercise'}
         entry={openSession}
+        basis={measurementBasis(measurementOptions, readExercise?.measurementKind ?? '')}
         restSeconds={restSeconds}
         onClose={() => setSessionDate(null)}
       />
