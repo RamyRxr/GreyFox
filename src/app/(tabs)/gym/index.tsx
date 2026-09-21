@@ -7,13 +7,14 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  CategoryPicker, ExerciseFormHost, NameDialog, Screen, ScreenHeader, SectionDivider,
-  Sparkline, TemplateBrowseHost,
+  BrowseSheet, CategoryPicker, ExerciseCard, ExerciseDetailHost, ExerciseFormHost,
+  NameDialog, Screen, ScreenHeader, SectionDivider, Sparkline, TemplateBrowseHost,
 } from '@/components';
 import {
-  useAddMuscleGroup, useBestWeights, useExerciseCounts, useExercises, useMuscleGroups,
-  useWorkoutHistory, useWorkoutTemplates,
+  useAddMuscleGroup, useBestWeights, useExerciseCounts, useExercises,
+  useLastPerformedAll, useMuscleGroups, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
+import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useStreak } from '@/features/settings';
 import { formatKg, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
@@ -39,6 +40,9 @@ export default function MuscleGroupsScreen() {
   const counts = useExerciseCounts();
   const exercises = useExercises();
   const best = useBestWeights();
+  const lastPerformed = useLastPerformedAll();
+  const pinnedExerciseIds = usePinnedIds('exercise');
+  const togglePin = useTogglePin();
   const templates = useWorkoutTemplates();
   const history = useWorkoutHistory();
   const addMuscleGroup = useAddMuscleGroup();
@@ -57,6 +61,10 @@ export default function MuscleGroupsScreen() {
   }>({ open: false, opens: 0 });
   const [addingCategory, setAddingCategory] = useState(false);
   const [browsingTemplates, setBrowsingTemplates] = useState(false);
+  const [searching, setSearching] = useState(false);
+  /** The exercise opened from the search, over the results rather than away. */
+  const [reading, setReading] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   const recent = exercises.slice(0, 3);
   const lastSession = history[0];
@@ -70,10 +78,44 @@ export default function MuscleGroupsScreen() {
         streak={streak}
       />
 
-      <Pressable style={styles.search} accessibilityRole="search">
-        <MagnifyingGlassIcon size={15} color={colors.textMuted} />
-        <Text style={styles.searchLabel}>Search exercises</Text>
-      </Pressable>
+      {/*
+        Search, and the two ways to add, on one row.
+
+        **The search did nothing at all before this** — a `Pressable` with no
+        `onPress`, so the most prominent control on the tab was scenery. It
+        opens the library as a window now: every exercise, filtered as you
+        type, over the page rather than instead of it.
+
+        The two add buttons moved up here from a section of their own further
+        down. They are what you reach for when the search comes back empty,
+        and the moment you find out a thing is missing is while looking for
+        it — so they belong beside the looking, not below the fold. Icons
+        rather than labels, because at this width two words would wrap and
+        the pairing with the magnifier is what makes the row read as one
+        control strip.
+      */}
+      <View style={styles.searchRow}>
+        <Pressable
+          style={styles.search}
+          onPress={() => setSearching(true)}
+          accessibilityRole="search"
+          accessibilityLabel="Search exercises"
+        >
+          <MagnifyingGlassIcon size={15} color={colors.textMuted} />
+          <Text style={styles.searchLabel}>Search exercises</Text>
+        </Pressable>
+
+        <AddBeside
+          icon={<BarbellIcon size={16} color={colors.accent} />}
+          label="New exercise"
+          onPress={() => setPickingCategory(true)}
+        />
+        <AddBeside
+          icon={<ClipboardTextIcon size={16} color={colors.accent} />}
+          label="New template"
+          onPress={() => setBrowsingTemplates(true)}
+        />
+      </View>
 
       {/* Was a hand-rolled uppercase label; the app has a rule for this. */}
       <SectionDivider
@@ -86,16 +128,33 @@ export default function MuscleGroupsScreen() {
           are looking when you want to, which makes the rule above them the
           one place the way there belongs.
         */
+        /*
+          Adding a category lives here rather than beside the search, because
+          the row up there is about exercises and templates — the two things
+          you *make*. A category is the shelf they go on, and the moment you
+          want a new shelf is while looking at the ones you have.
+        */
         action={
-          <Pressable
-            style={styles.ruleAction}
-            onPress={() => router.push('/settings/gym')}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Category settings"
-          >
-            <GearSixIcon size={14} color={colors.textSecondary} />
-          </Pressable>
+          <View style={styles.ruleActions}>
+            <Pressable
+              style={styles.ruleAction}
+              onPress={() => setAddingCategory(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="New category"
+            >
+              <PlusIcon size={14} color={colors.accent} weight="bold" />
+            </Pressable>
+            <Pressable
+              style={styles.ruleAction}
+              onPress={() => router.push('/settings/gym')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Category settings"
+            >
+              <GearSixIcon size={14} color={colors.textSecondary} />
+            </Pressable>
+          </View>
         }
       />
 
@@ -127,31 +186,6 @@ export default function MuscleGroupsScreen() {
             );
           })}
         </View>
-      </View>
-
-      <SectionDivider
-        label="Add"
-        icon={<PlusIcon size={13} color={colors.textSecondary} />}
-      />
-
-      {/* The two ways to grow the library, side by side and equally weighted. */}
-      <View style={styles.actions}>
-        <Pressable
-          style={styles.action}
-          onPress={() => setPickingCategory(true)}
-          accessibilityRole="button"
-        >
-          <BarbellIcon size={17} color={colors.accent} />
-          <Text style={styles.actionLabel}>New exercise</Text>
-        </Pressable>
-        <Pressable
-          style={styles.action}
-          onPress={() => setAddingCategory(true)}
-          accessibilityRole="button"
-        >
-          <SquaresFourIcon size={17} color={colors.accent} />
-          <Text style={styles.actionLabel}>New category</Text>
-        </Pressable>
       </View>
 
       <SectionDivider
@@ -259,6 +293,65 @@ export default function MuscleGroupsScreen() {
         }}
       />
 
+      {/*
+        The library, searchable, as a window.
+
+        `BrowseSheet` is the same component the workout builder picks
+        exercises with, which is the point: searching the library from Gym
+        and searching it mid-session are the same act, and two hand-rolled
+        search lists would drift apart by a field within a month.
+      */}
+      <BrowseSheet
+        window
+        size="tall"
+        visible={searching && reading === null}
+        title="Search exercises"
+        onClose={() => setSearching(false)}
+        items={exercises}
+        keyOf={(exercise) => exercise.id}
+        nameText={(exercise) => exercise.name}
+        searchText={(exercise) =>
+          `${exercise.name} ${exercise.equipment ?? ''} ${
+            groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? ''
+          }`
+        }
+        placeholder="Search exercises"
+        emptyHint={
+          exercises.length === 0
+            ? 'Your library is empty. Add an exercise with the button beside the search.'
+            : 'Nothing matches that.'
+        }
+        emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
+        onNew={() => { setSearching(false); setPickingCategory(true); }}
+        newLabel="New exercise"
+        renderItem={(exercise) => (
+          <ExerciseCard
+            exercise={exercise}
+            pinned={pinnedExerciseIds.includes(exercise.id)}
+            last={lastPerformed[exercise.id]}
+            bestKg={best[exercise.id] ?? 0}
+            onOpen={() => setReading(exercise.id)}
+            onTogglePin={() => togglePin('exercise', exercise.id)}
+          />
+        )}
+      />
+
+      {/* Over the results, so closing it returns to the search, not the tab. */}
+      <ExerciseDetailHost
+        visible={reading !== null && editing === null}
+        exerciseId={reading}
+        onClose={() => setReading(null)}
+        onEdit={() => setEditing(reading)}
+      />
+
+      {/* Keyed per open, so each edit starts from the exercise as it is now. */}
+      <ExerciseFormHost
+        key={`search-exercise-edit-${editing ?? 'none'}`}
+        visible={editing !== null}
+        exerciseId={editing}
+        onClose={() => setEditing(null)}
+      />
+
       <NameDialog
         visible={addingCategory}
         title="New category"
@@ -274,8 +367,65 @@ export default function MuscleGroupsScreen() {
   );
 }
 
+/**
+ * One of the two add buttons beside the search.
+ *
+ * Square and icon-only: at this width a label would wrap, and next to the
+ * magnifier the three shapes read as one strip of controls rather than as a
+ * search with two unrelated things after it. The plus is a badge on the
+ * corner rather than a second icon, so the button still says *what* it makes
+ * before it says that it makes one.
+ */
+function AddBeside({
+  icon, label, onPress,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onPress: () => void;
+}) {
+  const styles = useStyles();
+
+  return (
+    <Pressable
+      style={styles.addBeside}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      {icon}
+      <View style={styles.addBadge}>
+        <PlusIcon size={8} color={colors.onAccent} weight="bold" />
+      </View>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((t) => ({
+  searchRow: { flexDirection: 'row', alignItems: 'stretch', gap: t.spacing.sm },
+  addBeside: {
+    width: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
+    borderWidth: 1,
+    borderColor: t.colors.divider,
+  },
+  /* On the corner, so the icon still says which thing gets made. */
+  addBadge: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.accent,
+  },
+  ruleActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   search: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
@@ -324,19 +474,6 @@ const useStyles = makeStyles((t) => ({
   },
   tileCountEmpty: { color: t.colors.neutral700 },
   tileUnit: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
-  actions: { flexDirection: 'row', gap: t.spacing.sm },
-  action: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: t.spacing.lg,
-    borderRadius: t.radius.lg,
-    backgroundColor: t.colors.accentMuted,
-    borderWidth: 1,
-    borderColor: t.colors.accent + '44',
-  },
-  actionLabel: { ...typography.label, color: t.colors.accent, fontWeight: '600' },
   // Bigger than a row, smaller than a card of its own — these are destinations,
   // not list items.
   feature: {
