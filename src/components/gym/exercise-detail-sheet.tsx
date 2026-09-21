@@ -15,7 +15,8 @@ import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest, groupSets } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg } from '@/lib';
+import { useWeightResolver } from '@/features/body';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind } from '@/types';
 
@@ -68,10 +69,33 @@ export function ExerciseDetailSheet({
   onAddMedia, onRemoveMedia, onOpenSession,
 }: Props) {
   const styles = useStyles();
+  /* Above the guard: a hook cannot be called after an early return. */
+  const weightOnDate = useWeightResolver();
 
   if (!exercise) return null;
 
-  const allParts = history.flatMap((entry) => entry.sets);
+  /*
+    Loads, resolved per session date.
+
+    **The stored number is not the number lifted.** A pull-up stores zero, so
+    every figure below — the best set, the chart's bars, the history rows —
+    read as nothing for exactly the exercises the body weight log exists for:
+    a whole chart of zero-height bars under "0 kg best". A weighted dip stores
+    only the belt and understated by your entire body.
+
+    Resolved against the weight in force on each session's **own** date, so a
+    chart of last year does not redraw itself every time you step on the
+    scales. See `loadKg` and `weightOn`.
+  */
+  const loadsOn = (entry: ExerciseHistoryEntry) => {
+    const bodyweight = weightOnDate(entry.date);
+    return entry.sets.map((set) => ({
+      ...set,
+      weightKg: round1(loadKg(set, basis, bodyweight)),
+    }));
+  };
+
+  const allParts = history.flatMap(loadsOn);
   const best = allParts.reduce((top, set) => Math.max(top, set.weightKg), 0);
   /*
     Reps per *set*, not per row.
@@ -90,7 +114,7 @@ export function ExerciseDetailSheet({
   // bar in bands, not two bars pretending to be two sets.
   const sessions: SessionBars[] = [...history].reverse().map((entry) => ({
     date: entry.date,
-    sets: groupSets(entry.sets).map((set) =>
+    sets: groupSets(loadsOn(entry)).map((set) =>
       set.map((part) => ({ reps: part.reps, weightKg: part.weightKg }))),
   }));
 
@@ -452,6 +476,11 @@ function openLink(link: string): void {
   Linking.openURL(normaliseUrl(link)).catch(() => {
     Alert.alert('Could not open that link', link);
   });
+}
+
+/** One decimal, so a bodyweight of 82.4 does not print fifteen of them. */
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
 }
 
 const useStyles = makeStyles((t) => ({
