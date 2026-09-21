@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  CaretRightIcon, ClipboardTextIcon, MinusIcon, PlusIcon,
+  CaretRightIcon, ClipboardTextIcon,
   SquaresFourIcon, TimerIcon,
 } from 'phosphor-react-native';
 
 import {
   AddButton, BrowseSheet, Card, CardLabel, EmptyState, ExerciseCard,
   ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupGrid,
-  Screen, ScreenHeader, SectionDivider, SessionDetailSheet, TemplateCard,
-  TemplateDetailSheet, TemplateFormSheet, TextField, UndoBar,
+  Screen, ScreenHeader, SectionDivider, SessionDetailSheet, Stepper, TemplateCard,
+  TemplateDetailSheet, TemplateFormSheet, UndoBar,
 } from '@/components';
 import {
   measurementBasis, useAddMeasurementOption, useAddMuscleGroup, useBestWeights,
@@ -20,7 +20,7 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { parseNumber } from '@/lib';
+import { formatRestTight } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -183,16 +183,6 @@ export default function GymSettingsScreen() {
 
   const restSeconds = settings.restTimerSeconds;
 
-  const setRest = (text: string) => {
-    const seconds = parseNumber(text);
-    if (seconds === null) return;
-    updateSettings({
-      restTimerSeconds: Math.min(Math.max(Math.round(seconds), REST_MIN_SECONDS), REST_MAX_SECONDS),
-    });
-  };
-
-  const nudgeRest = (by: number) => setRest(String(restSeconds + by));
-
   const deleteExercise = (exercise: Exercise) => {
     // Snapshot the templates holding it *before* archiving, which strips it
     // out of all of them. Without this the undo brings back an exercise that
@@ -321,33 +311,18 @@ export default function GymSettingsScreen() {
           <CardLabel>Between sets</CardLabel>
           <View style={styles.rest}>
             <Stepper
-              icon={<MinusIcon size={16} color={colors.accent} weight="bold" />}
-              onPress={() => nudgeRest(-REST_STEP_SECONDS)}
-              disabled={restSeconds <= REST_MIN_SECONDS}
-              label={`${REST_STEP_SECONDS} seconds less rest`}
-            />
-
-            <View style={styles.restBox}>
-              <TextField
-                style={styles.restInput}
-                value={String(restSeconds)}
-                onChangeText={setRest}
-                keyboardType="number-pad"
-                accessibilityLabel="Default rest in seconds"
-              />
-              <Text style={styles.restUnit}>seconds</Text>
-            </View>
-
-            <Stepper
-              icon={<PlusIcon size={16} color={colors.accent} weight="bold" />}
-              onPress={() => nudgeRest(REST_STEP_SECONDS)}
-              disabled={restSeconds >= REST_MAX_SECONDS}
-              label={`${REST_STEP_SECONDS} seconds more rest`}
+              value={restSeconds}
+              display={formatRestTight(restSeconds)}
+              min={REST_MIN_SECONDS}
+              max={REST_MAX_SECONDS}
+              step={REST_STEP_SECONDS}
+              onChange={(next) => updateSettings({ restTimerSeconds: next })}
+              label="rest"
             />
           </View>
           <Text style={styles.restHint}>
             Counts down after every set and keeps running while you move between
-            tabs. A template can override it for one day.
+            tabs. Moves in {REST_STEP_SECONDS}s steps; a template keeps its own.
           </Text>
         </Card>
 
@@ -561,30 +536,6 @@ function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/** One side of the rest stepper. Square, accent-tinted, 46pt. */
-function Stepper({
-  icon, onPress, disabled, label,
-}: {
-  icon: React.ReactNode;
-  onPress: () => void;
-  disabled: boolean;
-  label: string;
-}) {
-  const styles = useStyles();
-
-  return (
-    <Pressable
-      style={[styles.stepper, disabled && styles.stepperDisabled]}
-      onPress={disabled ? undefined : onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-    >
-      {icon}
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   /* --- rest timer --- */
   rest: {
@@ -594,39 +545,6 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.spacing.lg,
     paddingTop: t.spacing.sm,
   },
-  stepper: {
-    width: 46,
-    height: 46,
-    borderRadius: t.radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.accentMuted,
-    borderWidth: 1,
-    borderColor: t.colors.accent + '44',
-  },
-  stepperDisabled: { opacity: 0.35 },
-  restBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-    height: 46,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.inset,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-  },
-  restInput: {
-    textAlign: 'center',
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-    color: t.colors.text,
-    // Without this the value visibly jitters as the stepper changes its width.
-    fontVariant: ['tabular-nums'],
-    paddingVertical: 0,
-  },
-  restUnit: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   restHint: {
     ...typography.caption,
     fontSize: 12,

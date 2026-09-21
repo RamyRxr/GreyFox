@@ -13,7 +13,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { WindowFrame } from '../layout/window-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import type { LastPerformed } from '@/features/gym';
-import { formatRest } from '@/lib';
+import { formatRest, formatSpanHm } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -24,7 +24,7 @@ interface Props {
   exercisesById: Map<string, Exercise>;
   /** The global rest, used when this template does not override it. */
   defaultRestSeconds: number;
-  /** How often it has been run and how long it actually takes. */
+  /** How often it has been run. The measured average lives with the history. */
   history: { times: number; avgMinutes: number | null };
   pinnedExerciseIds: string[];
   lastPerformed: Record<string, LastPerformed>;
@@ -75,16 +75,18 @@ export function TemplateDetailSheet({
   const missing = exercises.length - present.length;
 
   /*
-    The planned length is a fallback, not a peer of the measured one.
+    The length you set, not the length it has averaged.
 
-    A template that has been run seven times knows how long it takes; one that
-    has never been run only knows what was hoped for. Labelling them
-    differently is what stops a plan being read as a measurement.
+    It used to show the measured average once the template had been run, on
+    the reasoning that a template which has been done seven times knows how
+    long it takes better than the plan does. True, and not what this tile is
+    for: beside "rest" and "times done" it is read as part of the template's
+    *definition* — what this day is meant to be — and the average belongs
+    with the history rather than with the setting it silently replaced.
   */
-  const lengthValue = history.avgMinutes !== null
-    ? `${history.avgMinutes}`
-    : template.plannedMinutes !== null ? `${template.plannedMinutes}` : '—';
-  const lengthLabel = history.avgMinutes !== null ? 'min average' : 'min planned';
+  const lengthValue = template.plannedMinutes !== null
+    ? formatSpanHm(template.plannedMinutes)
+    : '—';
 
   const close = () => {
     setEditing(false);
@@ -125,7 +127,7 @@ export function TemplateDetailSheet({
       }
     >
       <StatRow>
-        <StatTile value={lengthValue} label={lengthLabel} />
+        <StatTile value={lengthValue} label="planned" />
         <StatTile value={formatRest(restSeconds)} label={overrides ? 'rest · custom' : 'rest'} accent />
         <StatTile value={String(history.times)} label="times done" />
       </StatRow>

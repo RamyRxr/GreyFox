@@ -69,6 +69,32 @@ export function formatRest(totalSeconds: number): string {
   return seconds === 0 ? `${minutes}m` : `${minutes}m ${seconds}s`;
 }
 
+/**
+ * Seconds -> `"45s"`, `"1m30s"`, `"2m"` — the tight form, for a stepper.
+ *
+ * Same figure as `formatRest`, without the space. A stepper sits between two
+ * buttons in half a card, and it is read as one token you are nudging rather
+ * than as a sentence — `1m 30s` there reads as two values, and it is the one
+ * place where losing the space costs nothing and buys the room the buttons
+ * need. Everywhere the rest is quoted in prose keeps `formatRest`.
+ */
+export function formatRestTight(totalSeconds: number): string {
+  return formatRest(totalSeconds).replace(' ', '');
+}
+
+/**
+ * Minutes -> `"0h0m"`, `"1h30m"` — a planned span, always both parts.
+ *
+ * Both halves always shown, including the zeros. A planned duration is a
+ * thing being dialled up and down, and a display that changes shape as it
+ * crosses an hour — `50m` becoming `1h 0m` — makes the number jump under
+ * the thumb that is pressing the button.
+ */
+export function formatSpanHm(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  return `${Math.floor(safe / 60)}h${safe % 60}m`;
+}
+
 /** Seconds -> `"32 min"`, for a duration being read rather than watched. */
 export function formatDuration(totalSeconds: number): string {
   const minutes = Math.round(totalSeconds / 60);

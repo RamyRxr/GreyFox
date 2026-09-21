@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
-  BarbellIcon, CheckIcon, ClipboardTextIcon, MinusIcon, NoteIcon, PlusIcon, TimerIcon,
+  BarbellIcon, CheckIcon, ClipboardTextIcon, MinusIcon, NoteIcon, TimerIcon,
 } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
@@ -12,23 +11,15 @@ import { SectionDivider } from '../layout/section-divider';
 import { BrowseSheet } from '../layout/browse-sheet';
 import { SheetFrame } from '../layout/sheet-frame';
 import { WindowFrame } from '../layout/window-frame';
-import { TextField } from '../ui/text-field';
-import { Toggle } from '../ui/toggle';
-import { formatRest, parseNumber } from '@/lib';
+import { Stepper } from '../ui/stepper';
+import { formatRestTight, formatSpanHm } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
 
 /** One tap of the rest stepper. Rest is adjusted in fives, never in ones. */
 const REST_STEP = 5;
 /** One tap of the duration stepper. A session is planned in five-minute blocks. */
-const MINUTES_STEP = 5;
-
-/**
- * How tall a stepper's value box is — and therefore how tall the inherited
- * reading that replaces it must be, so the card does not resize when the
- * switch is thrown.
- */
-const STEPPER_HEIGHT = 38;
+const MINUTES_STEP = 10;
 
 const REST_MAX = 60 * 60;
 const MINUTES_MAX = 8 * 60;
@@ -95,8 +86,6 @@ export function TemplateFormSheet({
   const [name, setName] = useState(template?.name ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
 
-  const [overridesRest, setOverridesRest] = useState(template?.restSeconds !== null
-    && template?.restSeconds !== undefined);
   const [rest, setRest] = useState(template?.restSeconds ?? defaultRestSeconds);
   const [minutes, setMinutes] = useState(template?.plannedMinutes ?? 0);
   /** What goes in the day. Held here and saved with the rest of the form. */
@@ -112,7 +101,7 @@ export function TemplateFormSheet({
     onSave({
       name: trimmed,
       description: description.trim(),
-      restSeconds: overridesRest ? rest : null,
+      restSeconds: rest,
       // Zero is "no plan", not a zero-minute session.
       plannedMinutes: minutes > 0 ? minutes : null,
       exerciseIds: chosen,
@@ -207,46 +196,29 @@ export function TemplateFormSheet({
       <Card>
         <CardLabel>How the day is paced</CardLabel>
 
-        <View style={styles.inheritRow}>
-          <View style={styles.inheritText}>
-            <Text style={styles.inheritLabel}>Set a rest just for this day</Text>
-            <Text style={styles.inheritHint}>
-              {overridesRest
-                ? 'This day ignores the global rest.'
-                : `Following the global ${formatRest(defaultRestSeconds)}, and will keep following it if you change it.`}
-            </Text>
-          </View>
-          <Toggle value={overridesRest} onValueChange={setOverridesRest} />
-        </View>
+        {/*
+          Both halves are always live now.
 
+          There used to be a switch above this — "set a rest just for this
+          day" — and below it the rest half stood as dead text reading the
+          global value until you threw it. That made the commonest edit a
+          two-step one, and it put a decision ("does this day inherit?") in
+          front of a number, when writing a different number *is* the
+          decision. A template now always carries its own rest; the global
+          one seeds it, which is what inheriting was worth.
+        */}
         <View style={styles.split}>
           <View style={styles.half}>
             <Text style={styles.halfLabel}>REST</Text>
-            {overridesRest ? (
-              <Animated.View
-                style={styles.halfFill}
-                entering={FadeIn.duration(180)}
-                exiting={FadeOut.duration(120)}
-              >
-                <Stepper
-                  value={rest}
-                  unit="seconds"
-                  display={formatRest(rest)}
-                  min={0}
-                  max={REST_MAX}
-                  step={REST_STEP}
-                  onChange={setRest}
-                  label="rest"
-                />
-              </Animated.View>
-            ) : (
-              /* Same height as the stepper it stands in for, so throwing the
-                 switch changes what the half says and not how tall it is. */
-              <View style={styles.inherited}>
-                <Text style={styles.inheritedValue}>{formatRest(defaultRestSeconds)}</Text>
-                <Text style={styles.inheritedLabel}>from Settings</Text>
-              </View>
-            )}
+            <Stepper
+              value={rest}
+              display={formatRestTight(rest)}
+              min={0}
+              max={REST_MAX}
+              step={REST_STEP}
+              onChange={setRest}
+              label="rest"
+            />
           </View>
 
           <View style={styles.splitRule} />
@@ -255,15 +227,14 @@ export function TemplateFormSheet({
             <Text style={styles.halfLabel}>DURATION</Text>
             <Stepper
               value={minutes}
-              unit="minutes"
-              display={minutes > 0 ? `${minutes}` : '—'}
+              display={formatSpanHm(minutes)}
               min={0}
               max={MINUTES_MAX}
               step={MINUTES_STEP}
               onChange={setMinutes}
               label="workout duration"
             />
-          </View>
+        </View>
         </View>
 
         <Text style={styles.cardHint}>
@@ -436,76 +407,6 @@ export function TemplateFormSheet({
   );
 }
 
-/**
- * A value between two steppers, with the number still typeable.
- *
- * Sized for half a card rather than a whole one. It used to be 46pt buttons
- * around a full-width box, which put a three-character number in the middle of
- * roughly 200 points of nothing — the box looked like it was waiting for a
- * sentence. Two of these now sit side by side in the space one of them had,
- * and the buttons came down with the box because a stepper that dwarfs its own
- * value reads as two buttons with a label between them.
- *
- * Still typeable, and the buttons keep a 44pt touch target through `hitSlop`
- * even though they draw at 30 — shrinking what a control looks like is not a
- * reason to shrink what it is.
- */
-function Stepper({
-  value, unit, display, min, max, step, onChange, label,
-}: {
-  value: number;
-  unit: string;
-  display: string;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (next: number) => void;
-  label: string;
-}) {
-  const styles = useStyles();
-
-  const clamp = (next: number) => Math.min(Math.max(Math.round(next), min), max);
-
-  return (
-    <View style={styles.stepperRow}>
-      <Pressable
-        style={[styles.stepperButton, value <= min && styles.stepperOff]}
-        hitSlop={7}
-        onPress={value <= min ? undefined : () => onChange(clamp(value - step))}
-        accessibilityRole="button"
-        accessibilityLabel={`Less ${label}`}
-        accessibilityState={{ disabled: value <= min }}
-      >
-        <MinusIcon size={13} color={colors.accent} weight="bold" />
-      </Pressable>
-
-      <View style={styles.valueBox}>
-        <TextField
-          style={styles.valueInput}
-          value={value > 0 ? String(value) : ''}
-          placeholder={display}
-          placeholderTextColor={colors.textFaint}
-          onChangeText={(text) => onChange(clamp(parseNumber(text) ?? 0))}
-          keyboardType="number-pad"
-          accessibilityLabel={label}
-        />
-        <Text style={styles.valueUnit}>{unit}</Text>
-      </View>
-
-      <Pressable
-        style={[styles.stepperButton, value >= max && styles.stepperOff]}
-        hitSlop={7}
-        onPress={value >= max ? undefined : () => onChange(clamp(value + step))}
-        accessibilityRole="button"
-        accessibilityLabel={`More ${label}`}
-        accessibilityState={{ disabled: value >= max }}
-      >
-        <PlusIcon size={13} color={colors.accent} weight="bold" />
-      </Pressable>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   action: { flex: 1 },
   off: { opacity: 0.4 },
@@ -570,30 +471,6 @@ const useStyles = makeStyles((t) => ({
   },
 
   /* --- the inherit switch --- */
-  inheritRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.lg,
-    paddingHorizontal: t.spacing.lg,
-    paddingVertical: t.spacing.md,
-  },
-  inheritText: { flex: 1, gap: 2 },
-  inheritLabel: { ...typography.row, color: t.colors.text },
-  inheritHint: { ...typography.caption, fontSize: 12, color: t.colors.textMuted, lineHeight: 15 },
-  inherited: {
-    height: STEPPER_HEIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-  },
-  inheritedValue: {
-    fontSize: 19,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    color: t.colors.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-  inheritedLabel: { ...typography.caption, fontSize: 11, color: t.colors.textFaint },
 
   /* --- the two halves --- */
   split: {
@@ -611,7 +488,6 @@ const useStyles = makeStyles((t) => ({
     paddingVertical: t.spacing.lg,
     paddingHorizontal: t.spacing.md,
   },
-  halfFill: { alignSelf: 'stretch' },
   halfLabel: {
     ...typography.cardLabel,
     fontSize: 11,
@@ -621,44 +497,4 @@ const useStyles = makeStyles((t) => ({
   splitRule: { width: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
 
   /* --- stepper --- */
-  stepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    gap: t.spacing.sm,
-  },
-  stepperButton: {
-    width: 30,
-    height: 30,
-    borderRadius: t.radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.accentMuted,
-    borderWidth: 1,
-    borderColor: t.colors.accent + '44',
-  },
-  stepperOff: { opacity: 0.35 },
-  valueBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: STEPPER_HEIGHT,
-    borderRadius: t.radius.sm,
-    backgroundColor: t.colors.inset,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-  },
-  valueInput: {
-    alignSelf: 'stretch',
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-    color: t.colors.text,
-    // Without this the value visibly jitters as the stepper changes its width.
-    fontVariant: ['tabular-nums'],
-    paddingVertical: 0,
-    height: 21,
-  },
-  valueUnit: { ...typography.caption, fontSize: 10.5, color: t.colors.textFaint },
 }));
