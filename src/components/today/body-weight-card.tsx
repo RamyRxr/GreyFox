@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 
@@ -71,6 +72,7 @@ export function BodyWeightCard({
     migration. Nobody says "one point seven five metres" about themselves.
   */
   const heightCm = heightM === null ? '' : String(Math.round(heightM * 100));
+  const weightText = trend.current === null ? '' : String(trend.current);
 
   /*
     Slot 3 of the data palette, not a new green.
@@ -89,6 +91,29 @@ export function BodyWeightCard({
   /* Nothing recorded yet means there is nothing to read, so it asks instead. */
   const showFields = editing || trend.current === null;
 
+  /*
+    What is in the boxes while they are open, which is not the same thing as
+    what is stored.
+
+    **The field used to be driven straight off the stored value, and that made
+    editing one destructive.** Backspacing through 82 to type 81 sent `8`, then
+    an empty string, then `8` again — three writes for one edit, and the empty
+    one deleted the day's row, at which point the carried-forward weight from
+    last week appeared in the box underneath the cursor. Typing then continued
+    from *that*.
+
+    A draft separates the two: the box holds whatever has been typed, and the
+    store is written only when the text is a whole number. Clearing the field
+    is still allowed to mean "remove this weigh-in", but it waits for the
+    field to be left rather than firing on the keystroke that passes through
+    empty on the way to a new value.
+
+    The draft lives in `Measure`, one per field, and is seeded at mount. The
+    fields are only on screen while the section is being edited, so closing it
+    unmounts them and the next open starts from the stored value again — which
+    is the reset, for free, with no effect to get wrong.
+  */
+
   return (
     <Card>
       {/*
@@ -102,23 +127,20 @@ export function BodyWeightCard({
       <View style={styles.quote}>
         <Text style={styles.quoteText}>
           {mood === 'empty'
-            ? 'Add your weight and height to start following your progress.'
+            ? 'Add your weight and height, to start following your progress.'
             : mood === 'fresh'
-              ? 'Nice — keep your weight updated to follow your progress better.'
-              : `Your last weight update was ${trend.daysSince} day${trend.daysSince === 1 ? '' : 's'} ago.`}
+              ? 'Nice, keep updating your weight value to get better tracking of your progress.'
+              : `Your last weight update was ${trend.daysSince} day${trend.daysSince === 1 ? '' : 's'} ago — enter the new one to notice the progress.`}
         </Text>
-        {mood === 'ageing' ? (
-          <Text style={styles.quoteSub}>Enter the new one to see the progress.</Text>
-        ) : null}
       </View>
 
       <View style={styles.row}>
         <View style={styles.half}>
           {showFields ? (
             <Measure
-              value={trend.current === null ? '' : String(trend.current)}
+              stored={weightText}
               unit="KG"
-              onChange={onChange}
+              onCommit={onChange}
               accessibilityLabel="Weight in kilograms"
             />
           ) : (
@@ -128,8 +150,13 @@ export function BodyWeightCard({
           {/*
             Only once there is something to compare against. See the note on
             the component for why this is the second reading and not the first.
+
+            A change of exactly zero still shows. "Same as last time" is a
+            reading about where you are, and hiding it makes the arrows appear
+            and disappear as the number happens to repeat — which looks like
+            the card losing track rather than like a weight holding steady.
           */}
-          {change !== null && change !== 0 ? (
+          {change !== null ? (
             <View style={styles.change}>
               <View style={styles.arrows}>
                 <CaretUpIcon
@@ -155,9 +182,9 @@ export function BodyWeightCard({
         <View style={styles.half}>
           {showFields ? (
             <Measure
-              value={heightCm}
+              stored={heightCm}
               unit="CM"
-              onChange={(cm) => onChangeHeight(cm === null ? null : cm / 100)}
+              onCommit={(cm) => onChangeHeight(cm === null ? null : cm / 100)}
               accessibilityLabel="Height in centimetres"
             />
           ) : (
@@ -249,36 +276,66 @@ function Reading({ value, unit }: { value: string; unit: string }) {
  * reading and editing moves the number rather than rearranging the card.
  */
 function Measure({
-  value, unit, onChange, accessibilityLabel,
+  stored, unit, onCommit, accessibilityLabel,
 }: {
-  value: string;
+  /** The saved figure, as text. Seeds the box; does not drive it afterwards. */
+  stored: string;
   unit: string;
-  onChange: (next: number | null) => void;
+  /** A finished measurement, or null to clear the entry. */
+  onCommit: (next: number | null) => void;
   accessibilityLabel: string;
 }) {
   const styles = useStyles();
+
+  /*
+    Seeded once, at mount, and owned here from then on.
+
+    This is the whole of the fix described on the card above: the box shows
+    what has been typed, not what has been saved, so a keystroke that leaves
+    the text temporarily meaningless — the empty string you pass through on
+    the way from 82 to 81 — cannot be answered by the stored value jumping
+    into the field under the cursor.
+  */
+  const [text, setText] = useState(stored);
 
   return (
     <View style={styles.box}>
       <TextField
         style={styles.input}
-        value={value}
+        value={text}
         placeholder="—"
         placeholderTextColor={colors.textFaint}
         keyboardType="decimal-pad"
-        onChangeText={(text) => {
-          const trimmed = text.trim();
-          if (trimmed.length === 0) return onChange(null);
-          const parsed = Number(trimmed.replace(',', '.'));
-          // A half-typed "1." is not a measurement yet, and neither is "abc".
-          if (!Number.isFinite(parsed) || parsed <= 0) return;
-          onChange(parsed);
+        onChangeText={(next) => {
+          setText(next);
+          const parsed = parseMeasure(next);
+          if (parsed !== null) onCommit(parsed);
         }}
+        /*
+          Clearing the field is allowed to mean "remove this", but only once
+          you have left it — never on the keystroke that passes through empty.
+        */
+        onBlur={() => { if (text.trim() === '') onCommit(null); }}
         accessibilityLabel={accessibilityLabel}
       />
       <Text style={styles.unit}>{unit}</Text>
     </View>
   );
+}
+
+/**
+ * A typed measurement, or null while it is not one yet.
+ *
+ * A half-typed `1.` is not a number and neither is an empty box — both have to
+ * be *typeable* without the store hearing about them, which is the whole point
+ * of the draft above.
+ */
+function parseMeasure(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return null;
+  const parsed = Number(trimmed.replace(',', '.'));
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed;
 }
 
 const useStyles = makeStyles((t) => ({
@@ -294,13 +351,6 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.text,
     textAlign: 'center',
     lineHeight: 20,
-  },
-  quoteSub: {
-    ...typography.caption,
-    fontSize: 12,
-    lineHeight: 16,
-    color: t.colors.textMuted,
-    textAlign: 'center',
   },
   row: {
     flexDirection: 'row',
