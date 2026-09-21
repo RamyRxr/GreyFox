@@ -77,7 +77,7 @@ export default function ExerciseListScreen() {
       */}
       <ScreenHeader
         variant="page"
-        title="Muscle group"
+        title="Muscle Group"
         subtitle="Gym"
         control={
           <Pressable
@@ -209,15 +209,31 @@ export default function ExerciseListScreen() {
               ) : (
                 <>
                   {/*
-                    The whole record, not half of it: `12 × 14 kg`. The weight
-                    alone says how heavy and not what was done at it, and one
-                    rep at 14 kg is not the same achievement as twelve.
+                    The record, split in two, because they are two facts.
+
+                    The set is what was done — twelve reps — and the weight is
+                    what it was done at. Run together as `12 × 14 kg` they read
+                    as one figure and the eye takes the first number as the
+                    headline, which is backwards: the weight is what you came
+                    to the library to compare. So the reps sit in plain ink as
+                    the shape of the set, and the load carries the colour.
+
+                    `weightKg` here is the *load*, not the stored number — a
+                    bodyweight set reads `12 reps · 82 kg` rather than the
+                    `12 × 0` it used to. See `useLoadResolver`.
                   */}
-                  <Text style={[styles.best, !bestSets[exercise.id] && styles.bestEmpty]}>
-                    {bestSets[exercise.id]
-                      ? `${bestSets[exercise.id].reps} × ${formatKg(bestSets[exercise.id].weightKg)}`
-                      : '—'}
-                  </Text>
+                  <View style={styles.record}>
+                    <Text style={styles.bestSet}>
+                      {bestSets[exercise.id]
+                        ? `${bestSets[exercise.id].reps} reps`
+                        : 'No sets yet'}
+                    </Text>
+                    {bestSets[exercise.id] && bestSets[exercise.id].weightKg > 0 ? (
+                      <Text style={styles.bestWeight}>
+                        {formatKg(bestSets[exercise.id].weightKg)}
+                      </Text>
+                    ) : null}
+                  </View>
 
                   <Pressable
                     style={styles.details}
@@ -363,6 +379,21 @@ const useStyles = makeStyles((t) => ({
   text: { flex: 1, minWidth: 0, gap: 2 },
   name: { ...typography.row, fontWeight: '500', color: t.colors.text },
   sub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
+  /* The two halves of the record, stacked so neither has to be read first. */
+  record: { alignItems: 'flex-end', gap: 1 },
+  /*
+    The shape of the set, in ordinary ink.
+
+    An exercise with no history says so in full ink rather than in a faint
+    grey. It is not a disabled row: it is a real exercise you have simply not
+    done yet, and greying it out says the opposite.
+  */
+  bestSet: {
+    ...typography.caption,
+    fontSize: 12,
+    color: t.colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
   /*
     Red, and specifically the data palette's red rather than `warm`.
 
@@ -370,19 +401,14 @@ const useStyles = makeStyles((t) => ({
     is the opposite of that; borrowing it would teach the eye that red means
     two contradictory things. Slot 8 of the data palette is a red that carries
     no such promise, and it is already validated against this surface.
-
-    An exercise with no history reads `—` in full ink rather than in a faint
-    grey. It is not a disabled row: it is a real exercise you have simply not
-    done yet, and greying it out says the opposite.
   */
-  best: {
+  bestWeight: {
     ...typography.value,
     fontSize: 13,
     fontWeight: '700',
     color: t.dataPalette[7],
     fontVariant: ['tabular-nums'],
   },
-  bestEmpty: { color: t.colors.text },
   actions: { flexDirection: 'row', gap: t.spacing.xs },
   action: {
     width: 34, height: 34, borderRadius: 17,
