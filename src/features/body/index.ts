@@ -63,10 +63,23 @@ export function useWeightTrend(date: DateKey): WeightTrend {
   return useMemo(() => weightTrend(log, date), [log, date]);
 }
 
-/** Records, changes or clears a day's weight. `null` clears it. */
+/**
+ * Records, changes or clears a day's weight. `null` clears it.
+ *
+ * **This never wrote anything, and that was the whole of the weight feature
+ * being "wrong".** It read `guard(() => body.setBodyWeight(date, kg))`, and
+ * `guard` *returns* a wrapped function rather than calling one — so every
+ * weigh-in built a wrapper, dropped it on the floor, and returned. The table
+ * stayed empty, which is why the card never left its "add your weight" state
+ * however carefully you typed, why a weight never carried forward to the next
+ * day, and why bodyweight sets kept scoring `12 × 0` after you had entered
+ * one: there was nothing to score against.
+ *
+ * It is the only write hook in the app that had a closure between `guard` and
+ * the repository function. Every other one passes the function itself, which
+ * is the form that works — and `guard` caches on the function's identity, so
+ * the reference is stable across renders without a `useCallback` here.
+ */
 export function useSetBodyWeight() {
-  return useCallback(
-    (date: DateKey, kg: number | null) => guard(() => body.setBodyWeight(date, kg)),
-    [],
-  );
+  return guard(body.setBodyWeight);
 }
