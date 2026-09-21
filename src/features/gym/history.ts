@@ -224,6 +224,39 @@ export function useBestSets(): Record<string, { reps: number; weightKg: number }
   }, [history]);
 }
 
+/**
+ * The top set of each of the last few sessions, per exercise, oldest first.
+ *
+ * What a sparkline needs: enough points to show a direction and few enough
+ * that the shape is legible at fourteen pixels tall. The Gym tab drew one of
+ * these from a hard-coded array — the same five numbers on every card,
+ * climbing pleasantly, whatever the exercise had actually done.
+ *
+ * An exercise with fewer than two sessions gets an empty series rather than a
+ * single point: one dot is not a trend, and drawing it as though it were is
+ * the same lie the hard-coded version told, just quieter.
+ */
+export function useTopSetSeries(points: number = 6): Record<string, number[]> {
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    const out: Record<string, number[]> = {};
+    // History is newest first, so build backwards and reverse at the end.
+    for (const session of history) {
+      for (const entry of session.entries) {
+        if (entry.sets.length === 0) continue;
+        const series = out[entry.exerciseId] ?? [];
+        if (series.length >= points) continue;
+        series.push(Math.max(...entry.sets.map((set) => set.weightKg)));
+        out[entry.exerciseId] = series;
+      }
+    }
+    for (const [id, series] of Object.entries(out)) {
+      out[id] = series.length < 2 ? [] : series.reverse();
+    }
+    return out;
+  }, [history, points]);
+}
+
 export function useBestWeight(exerciseId: string | undefined): number {
   const all = useBestWeights();
   return exerciseId ? all[exerciseId] ?? 0 : 0;

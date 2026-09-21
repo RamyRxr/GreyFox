@@ -5,7 +5,7 @@ import { useAllGymMinutes, useWorkoutHistory } from '@/features/gym';
 import { useAllHourEntries, useHourCategories } from '@/features/hours';
 import { useAllMeals, useNutritionFields } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
-import { monthDates, periodDates, periodLabel, todayKey, weekdayInitials } from '@/lib';
+import { monthDates, periodDates, periodLabel, weekdayInitials } from '@/lib';
 import type {
   CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
 } from '@/types';
@@ -166,26 +166,6 @@ function bucketsFor(
   }));
 }
 
-/* ----------------------------------------------------------- placeholders */
-
-/**
- * A stable 0–1 from a string key.
- *
- * FNV-1a, so the same key always gives the same number and neighbouring keys
- * give unrelated ones. Keying on the *date* rather than on the period is the
- * whole point: it is what makes one Tuesday read the same however you look at
- * it, where the old per-period generator produced a different Tuesday in the
- * week view than in the month view.
- */
-function noise(key: string): number {
-  let value = 2166136261;
-  for (let index = 0; index < key.length; index += 1) {
-    value ^= key.charCodeAt(index);
-    value = Math.imul(value, 16777619);
-  }
-  return ((value >>> 0) % 100000) / 100000;
-}
-
 /* ------------------------------------------------------------- the period */
 
 interface Inputs {
@@ -221,7 +201,6 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
     sessions, weekStartsOn,
   } = input;
 
-  const today = todayKey();
   const dates = periodDates(period, offset, weekStartsOn);
   const buckets = bucketsFor(period, dates, weekStartsOn, categories);
 
@@ -243,12 +222,20 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
     const target = category.targetHoursPerDay;
 
     const daily = dates.map((date) => {
-      const logged = hourEntries[date];
-      // A logged day reports what it holds, and a category missing from it is
-      // a real zero rather than a gap to fill in.
-      if (logged) return logged[category.id] ?? 0;
-      if (date >= today) return 0;
-      return round1((target ?? 2) * (0.55 + noise(`${category.id}|${date}`) * 0.9));
+      /*
+        What was logged, and nothing else.
+
+        A day with no entry is zero hours, because that is what it is. This
+        used to invent a plausible figure from the category's target for every
+        past day nobody had filled in — so a fresh install drew a full month of
+        convincing bars, the totals above them summed invented numbers, and the
+        delta chip compared one set of invented numbers against another.
+
+        Wrong in the worst way available: silently, and in the direction that
+        flatters. Nothing throws, the chart looks right, and the only way to
+        find out is to count a week by hand.
+      */
+      return hourEntries[date]?.[category.id] ?? 0;
     });
 
     const total = round1(sum(daily));
@@ -279,12 +266,10 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
     const target = field.dailyTarget;
 
     const daily = dates.map((date) => {
+      // What was eaten, and nothing else. See the note on hours above.
       const logged = meals[date];
-      if (logged && logged.length > 0) {
-        return sum(logged.map((meal) => meal.values[field.id] ?? 0));
-      }
-      if (date >= today) return 0;
-      return Math.round((target ?? 100) * (0.6 + noise(`${field.id}|${date}`) * 0.75));
+      if (!logged || logged.length === 0) return 0;
+      return sum(logged.map((meal) => meal.values[field.id] ?? 0));
     });
 
     nutritionTotals[field.id] = {
@@ -326,20 +311,8 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
     // training day, just one we can only report the length of.
     const banked = gymMinutes[date];
     if (banked) return { kg: 0, minutes: banked, exercises: 0, planned: false };
-    if (date >= today) return { kg: 0, minutes: 0, exercises: 0, planned: false };
-
-    const rest = noise(`gym-rest|${date}`);
-    if (rest < 0.3) return { kg: 0, minutes: 0, exercises: 0, planned: false };
-    const spread = noise(`gym|${date}`);
-    const exercises = Math.round(4 + spread * 4);
-    return {
-      kg: Math.round(1800 + spread * 2200),
-      // Roughly nine minutes an exercise, which is what a few sets plus their
-      // rest works out to at a 90-second timer.
-      minutes: Math.round(exercises * (7 + spread * 5)),
-      exercises,
-      planned: noise(`gym-plan|${date}`) > 0.35,
-    };
+    // A day with no session is a rest day. See the note on hours above.
+    return { kg: 0, minutes: 0, exercises: 0, planned: false };
   });
 
   const gym = buckets.map((bucket) => {
@@ -363,12 +336,9 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
   }
 
   const cardioDaily = dates.map((date) => {
+    // A day with no session is zero kilometres. See the note on hours above.
     const real = cardioByDate.get(date);
-    if (real !== undefined) return round1(real);
-    if (date >= today) return 0;
-    return noise(`cardio-rest|${date}`) < 0.4
-      ? 0
-      : round1(3 + noise(`cardio|${date}`) * 4);
+    return real === undefined ? 0 : round1(real);
   });
 
   const cardioKm = buckets.map((bucket) => round1(overBucket(cardioDaily, bucket)));

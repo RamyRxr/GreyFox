@@ -11,7 +11,7 @@ import {
   NameDialog, Screen, ScreenHeader, SectionDivider, Sparkline, TemplateBrowseHost,
 } from '@/components';
 import {
-  useAddMuscleGroup, useBestSets, useExerciseCounts, useExercises, useExerciseThumbnails,
+  useAddMuscleGroup, useBestSets, useExerciseCounts, useExercises, useExerciseThumbnails, useTopSetSeries,
   useLastPerformedAll, useMuscleGroups, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
@@ -41,6 +41,7 @@ export default function MuscleGroupsScreen() {
   const exercises = useExercises();
   const bestSets = useBestSets();
   const thumbnails = useExerciseThumbnails();
+  const topSets = useTopSetSeries();
   const lastPerformed = useLastPerformedAll();
   const pinnedExerciseIds = usePinnedIds('exercise');
   const togglePin = useTogglePin();
@@ -259,7 +260,14 @@ export default function MuscleGroupsScreen() {
                     ? `${bestSets[exercise.id].reps} × ${formatKg(bestSets[exercise.id].weightKg)}`
                     : 'No sets yet'}
                 </Text>
-                <Sparkline values={[70, 72.5, 75, 75, 77.5]} height={14} />
+                {/*
+                  The real series, or nothing. This drew the same five
+                  climbing numbers on every card whatever the exercise had
+                  done — a graph of an invented improvement.
+                */}
+                {topSets[exercise.id]?.length ? (
+                  <Sparkline values={topSets[exercise.id]} height={14} />
+                ) : null}
               </Pressable>
             ))}
           </View>

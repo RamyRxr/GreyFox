@@ -59,7 +59,7 @@ export default function TabsLayout() {
       />
       <TopTabs.Screen
         name="home"
-        options={{ title: 'Home', tabBarIcon: tabIcon(ChartLineUpIcon) }}
+        options={{ title: 'Graphs', tabBarIcon: tabIcon(ChartLineUpIcon) }}
       />
       <TopTabs.Screen
         name="cardio"

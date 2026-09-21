@@ -92,7 +92,18 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="root" title="Home" subtitle="Your trends" streak={streak} />
+      {/*
+        "Home" said where you were, not what was here. The tab bar already
+        says where you are; the header is the one line that can say what the
+        screen is for — and this one is four domains of history under a
+        period switch, which is a different promise from a landing page.
+      */}
+      <ScreenHeader
+        variant="root"
+        title="Graphs and data"
+        subtitle="A closer look at how the day, the week, the month and the year have actually gone"
+        streak={streak}
+      />
 
       <HoursSection
         data={hoursData}

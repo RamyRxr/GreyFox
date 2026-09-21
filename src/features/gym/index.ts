@@ -43,6 +43,6 @@ export {
   useWorkoutHistory, useWorkoutSession, useSessionsOn, useTemplateHistory,
   useAllGymMinutes, useGymMinutes,
   useExerciseHistory, useLastPerformedAll, useLastPerformed, useLastSessionSummary,
-  useBestWeights, useBestWeight, useBestSets, useVolumeByGroup,
+  useBestWeights, useBestWeight, useBestSets, useTopSetSeries, useVolumeByGroup,
   type LastPerformed,
 } from './history';
