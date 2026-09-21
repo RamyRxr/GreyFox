@@ -45,6 +45,14 @@ interface Props<T> {
    * sentence under a mark reads as a state the screen knows it is in.
    */
   emptyIcon?: ReactNode;
+  /**
+   * The line under the title. Defaults to "N in total".
+   *
+   * Worth overriding whenever the list is *of* something — "8 exercises"
+   * says what you are looking at, where "8 in total" only says how many of
+   * whatever-this-is there are.
+   */
+  subtitle?: string;
   /** A control beside the search field, for anything `onNew` does not cover. */
   action?: ReactNode;
   /**
@@ -103,7 +111,7 @@ interface Props<T> {
 export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
   placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
-  onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit',
+  onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit', subtitle,
 }: Props<T>) {
   const styles = useStyles();
 
@@ -180,7 +188,7 @@ export function BrowseSheet<T>({
       <WindowFrame
         visible={visible}
         title={title}
-        subtitle={`${items.length} in total`}
+        subtitle={subtitle ?? `${items.length} in total`}
         size={size}
         onClose={close}
         header={header}
@@ -195,7 +203,7 @@ export function BrowseSheet<T>({
     <SheetFrame
       visible={visible}
       title={title}
-      subtitle={`${items.length} in total`}
+      subtitle={subtitle ?? `${items.length} in total`}
       footer={footer}
       onClose={close}
       header={header}

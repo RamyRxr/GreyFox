@@ -28,7 +28,7 @@ interface Props {
   history: { times: number; avgMinutes: number | null };
   pinnedExerciseIds: string[];
   lastPerformed: Record<string, LastPerformed>;
-  bestWeights: Record<string, number>;
+  bestSets: Record<string, { reps: number; weightKg: number }>;
   onClose: () => void;
   /** Opens the form for name, rest, planned length and description. */
   onEditDetails: () => void;
@@ -54,7 +54,7 @@ interface Props {
  */
 export function TemplateDetailSheet({
   visible, template, exercisesById, defaultRestSeconds, history,
-  pinnedExerciseIds, lastPerformed, bestWeights,
+  pinnedExerciseIds, lastPerformed, bestSets,
   onClose, onEditDetails, onOpenExercise, onEditExercise,
   onTogglePinExercise, onRemoveExercise, onAddExercises,
 }: Props) {
@@ -202,7 +202,7 @@ export function TemplateDetailSheet({
             exercise={exercise}
             pinned={pinnedExerciseIds.includes(exercise.id)}
             last={lastPerformed[exercise.id]}
-            bestKg={bestWeights[exercise.id] ?? 0}
+            best={bestSets[exercise.id]}
             onOpen={() => onOpenExercise(exercise.id)}
             onTogglePin={() => onTogglePinExercise(exercise.id)}
             onEdit={() => onEditExercise(exercise.id)}

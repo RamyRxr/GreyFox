@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BarbellIcon, FireIcon } from 'phosphor-react-native';
 
@@ -16,8 +16,15 @@ interface Props {
   pinned: boolean;
   /** When it was last done and what that session looked like. Undefined if never. */
   last?: LastPerformed;
-  /** The heaviest set ever logged for it. */
-  bestKg: number;
+  /**
+   * The heaviest set ever logged, with the reps done at it.
+   *
+   * The reps are half the record. `14 kg` says how heavy and not what was
+   * done there, and one rep at 14 kg is not the achievement twelve is.
+   */
+  best?: { reps: number; weightKg: number };
+  /** A photo of the setup, if the exercise has one. See `useExerciseThumbnails`. */
+  thumbUri?: string;
   onOpen: () => void;
   onTogglePin: () => void;
   /** Omit to render no edit control — see `CardActions`. */
@@ -45,7 +52,7 @@ interface Props {
  * app keeps: purple means "active", gold means "achieved".
  */
 export function ExerciseCard({
-  exercise, pinned, last, bestKg, onOpen, onTogglePin, onEdit, onDelete,
+  exercise, pinned, last, best, thumbUri, onOpen, onTogglePin, onEdit, onDelete,
   deleteIcon, deleteVerb,
 }: Props) {
   const styles = useStyles();
@@ -53,7 +60,7 @@ export function ExerciseCard({
   // A best that equals the last set is the same fact twice. Showing the flame
   // only when the record is older than the last session is what makes it mean
   // "you have been here before and done better".
-  const showBest = bestKg > 0 && (!last || bestKg > last.topKg);
+  const showBest = !!best && best.weightKg > 0 && (!last || best.weightKg > last.topKg);
 
   return (
     <Animated.View {...CARD_MOTION}>
@@ -66,9 +73,22 @@ export function ExerciseCard({
             accessibilityLabel={`${exercise.name} details`}
           >
             <View style={styles.head}>
-              <View style={styles.thumb}>
-                <BarbellIcon size={16} color={colors.textFaint} />
-              </View>
+              {/*
+                The photo, when there is one.
+
+                This drew the barbell mark unconditionally, so every card in
+                the library looked the same whether or not the exercise had a
+                picture attached — and a library of identical marks is a list
+                of names with decoration. You recognise a movement by its
+                setup long before you have read what it is called.
+              */}
+              {thumbUri ? (
+                <Image source={{ uri: thumbUri }} style={styles.thumb} resizeMode="cover" />
+              ) : (
+                <View style={[styles.thumb, styles.thumbEmpty]}>
+                  <BarbellIcon size={16} color={colors.textFaint} />
+                </View>
+              )}
               <View style={styles.names}>
                 <Text style={styles.name} numberOfLines={1}>{exercise.name}</Text>
                 <Text style={styles.equipment} numberOfLines={1}>
@@ -105,11 +125,11 @@ export function ExerciseCard({
                 </View>
               )}
 
-              {showBest ? (
+              {showBest && best ? (
                 <View style={[styles.pill, styles.pillBest]}>
                   <FireIcon size={10} color={colors.gold} weight="fill" />
                   <Text style={[styles.pillText, styles.pillTextBest]}>
-                    {formatKg(bestKg)}
+                    {best.reps} × {formatKg(best.weightKg)}
                   </Text>
                 </View>
               ) : null}
@@ -143,12 +163,15 @@ const useStyles = makeStyles((t) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   names: { flex: 1, gap: 1 },
   thumb: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
     borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
+  },
+  /* Only the placeholder needs the ring and the centring; a photo fills it. */
+  thumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.colors.inset,
     borderWidth: 1,
     borderColor: t.colors.divider,
   },

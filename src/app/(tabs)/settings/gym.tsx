@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  CaretRightIcon, ClipboardTextIcon,
+  BarbellIcon, CaretRightIcon, ClipboardTextIcon,
   SquaresFourIcon, TimerIcon,
 } from 'phosphor-react-native';
 
@@ -12,7 +12,7 @@ import {
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
 } from '@/components';
 import {
-  measurementBasis, useAddMeasurementOption, useAddMuscleGroup, useBestWeights,
+  measurementBasis, useAddMeasurementOption, useAddMuscleGroup, useBestSets, useExerciseThumbnails,
   useExercise, useExerciseHistory, useExerciseMedia, useExercises,
   useExercisesByGroup, useExerciseCounts, useGymActions, useLastPerformedAll,
   useMeasurementOptions, useMediaActions, useMoveMuscleGroup, useMuscleGroups,
@@ -75,7 +75,8 @@ export default function GymSettingsScreen() {
   const exercises = useExercises();
   const groups = useMuscleGroups();
   const counts = useExerciseCounts();
-  const bestWeights = useBestWeights();
+  const bestSets = useBestSets();
+  const thumbnails = useExerciseThumbnails();
   const lastPerformed = useLastPerformedAll();
   const moveGroup = useMoveMuscleGroup();
   const measurementOptions = useMeasurementOptions();
@@ -251,7 +252,8 @@ export default function GymSettingsScreen() {
       exercise={exercise}
       pinned={pinnedExerciseIds.includes(exercise.id)}
       last={lastPerformed[exercise.id]}
-      bestKg={bestWeights[exercise.id] ?? 0}
+      best={bestSets[exercise.id]}
+      thumbUri={thumbnails[exercise.id]}
       onOpen={() => openExercise(exercise.id)}
       onTogglePin={() => togglePin('exercise', exercise.id)}
       onEdit={() => openExerciseForm(exercise.id)}
@@ -374,9 +376,25 @@ export default function GymSettingsScreen() {
         placeholder="Search templates or exercises"
       />
 
+      {/*
+        A window over the settings page, not a screen instead of it.
+
+        Opening a group is a step inside managing the library — you tapped a
+        tile to see what is filed under it and you want to be back on the grid
+        a moment later. As a full-screen push it replaced the page it came
+        from, so closing it felt like navigating rather than like putting
+        something down.
+
+        `tall` rather than `fit`, because this one is a list you search: a
+        window that resizes itself to however many exercises happen to match
+        what you have typed would move under your thumb as you type.
+      */}
       <BrowseSheet
+        window
+        size="tall"
         visible={exercisesOpen && !overExercise}
         title={openGroup?.name ?? 'Exercises'}
+        subtitle={`${groupExercises.length} exercise${groupExercises.length === 1 ? '' : 's'}`}
         onClose={() => setGroupSheet((current) => ({ ...current, open: false }))}
         items={orderedGroupExercises}
         keyOf={(exercise) => exercise.id}
@@ -385,6 +403,18 @@ export default function GymSettingsScreen() {
         renderItem={(exercise) => renderExercise(exercise)}
         placeholder="Search exercises"
         emptyHint="No exercise in this group matches that."
+        emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
+        /*
+          Under the list rather than beside the search. The list is what you
+          came to read; adding to it is what you do once you have read it and
+          found the thing missing.
+        */
+        footer={
+          <AddButton
+            label="Add exercise"
+            onPress={() => openExerciseForm('new')}
+          />
+        }
       />
 
       {/*
@@ -402,7 +432,7 @@ export default function GymSettingsScreen() {
         history={templateHistory}
         pinnedExerciseIds={pinnedExerciseIds}
         lastPerformed={lastPerformed}
-        bestWeights={bestWeights}
+        bestSets={bestSets}
         onClose={() => setDetail((current) => ({ ...current, open: false }))}
         onEditDetails={() => {
           if (openTemplate) {

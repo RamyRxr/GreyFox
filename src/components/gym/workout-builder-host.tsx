@@ -10,7 +10,7 @@ import { TemplateCard } from './template-card';
 import { TemplateDetailSheet } from './template-detail-sheet';
 import { TemplateFormSheet } from './template-form-sheet';
 import {
-  useAddMeasurementOption, useAddMuscleGroup, useBestWeights, useExercises,
+  useAddMeasurementOption, useAddMuscleGroup, useBestSets, useExercises,
   useGymActions, useLastPerformedAll, useMeasurementOptions, useMediaActions,
   useMuscleGroups, useTemplateActions, useTemplateHistory, useWorkout,
   useWorkoutTemplates,
@@ -69,7 +69,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const groups = useMuscleGroups();
   const settings = useSettings();
   const measurements = useMeasurementOptions();
-  const bestWeights = useBestWeights();
+  const bestSets = useBestSets();
   const lastPerformed = useLastPerformedAll();
   const addMeasurement = useAddMeasurementOption();
   const addGroup = useAddMuscleGroup();
@@ -223,7 +223,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         history={history}
         pinnedExerciseIds={pinnedExerciseIds}
         lastPerformed={lastPerformed}
-        bestWeights={bestWeights}
+        bestSets={bestSets}
         onClose={() => setInspecting(null)}
         onEditDetails={() => {
           if (open) setTemplateForm((c) => ({ id: open.id, opens: c.opens + 1 }));
@@ -317,7 +317,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
             exercise={exercise}
             pinned={pinnedExerciseIds.includes(exercise.id)}
             last={lastPerformed[exercise.id]}
-            bestKg={bestWeights[exercise.id] ?? 0}
+            best={bestSets[exercise.id]}
             // The card opens the exercise; the control on the right takes it.
             // Reading and choosing were fighting over the same tap.
             onOpen={() => setReading(exercise.id)}

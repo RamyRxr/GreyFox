@@ -11,7 +11,7 @@ import {
   NameDialog, Screen, ScreenHeader, SectionDivider, Sparkline, TemplateBrowseHost,
 } from '@/components';
 import {
-  useAddMuscleGroup, useBestWeights, useExerciseCounts, useExercises,
+  useAddMuscleGroup, useBestSets, useExerciseCounts, useExercises, useExerciseThumbnails,
   useLastPerformedAll, useMuscleGroups, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
@@ -39,7 +39,8 @@ export default function MuscleGroupsScreen() {
   const groups = useMuscleGroups();
   const counts = useExerciseCounts();
   const exercises = useExercises();
-  const best = useBestWeights();
+  const bestSets = useBestSets();
+  const thumbnails = useExerciseThumbnails();
   const lastPerformed = useLastPerformedAll();
   const pinnedExerciseIds = usePinnedIds('exercise');
   const togglePin = useTogglePin();
@@ -254,7 +255,9 @@ export default function MuscleGroupsScreen() {
               >
                 <Text style={styles.recentName} numberOfLines={1}>{exercise.name}</Text>
                 <Text style={styles.recentBest}>
-                  {best[exercise.id] ? `${formatKg(best[exercise.id])} best` : 'No sets yet'}
+                  {bestSets[exercise.id]
+                    ? `${bestSets[exercise.id].reps} × ${formatKg(bestSets[exercise.id].weightKg)}`
+                    : 'No sets yet'}
                 </Text>
                 <Sparkline values={[70, 72.5, 75, 75, 77.5]} height={14} />
               </Pressable>
@@ -329,7 +332,8 @@ export default function MuscleGroupsScreen() {
             exercise={exercise}
             pinned={pinnedExerciseIds.includes(exercise.id)}
             last={lastPerformed[exercise.id]}
-            bestKg={best[exercise.id] ?? 0}
+            best={bestSets[exercise.id]}
+            thumbUri={thumbnails[exercise.id]}
             onOpen={() => setReading(exercise.id)}
             onTogglePin={() => togglePin('exercise', exercise.id)}
           />
