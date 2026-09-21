@@ -639,9 +639,9 @@ function SetCard({
 
           <View style={styles.setInputs}>
             <NumberBox
-              label="Reps"
+              label="Rep :"
               value={part.reps}
-              placeholder={partIndex === 0 && suggestion ? String(suggestion.reps) : '--'}
+              placeholder="--"
               onChangeText={(text) => onChange(partIndex, 'reps', text)}
               accessibilityLabel={
                 partIndex === 0
@@ -652,17 +652,15 @@ function SetCard({
 
             {bodyweight ? (
               <View style={styles.box}>
-                <Text style={styles.boxLabel}>Load</Text>
+                <Text style={styles.boxLabel}>Load :</Text>
                 <Text style={styles.boxStaticValue}>Bodyweight</Text>
               </View>
             ) : (
               <NumberBox
-                label="Load"
+                label="Load :"
                 unit="kg"
                 value={part.weightKg}
-                placeholder={
-                  partIndex === 0 && suggestion ? String(suggestion.weightKg) : '--'
-                }
+                placeholder="-- KG"
                 prefix={added ? '+' : undefined}
                 onChangeText={(text) => onChange(partIndex, 'weightKg', text)}
                 accessibilityLabel={
@@ -772,7 +770,14 @@ function NumberBox({
         returnKeyType="done"
         accessibilityLabel={accessibilityLabel}
       />
-      {unit ? <Text style={styles.boxUnit}>{unit}</Text> : null}
+      {/*
+        Only once there is a figure for it to belong to.
+
+        The empty box already says `-- KG` in its placeholder, and drawing the
+        unit as well put "-- KG kg" in front of someone who has not typed
+        anything yet.
+      */}
+      {unit && filled ? <Text style={styles.boxUnit}>{unit}</Text> : null}
     </View>
   );
 }
@@ -801,6 +806,19 @@ function measure(set: WorkoutSet, basis: MeasurementKind): string {
 /** One set's input box, and the line of type inside it. Both fixed — see `box`. */
 const BOX_HEIGHT = 46;
 const BOX_ROW = 28;
+/**
+ * How wide the typed figure is, and how wide the word "Bodyweight" needs.
+ *
+ * Fixed rather than flexed, and that is the whole of §2. With `flex: 1` each
+ * box took half the card whatever was in it, which pushed a right-aligned
+ * two-digit number as far from its own label as the card allowed — `Rep :` at
+ * one edge and `8` at the other, twice over, for four characters of data.
+ * Sized to the figure, the label and the number read as one phrase.
+ *
+ * 56 holds three digits and the `-- KG` placeholder at this size.
+ */
+const BOX_FIGURE = 56;
+const BOX_WORD = 76;
 
 const useStyles = makeStyles((t) => ({
   missing: { ...typography.row, color: t.colors.textMuted, textAlign: 'center', paddingTop: 40 },
@@ -933,7 +951,8 @@ const useStyles = makeStyles((t) => ({
 
   setInputs: {
     flexDirection: 'row',
-    gap: t.spacing.sm,
+    alignItems: 'center',
+    gap: t.spacing.lg,
     padding: t.spacing.lg,
     paddingTop: t.spacing.md,
   },
@@ -957,7 +976,6 @@ const useStyles = makeStyles((t) => ({
     `Reps 8` reads the same in half the height.
   */
   box: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     height: BOX_HEIGHT,
@@ -972,11 +990,12 @@ const useStyles = makeStyles((t) => ({
   boxLabel: { ...typography.caption, fontSize: 13, fontWeight: '600', color: t.colors.textMuted },
   boxPrefix: { fontSize: 21, fontWeight: '600', color: t.colors.textMuted },
   boxInput: {
-    flex: 1,
+    width: BOX_FIGURE,
     height: BOX_ROW,
     padding: 0,
-    textAlign: 'right',
-    fontSize: 20,
+    /* Left, so the number starts where the label ends: `Rep : 8`, one phrase. */
+    textAlign: 'left',
+    fontSize: 19,
     fontWeight: '700',
     letterSpacing: -0.5,
     color: t.colors.text,
@@ -985,9 +1004,8 @@ const useStyles = makeStyles((t) => ({
   /* Inside the box, after the figure: `40 kg` is one measurement. */
   boxUnit: { ...typography.caption, fontSize: 13, fontWeight: '700', color: t.colors.accent },
   boxStaticValue: {
-    flex: 1,
-    textAlign: 'right',
-    fontSize: 14,
+    width: BOX_WORD,
+    fontSize: 13,
     fontWeight: '600',
     color: t.colors.textSecondary,
   },
