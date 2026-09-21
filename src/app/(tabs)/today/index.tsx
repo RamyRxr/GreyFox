@@ -14,7 +14,7 @@ import {
   SectionDivider, StackedBar,
   TaskReader, TodoCard, UnitPicker, useHoursPanel, useNutritionPanel,
 } from '@/components';
-import { useSetBodyWeight, useWeightTrend } from '@/features/body';
+import { useBodyWeights, useSetBodyWeight, useWeightTrend } from '@/features/body';
 import { useWeek } from '@/features/days';
 import {
   useAddTodo, useMoveTodo, useRemoveTodo, useTodos, useToggleTodo,
@@ -47,6 +47,7 @@ export default function TodayScreen() {
   const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
 
   const weightTrend = useWeightTrend(date);
+  const weightHistory = useBodyWeights();
   const setBodyWeight = useSetBodyWeight();
 
   // Arriving from another tab with a date carries that date in.
@@ -418,6 +419,8 @@ export default function TodayScreen() {
         onChange={(kg) => setBodyWeight(date, kg)}
         heightM={settings.heightM}
         onChangeHeight={(metres) => updateSettings({ heightM: metres })}
+        history={weightHistory}
+        date={date}
       />
 
       {isToday ? (

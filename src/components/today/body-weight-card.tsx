@@ -3,7 +3,7 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
 import { TextField } from '../ui/text-field';
-import { weightMood, type WeightTrend } from '@/lib';
+import { formatDayLabel, weightMood, type BodyWeightLog, type WeightTrend } from '@/lib';
 import { colors, dataPalette, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -13,6 +13,10 @@ interface Props {
   /** How tall you are, in **metres** — stored canonical, shown in cm. */
   heightM: number | null;
   onChangeHeight: (metres: number | null) => void;
+  /** Every weigh-in ever recorded, oldest first. */
+  history: BodyWeightLog[];
+  /** The day being looked at, so "today" can be marked in the list. */
+  date: string;
 }
 
 /**
@@ -33,7 +37,7 @@ interface Props {
  * for typing their own height would be nonsense.
  */
 export function BodyWeightCard({
-  trend, onChange, heightM, onChangeHeight,
+  trend, onChange, heightM, onChangeHeight, history, date,
 }: Props) {
   const styles = useStyles();
   const mood = weightMood(trend);
@@ -133,9 +137,71 @@ export function BodyWeightCard({
           />
         </View>
       </View>
+
+      {/*
+        Every weigh-in, newest first.
+
+        **This is the proof, not decoration.** A weight carries forward, so
+        the field above shows a figure on days it was never typed on — which
+        makes it impossible to tell, from the card alone, whether the app is
+        keeping each reading or overwriting one. The list is the only place
+        that answers it, and the answer has to be visible: a past day scored
+        against the wrong weight is silent, and the volume that follows from
+        it looks exactly like progress.
+
+        Newest first rather than oldest, because the useful question is what
+        changed lately, and capped so a year of weigh-ins does not push the
+        rest of Today off the screen.
+      */}
+      {history.length > 0 ? (
+        <View style={styles.history}>
+          <View style={styles.historyHead}>
+            <Text style={styles.historyTitle}>Every weigh-in</Text>
+            <Text style={styles.historyCount}>
+              {history.length} recorded
+            </Text>
+          </View>
+
+          {[...history].reverse().slice(0, HISTORY_SHOWN).map((entry, index, shown) => {
+            const before = shown[index + 1];
+            const delta = before ? Number((entry.kg - before.kg).toFixed(1)) : null;
+            return (
+              <View key={entry.entryDate} style={styles.historyRow}>
+                <Text
+                  style={[
+                    styles.historyDate,
+                    entry.entryDate === date && styles.historyDateNow,
+                  ]}
+                >
+                  {formatDayLabel(entry.entryDate)}
+                </Text>
+                <Text style={styles.historyKg}>{entry.kg} kg</Text>
+                <Text
+                  style={[
+                    styles.historyDelta,
+                    delta !== null && delta > 0 && { color: gain },
+                    delta !== null && delta < 0 && { color: colors.warm },
+                  ]}
+                >
+                  {delta === null || delta === 0 ? '—' : `${delta > 0 ? '+' : ''}${delta}`}
+                </Text>
+              </View>
+            );
+          })}
+
+          {history.length > HISTORY_SHOWN ? (
+            <Text style={styles.historyMore}>
+              and {history.length - HISTORY_SHOWN} older
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </Card>
   );
 }
+
+/** How many weigh-ins the card shows before it starts saying "and N older". */
+const HISTORY_SHOWN = 5;
 
 /**
  * One figure with its unit inside the box.
@@ -198,6 +264,48 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'stretch',
     padding: t.spacing.lg,
   },
+
+  /* --- every weigh-in --- */
+  history: {
+    gap: 2,
+    paddingHorizontal: t.spacing.lg,
+    paddingBottom: t.spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: t.colors.divider,
+    paddingTop: t.spacing.md,
+  },
+  historyHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingBottom: 4,
+  },
+  historyTitle: { ...typography.cardLabel, letterSpacing: 1.1, color: t.colors.textMuted },
+  historyCount: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.md,
+    paddingVertical: 3,
+  },
+  historyDate: { flex: 1, ...typography.caption, color: t.colors.textSecondary },
+  /* The day being looked at, so the list locates you in it. */
+  historyDateNow: { color: t.colors.accent, fontWeight: '700' },
+  historyKg: {
+    ...typography.row,
+    fontWeight: '600',
+    color: t.colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  historyDelta: {
+    width: 44,
+    textAlign: 'right',
+    ...typography.caption,
+    fontSize: 12,
+    color: t.colors.textFaint,
+    fontVariant: ['tabular-nums'],
+  },
+  historyMore: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, paddingTop: 4 },
   rule: { width: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
   half: { flex: 1, alignItems: 'center', gap: 6 },
   box: {
@@ -223,10 +331,20 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
+  /*
+    Reads as part of the figure, not as a footnote to it.
+
+    At 13pt beside a 25pt number the unit looked like a superscript — "82"
+    with something small attached, rather than "82 KG". A measurement is the
+    number *and* its unit; shrinking one half of it to half the size says the
+    unit is optional, and on a card whose whole content is one measurement
+    that is the wrong emphasis. Still lighter than the figure, so the eye
+    lands on the number first.
+  */
   unit: {
-    fontSize: 13,
+    fontSize: 18,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 0.6,
     color: t.colors.accent,
   },
   change: { flexDirection: 'row', alignItems: 'center', gap: 5 },

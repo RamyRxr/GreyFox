@@ -1,4 +1,5 @@
 import { weightMood, weightTrend } from '../body';
+import { weightAt, weightOn } from '../volume';
 
 /**
  * What the body card knows about your weight.
@@ -66,5 +67,46 @@ describe('weightMood', () => {
 
   test('ages from the next day on', () => {
     expect(weightMood(weightTrend(LOG, '2026-09-09'))).toBe('ageing');
+  });
+});
+
+describe('weightAt — the honest reading', () => {
+  /*
+    The bug this exists for. With exactly one weigh-in on record, the earliest
+    reading is also the one being edited, so `weightOn`'s "no answer yet, use
+    the first one" fallback made every past date inherit whatever was typed
+    last: change 82 to 81 today and last Tuesday rescored itself to 81.
+  */
+  it('says nothing about a day before the first weigh-in', () => {
+    const log = [{ entryDate: '2026-09-21', kg: 81 }];
+
+    expect(weightAt(log, '2026-09-14')).toBeNull();
+  });
+
+  it('does not let today\'s change reach back past the first reading', () => {
+    const before = weightAt([{ entryDate: '2026-09-21', kg: 82 }], '2026-09-14');
+    const after = weightAt([{ entryDate: '2026-09-21', kg: 81 }], '2026-09-14');
+
+    expect(before).toBe(after);
+  });
+
+  it('keeps the old weight on the days it was in force', () => {
+    const log = [{ entryDate: '2026-09-14', kg: 82 }, { entryDate: '2026-09-21', kg: 81 }];
+
+    expect(weightAt(log, '2026-09-14')).toBe(82);
+    expect(weightAt(log, '2026-09-18')).toBe(82);
+    expect(weightAt(log, '2026-09-20')).toBe(82);
+    expect(weightAt(log, '2026-09-21')).toBe(81);
+    expect(weightAt(log, '2026-09-28')).toBe(81);
+  });
+
+  it('is null when nothing has ever been recorded', () => {
+    expect(weightAt([], '2026-09-21')).toBeNull();
+  });
+
+  it('still gives volume a number to work with, via weightOn', () => {
+    // The guess stays where arithmetic needs one — it just stopped moving.
+    expect(weightOn([{ entryDate: '2026-09-21', kg: 81 }], '2026-09-14')).toBe(81);
+    expect(weightOn([], '2026-09-14')).toBe(0);
   });
 });

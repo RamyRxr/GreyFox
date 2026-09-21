@@ -31,19 +31,42 @@ export interface BodyWeightLog {
  * zero — starting to record your weight today should not retroactively make
  * every push-up you have ever logged worth nothing.
  *
+ * **That guess used to move, and it was the bug behind "my past days show
+ * the new weight".** With exactly one weigh-in on record, the earliest
+ * reading *is* the one being edited, so every date before it inherited
+ * whatever was typed last: change 82 to 81 today and last Tuesday's session
+ * silently rescored itself. The guess is now anchored to the earliest
+ * reading's own date — before that date there is no answer, and `weightAt`
+ * is the function that says so. Callers that must have a number for
+ * arithmetic still get the old behaviour here; callers that are *showing* a
+ * weight to a human use `weightAt` and show nothing when it is null.
+ *
  * Returns 0 when there are no weigh-ins at all, which is what makes
  * bodyweight volume behave exactly as it did before any of this existed.
  */
 export function weightOn(log: readonly BodyWeightLog[], date: string): number {
-  if (log.length === 0) return 0;
+  return weightAt(log, date) ?? log[0]?.kg ?? 0;
+}
 
+/**
+ * What you weighed on a day, or **null when the log cannot say**.
+ *
+ * The honest version of `weightOn`, and the one every display uses. A date
+ * before your first weigh-in has no weight — the app did not know you yet —
+ * and printing the earliest reading there states a measurement that was
+ * never taken, on a screen whose whole job is to report what was.
+ *
+ * `weightOn` keeps the guess because volume has to be a number and zero is
+ * worse. A card has no such obligation: it can say nothing.
+ */
+export function weightAt(log: readonly BodyWeightLog[], date: string): number | null {
   let onOrBefore: number | null = null;
   for (const entry of log) {
+    // The log arrives oldest first — see `bodyWeightsQuery`.
     if (entry.entryDate > date) break;
     onOrBefore = entry.kg;
   }
-
-  return onOrBefore ?? log[0].kg;
+  return onOrBefore;
 }
 
 /**
