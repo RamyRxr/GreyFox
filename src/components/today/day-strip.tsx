@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import Animated, {
+  Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming,
+} from 'react-native-reanimated';
 import {
   ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon, FireIcon,
 } from 'phosphor-react-native';
@@ -8,7 +11,7 @@ import { SwipeDeck } from '../ui/swipe-deck';
 import { useWeek, type Day, type DayState } from '@/features/days';
 import { useSettings } from '@/features/settings';
 import { addDays, dayNumber, formatFullDate, todayKey, weekdayInitials } from '@/lib';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, makeStyles, springs, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 interface Props {
@@ -86,7 +89,18 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
           label="Previous day"
         />
 
-        <Text style={styles.date}>{formatFullDate(selected)}</Text>
+        {/*
+          Keyed on the day, so changing it remounts and fades. Without it the
+          one piece of text that says which day you are on was the only part
+          of the strip that changed with no transition at all.
+        */}
+        <Animated.Text
+          key={selected}
+          entering={FadeIn.duration(190)}
+          style={styles.date}
+        >
+          {formatFullDate(selected)}
+        </Animated.Text>
 
         <Step
           direction={1}
@@ -144,6 +158,24 @@ interface CircleProps {
   onPress: () => void;
 }
 
+/**
+ * One day.
+ *
+ * **Three animations, each saying something different.** Selection springs the
+ * circle up and washes it in, so tapping a date reads as the strip *moving* to
+ * it rather than as the highlight teleporting. A press squashes it slightly
+ * under the thumb, which is the only feedback available before the rest of the
+ * screen reloads around the new day. And an unlit today pulses gently — a
+ * "still time" cue that needs no notification.
+ *
+ * All three drive `transform` and `opacity` only, on the UI thread, so they
+ * keep running while Today re-renders the day underneath them.
+ *
+ * The wash is a separate filled view whose opacity animates, rather than an
+ * interpolated `backgroundColor`. Worklets capture what they close over, and
+ * colour objects shipped to the UI thread are exactly what broke three
+ * animations the last time the palette moved — see the note on the theme.
+ */
 function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps) {
   const styles = useStyles();
 
@@ -151,23 +183,33 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
   const isToday = day.date === todayKey();
   const future = day.state === 'future';
 
-  // An unlit today pulses gently — a "still time" cue that needs no notification.
-  const pulse = useState(() => new Animated.Value(0))[0];
+  const chosen = useSharedValue(selected ? 1 : 0);
+  const press = useSharedValue(0);
+  const pulse = useSharedValue(0);
+
   useEffect(() => {
-    if (!isToday || logged) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true,
-        }),
-      ]),
+    chosen.value = withSpring(selected ? 1 : 0, springs.lively);
+  }, [selected, chosen]);
+
+  useEffect(() => {
+    if (!isToday || logged) {
+      pulse.value = withTiming(0, { duration: 200 });
+      return;
+    }
+    pulse.value = withRepeat(
+      withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
     );
-    loop.start();
-    return () => loop.stop();
   }, [isToday, logged, pulse]);
+
+  const circleStyle = useAnimatedStyle(() => ({
+    transform: [{
+      scale: (1 + chosen.value * 0.14 + pulse.value * 0.06) * (1 - press.value * 0.12),
+    }],
+  }));
+
+  const washStyle = useAnimatedStyle(() => ({ opacity: chosen.value }));
 
   const borderColor = isToday
     ? colors.today
@@ -186,6 +228,8 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
   return (
     <Pressable
       onPress={interactive ? onPress : undefined}
+      onPressIn={() => { press.value = withSpring(1, springs.snap); }}
+      onPressOut={() => { press.value = withSpring(0, springs.lively); }}
       style={styles.cell}
       accessibilityRole="button"
       accessibilityLabel={`${day.date}, ${describe(day.state, isToday)}`}
@@ -196,19 +240,12 @@ function DayCircle({ day, initial, selected, interactive, onPress }: CircleProps
       <Animated.View
         style={[
           styles.circle,
-          {
-            borderColor,
-            borderWidth,
-            backgroundColor: selected ? colors.selectedWash : 'transparent',
-          },
+          { borderColor, borderWidth },
           future && styles.future,
-          isToday && !logged && {
-            transform: [
-              { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) },
-            ],
-          },
+          circleStyle,
         ]}
       >
+        <Animated.View style={[styles.wash, washStyle]} pointerEvents="none" />
         <Text style={[styles.number, { color: numberColor }, future && styles.dim]}>
           {dayNumber(day.date)}
         </Text>
@@ -284,6 +321,13 @@ const useStyles = makeStyles((t) => ({
   circle: {
     width: 34, height: 34, borderRadius: 17,
     alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  /* Its own layer, so selection animates opacity rather than a colour. */
+  wash: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: t.colors.selectedWash,
   },
   // Future days are dimmer than the rest, but still readable — a date you
   // cannot make out is no use for planning ahead.
