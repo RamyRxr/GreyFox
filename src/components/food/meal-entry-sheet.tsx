@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import {
-  BookmarkSimpleIcon, CheckIcon, ForkKnifeIcon, SparkleIcon, TrashIcon, WarningIcon,
+  BookmarkSimpleIcon, CheckIcon, ForkKnifeIcon, SparkleIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
+import { CentreNotice } from '../ui/centre-notice';
 import { Field } from '../ui/field';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { SectionDivider } from '../layout/section-divider';
@@ -12,8 +13,8 @@ import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 
 import { totalsForItems } from '@/features/nutrition';
-import { colors, makeStyles, typography } from '@/theme';
-import { describeMealClash, parseNumber, type MealClash } from '@/lib';
+import { colors, makeStyles } from '@/theme';
+import { describeMealClash, parseNumber, sameMealContents, type MealClash } from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 /** Rounds a weight to the tenth of a gram a kitchen scale actually gives. */
@@ -32,6 +33,8 @@ interface Props {
   /** Saves what is composed here as a reusable recipe. */
   /** Returns the clashing meal, or null when saved. See `MealsSheet`. */
   onSaveRecipe: (name: string, items: MealItem[]) => MealClash | null;
+  /** Takes it back out of the library. The bookmark is a toggle, not a verb. */
+  onUnsaveRecipe: (id: string) => void;
   /**
    * Removes this meal from the day's log. Only given when editing one.
    *
@@ -59,7 +62,7 @@ interface Props {
  */
 export function MealEntrySheet({
   visible, meal, fields, foods, savedMeals,
-  onClose, onSave, onSaveRecipe, onDelete, onAddFood,
+  onClose, onSave, onSaveRecipe, onUnsaveRecipe, onDelete, onAddFood,
 }: Props) {
   const styles = useStyles();
 
@@ -77,9 +80,15 @@ export function MealEntrySheet({
   /**
    * The saved meal this one collided with, if saving was refused.
    *
-   * Held here rather than announced in a dialog: a name clash is about the
-   * field two inches above this, and the answer is usually to change that
-   * word. A modal alert makes you dismiss it before you can.
+   * **Announced in the middle of the screen, not under the name field.**
+   * Inline is the right place for a message you can see while you fix it,
+   * and this is not one: it fires from a button in the *header*, usually
+   * with the body scrolled elsewhere, so the explanation for why nothing
+   * happened landed off-screen and the press read as a dead button.
+   *
+   * Only a name clash can reach here now. A contents clash means this exact
+   * plate is already saved, and the bookmark shows that as filled rather
+   * than refusing a press you did not make.
    */
   const [clash, setClash] = useState<MealClash | null>(null);
 
@@ -111,6 +120,24 @@ export function MealEntrySheet({
    * called from an onPress as an illegal hook call, and once crashed this very
    * sheet for it.
    */
+  /*
+    Whether this exact plate is already saved — by its *contents*, not its
+    name. The bookmark has to answer "is this in my library", and a recipe
+    renamed is still the same plate; matching on the name would offer to save
+    a duplicate the moment you typed a different word above.
+  */
+  const savedAs = items.length > 0
+    ? savedMeals.find((candidate) => sameMealContents(candidate.items, items)) ?? null
+    : null;
+
+  const toggleSaved = () => {
+    if (savedAs) {
+      onUnsaveRecipe(savedAs.id);
+      return;
+    }
+    setClash(onSaveRecipe(name.trim() || 'Saved meal', items));
+  };
+
   const toggleRecipe = (saved: SavedMeal) => {
     const on = recipes.includes(saved.id);
     setRecipes((current) =>
@@ -192,13 +219,22 @@ export function MealEntrySheet({
         <>
           {items.length > 0 ? (
             <Pressable
-              onPress={() => setClash(onSaveRecipe(name.trim() || 'Saved meal', items))}
+              onPress={toggleSaved}
               hitSlop={8}
-              style={styles.headButton}
+              style={[styles.headButton, savedAs && styles.headButtonOn]}
               accessibilityRole="button"
-              accessibilityLabel="Save this as a reusable meal"
+              accessibilityState={{ selected: savedAs !== null }}
+              accessibilityLabel={
+                savedAs
+                  ? `Remove "${savedAs.name}" from your saved meals`
+                  : 'Save this as a reusable meal'
+              }
             >
-              <BookmarkSimpleIcon size={16} color={colors.accent} />
+              <BookmarkSimpleIcon
+                size={16}
+                color={savedAs ? colors.onAccent : colors.accent}
+                weight={savedAs ? 'fill' : 'regular'}
+              />
             </Pressable>
           ) : null}
 
@@ -252,18 +288,6 @@ export function MealEntrySheet({
           placeholder="Usual breakfast"
         />
 
-        {/*
-          Where the collision is, not in a dialog over the top of it. A name
-          clash is about the field directly above this line and a contents
-          clash means the meal already exists under another name — both are
-          things you act on here.
-        */}
-        {clash ? (
-          <View style={styles.clash}>
-            <WarningIcon size={14} color={colors.gold} />
-            <Text style={styles.clashText}>{describeMealClash(clash)}</Text>
-          </View>
-        ) : null}
         <Field
           label="Note"
           value={description}
@@ -355,6 +379,11 @@ export function MealEntrySheet({
           showTotals={false}
         />
       </View>
+      <CentreNotice
+        visible={clash !== null}
+        message={clash ? describeMealClash(clash) : ''}
+        onDismiss={() => setClash(null)}
+      />
     </WindowFrame>
   );
 }
@@ -362,25 +391,10 @@ export function MealEntrySheet({
 const useStyles = makeStyles((t) => ({
   head: { gap: t.spacing.md },
   /* Gold, not warm: nothing has gone wrong, the meal is simply already here. */
-  clash: {
-    flexDirection: 'row',
-    gap: t.spacing.sm,
-    padding: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.goldMuted,
-    borderWidth: 1,
-    borderColor: t.colors.gold + '44',
-  },
-  clashText: {
-    flex: 1,
-    ...typography.caption,
-    fontSize: 12,
-    lineHeight: 17,
-    color: t.colors.gold,
-  },
   /* A chapter break and its contents — the panel's replacement. */
   section: { gap: t.spacing.sm },
   /* 34pt with its hit slop, in a 36pt head. See `WindowFrame`. */
+  headButtonOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
   headButton: {
     width: 34, height: 34, borderRadius: t.radius.sm,
     alignItems: 'center', justifyContent: 'center',

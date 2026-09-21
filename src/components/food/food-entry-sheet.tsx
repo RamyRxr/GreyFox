@@ -170,14 +170,9 @@ export function FoodEntrySheet({
               icon={<ScalesIcon size={13} color={colors.textSecondary} />}
             />
             {/*
-              Centred as one phrase — "Chicken : 120 g" — rather than pinned to
-              opposite edges of the card.
-
-              The name was flexed to fill and the box pushed to the right, which
-              is the layout for a *list* of rows: it lines several names up so
-              they can be scanned. There is only ever one row here, so all that
-              alignment bought was a gap in the middle of the only thing on the
-              card.
+              One phrase — "Chicken : 120 g" — in a card the size of the
+              phrase. See `weightCard` for why the box wraps the content
+              rather than the section.
             */}
             <View style={styles.weightCard}>
               <Text style={styles.weightName} numberOfLines={1}>{food.name} :</Text>
@@ -249,13 +244,28 @@ const useStyles = makeStyles((t) => ({
   },
   chipLabel: { fontSize: 12.5, color: t.colors.textSecondary },
   chipLabelOn: { color: t.colors.accent },
+  /*
+    Sized to what is in it, and centred as a whole.
+
+    It used to stretch the full width of the section with its contents
+    centred inside, which is two different ideas at once: a full-bleed card
+    says "this is a region of the screen", and one short phrase in the middle
+    of it says "this is one value". The result was a wide box mostly made of
+    nothing, with the name and the field marooned in the centre.
+
+    `alignSelf: 'center'` makes the border wrap the phrase instead, so the
+    card *is* the thing it contains. `maxWidth` keeps a long food name from
+    pushing it back out to the edges.
+  */
   weightCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    alignSelf: 'center',
+    maxWidth: '100%',
     gap: t.spacing.md,
     paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.md,
+    paddingHorizontal: t.spacing.xl,
     borderRadius: t.radius.md,
     backgroundColor: t.colors.bg,
     borderWidth: 1,

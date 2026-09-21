@@ -74,7 +74,7 @@ export default function TodayScreen() {
 
   const {
     fields, nutritionTotals, meals, addMeal, updateMeal, removeMeal,
-    foods, addFood, savedMeals, addSavedMeal,
+    foods, addFood, savedMeals, addSavedMeal, removeSavedMeal,
     addField, updateField, setFieldOnToday,
     nutritionEdit, fieldTargetDrafts, editFieldTarget, closeNutritionEdit,
     shownFields, gridFields, nutritionRings, unitBars,
@@ -485,6 +485,7 @@ export default function TodayScreen() {
       onUpdate={updateMeal}
       onRemove={removeMeal}
       onSaveRecipe={addSavedMeal}
+      onUnsaveRecipe={removeSavedMeal}
       onAddFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
       onAddField={addField}
     />

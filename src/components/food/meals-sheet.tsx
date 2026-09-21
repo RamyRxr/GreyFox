@@ -50,6 +50,8 @@ interface Props {
    * `useSavedMealActions`.
    */
   onSaveRecipe: (name: string, items: MealItem[]) => MealClash | null;
+  /** Takes a recipe back out of the library, from the composer's bookmark. */
+  onUnsaveRecipe: (id: string) => void;
   /** Adds a food to the library from inside the composer. */
   onAddFood: (
     name: string, per100g: Record<string, number>,
@@ -83,7 +85,8 @@ interface Props {
  */
 export function MealsSheet({
   visible, date, fields, meals, foods, savedMeals,
-  onClose, onAdd, onUpdate, onRemove, onSaveRecipe, onAddFood, onAddField,
+  onClose, onAdd, onUpdate, onRemove, onSaveRecipe, onUnsaveRecipe, onAddFood,
+  onAddField,
 }: Props) {
   const styles = useStyles();
 
@@ -252,6 +255,7 @@ export function MealsSheet({
         setComposer((current) => ({ ...current, open: false }));
       }}
       onSaveRecipe={onSaveRecipe}
+      onUnsaveRecipe={onUnsaveRecipe}
       /*
         Only when there is a meal to delete. A meal being composed for the
         first time is cancelled, not deleted — there is nothing on the day yet

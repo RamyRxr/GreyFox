@@ -28,7 +28,7 @@ export function useNutritionPanel(date: DateKey) {
   const foods = useFoods();
   const { addFood } = useFoodActions();
   const savedMeals = useSavedMeals();
-  const { addSavedMeal } = useSavedMealActions();
+  const { addSavedMeal, removeSavedMeal } = useSavedMealActions();
   const addField = useAddNutritionField();
   const updateField = useUpdateNutritionField();
   const setFieldOnToday = useSetNutritionFieldOnToday();
@@ -129,7 +129,7 @@ export function useNutritionPanel(date: DateKey) {
 
   return {
     fields, nutritionTotals, meals, addMeal, updateMeal, removeMeal,
-    foods, addFood, savedMeals, addSavedMeal,
+    foods, addFood, savedMeals, addSavedMeal, removeSavedMeal,
     addField, updateField, setFieldOnToday,
     nutritionEdit, fieldTargetDrafts, editFieldTarget, closeNutritionEdit,
     shownFields, gridFields, nutritionRings, unitBars,
