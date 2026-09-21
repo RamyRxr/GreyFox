@@ -76,9 +76,15 @@ export default function SettingsScreen() {
           icon={<BowlFoodIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/foods-meals')}
         />
+        {/*
+          The one description here that is a sentence rather than a list, so it
+          is the one that ran to the chevron and got cut. Centred over two lines
+          it reads as a caption under the name. See `Row.subCentred`.
+        */}
         <Row
           label="Graphs"
           sub="What the Home charts draw, across every domain"
+          subCentred
           icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/graphs')}
         />

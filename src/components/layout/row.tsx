@@ -8,6 +8,14 @@ interface Props {
   label: string;
   /** Secondary line under the label. */
   sub?: string;
+  /**
+   * Centre the secondary line under the label and let it take both its lines.
+   *
+   * For a row whose description is a sentence rather than a tag. Left-aligned
+   * it sets as one long line that reaches the chevron and gets cut; centred it
+   * breaks in the middle and reads as a caption, which is what it is.
+   */
+  subCentred?: boolean;
   /** Right-aligned value text. */
   value?: string;
   icon?: ReactNode;
@@ -30,7 +38,7 @@ interface Props {
  * that plainly display something.
  */
 export function Row({
-  label, sub, value, icon, right, onPress, chevron, accent, danger,
+  label, sub, subCentred, value, icon, right, onPress, chevron, accent, danger,
 }: Props) {
   const styles = useStyles();
 
@@ -50,7 +58,14 @@ export function Row({
         >
           {label}
         </Text>
-        {sub ? <Text style={styles.sub} numberOfLines={2}>{sub}</Text> : null}
+        {sub ? (
+          <Text
+            style={[styles.sub, subCentred && styles.subCentred]}
+            numberOfLines={2}
+          >
+            {sub}
+          </Text>
+        ) : null}
       </View>
       {value ? <Text style={styles.value}>{value}</Text> : null}
       {right}
@@ -81,5 +96,6 @@ const useStyles = makeStyles((t) => ({
   texts: { flex: 1, gap: 2, minWidth: 0 },
   label: { ...typography.row, color: t.colors.text },
   sub: { ...typography.caption, color: t.colors.textMuted },
+  subCentred: { textAlign: 'center', lineHeight: 17, paddingRight: t.spacing.md },
   value: { ...typography.value, color: t.colors.textSecondary },
 }));
