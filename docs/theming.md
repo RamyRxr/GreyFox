@@ -67,13 +67,13 @@ as a box; a shadow reads as lift.
 |---|---|---|
 | `bg` | `#dee8ef` | the page |
 | `surface` | `#e7fcff` | cards — lighter than the ground, so a card lifts |
-| `inset` | `#dee8ef` | recessed cells inside a card |
-| `raised` | `#e7fcff` + shadow | sheets and windows; near white already, so depth comes from the shadow alone |
-| `divider` | `#afcfe4` | every line, and the full outline on a card |
+| `inset` | `#cbdae6` | recessed cells — a step *below* the ground, so it reads on the page as well as on a card |
+| `raised` | `#f4feff` + shadow | sheets and windows; near white already, so it lifts by going whiter |
+| `divider` | `#94b8d2` | every line, and the full outline on a card |
 | `text` | `#000031` | headings and figures |
 | `textSecondary` | `rgba(0,0,49,0.72)` | body |
-| `textMuted` | `rgba(0,0,49,0.56)` | captions |
-| `textFaint` | `rgba(0,0,49,0.42)` | hints, axis labels |
+| `textMuted` | `rgba(0,0,49,0.66)` | captions |
+| `textFaint` | `rgba(0,0,49,0.54)` | hints, axis labels |
 | `accent` | `#00679f` | accent as **text or a thin line** |
 | `accentFill` | `#00a1f1` | accent as a **large fill** — the tab disc, a button, a bar |
 | `onAccent` | `#e7fcff` | text on `accent`; on `accentFill` it must be `#000031` |
@@ -89,6 +89,20 @@ Anything filled takes `#00a1f1`, with `#000031` on top of it.
 
 Light mode's ground is `#dee8ef`, not white, because that is what makes a
 `#e7fcff` card lift without a shadow doing all the work.
+
+**Corrected on device, 2026-09-21.** `inset` shipped equal to the ground and
+`raised` equal to `surface`, on the reasoning that a recessed cell goes *down*
+toward the page and a near-white card cannot go lighter. Sound for a cell
+inside a card, false everywhere else: ninety-two styles use `inset` as a
+background and many sit directly on the page, so they disappeared entirely —
+a muscle group with no exercises was unstyled text, the period switch showed
+only its selected segment, every toggle lost its off state. The captions and
+the divider moved at the same time: dark mode's contrast figures below were
+measured and light's never were, and at 0.42 an icon on this ground came out
+near 2.5:1.
+
+The light ramp still has no measured table of its own. That is the next thing
+this file owes.
 
 ---
 
