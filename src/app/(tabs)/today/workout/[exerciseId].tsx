@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated, Easing, Image, Pressable, StyleSheet, Text, TextInput, View,
@@ -10,8 +10,7 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  AddButton, Card, Celebration, ExerciseDetailHost, ExerciseFormHost, RestTimerRing,
-  Screen, ScreenHeader, SectionDivider,
+  AddButton, Card, Celebration, RestTimerRing, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
   emptyDraftSet, emptyPart, toWorkoutSets, useExercise, useExerciseHistory,
@@ -46,6 +45,7 @@ import type { DraftPart, DraftSet, MeasurementKind, WorkoutSet } from '@/types';
 export default function SetLoggerScreen() {
   const styles = useStyles();
 
+  const router = useRouter();
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const exercise = useExercise(exerciseId);
   const entry = useWorkoutEntry(exerciseId);
@@ -60,9 +60,6 @@ export default function SetLoggerScreen() {
   // A PR fires once per weight, so holding down a digit does not retrigger it.
   const celebrated = useRef<Set<number>>(new Set());
   const [record, setRecord] = useState<number | null>(null);
-  /** The exercise opened for reading, over the sets rather than instead of them. */
-  const [reading, setReading] = useState(false);
-  const [editOpens, setEditOpens] = useState(0);
 
   if (!exercise || !entry || !exerciseId) {
     return (
@@ -382,12 +379,16 @@ export default function SetLoggerScreen() {
         description of what is on the other side — "details" alone does not say
         whether that is worth losing your place for.
 
-        **It opens a window rather than navigating.** It used to push
-        `/gym/exercise/:id`, which is a route in the *Gym* tab's stack — so
-        from here it switched tabs, and Back then popped within Gym and left
-        you on the Gym index rather than on the sets you were logging.
-        Crossing tab stacks is the bug; reading an exercise mid-set is a step
-        inside what you are doing, not somewhere you go.
+        **It pushes this tab's own copy of the exercise page.** It used to
+        push `/gym/exercise/:id`, which lives in the *Gym* tab's stack — so
+        from here it switched tabs, and Back popped within Gym and left you on
+        the Gym index rather than on the sets you were logging.
+
+        The fix for that was a window, and the window was wrong in a different
+        way: it put the header lower down and read as a different screen from
+        the one the Gym tab shows, for the same exercise. Today has its own
+        route now, rendering the same `ExerciseDetailPage`, so it is the same
+        page and Back still comes back here.
       */}
       <SectionDivider
         label="Exercise"
@@ -398,7 +399,10 @@ export default function SetLoggerScreen() {
       <Card>
         <Pressable
           style={styles.detailRow}
-          onPress={() => setReading(true)}
+          onPress={() => router.push({
+            pathname: '/today/exercise/[id]',
+            params: { id: exerciseId },
+          })}
           accessibilityRole="button"
           accessibilityLabel={`Open ${exercise.name} details`}
         >
@@ -431,20 +435,6 @@ export default function SetLoggerScreen() {
         Sets save as you type. The timer keeps running if you leave this screen.
       </Text>
 
-      <ExerciseDetailHost
-        visible={reading && editOpens === 0}
-        exerciseId={exerciseId}
-        onClose={() => setReading(false)}
-        onEdit={() => setEditOpens((n) => n + 1)}
-      />
-
-      {/* Keyed per open, so each edit starts from the exercise as it is now. */}
-      <ExerciseFormHost
-        key={`logger-exercise-edit-${editOpens}`}
-        visible={editOpens > 0}
-        exerciseId={exerciseId}
-        onClose={() => setEditOpens(0)}
-      />
 
       <Celebration
         visible={record !== null}
@@ -651,7 +641,7 @@ function SetCard({
             <NumberBox
               label="Reps"
               value={part.reps}
-              placeholder={partIndex === 0 && suggestion ? String(suggestion.reps) : '0'}
+              placeholder={partIndex === 0 && suggestion ? String(suggestion.reps) : '--'}
               onChangeText={(text) => onChange(partIndex, 'reps', text)}
               accessibilityLabel={
                 partIndex === 0
@@ -662,17 +652,16 @@ function SetCard({
 
             {bodyweight ? (
               <View style={styles.box}>
-                <Text style={styles.boxLabel}>LOAD</Text>
-                <View style={styles.boxRow}>
-                  <Text style={styles.boxStaticValue}>Bodyweight</Text>
-                </View>
+                <Text style={styles.boxLabel}>Load</Text>
+                <Text style={styles.boxStaticValue}>Bodyweight</Text>
               </View>
             ) : (
               <NumberBox
-                label={added ? 'Added kg' : 'Weight kg'}
+                label="Load"
+                unit="kg"
                 value={part.weightKg}
                 placeholder={
-                  partIndex === 0 && suggestion ? String(suggestion.weightKg) : '0'
+                  partIndex === 0 && suggestion ? String(suggestion.weightKg) : '--'
                 }
                 prefix={added ? '+' : undefined}
                 onChangeText={(text) => onChange(partIndex, 'weightKg', text)}
@@ -737,20 +726,32 @@ interface BoxProps {
   value: string;
   placeholder: string;
   prefix?: string;
+  /** Sits after the number, inside the box — "kg". */
+  unit?: string;
   onChangeText: (text: string) => void;
   accessibilityLabel: string;
 }
 
 /**
- * A labelled number input, the size of a thumb.
+ * A labelled number input, on one line.
  *
  * The label lives inside the box because the alternative — a column header
  * over a grid of identical cells — puts the word and the thing it names far
  * enough apart that they have to be matched up by position. Here there is
  * nothing to match: the box says Reps and you type reps into it.
+ *
+ * **It reads left to right now rather than stacking.** The label sat above
+ * the number, which made each box two lines tall and, with two of them side
+ * by side, gave a set card two enormous panels for two small numbers. `Reps
+ * 8` on one line is the same information in half the width, so the card stops
+ * being the widest thing on the screen and a drop underneath it stays
+ * readable.
+ *
+ * The unit goes inside, after the figure, for the same reason it does on the
+ * body card: `40 kg` is one measurement, not a number with a caption.
  */
 function NumberBox({
-  label, value, placeholder, prefix, onChangeText, accessibilityLabel,
+  label, value, placeholder, prefix, unit, onChangeText, accessibilityLabel,
 }: BoxProps) {
   const styles = useStyles();
 
@@ -758,21 +759,20 @@ function NumberBox({
   return (
     <View style={[styles.box, filled && styles.boxFilled]}>
       <Text style={[styles.boxLabel, filled && { color: colors.accent }]}>
-        {label.toUpperCase()}
+        {label}
       </Text>
-      <View style={styles.boxRow}>
-        {prefix ? <Text style={styles.boxPrefix}>{prefix}</Text> : null}
-        <TextInput
-          style={styles.boxInput}
-          value={value}
-          placeholder={placeholder}
-          placeholderTextColor={colors.textFaint}
-          onChangeText={onChangeText}
-          keyboardType="decimal-pad"
-          returnKeyType="done"
-          accessibilityLabel={accessibilityLabel}
-        />
-      </View>
+      {prefix ? <Text style={styles.boxPrefix}>{prefix}</Text> : null}
+      <TextInput
+        style={styles.boxInput}
+        value={value}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textFaint}
+        onChangeText={onChangeText}
+        keyboardType="decimal-pad"
+        returnKeyType="done"
+        accessibilityLabel={accessibilityLabel}
+      />
+      {unit ? <Text style={styles.boxUnit}>{unit}</Text> : null}
     </View>
   );
 }
@@ -799,7 +799,7 @@ function measure(set: WorkoutSet, basis: MeasurementKind): string {
 }
 
 /** One set's input box, and the line of type inside it. Both fixed — see `box`. */
-const BOX_HEIGHT = 62;
+const BOX_HEIGHT = 46;
 const BOX_ROW = 28;
 
 const useStyles = makeStyles((t) => ({
@@ -948,11 +948,20 @@ const useStyles = makeStyles((t) => ({
     that have no weight to type. Pinning the box and the row means the shape is
     the same whatever is standing in it — a number, a word, or nothing yet.
   */
+  /*
+    One line, not two.
+
+    The label used to sit above the number, which made every box two lines
+    tall — two of them side by side gave a set card two enormous panels for
+    two small numbers, and the card became the widest thing on the screen.
+    `Reps 8` reads the same in half the height.
+  */
   box: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     height: BOX_HEIGHT,
-    justifyContent: 'center',
-    gap: 2,
+    gap: 6,
     backgroundColor: t.colors.bg,
     borderWidth: 1,
     borderColor: t.colors.divider,
@@ -960,21 +969,25 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.spacing.md,
   },
   boxFilled: { borderColor: t.colors.accent + '66', backgroundColor: t.colors.accentMuted },
-  boxLabel: { ...typography.cardLabel, fontSize: 11, letterSpacing: 1.1, color: t.colors.textFaint },
-  boxRow: { flexDirection: 'row', alignItems: 'center', gap: 2, height: BOX_ROW },
+  boxLabel: { ...typography.caption, fontSize: 13, fontWeight: '600', color: t.colors.textMuted },
   boxPrefix: { fontSize: 21, fontWeight: '600', color: t.colors.textMuted },
   boxInput: {
     flex: 1,
     height: BOX_ROW,
     padding: 0,
-    fontSize: 22,
-    fontWeight: '600',
+    textAlign: 'right',
+    fontSize: 20,
+    fontWeight: '700',
     letterSpacing: -0.5,
     color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
+  /* Inside the box, after the figure: `40 kg` is one measurement. */
+  boxUnit: { ...typography.caption, fontSize: 13, fontWeight: '700', color: t.colors.accent },
   boxStaticValue: {
-    fontSize: 15,
+    flex: 1,
+    textAlign: 'right',
+    fontSize: 14,
     fontWeight: '600',
     color: t.colors.textSecondary,
   },

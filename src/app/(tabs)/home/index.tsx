@@ -100,8 +100,8 @@ export default function HomeScreen() {
       */}
       <ScreenHeader
         variant="root"
-        title="Graphs and data"
-        subtitle="A closer look at how the day, the week, the month and the year have actually gone"
+        title="Graphs"
+        subtitle="A closer look at your progress across the day, week, month and year"
         streak={streak}
       />
 

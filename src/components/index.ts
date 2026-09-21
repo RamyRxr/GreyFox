@@ -31,6 +31,7 @@ export { FoodFormSheet } from './food/food-form-sheet';
 export { MealFormSheet } from './food/meal-form-sheet';
 export { UndoBar } from './ui/undo-bar';
 export { EditSeriesDialog } from './ui/edit-series-dialog';
+export { ExerciseDetailPage } from './gym/exercise-detail-page';
 export { CentreNotice } from './ui/centre-notice';
 export { Stepper } from './ui/stepper';
 export { TextField } from './ui/text-field';

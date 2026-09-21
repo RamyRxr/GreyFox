@@ -84,8 +84,17 @@ export function ScreenHeader({ variant, title, subtitle, streak, control }: Prop
       </View>
 
       <Text style={styles.title} numberOfLines={1}>{title}</Text>
+      {/*
+        Two lines, not one.
+
+        A subtitle is the only place a screen can say what it is *for*, and at
+        one line anything longer than about six words was cut off mid-sentence
+        with an ellipsis — which is worse than not saying it. Every existing
+        subtitle is short enough to be unaffected; the cap stays so a runaway
+        string cannot push the page down.
+      */}
       {subtitle ? (
-        <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text>
+        <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text>
       ) : null}
     </View>
   );
@@ -161,6 +170,8 @@ const useStyles = makeStyles((t) => ({
     ...typography.caption,
     color: t.colors.textMuted,
     textAlign: 'center',
+    lineHeight: 17,
+    paddingHorizontal: t.spacing.lg,
   },
   streak: {
     flexDirection: 'row',

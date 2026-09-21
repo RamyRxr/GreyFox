@@ -131,32 +131,21 @@ export default function MuscleGroupsScreen() {
           one place the way there belongs.
         */
         /*
-          Adding a category lives here rather than beside the search, because
-          the row up there is about exercises and templates — the two things
-          you *make*. A category is the shelf they go on, and the moment you
-          want a new shelf is while looking at the ones you have.
+          One control, not two. A "+" here and a gear beside it were two ways
+          into the same place — the gear opens gym settings, where adding a
+          category is the first thing on the groups panel — and a rule with
+          two small squares on it reads as a toolbar rather than as a heading.
         */
         action={
-          <View style={styles.ruleActions}>
-            <Pressable
-              style={styles.ruleAction}
-              onPress={() => setAddingCategory(true)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="New category"
-            >
-              <PlusIcon size={14} color={colors.accent} weight="bold" />
-            </Pressable>
-            <Pressable
-              style={styles.ruleAction}
-              onPress={() => router.push('/settings/gym')}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Category settings"
-            >
-              <GearSixIcon size={14} color={colors.textSecondary} />
-            </Pressable>
-          </View>
+          <Pressable
+            style={styles.ruleAction}
+            onPress={() => router.push('/settings/gym')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Category settings"
+          >
+            <GearSixIcon size={14} color={colors.textSecondary} />
+          </Pressable>
         }
       />
 
@@ -435,7 +424,6 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
     backgroundColor: t.colors.accent,
   },
-  ruleActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   search: {
     flex: 1,
     flexDirection: 'row',
