@@ -194,6 +194,36 @@ export function useBestWeights(): Record<string, number> {
   }, [history]);
 }
 
+/**
+ * The heaviest set ever logged, with the reps that were done at it.
+ *
+ * `useBestWeights` answers "how heavy" and that is half a record: 14 kg for
+ * one rep and 14 kg for twelve are not the same achievement, and a library
+ * row showing only the weight invites the wrong comparison. Same traversal,
+ * one more field.
+ *
+ * A bodyweight exercise has no weight to rank by, so its best is whichever
+ * set came first — the same behaviour `useBestWeights` has always had, and
+ * the reason the reps are worth showing beside it.
+ */
+export function useBestSets(): Record<string, { reps: number; weightKg: number }> {
+  const history = useWorkoutHistory();
+  return useMemo(() => {
+    const out: Record<string, { reps: number; weightKg: number }> = {};
+    for (const session of history) {
+      for (const entry of session.entries) {
+        for (const set of entry.sets) {
+          const best = out[entry.exerciseId];
+          if (!best || set.weightKg > best.weightKg) {
+            out[entry.exerciseId] = { reps: set.reps, weightKg: set.weightKg };
+          }
+        }
+      }
+    }
+    return out;
+  }, [history]);
+}
+
 export function useBestWeight(exerciseId: string | undefined): number {
   const all = useBestWeights();
   return exerciseId ? all[exerciseId] ?? 0 : 0;

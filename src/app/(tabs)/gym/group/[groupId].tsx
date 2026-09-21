@@ -1,15 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, DetailHero, EmptyState, ExerciseFormHost, PanelCard, PinButton,
-  PinnedGroups, Screen, ScreenHeader, SectionDivider,
+  AddButton, Button, DetailHero, EmptyState, ExerciseFormHost, Field, PanelCard,
+  PinButton, PinnedGroups, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
-  useBestWeights, useExerciseThumbnails, useExercisesByGroup, useGymActions,
-  useMuscleGroups,
+  useBestSets, useExerciseThumbnails, useExercisesByGroup, useGymActions,
+  useMuscleGroups, useRenameMuscleGroup,
 } from '@/features/gym';
 import { formatKg } from '@/lib';
 import { useTogglePin } from '@/features/pins';
@@ -31,6 +31,16 @@ export default function ExerciseListScreen() {
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const [editing, setEditing] = useState(false);
+  /*
+    The name while it is being retyped.
+
+    Held here rather than written on every keystroke, because this edit has a
+    Discard next to it and "discard" has to mean something. Every other change
+    on this screen — a pin, an archive — commits as it is made and is
+    individually reversible; a half-typed name is not, so the name is the one
+    thing that waits for Save.
+  */
+  const [draftName, setDraftName] = useState('');
 
   /*
     Adding and editing both happen in a window now, rather than pushing a route
@@ -48,21 +58,66 @@ export default function ExerciseListScreen() {
 
   const group = useMuscleGroups().find((item) => item.id === groupId);
   const list = useExercisesByGroup(groupId ?? '');
-  const best = useBestWeights();
+  const bestSets = useBestSets();
   const thumbnails = useExerciseThumbnails();
   const { archiveExercise } = useGymActions();
   const togglePin = useTogglePin();
+  const renameMuscleGroup = useRenameMuscleGroup();
 
   return (
     <Screen>
-      {/* The header names the kind of screen; the group names itself in the
-          body, where it has room to wrap. See `DetailHero`. */}
-      <ScreenHeader variant="page" title="Muscle group" subtitle="Gym" />
+      {/*
+        The header names the kind of screen; the group names itself in the
+        body, where it has room to wrap. See `DetailHero`.
 
-      <DetailHero
-        name={group?.name ?? 'Exercises'}
-        meta={`${list.length} exercise${list.length === 1 ? '' : 's'} in this group`}
+        Edit lives up here rather than on the panel below. It governs more
+        than the list now — the group's own name is editable under it — and a
+        control that changes the whole screen belongs in the bar that names
+        the whole screen.
+      */}
+      <ScreenHeader
+        variant="page"
+        title="Muscle group"
+        subtitle="Gym"
+        control={
+          <Pressable
+            style={[styles.edit, editing && styles.editOn]}
+            onPress={() => {
+              setDraftName(group?.name ?? '');
+              setEditing((value) => !value);
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: editing }}
+            accessibilityLabel={editing ? 'Done editing' : 'Edit this group'}
+          >
+            <PencilSimpleIcon
+              size={16}
+              color={editing ? colors.onAccent : colors.accent}
+            />
+          </Pressable>
+        }
       />
+
+      {editing ? (
+        /*
+          The name becomes the field it names. A separate "rename" row would
+          put the old name and the new one on screen at once, which is two
+          answers to one question.
+        */
+        <Field
+          label="Group name"
+          size="title"
+          value={draftName}
+          onChangeText={setDraftName}
+          placeholder={group?.name ?? 'Chest'}
+        />
+      ) : (
+        <DetailHero
+          name={group?.name ?? 'Exercises'}
+          meta={`${list.length} exercise${list.length === 1 ? '' : 's'} in this group`}
+        />
+      )}
 
       <SectionDivider
         label="Exercises"
@@ -78,8 +133,6 @@ export default function ExerciseListScreen() {
         title="Library"
         subtitle="Edit to pin, rename or archive"
         editing={editing}
-        onToggleEdit={list.length > 0 ? () => setEditing((value) => !value) : undefined}
-        doneLabel="Save"
       >
         {list.length === 0 ? (
           <EmptyState
@@ -156,16 +209,26 @@ export default function ExerciseListScreen() {
               ) : (
                 <>
                   {/*
-                    A pill rather than loose text: the heaviest set is the one
-                    number on the row and it was competing with the equipment
-                    line for the same weight of attention.
+                    The whole record, not half of it: `12 × 14 kg`. The weight
+                    alone says how heavy and not what was done at it, and one
+                    rep at 14 kg is not the same achievement as twelve.
                   */}
-                  <View style={[styles.bestPill, !best[exercise.id] && styles.bestPillEmpty]}>
-                    <Text style={[styles.best, !best[exercise.id] && styles.bestEmpty]}>
-                      {best[exercise.id] ? formatKg(best[exercise.id]) : '—'}
-                    </Text>
-                  </View>
-                  <CaretRightIcon size={15} color={colors.textFaint} />
+                  <Text style={[styles.best, !bestSets[exercise.id] && styles.bestEmpty]}>
+                    {bestSets[exercise.id]
+                      ? `${bestSets[exercise.id].reps} × ${formatKg(bestSets[exercise.id].weightKg)}`
+                      : '—'}
+                  </Text>
+
+                  <Pressable
+                    style={styles.details}
+                    onPress={() => router.push(`/gym/exercise/${exercise.id}`)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`See details for ${exercise.name}`}
+                  >
+                    <Text style={styles.detailsLabel}>Details</Text>
+                    <CaretRightIcon size={12} color={colors.accent} />
+                  </Pressable>
                 </>
               )}
             </View>
@@ -185,30 +248,94 @@ export default function ExerciseListScreen() {
       />
 
       {editing ? (
-        <Text style={styles.note}>
-          Archiving hides an exercise from the library and from templates. Every
-          set you have logged against it stays in your history.
-        </Text>
+        <>
+          {/*
+            Save commits the name and nothing else, because nothing else is
+            waiting: pins and archives already happened, and each is undone
+            the same way it was done. Discard is honest about that — it puts
+            the name back and leaves, rather than pretending to roll back
+            changes that were never held.
+          */}
+          <View style={styles.footer}>
+            <Button
+              variant="secondary"
+              label="Discard"
+              onPress={() => { setDraftName(group?.name ?? ''); setEditing(false); }}
+              style={styles.footerAction}
+            />
+            <Button
+              label="Save"
+              onPress={() => {
+                if (groupId && draftName.trim().length > 0) {
+                  renameMuscleGroup(groupId, draftName);
+                }
+                setEditing(false);
+              }}
+              style={styles.footerAction}
+            />
+          </View>
+
+          <Text style={styles.note}>
+            Archiving hides an exercise from the library and from templates.
+            Every set you have logged against it stays in your history. Only
+            the name waits for Save — pins and archives apply as you make them.
+          </Text>
+        </>
       ) : null}
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  editToggle: { ...typography.label, color: t.colors.accent },
+  /* In the header bar, and filled while the screen is in edit mode. */
+  edit: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.accentMuted,
+    borderWidth: 1,
+    borderColor: t.colors.accent + '55',
+  },
+  editOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
+
+  /* A labelled way in, rather than a bare caret nobody is sure is a button. */
+  details: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.accentMuted,
+  },
+  detailsLabel: { ...typography.caption, fontSize: 12, fontWeight: '600', color: t.colors.accent },
+
+  footer: { flexDirection: 'row', gap: t.spacing.sm },
+  footerAction: { flex: 1 },
   /*
     Taller, and split by a real rule rather than by the gap between two lines
     of text. A 46pt photo needs room around it, and the extra height is what
     turns a run of rows into separate things rather than a paragraph.
   */
+  /*
+    Separated by space rather than by a rule.
+
+    A hairline between rows says "these are lines of one table"; a gap says
+    "these are cards". With a photo, a name, a record and a button on each
+    one, they are cards — the rule was making four pieces of information read
+    as one dense block.
+  */
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: t.spacing.md,
-    paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.colors.divider,
+    marginHorizontal: t.spacing.md,
+    marginBottom: t.spacing.sm,
+    padding: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
   },
   body: {
     flex: 1,
@@ -232,21 +359,26 @@ const useStyles = makeStyles((t) => ({
   text: { flex: 1, minWidth: 0, gap: 2 },
   name: { ...typography.row, fontWeight: '500', color: t.colors.text },
   sub: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
-  bestPill: {
-    paddingVertical: 4,
-    paddingHorizontal: 9,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.goldMuted,
-  },
-  bestPillEmpty: { backgroundColor: t.colors.inset },
+  /*
+    Red, and specifically the data palette's red rather than `warm`.
+
+    `warm` is the destructive colour — discard, delete — and a personal best
+    is the opposite of that; borrowing it would teach the eye that red means
+    two contradictory things. Slot 8 of the data palette is a red that carries
+    no such promise, and it is already validated against this surface.
+
+    An exercise with no history reads `—` in full ink rather than in a faint
+    grey. It is not a disabled row: it is a real exercise you have simply not
+    done yet, and greying it out says the opposite.
+  */
   best: {
     ...typography.value,
     fontSize: 13,
-    fontWeight: '600',
-    color: t.colors.gold,
+    fontWeight: '700',
+    color: t.dataPalette[7],
     fontVariant: ['tabular-nums'],
   },
-  bestEmpty: { color: t.colors.textFaint },
+  bestEmpty: { color: t.colors.text },
   actions: { flexDirection: 'row', gap: t.spacing.xs },
   action: {
     width: 34, height: 34, borderRadius: 17,

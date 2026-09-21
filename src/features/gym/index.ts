@@ -27,7 +27,7 @@ export {
   useMuscleGroups, useExercises, useExercisesByGroup, useExerciseCounts, useExercise,
   useMeasurementOptions, useAddMeasurementOption, measurementBasis, useMeasurementBasis,
   useExerciseThumbnails, useExerciseMedia, useMediaActions,
-  useAddMuscleGroup, useMoveMuscleGroup,
+  useAddMuscleGroup, useRenameMuscleGroup, useMoveMuscleGroup,
 } from './library';
 
 export { useWorkoutTemplates, useUpdateTemplate, useTemplateActions } from './templates';
@@ -43,6 +43,6 @@ export {
   useWorkoutHistory, useWorkoutSession, useSessionsOn, useTemplateHistory,
   useAllGymMinutes, useGymMinutes,
   useExerciseHistory, useLastPerformedAll, useLastPerformed, useLastSessionSummary,
-  useBestWeights, useBestWeight, useVolumeByGroup,
+  useBestWeights, useBestWeight, useBestSets, useVolumeByGroup,
   type LastPerformed,
 } from './history';

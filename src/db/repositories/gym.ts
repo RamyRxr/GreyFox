@@ -60,6 +60,23 @@ export function addMuscleGroup(name: string): string {
  * preference — which is exactly why they live in a table with a `sort_order`
  * rather than in a hardcoded array that could not hold one.
  */
+/**
+ * Renames a muscle group.
+ *
+ * Nothing references a group by its name — exercises hold `muscle_group_id` —
+ * so this is a label change and every exercise filed under it stays filed.
+ * A blank name is ignored rather than written: a group with no name is
+ * unreachable in every picker that lists it.
+ */
+export function renameMuscleGroup(id: string, name: string): void {
+  const trimmed = name.trim();
+  if (trimmed.length === 0) return;
+  db.update(muscleGroups)
+    .set({ name: trimmed, updatedAt: stamp() })
+    .where(eq(muscleGroups.id, id))
+    .run();
+}
+
 export function moveMuscleGroup(id: string, direction: -1 | 1): void {
   const ordered = muscleGroupsQuery().all();
   const index = ordered.findIndex((group) => group.id === id);

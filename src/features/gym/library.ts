@@ -117,6 +117,10 @@ export function useAddMuscleGroup() {
   return repo.addMuscleGroup;
 }
 
+export function useRenameMuscleGroup() {
+  return guard(repo.renameMuscleGroup);
+}
+
 export function useMoveMuscleGroup() {
   return guard(repo.moveMuscleGroup);
 }
