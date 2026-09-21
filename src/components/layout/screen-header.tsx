@@ -55,7 +55,7 @@ export function ScreenHeader({ variant, title, subtitle, streak, control }: Prop
   return (
     <View style={styles.wrap}>
       <View style={styles.bar}>
-        {/* Fixed-width side slots keep the logo optically centred whether or
+        {/* Fixed-width side slots keep the middle optically centred whether or
             not a back button or streak badge is present. */}
         <View style={styles.side}>
           {variant === 'page' ? (
@@ -70,7 +70,17 @@ export function ScreenHeader({ variant, title, subtitle, streak, control }: Prop
           ) : null}
         </View>
 
-        <Logo size={20} />
+        {/*
+          Branding on a tab root, nothing on a page.
+
+          On a root the logo is the app introducing itself, which is what a
+          tab bar's top-level screen is for. On a nested page it sat between a
+          back button and an action doing neither job — a mark in the middle
+          of a navigation bar, above a title that was already the page's name.
+          Removing it lets the bar read as what it is: the way back, the name,
+          and the one thing you can do here.
+        */}
+        {variant === 'root' ? <Logo size={20} /> : <View style={styles.middle} />}
 
         <View style={[styles.side, styles.sideRight]}>
           {variant === 'page' && control ? control : null}
@@ -165,6 +175,8 @@ const useStyles = makeStyles((t) => ({
     borderWidth: 1,
     borderColor: t.colors.divider,
   },
+  /* Holds the centre open on a page, where the logo used to. */
+  middle: { flex: 1 },
   title: { ...typography.title, color: t.colors.text, textAlign: 'center' },
   subtitle: {
     ...typography.caption,

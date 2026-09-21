@@ -300,15 +300,19 @@ const useStyles = makeStyles((t) => ({
   },
   editOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
 
-  /* A labelled way in, rather than a bare caret nobody is sure is a button. */
+  /*
+    A link, not a button.
+
+    It had a tinted pill and a border, which made it the loudest thing on a
+    row whose point is the exercise and its record — three filled shapes
+    competing on one line. As accent text it still reads as the way in, and
+    the row's own press target is the card behind it.
+  */
   details: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-    borderRadius: t.radius.sm,
-    backgroundColor: t.colors.accentMuted,
+    gap: 2,
+    paddingVertical: 4,
   },
   detailsLabel: { ...typography.caption, fontSize: 12, fontWeight: '600', color: t.colors.accent },
 
