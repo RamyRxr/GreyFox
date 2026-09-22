@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, ClipboardTextIcon,
-  SquaresFourIcon, TimerIcon,
+  SquaresFourIcon, TimerIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import {
-  AddButton, BrowseSheet, Card, CardLabel, EmptyState, ExerciseCard,
-  ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupGrid,
+  AddButton, BrowseSheet, Card, CentreNotice, EmptyState, ExerciseCard,
+  ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupGrid, NameDialog,
   Screen, ScreenHeader, SectionDivider, SessionDetailSheet, Stepper, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
 } from '@/components';
@@ -16,7 +16,7 @@ import {
   useExercise, useExerciseHistory, useExerciseMedia, useExercises,
   useExercisesByGroup, useExerciseCounts, useGymActions, useLastPerformedAll,
   useMeasurementOptions, useMediaActions, useMoveMuscleGroup, useMuscleGroups,
-  useTemplateActions, useTemplateHistory, useWorkoutTemplates,
+  useTemplateActions, useTemplateHistory, useWorkoutTemplates, useDeleteMuscleGroup,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings, useUpdateSettings } from '@/features/settings';
@@ -81,6 +81,7 @@ export default function GymSettingsScreen() {
   const moveGroup = useMoveMuscleGroup();
   const measurementOptions = useMeasurementOptions();
   const addGroup = useAddMuscleGroup();
+  const deleteMuscleGroup = useDeleteMuscleGroup();
   const addMeasurement = useAddMeasurementOption();
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
@@ -112,6 +113,17 @@ export default function GymSettingsScreen() {
     blanks itself and then animates an empty screen away.
   */
   const [groupSheet, setGroupSheet] = useState<Sheet<string>>(CLOSED);
+  /*
+    Which group's delete is waiting to be confirmed, by id.
+
+    A separate piece of state from the window itself so the question survives
+    the window closing underneath it — deleting the group closes the list it
+    was asked from, and a confirmation that unmounts with its own subject
+    cannot report what it did.
+  */
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState<string | null>(null);
+  /* The "Add group" cell at the end of the grid, asking for a name. */
+  const [addingGroup, setAddingGroup] = useState(false);
   const [detail, setDetail] = useState<Sheet<string>>(CLOSED);
   const [templateForm, setTemplateForm] = useState<Sheet<WorkoutTemplate | 'new'>>(CLOSED);
   /*
@@ -126,6 +138,15 @@ export default function GymSettingsScreen() {
   const [sessionDate, setSessionDate] = useState<string | null>(null);
 
   const openGroup = groups.find((group) => group.id === groupSheet.subject) ?? null;
+  /*
+    Named from the id being confirmed, not from `openGroup`.
+
+    The question outlives the window — confirming closes the list — so
+    reading the name off the open sheet would blank the message mid-sentence
+    as it animates away.
+  */
+  const confirmGroupName = groups.find((group) => group.id === confirmDeleteGroup)?.name
+    ?? 'this group';
   const groupExercises = useExercisesByGroup(groupSheet.subject ?? '');
   const orderedGroupExercises = usePinFirst('exercise', groupExercises);
 
@@ -268,6 +289,8 @@ export default function GymSettingsScreen() {
           variant="page"
           title="Gym"
           subtitle={`Settings · ${templates.length} template${templates.length === 1 ? '' : 's'} · ${exercises.length} exercises`}
+          divider
+          inline
         />
 
         {/* -------------------------------------------------------- templates */}
@@ -309,9 +332,20 @@ export default function GymSettingsScreen() {
           icon={<TimerIcon size={13} color={colors.textSecondary} />}
         />
 
+        {/*
+          One row: the question on the left, the answer and its two buttons on
+          the right.
+
+          It was a card label, a centred stepper on its own line, and three
+          lines of explanation — a section's worth of chrome around a single
+          number you change about twice. Everything that block said is either
+          obvious from watching it once (it counts down after a set) or
+          belongs where it applies (a template keeps its own rest, which the
+          template form says at the point you set it).
+        */}
         <Card>
-          <CardLabel>Between sets</CardLabel>
           <View style={styles.rest}>
+            <Text style={styles.restLabel}>Rest time between sets :</Text>
             <Stepper
               value={restSeconds}
               display={formatRestTight(restSeconds)}
@@ -322,10 +356,6 @@ export default function GymSettingsScreen() {
               label="rest"
             />
           </View>
-          <Text style={styles.restHint}>
-            Counts down after every set and keeps running while you move between
-            tabs. Moves in {REST_STEP_SECONDS}s steps; a template keeps its own.
-          </Text>
         </Card>
 
         {/* ----------------------------------------------- groups & exercises */}
@@ -342,12 +372,13 @@ export default function GymSettingsScreen() {
           counts={counts}
           onSelect={openGroupSheet}
           onMove={moveGroup}
+          onAdd={() => setAddingGroup(true)}
         />
 
         <Text style={styles.note}>
-          These groups are a starting point, not a fixed list — add your own
-          while creating an exercise. Deleting an exercise archives it, so the
-          sets you logged against it survive.
+          These groups are a starting point, not a fixed list. Deleting one
+          takes its exercises out of the library with it; the sets you have
+          already logged against them stay in your history.
         </Text>
       </Screen>
 
@@ -405,15 +436,26 @@ export default function GymSettingsScreen() {
         emptyHint="No exercise in this group matches that."
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
         /*
-          Under the list rather than beside the search. The list is what you
-          came to read; adding to it is what you do once you have read it and
-          found the thing missing.
+          Beside the search, not under the list.
+
+          The moment you find out the exercise you want is missing is while
+          you are searching for it and not finding it — so the way to add one
+          belongs level with the field you are typing in, which is where
+          `onNew` puts it. Under the list it was a full-width button you had
+          to scroll past every result to reach.
         */
-        footer={
-          <AddButton
-            label="Add exercise"
-            onPress={() => openExerciseForm('new')}
-          />
+        onNew={() => openExerciseForm('new')}
+        newLabel="Add an exercise to this group"
+        headActions={
+          <Pressable
+            style={styles.headAction}
+            onPress={() => setConfirmDeleteGroup(groupSheet.subject)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${openGroup?.name ?? 'this group'}`}
+          >
+            <TrashIcon size={16} color={colors.warm} />
+          </Pressable>
         }
       />
 
@@ -539,6 +581,44 @@ export default function GymSettingsScreen() {
         onClose={() => setSessionDate(null)}
       />
 
+      {/*
+        The one destructive step in the app with no undo behind it.
+
+        Archiving an exercise is reversible from the bar below, so it just
+        happens. This is not: it removes a group *and* takes every exercise
+        filed under it out of the library and out of every template, which is
+        too much to do on a mis-tap. So it asks first, in the app's own
+        notice rather than a platform alert — the same gold box that tells you
+        a meal is already saved, because this is the app talking about its own
+        data rather than the operating system interrupting.
+      */}
+      <NameDialog
+        visible={addingGroup}
+        title="New muscle group"
+        label="Name"
+        placeholder="Calves"
+        onCancel={() => setAddingGroup(false)}
+        onSubmit={(name) => { addGroup(name); setAddingGroup(false); }}
+      />
+
+      <CentreNotice
+        visible={confirmDeleteGroup !== null}
+        title="Delete this group?"
+        message={
+          `If you delete ${confirmGroupName}, every exercise in it goes too — `
+          + 'they leave the library and every template. Sets you have already '
+          + 'logged against them stay in your history.'
+        }
+        action="Keep it"
+        confirmLabel="Delete group"
+        onConfirm={() => {
+          if (confirmDeleteGroup) deleteMuscleGroup(confirmDeleteGroup);
+          setConfirmDeleteGroup(null);
+          setGroupSheet((current) => ({ ...current, open: false }));
+        }}
+        onDismiss={() => setConfirmDeleteGroup(null)}
+      />
+
       <UndoBar
         message={undo?.message ?? null}
         onUndo={() => { undo?.restore(); setUndo(null); }}
@@ -574,16 +654,19 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'center',
     gap: t.spacing.md,
     paddingHorizontal: t.spacing.lg,
-    paddingTop: t.spacing.sm,
+    paddingVertical: t.spacing.lg,
   },
-  restHint: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    lineHeight: 15,
-    paddingHorizontal: t.spacing.lg,
-    paddingTop: t.spacing.md,
-    paddingBottom: t.spacing.lg,
+  /* Takes the room left over, so the stepper sits hard against the right. */
+  restLabel: { flex: 1, ...typography.row, color: t.colors.text },
+  headAction: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
+    borderWidth: 1,
+    borderColor: t.colors.warm + '44',
   },
 
   /* --- group preview row --- */

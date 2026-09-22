@@ -85,6 +85,16 @@ interface Props<T> {
   window?: boolean;
   /** Only in `window` mode. See `WindowFrame`. */
   size?: 'fit' | 'tall' | 'full';
+  /**
+   * Controls in the window's head, before the close button.
+   *
+   * Only in `window` mode — `WindowFrame` has the slot and `SheetFrame` does
+   * not. For things done to *the thing being browsed* rather than to one row
+   * in it: renaming the group this list belongs to, deleting it. `action` is
+   * the other one and is not the same slot — that sits beside the search
+   * field and belongs to the list.
+   */
+  headActions?: ReactNode;
 }
 
 /**
@@ -112,6 +122,7 @@ export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
   placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
   onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit', subtitle,
+  headActions,
 }: Props<T>) {
   const styles = useStyles();
 
@@ -191,6 +202,7 @@ export function BrowseSheet<T>({
         subtitle={subtitle ?? `${items.length} in total`}
         size={size}
         onClose={close}
+        actions={headActions}
         header={header}
         footer={footer}
       >

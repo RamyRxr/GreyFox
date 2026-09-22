@@ -27,7 +27,7 @@ export {
   useMuscleGroups, useExercises, useExercisesByGroup, useExerciseCounts, useExercise,
   useMeasurementOptions, useAddMeasurementOption, measurementBasis, useMeasurementBasis,
   useExerciseThumbnails, useExerciseMedia, useMediaActions,
-  useAddMuscleGroup, useRenameMuscleGroup, useMoveMuscleGroup,
+  useAddMuscleGroup, useRenameMuscleGroup, useMoveMuscleGroup, useDeleteMuscleGroup,
 } from './library';
 
 export { useWorkoutTemplates, useUpdateTemplate, useTemplateActions } from './templates';

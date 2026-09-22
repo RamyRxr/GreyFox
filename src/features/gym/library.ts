@@ -125,6 +125,17 @@ export function useMoveMuscleGroup() {
   return guard(repo.moveMuscleGroup);
 }
 
+/**
+ * Removes a group and archives everything in it. See `deleteMuscleGroup`.
+ *
+ * Guarded like every other write that returns nothing: the caller is a button
+ * in a confirmation dialog, and a failure there has to say so rather than
+ * closing the dialog as though it had worked.
+ */
+export function useDeleteMuscleGroup() {
+  return guard(repo.deleteMuscleGroup);
+}
+
 /* ------------------------------------------------------------------ media */
 
 /**

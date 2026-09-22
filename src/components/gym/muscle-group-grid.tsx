@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { ArrowDownIcon, ArrowUpIcon, BarbellIcon, CaretRightIcon } from 'phosphor-react-native';
+import {
+  ArrowDownIcon, ArrowUpIcon, BarbellIcon, CaretRightIcon, PlusIcon,
+} from 'phosphor-react-native';
 
 import { CARD_MOTION } from '../layout/card-motion';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
@@ -12,6 +14,13 @@ interface Props {
   counts: Record<string, number>;
   onSelect: (groupId: string) => void;
   onMove: (groupId: string, direction: -1 | 1) => void;
+  /**
+   * Adds a group, from a cell at the end of the grid.
+   *
+   * Optional: the Gym tab draws this same grid to navigate by, and a "new
+   * group" tile there would be a settings control on a browsing screen.
+   */
+  onAdd?: () => void;
 }
 
 /**
@@ -35,7 +44,7 @@ interface Props {
  * every cell with a pair of controls floating beneath it, attached to nothing.
  * Overlaid on the tile they read as belonging to the group they move.
  */
-export function MuscleGroupGrid({ groups, counts, onSelect, onMove }: Props) {
+export function MuscleGroupGrid({ groups, counts, onSelect, onMove, onAdd }: Props) {
   const styles = useStyles();
 
   return (
@@ -54,6 +63,31 @@ export function MuscleGroupGrid({ groups, counts, onSelect, onMove }: Props) {
           onMoveDown={() => onMove(group.id, 1)}
         />
       ))}
+
+      {/*
+        The last cell, shaped like the others and drawn as an outline.
+
+        A full-width "Add group" button under the grid would have been the
+        easy version and the wrong one: it reads as an action on the section,
+        where this reads as the empty slot at the end of a set of tiles —
+        which is what adding a group actually is. Dashed and unfilled so it
+        is plainly a place for one rather than a group called "+".
+      */}
+      {onAdd ? (
+        <Animated.View style={styles.cell} layout={CARD_MOTION.layout}>
+          <Pressable
+            style={styles.add}
+            onPress={onAdd}
+            accessibilityRole="button"
+            accessibilityLabel="Add a muscle group"
+          >
+            <View style={styles.addMark}>
+              <PlusIcon size={18} color={colors.accent} weight="bold" />
+            </View>
+            <Text style={styles.addLabel}>Add group</Text>
+          </Pressable>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -235,4 +269,31 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.divider,
   },
   arrowDisabled: { opacity: 0.35 },
+
+  /*
+    Same footprint as a group card, so the grid stays a grid.
+
+    No background: a filled tile would read as an eighth group. The dashed
+    edge is the app's existing "this makes a new one" mark — the same one the
+    "+" beside every search field wears.
+  */
+  add: {
+    minHeight: 64 + 2 * 10 + 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.spacing.sm,
+    borderRadius: t.radius.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: t.colors.accent + '66',
+  },
+  addMark: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.accentMuted,
+  },
+  addLabel: { ...typography.caption, fontSize: 12, fontWeight: '600', color: t.colors.accent },
 }));

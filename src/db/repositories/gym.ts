@@ -96,6 +96,59 @@ export function moveMuscleGroup(id: string, direction: -1 | 1): void {
   });
 }
 
+/**
+ * Removes a muscle group, and the exercises filed under it.
+ *
+ * **The group goes, the history stays.** "Delete" here is the app's usual
+ * two-level removal, not a purge: the group is soft-deleted and each of its
+ * exercises is *archived*, which is exactly what `archiveExercise` does one at
+ * a time. So the group and its exercises leave every list, every picker and
+ * every template — and the sets you logged against them survive, because a
+ * `workout_sets` row belongs to the session that happened, not to whether you
+ * still keep that exercise in your library.
+ *
+ * That distinction is the whole of trap 4 in `docs/principles.md`. Removing a group you
+ * have trained against for six months should not silently make six months of
+ * volume disappear out of the charts, and nothing in the confirmation a user
+ * sees could reasonably warn them that it would.
+ *
+ * One transaction, because a half-done delete leaves exercises pointing at a
+ * group that is gone — which every screen reads as an exercise with no group
+ * at all.
+ */
+export function deleteMuscleGroup(id: string): void {
+  const now = stamp();
+
+  const members = db
+    .select({ id: exercises.id })
+    .from(exercises)
+    .where(and(eq(exercises.muscleGroupId, id), isNull(exercises.archivedAt)))
+    .all()
+    .map((row) => row.id);
+
+  db.transaction((tx) => {
+    tx.update(muscleGroups)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(muscleGroups.id, id))
+      .run();
+
+    for (const exerciseId of members) {
+      tx.update(exercises)
+        .set({ archivedAt: now, updatedAt: now })
+        .where(eq(exercises.id, exerciseId))
+        .run();
+      // Out of every template too, the same way archiving one at a time does.
+      tx.update(workoutTemplateExercises)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(and(
+          eq(workoutTemplateExercises.exerciseId, exerciseId),
+          isNull(workoutTemplateExercises.deletedAt),
+        ))
+        .run();
+    }
+  });
+}
+
 export function addMeasurementOption(input: {
   name: string; hint: string; basis: MeasurementKind;
 }): string {

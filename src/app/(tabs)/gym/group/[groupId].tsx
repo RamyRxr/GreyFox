@@ -4,12 +4,12 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, DetailHero, EmptyState, ExerciseFormHost, Field, PanelCard,
-  PinButton, PinnedGroups, Screen, ScreenHeader, SectionDivider,
+  AddButton, Button, CentreNotice, DetailHero, EmptyState, ExerciseFormHost, Field,
+  PanelCard, PinButton, PinnedGroups, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
-  useBestSets, useExerciseThumbnails, useExercisesByGroup, useGymActions,
-  useMuscleGroups, useRenameMuscleGroup,
+  useBestSets, useDeleteMuscleGroup, useExerciseThumbnails, useExercisesByGroup,
+  useGymActions, useMuscleGroups, useRenameMuscleGroup,
 } from '@/features/gym';
 import { formatKg } from '@/lib';
 import { useTogglePin } from '@/features/pins';
@@ -41,6 +41,8 @@ export default function ExerciseListScreen() {
     thing that waits for Save.
   */
   const [draftName, setDraftName] = useState('');
+  /* Whether the delete question is up. See `deleteMuscleGroup`. */
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   /*
     Adding and editing both happen in a window now, rather than pushing a route
@@ -63,8 +65,10 @@ export default function ExerciseListScreen() {
   const { archiveExercise } = useGymActions();
   const togglePin = useTogglePin();
   const renameMuscleGroup = useRenameMuscleGroup();
+  const deleteMuscleGroup = useDeleteMuscleGroup();
 
   return (
+    <>
     <Screen>
       {/*
         The header names the kind of screen; the group names itself in the
@@ -80,22 +84,42 @@ export default function ExerciseListScreen() {
         title="Muscle Group"
         subtitle="Gym"
         control={
-          <Pressable
-            style={[styles.edit, editing && styles.editOn]}
-            onPress={() => {
-              setDraftName(group?.name ?? '');
-              setEditing((value) => !value);
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: editing }}
-            accessibilityLabel={editing ? 'Done editing' : 'Edit this group'}
-          >
-            <PencilSimpleIcon
-              size={16}
-              color={editing ? colors.onAccent : colors.accent}
-            />
-          </Pressable>
+          /*
+            Two controls in the slot that takes one, and the order matters.
+
+            Delete sits to the *left* of edit because the right-hand position
+            is the one a thumb reaches without looking, and that should be
+            the reversible action. The destructive one is a deliberate reach
+            and then a confirmation on top of that.
+          */
+          <View style={styles.controls}>
+            <Pressable
+              style={styles.remove}
+              onPress={() => setConfirmingDelete(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${group?.name ?? 'this group'}`}
+            >
+              <TrashIcon size={16} color={colors.warm} />
+            </Pressable>
+
+            <Pressable
+              style={[styles.edit, editing && styles.editOn]}
+              onPress={() => {
+                setDraftName(group?.name ?? '');
+                setEditing((value) => !value);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: editing }}
+              accessibilityLabel={editing ? 'Done editing' : 'Edit this group'}
+            >
+              <PencilSimpleIcon
+                size={16}
+                color={editing ? colors.onAccent : colors.accent}
+              />
+            </Pressable>
+          </View>
         }
       />
 
@@ -113,7 +137,17 @@ export default function ExerciseListScreen() {
           placeholder={group?.name ?? 'Chest'}
         />
       ) : (
+        /*
+          Centred, because the group *is* this page.
+
+          `DetailHero` defaults to left, which is right when the name is a
+          heading over a list of other things. Here the list underneath is
+          the group's own contents rather than a separate subject, so the
+          name and its count read as the page's identity and sit in the
+          middle — matching the header bar directly above them.
+        */
         <DetailHero
+          align="center"
           name={group?.name ?? 'Exercises'}
           meta={`${list.length} exercise${list.length === 1 ? '' : 's'} in this group`}
         />
@@ -299,6 +333,31 @@ export default function ExerciseListScreen() {
         </>
       ) : null}
     </Screen>
+
+    {/*
+      Leaves the page as well as deleting, because the page is the group.
+
+      Staying would leave a screen whose subject no longer exists, showing
+      an empty library under a name read from a row that is gone.
+    */}
+    <CentreNotice
+      visible={confirmingDelete}
+      title="Delete this group?"
+      message={
+        `If you delete ${group?.name ?? 'this group'}, every exercise in it `
+        + 'goes too — they leave the library and every template. Sets you '
+        + 'have already logged against them stay in your history.'
+      }
+      action="Keep it"
+      confirmLabel="Delete group"
+      onConfirm={() => {
+        if (groupId) deleteMuscleGroup(groupId);
+        setConfirmingDelete(false);
+        router.back();
+      }}
+      onDismiss={() => setConfirmingDelete(false)}
+    />
+    </>
   );
 }
 
@@ -315,6 +374,18 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.accent + '55',
   },
   editOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  /* The app's destructive shape: recessed, warm-edged, never a filled block. */
+  remove: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
+    borderWidth: 1,
+    borderColor: t.colors.warm + '44',
+  },
 
   /*
     A link, not a button.
