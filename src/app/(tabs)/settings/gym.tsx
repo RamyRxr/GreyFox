@@ -6,7 +6,7 @@ import {
 } from 'phosphor-react-native';
 
 import {
-  AddButton, BrowseSheet, Card, CentreNotice, EmptyState, ExerciseCard,
+  AddButton, BrowseSheet, Card, DeleteGroupNotice, EmptyState, ExerciseCard,
   ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupGrid, NameDialog,
   Screen, ScreenHeader, SectionDivider, SessionDetailSheet, Stepper, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
@@ -601,16 +601,8 @@ export default function GymSettingsScreen() {
         onSubmit={(name) => { addGroup(name); setAddingGroup(false); }}
       />
 
-      <CentreNotice
-        visible={confirmDeleteGroup !== null}
-        title="Delete this group?"
-        message={
-          `If you delete ${confirmGroupName}, every exercise in it goes too — `
-          + 'they leave the library and every template. Sets you have already '
-          + 'logged against them stay in your history.'
-        }
-        action="Keep it"
-        confirmLabel="Delete group"
+      <DeleteGroupNotice
+        groupName={confirmDeleteGroup === null ? null : confirmGroupName}
         onConfirm={() => {
           if (confirmDeleteGroup) deleteMuscleGroup(confirmDeleteGroup);
           setConfirmDeleteGroup(null);

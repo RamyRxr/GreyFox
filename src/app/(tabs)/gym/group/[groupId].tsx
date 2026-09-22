@@ -4,7 +4,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, Button, CentreNotice, DetailHero, EmptyState, ExerciseFormHost, Field,
+  AddButton, Button, DeleteGroupNotice, DetailHero, EmptyState, ExerciseFormHost, Field,
   PanelCard, PinButton, PinnedGroups, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import {
@@ -340,16 +340,8 @@ export default function ExerciseListScreen() {
       Staying would leave a screen whose subject no longer exists, showing
       an empty library under a name read from a row that is gone.
     */}
-    <CentreNotice
-      visible={confirmingDelete}
-      title="Delete this group?"
-      message={
-        `If you delete ${group?.name ?? 'this group'}, every exercise in it `
-        + 'goes too — they leave the library and every template. Sets you '
-        + 'have already logged against them stay in your history.'
-      }
-      action="Keep it"
-      confirmLabel="Delete group"
+    <DeleteGroupNotice
+      groupName={confirmingDelete ? group?.name ?? 'this group' : null}
       onConfirm={() => {
         if (groupId) deleteMuscleGroup(groupId);
         setConfirmingDelete(false);
