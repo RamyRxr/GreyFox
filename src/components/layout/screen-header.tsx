@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { CaretLeftIcon, FireIcon, XIcon } from 'phosphor-react-native';
 import { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Logo } from './logo';
 import { colors, makeStyles, typography } from '@/theme';
@@ -34,6 +34,34 @@ interface Props {
   streak?: number;
   /** At most one control, and only on `page`. */
   control?: ReactNode;
+  /**
+   * Close the header with a rule.
+   *
+   * Every Settings page is the same shape — a way back, a name, a line
+   * saying what the page is for, then a stack of cards — and without a rule
+   * the name and the first card's own label ran together as one column of
+   * centred text. The line says where the chrome stops and the page starts.
+   *
+   * A prop rather than something `page` always does: most pushed screens
+   * open on a `DetailHero` naming their subject, and a rule directly above
+   * that would separate a title from its own title.
+   */
+  divider?: boolean;
+  /**
+   * Back button and title on one line, left-aligned.
+   *
+   * The Settings section is nine pages of the same shape, and the centred
+   * treatment cost two rows of height on every one of them: a bar holding a
+   * back button and two empty side slots, then the name underneath it. On a
+   * page that is a list of rows, that is a lot of chrome before the first
+   * thing you came for.
+   *
+   * Centred stays the default everywhere else, and for a reason rather than
+   * inertia — a pushed detail page is *about* the thing it names, and a
+   * centred name reads as that thing's title. A settings page is not about
+   * "General"; that is a label on a drawer.
+   */
+  inline?: boolean;
 }
 
 /**
@@ -47,13 +75,43 @@ interface Props {
  * the middle rather than shoved against whichever side happens to be free.
  * Everything secondary sits underneath it, so the two never compete.
  */
-export function ScreenHeader({ variant, title, subtitle, streak, control }: Props) {
+export function ScreenHeader({
+  variant, title, subtitle, streak, control, divider, inline,
+}: Props) {
   const styles = useStyles();
 
   const router = useRouter();
 
+  if (inline) {
+    return (
+      <View style={[styles.wrap, styles.wrapInline, divider && styles.wrapRuled]}>
+        <View style={styles.barInline}>
+          {variant === 'page' ? (
+            <NavButton onPress={() => router.back()} label="Go back">
+              <CaretLeftIcon size={18} color={colors.text} weight="bold" />
+            </NavButton>
+          ) : null}
+          {variant === 'modal' ? (
+            <NavButton onPress={() => router.back()} label="Close">
+              <XIcon size={17} color={colors.text} weight="bold" />
+            </NavButton>
+          ) : null}
+
+          <View style={styles.titlesInline}>
+            <Text style={styles.titleInline} numberOfLines={1}>{title}</Text>
+            {subtitle ? (
+              <Text style={styles.subtitleInline} numberOfLines={2}>{subtitle}</Text>
+            ) : null}
+          </View>
+
+          {control}
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, divider && styles.wrapRuled]}>
       <View style={styles.bar}>
         {/* Fixed-width side slots keep the middle optically centred whether or
             not a back button or streak badge is present. */}
@@ -157,6 +215,35 @@ const useStyles = makeStyles((t) => ({
     The bar gives a little of it back below, so the title does not travel.
   */
   wrap: { paddingTop: t.spacing.lg, paddingBottom: t.spacing.sm, gap: 2 },
+  /*
+    The rule under a Settings header, with room on both sides of it.
+
+    Full-bleed to the screen's own padding rather than inset, so it reads as
+    the edge of the header band rather than as an underline belonging to the
+    subtitle.
+  */
+  wrapRuled: {
+    paddingBottom: t.spacing.lg,
+    marginBottom: t.spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: t.colors.divider,
+  },
+  /* Less air above, because the whole header is one row now. */
+  wrapInline: { paddingTop: t.spacing.sm },
+  barInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.spacing.md,
+  },
+  /* Takes the room between the back button and any control. */
+  titlesInline: { flex: 1, minWidth: 0, gap: 1 },
+  titleInline: { ...typography.title, color: t.colors.text },
+  subtitleInline: {
+    ...typography.caption,
+    fontSize: 12,
+    color: t.colors.textMuted,
+    lineHeight: 16,
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

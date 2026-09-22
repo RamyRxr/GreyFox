@@ -6,6 +6,15 @@ interface Props {
   value: boolean;
   onValueChange: (value: boolean) => void;
   label?: string;
+  /**
+   * Shown, but not operable.
+   *
+   * For a switch whose feature does not exist yet. A control that flips and
+   * changes nothing is worse than one that plainly cannot be flipped: the
+   * first teaches you the app is unreliable, the second tells you where you
+   * are in its development.
+   */
+  disabled?: boolean;
 }
 
 /**
@@ -25,14 +34,16 @@ interface Props {
  * one, and it repainted in the new scheme — correctly, but for the first time,
  * so the off state appeared to *break* on interaction.
  */
-export function Toggle({ value, onValueChange, label }: Props) {
+export function Toggle({ value, onValueChange, label, disabled }: Props) {
   const { colors } = useTheme();
 
   return (
     <Switch
       value={value}
       onValueChange={onValueChange}
+      disabled={disabled}
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, checked: value }}
       /*
         `inset` is the recessed token in both ramps — near-black under a dark
         surface, a real step below the page under a light one — so the off

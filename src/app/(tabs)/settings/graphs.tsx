@@ -121,6 +121,8 @@ export default function GraphsSettingsScreen() {
         variant="page"
         title="Graphs"
         subtitle="Settings · what the Home charts draw"
+        divider
+        inline
       />
 
       {/* ------------------------------------------------------------ hours */}

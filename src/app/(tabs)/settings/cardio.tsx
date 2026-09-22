@@ -25,7 +25,7 @@ export default function CardioSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Cardio" />
+      <ScreenHeader variant="page" subtitle="Settings" title="Cardio" divider inline />
 
       <SectionDivider
         label="Activities"

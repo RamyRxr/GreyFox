@@ -210,6 +210,8 @@ export default function FoodsMealsSettingsScreen() {
         variant="page"
         title="Foods & Meals"
         subtitle={`Settings · ${foods.length} food${foods.length === 1 ? '' : 's'} · ${savedMeals.length} meal${savedMeals.length === 1 ? '' : 's'}`}
+        divider
+        inline
       />
 
       {/* ------------------------------------------------------------ foods */}

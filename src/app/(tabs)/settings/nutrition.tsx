@@ -44,6 +44,8 @@ export default function NutritionSettingsScreen() {
         variant="page"
         title="Nutrition"
         subtitle={`Settings · ${fields.length} value${fields.length === 1 ? '' : 's'} tracked`}
+        divider
+        inline
       />
 
       <SectionDivider

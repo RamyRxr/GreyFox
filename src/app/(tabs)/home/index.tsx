@@ -14,7 +14,7 @@ import { useHourCategories } from '@/features/hours';
 import { useNutritionFields } from '@/features/nutrition';
 import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
-import { useStreak } from '@/features/settings';
+import { useSettings, useStreak } from '@/features/settings';
 import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
 import { chart, colors, makeStyles, typography } from '@/theme';
 import type { GraphView, HourCategory, NutritionField } from '@/types';
@@ -60,15 +60,62 @@ export default function HomeScreen() {
   const fields = useNutritionFields();
   const sessions = useCardioSessions();
 
-  // Three independent cursors, one per section.
-  const [hoursView, setHoursView] = useState<GraphView>('week');
+  /*
+    Four independent cursors, one per section, all following the setting.
+
+    **"Default graph view" in Settings had nothing reading it.** It was
+    written to the database, read back by its own control so the selection
+    looked right, and consumed by nothing — so the only thing it did was
+    remember what you had last pressed. Every section here opened on `week`
+    whatever it said.
+
+    Seeding `useState` with it was the obvious fix and only half of one: a
+    tab screen mounts once and stays mounted, so an initialiser runs on the
+    first visit and never again. Change the setting in Settings, come back,
+    and this screen is still showing what it was built with — which looks
+    exactly like the setting doing nothing, because from here it is.
+  */
+  const { defaultGraphView } = useSettings();
+
+  const [hoursView, setHoursView] = useState<GraphView>(defaultGraphView);
   const [hoursOffset, setHoursOffset] = useState(0);
-  const [nutritionView, setNutritionView] = useState<GraphView>('week');
+  const [nutritionView, setNutritionView] = useState<GraphView>(defaultGraphView);
   const [nutritionOffset, setNutritionOffset] = useState(0);
-  const [gymView, setGymView] = useState<GraphView>('week');
+  const [gymView, setGymView] = useState<GraphView>(defaultGraphView);
   const [gymOffset, setGymOffset] = useState(0);
-  const [cardioView, setCardioView] = useState<GraphView>('week');
+  const [cardioView, setCardioView] = useState<GraphView>(defaultGraphView);
   const [cardioOffset, setCardioOffset] = useState(0);
+
+  /*
+    So the setting is *followed*, not merely read once.
+
+    Adjusted during render rather than from an effect. React documents this
+    shape for "reset state when a value changes": the assignment below makes
+    React throw away this render and immediately redo it with the new state,
+    before anything is painted. An effect would paint the old period first
+    and correct it a frame later, which is a visible flicker on four charts
+    at once — and it would add another `set-state-in-effect` to a codebase
+    already carrying eight of them.
+
+    Each section keeps its own switch afterwards. This only moves them when
+    the *setting* changes, so choosing "month" here and then flicking one
+    section to "year" leaves the other three alone, which is the whole point
+    of them being independent.
+  */
+  const [appliedDefault, setAppliedDefault] = useState(defaultGraphView);
+  if (appliedDefault !== defaultGraphView) {
+    setAppliedDefault(defaultGraphView);
+    setHoursView(defaultGraphView);
+    setNutritionView(defaultGraphView);
+    setGymView(defaultGraphView);
+    setCardioView(defaultGraphView);
+    // The position in history means nothing across a period change: "three
+    // back" is three weeks or three years depending on which you just chose.
+    setHoursOffset(0);
+    setNutritionOffset(0);
+    setGymOffset(0);
+    setCardioOffset(0);
+  }
 
   const hoursData = usePeriodData(hoursView, hoursOffset);
   const nutritionData = usePeriodData(nutritionView, nutritionOffset);

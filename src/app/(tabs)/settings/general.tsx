@@ -10,7 +10,15 @@ import { useSettings, useUpdateSettings } from '@/features/settings';
 import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
-const VIEWS = ['week', 'month', 'year'] as const;
+/*
+  All four, matching the switch on the Graphs page itself.
+
+  It offered three. The Graphs page has offered `day` as well since its period
+  bar was built, so the one period you could not set as your default was the
+  one you would most often want on opening — and a setting that cannot express
+  what the screen can do reads as broken before you even press it.
+*/
+const VIEWS = ['day', 'week', 'month', 'year'] as const;
 const WEEK_START = ['sunday', 'monday'] as const;
 const LANGUAGES = ['English', 'Français'] as const;
 
@@ -33,7 +41,7 @@ export default function GeneralSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="General" />
+      <ScreenHeader variant="page" subtitle="Settings" title="General" divider inline />
 
       <SectionDivider
         label="Appearance"
@@ -105,18 +113,39 @@ export default function GeneralSettingsScreen() {
         icon={<BellIcon size={13} color={colors.textSecondary} />}
       />
 
+      {/*
+        Off, and not operable, until there is something behind it.
+
+        This switch used to flip and do nothing — no notification, and not
+        even a remembered preference, since it was local `useState` that reset
+        the moment you left the page. Storing the flag would not have fixed
+        that: it would have been a second setting written to the database and
+        read by nothing, which is exactly the fault that made "Default graph
+        view" look broken.
+
+        Reminders need `expo-notifications`, which is not installed. So the
+        row stays — it says what is coming — and says plainly that it is not
+        here yet rather than pretending to be a working control.
+      */}
       <Card>
         <Row
           label="Daily log reminder"
-          sub="A local notification. Nothing leaves the phone."
-          right={<Toggle value={reminders} onValueChange={setReminders} label="Daily reminder" />}
+          sub="Needs expo-notifications, which is not installed yet."
+          right={
+            <Toggle
+              value={reminders}
+              onValueChange={setReminders}
+              label="Daily reminder"
+              disabled
+            />
+          }
         />
       </Card>
 
       <Text style={styles.note}>
         Week start affects every rollup on the Home tab. Changing it re-buckets
-        history rather than altering it. Reminders need expo-notifications and
-        are not wired up yet.
+        history rather than altering it. Default graph view is the period each
+        section of Graphs opens on.
       </Text>
     </Screen>
   );

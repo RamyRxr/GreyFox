@@ -124,7 +124,7 @@ export default function HomeSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Hours" />
+      <ScreenHeader variant="page" subtitle="Settings" title="Hours" divider inline />
 
       <SectionDivider
         label="Categories"
