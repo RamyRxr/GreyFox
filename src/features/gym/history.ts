@@ -90,6 +90,42 @@ export function useWorkoutSession(date: string | undefined): WorkoutSession | un
   return useMemo(() => history.find((session) => session.date === date), [history, date]);
 }
 
+/**
+ * One computation per change of its inputs, shared by every call site.
+ *
+ * **`useMemo` is per call site, and that is the whole problem here.** The
+ * note on `assembleHistoryOnce` records it for the assembly: five hooks and
+ * three screens ask for the workout history, several mount together, and each
+ * `useMemo` is its own cache — so the same work was done once per caller.
+ *
+ * Everything derived *from* that history had the same shape. The personal
+ * bests, the last-performed map, the sparkline series and the load resolver
+ * each walked every session ever logged, once per component asking. Cheap at
+ * twenty sessions, and it grows with every one you log.
+ *
+ * A single slot rather than a keyed cache, because the input is always the
+ * same object: the history, which changes only when a gym table does, and
+ * when it does every caller wants the new answer anyway. Comparing by
+ * identity means the worst case is a recompute, never a stale answer —
+ * `useLiveQuery` hands back a fresh array whenever rows change, so equal
+ * content with an unchanged identity cannot happen.
+ */
+function onceFrom<T>(): (inputs: readonly unknown[], compute: () => T) => T {
+  let lastInputs: readonly unknown[] | null = null;
+  let lastResult: T;
+
+  return (inputs, compute) => {
+    const hit = lastInputs !== null
+      && lastInputs.length === inputs.length
+      && inputs.every((value, at) => value === lastInputs![at]);
+    if (hit) return lastResult;
+
+    lastInputs = inputs;
+    lastResult = compute();
+    return lastResult;
+  };
+}
+
 /* ------------------------------------------------- what a set actually lifted */
 
 /** The two fields the load rule needs. Stored rows and drafts both satisfy it. */
@@ -97,6 +133,8 @@ interface Scorable {
   reps: number;
   weightKg: number;
 }
+
+const loadResolverOnce = onceFrom<(exerciseId: string, date: string, set: Scorable) => number>();
 
 /**
  * What one set moved, for any exercise, on the date it was done.
@@ -129,7 +167,7 @@ export function useLoadResolver(): (exerciseId: string, date: string, set: Scora
   const options = useMeasurementOptions();
   const weightOnDate = useWeightResolver();
 
-  return useMemo(() => {
+  return loadResolverOnce([exercises, options, weightOnDate], () => {
     const kindOf = new Map(exercises.map((item) => [item.id, item.measurementKind]));
     return (exerciseId: string, date: string, set: Scorable) => {
       const kg = loadKg(
@@ -141,8 +179,10 @@ export function useLoadResolver(): (exerciseId: string, date: string, set: Scora
       // and that reaches a screen as a personal best of 82.50000000000001 kg.
       return Math.round(kg * 10) / 10;
     };
-  }, [exercises, options, weightOnDate]);
+  });
 }
+
+const basisResolverOnce = onceFrom<(exerciseId: string) => MeasurementKind>();
 
 /**
  * Which arithmetic any exercise is measured by, archived ones included.
@@ -157,11 +197,13 @@ export function useBasisResolver(): (exerciseId: string) => MeasurementKind {
   const exercises = useAllExercises();
   const options = useMeasurementOptions();
 
-  return useMemo(() => {
+  return basisResolverOnce([exercises, options], () => {
     const kindOf = new Map(exercises.map((item) => [item.id, item.measurementKind]));
     return (exerciseId: string) => measurementBasis(options, kindOf.get(exerciseId) ?? '');
-  }, [exercises, options]);
+  });
 }
+
+const sessionVolumeOnce = onceFrom<(session: WorkoutSession) => number>();
 
 /**
  * What a whole finished session moved, in kilograms.
@@ -177,7 +219,7 @@ export function useSessionVolume(): (session: WorkoutSession) => number {
   const options = useMeasurementOptions();
   const weightOnDate = useWeightResolver();
 
-  return useMemo(() => {
+  return sessionVolumeOnce([exercises, options, weightOnDate], () => {
     const kindOf = new Map(exercises.map((item) => [item.id, item.measurementKind]));
     return (session: WorkoutSession) => session.entries.reduce(
       (total, entry) => total + volumeKg(
@@ -187,7 +229,7 @@ export function useSessionVolume(): (session: WorkoutSession) => number {
       ),
       0,
     );
-  }, [exercises, options, weightOnDate]);
+  });
 }
 
 /* -------------------------------------------------- history, per exercise */
@@ -251,11 +293,13 @@ export function useExerciseHistory(exerciseId: string | undefined): ExerciseHist
   }, [history, exerciseId, load]);
 }
 
+const lastPerformedOnce = onceFrom<Record<string, LastPerformed>>();
+
 /** When each exercise was last done, and the shape of that session. */
 export function useLastPerformedAll(): Record<string, LastPerformed> {
   const history = useWorkoutHistory();
   const load = useLoadResolver();
-  return useMemo(() => {
+  return lastPerformedOnce([history, load], () => {
     const out: Record<string, LastPerformed> = {};
     // History is newest first, so the first sighting of an exercise is the most
     // recent one and anything later is older.
@@ -274,7 +318,7 @@ export function useLastPerformedAll(): Record<string, LastPerformed> {
       }
     }
     return out;
-  }, [history, load]);
+  });
 }
 
 export function useLastPerformed(exerciseId: string | undefined): LastPerformed | undefined {
@@ -294,11 +338,13 @@ export function useLastSessionSummary(): Record<string, string> {
   }, [all]);
 }
 
+const bestWeightsOnce = onceFrom<Record<string, number>>();
+
 /** The heaviest set ever logged, per exercise. */
 export function useBestWeights(): Record<string, number> {
   const history = useWorkoutHistory();
   const load = useLoadResolver();
-  return useMemo(() => {
+  return bestWeightsOnce([history, load], () => {
     const out: Record<string, number> = {};
     for (const session of history) {
       for (const entry of session.entries) {
@@ -309,8 +355,10 @@ export function useBestWeights(): Record<string, number> {
       }
     }
     return out;
-  }, [history, load]);
+  });
 }
+
+const bestSetsOnce = onceFrom<Record<string, { reps: number; weightKg: number }>>();
 
 /**
  * The heaviest set ever logged, with the reps that were done at it.
@@ -330,7 +378,7 @@ export function useBestWeights(): Record<string, number> {
 export function useBestSets(): Record<string, { reps: number; weightKg: number }> {
   const history = useWorkoutHistory();
   const load = useLoadResolver();
-  return useMemo(() => {
+  return bestSetsOnce([history, load], () => {
     const out: Record<string, { reps: number; weightKg: number }> = {};
     for (const session of history) {
       for (const entry of session.entries) {
@@ -344,8 +392,10 @@ export function useBestSets(): Record<string, { reps: number; weightKg: number }
       }
     }
     return out;
-  }, [history, load]);
+  });
 }
+
+const topSetSeriesOnce = onceFrom<Record<string, number[]>>();
 
 /**
  * The top set of each of the last few sessions, per exercise, oldest first.
@@ -362,7 +412,7 @@ export function useBestSets(): Record<string, { reps: number; weightKg: number }
 export function useTopSetSeries(points: number = 6): Record<string, number[]> {
   const history = useWorkoutHistory();
   const load = useLoadResolver();
-  return useMemo(() => {
+  return topSetSeriesOnce([history, points, load], () => {
     const out: Record<string, number[]> = {};
     // History is newest first, so build backwards and reverse at the end.
     for (const session of history) {
@@ -380,7 +430,7 @@ export function useTopSetSeries(points: number = 6): Record<string, number[]> {
       out[id] = series.length < 2 ? [] : series.reverse();
     }
     return out;
-  }, [history, points, load]);
+  });
 }
 
 export function useBestWeight(exerciseId: string | undefined): number {
