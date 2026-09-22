@@ -5,7 +5,7 @@ import {
 } from 'phosphor-react-native';
 
 import { CARD_MOTION } from '../layout/card-motion';
-import { categoryColors, colors, makeStyles, typography } from '@/theme';
+import { categoryColors, colors, innerEdge, makeStyles, typography } from '@/theme';
 import type { MuscleGroup } from '@/types';
 
 interface Props {
@@ -214,6 +214,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surface,
     borderTopWidth: 1,
     borderTopColor: t.colors.edgeHighlight,
+    boxShadow: innerEdge(t.colors),
   },
   tile: { height: 64, alignItems: 'center', justifyContent: 'center' },
   initial: { fontSize: 26, fontWeight: '700', letterSpacing: -1 },

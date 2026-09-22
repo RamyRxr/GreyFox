@@ -95,6 +95,36 @@ const darkPalette = {
 
   /** Regression, and the destructive action colour. */
   warm: '#f2657e',
+
+  /**
+   * The shadow inside a pressable card's bottom edge.
+   *
+   * **Much weaker than the light ramp's, and that is not timidity.** At 0.55
+   * it took `surface` down to `#0b0d12` — within 0.1 of L* of the page
+   * itself — so the bottom of every card dissolved into the background
+   * instead of gaining thickness. On a near-black page there is nowhere
+   * darker for a shadow to go, which is the whole reason `innerSheen` below
+   * does most of the work here.
+   *
+   * 0.22 leaves the edge 4 points of L* clear of the page, which keeps the
+   * card's boundary while still reading as a lip.
+   */
+  innerShadow: 'rgba(0,0,0,0.22)',
+
+  /**
+   * The light caught along a pressable card's top inside edge.
+   *
+   * **Depth on a dark UI is made of light, not shadow**, and this file
+   * already says so once: `edgeHighlight` is white on dark and *black* on
+   * light, because a lit top edge on a pale surface is invisible. The same
+   * inversion applies at this scale — so on dark the sheen carries the
+   * treatment and the shadow supports it, and on light the two swap over.
+   *
+   * White at 0.07 lands the top lip at about `raised`, which is the tone this
+   * app already uses for a surface lifted above a card. Over a 6px blur that
+   * reads as a lit curve rather than as a second colour.
+   */
+  innerSheen: 'rgba(255,255,255,0.07)',
 } as const;
 
 export const darkColors = Object.freeze({
@@ -186,6 +216,30 @@ export const lightColors: Colors = Object.freeze({
   selectedWash: 'rgba(0,0,49,0.10)',
   warm: '#b3003c',
 
+  /*
+    Navy at 0.13, not black.
+
+    Every neutral in this ramp is tinted toward `#000031`, and a grey shadow
+    among them reads as dirt. It lands a card's bottom edge at about `#c9dbe4`
+    — within a point or two of `inset`, so the edge matches the colour this
+    app already uses for "recessed" instead of introducing a new one.
+
+    It stays where it is because it works: the edge sits 5 points of L* below
+    the page, so it reads as a lip against a ground that is lighter than it.
+    That is the luxury a light ramp has and a dark one does not.
+  */
+  innerShadow: 'rgba(0,0,49,0.13)',
+
+  /*
+    None, deliberately.
+
+    The sheen is what gives a dark card its lit top edge; on a surface that is
+    already `#e7fcff` there is no headroom to brighten into, so it would be
+    invisible at best and a milky band at worst. Light mode's depth comes from
+    the shadow above and from `edgeHighlight`, which is itself dark here.
+  */
+  innerSheen: 'transparent',
+
   text: '#000031',
   textSecondary: 'rgba(0,0,49,0.86)',
   /*
@@ -260,6 +314,36 @@ export let colors: Colors = darkColors;
 /** Swaps the live palette. Called by `ThemeProvider`, nowhere else. */
 export function applyColorScheme(scheme: ColorScheme): void {
   colors = scheme === 'light' ? lightColors : darkColors;
+}
+
+/**
+ * The inner edges that make a pressable card feel like an object.
+ *
+ * **Two of them, at opposite edges, and each ramp decides which one leads.**
+ * Light from above means the top inside lip catches it and the bottom inside
+ * lip falls into shadow — together that reads as a surface with a thickness,
+ * which is what separates a card you can press from a rectangle of colour.
+ *
+ * The first version had only the shadow, and it was right for light mode and
+ * wrong for dark: on a near-black page a shadow has nowhere darker to go, so
+ * the bottom edge simply matched the background and the card dissolved into
+ * it. Hence the sheen, which does the work on dark exactly as `edgeHighlight`
+ * does at 1px — and hence each ramp setting both colours, one of which is
+ * usually close to nothing.
+ *
+ * Small numbers on purpose: at these blurs it is a suggestion of thickness,
+ * and anything more becomes a vignette. A grid of vignettes is busier than
+ * the data sitting on top of it.
+ *
+ * Needs the New Architecture, which Expo SDK 55 and up require anyway.
+ * `boxShadow` is a no-op on the old one rather than an error, so a card would
+ * simply look as it did before.
+ */
+export function innerEdge(ramp: Pick<Colors, 'innerShadow' | 'innerSheen'>) {
+  return [
+    { offsetX: 0, offsetY: 3, blurRadius: 6, color: ramp.innerSheen, inset: true },
+    { offsetX: 0, offsetY: -2, blurRadius: 4, color: ramp.innerShadow, inset: true },
+  ] as const;
 }
 
 /**

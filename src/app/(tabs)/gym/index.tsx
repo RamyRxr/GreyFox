@@ -17,7 +17,7 @@ import {
 import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useStreak } from '@/features/settings';
 import { formatKg, relativeDay } from '@/lib';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, innerEdge, makeStyles, typography } from '@/theme';
 
 /**
  * `muscle-groups` — the entry point to the exercise library.
@@ -460,6 +460,7 @@ const useStyles = makeStyles((t) => ({
     borderTopWidth: 1,
     borderTopColor: t.colors.edgeHighlight,
     gap: 6,
+    boxShadow: innerEdge(t.colors),
   },
   /*
     An edge, not only a paler fill.
@@ -514,6 +515,7 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surface,
     borderTopWidth: 1,
     borderTopColor: t.colors.edgeHighlight,
+    boxShadow: innerEdge(t.colors),
   },
   featureIcon: {
     width: 42, height: 42, borderRadius: t.radius.md,
