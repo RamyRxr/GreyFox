@@ -17,6 +17,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
 const THEME = join(SRC, 'theme');
+/** Route files: the components a navigator mounts and keeps mounted. */
+const APP = join(SRC, 'app');
 
 /** Six-digit hex, the form every colour in this app is written in. */
 const HEX = /#[0-9a-fA-F]{6}\b/;
@@ -166,6 +168,66 @@ function eagerColourRead(text) {
 }
 
 /**
+ * The fourth way colour goes wrong: rendering it without subscribing.
+ *
+ * `applyColorScheme` swaps the live `colors` object, but swapping it repaints
+ * nothing on its own — a component shows the new values only when React
+ * re-renders it. What subscribes a component is reading the theme context,
+ * and in practice that means calling the hook `makeStyles` returns.
+ *
+ * For most components that is automatic: they are rendered by a parent that
+ * does subscribe, so they re-render with it. **A route is the exception.**
+ * The navigator keeps every screen mounted and re-renders one only when its
+ * own state or a context it reads changes — so a screen that renders colour
+ * but has no styles of its own is never told. It sits there holding the
+ * scheme it was last painted in.
+ *
+ * That shipped: the Settings hub is a dozen rows and their icons with no
+ * `StyleSheet` anywhere, so it subscribed to nothing, and changing the theme
+ * from Settings → General left a page of light-mode icons on a dark page
+ * until the app was reloaded.
+ *
+ * **Scoped to the default export of a file under `src/app/`**, which is
+ * exactly the set of independently-mounted components. A narrower rule than
+ * "any component" on purpose: the broad version flagged thirty-two things,
+ * of which thirty were children that repaint with their parent anyway, and a
+ * check that is wrong thirty times out of thirty-two is a check people learn
+ * to skip.
+ */
+const ROUTE_DEFAULT = /^export\s+default\s+function\s+([A-Za-z0-9_]+)/m;
+const RENDERS_JSX = /return\s*\(?\s*</;
+const SUBSCRIBES = /\buseStyles\s*\(\)|\buseTheme\s*\(/;
+const READS_COLOUR = /(?<![\w$.])colors\s*\./;
+
+/** Comments are prose here, and prose names tokens. Strip before matching. */
+function withoutComments(source) {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+}
+
+/**
+ * The body of a file's default-exported route component.
+ *
+ * From its `export default function` to the next top-level declaration —
+ * good enough, because a route component is always the last thing before the
+ * file's helpers and its `useStyles`.
+ */
+function routeBody(source) {
+  const code = withoutComments(source);
+  const match = ROUTE_DEFAULT.exec(code);
+  if (!match) return null;
+
+  const after = code.slice(match.index + match[0].length);
+  const next = after.search(/^(?:export\s+)?(?:function|const)\s/m);
+  return {
+    name: match[1],
+    startLine: code.slice(0, match.index).split('\n').length,
+    body: next === -1 ? after : after.slice(0, next),
+  };
+}
+
+/**
  * Top-level declarations, as `{ startLine, text }`, by bracket depth.
  *
  * Depth is counted over the whole file rather than per line, so a declaration
@@ -211,6 +273,7 @@ function walk(dir) {
 const literals = [];
 const frozen = [];
 const rawRamp = [];
+const unsubscribed = [];
 
 for (const path of walk(SRC)) {
   // The theme is where colour is allowed to be literal; tests seed fixtures.
@@ -223,6 +286,16 @@ for (const path of walk(SRC)) {
     if (HEX.test(line)) literals.push(`${where}:${at + 1}  ${line.trim()}`);
     if (RAMP_AS_TEXT.test(line)) rawRamp.push(`${where}:${at + 1}  ${line.trim()}`);
   });
+
+  if (path.startsWith(APP)) {
+    const route = routeBody(source);
+    if (route
+      && RENDERS_JSX.test(route.body)
+      && READS_COLOUR.test(route.body)
+      && !SUBSCRIBES.test(route.body)) {
+      unsubscribed.push(`${where}:${route.startLine}  ${route.name}()`);
+    }
+  }
 
   for (const decl of topLevelDeclarations(source)) {
     const first = decl.text.split('\n')[0].trim();
@@ -262,9 +335,21 @@ if (rawRamp.length > 0) {
   );
 }
 
-if (literals.length > 0 || frozen.length > 0 || rawRamp.length > 0) process.exit(1);
+if (unsubscribed.length > 0) {
+  console.error(`\n${unsubscribed.length} component(s) render colour without subscribing:\n`);
+  for (const offence of unsubscribed) console.error(`  ${offence}`);
+  console.error(
+    '\nSwapping the palette does not repaint anything by itself. A component\n'
+    + 'that renders `colors.x` but never reads the theme keeps the scheme\n'
+    + 'it was last painted in. Call useTheme(), or take it as a prop.\n',
+  );
+}
+
+if (literals.length > 0 || frozen.length > 0 || rawRamp.length > 0
+  || unsubscribed.length > 0) process.exit(1);
 
 console.log(
   'Colour is clean: no literals outside src/theme, none frozen at module '
-  + 'scope, no raw ramp steps used as text.',
+  + 'scope, no raw ramp steps used as text, and every component that renders '
+  + 'colour subscribes to the theme.',
 );

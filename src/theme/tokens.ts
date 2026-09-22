@@ -165,12 +165,12 @@ export const lightColors: Colors = Object.freeze({
   raised: '#f4feff',
 
   neutral200: '#000031',
-  neutral300: 'rgba(0,0,49,0.72)',
-  neutral400: 'rgba(0,0,49,0.72)',
-  neutral500: 'rgba(0,0,49,0.66)',
-  neutral600: 'rgba(0,0,49,0.54)',
-  neutral700: '#7ea9c6',
-  neutral800: '#94b8d2',
+  neutral300: 'rgba(0,0,49,0.88)',
+  neutral400: 'rgba(0,0,49,0.86)',
+  neutral500: 'rgba(0,0,49,0.78)',
+  neutral600: 'rgba(0,0,49,0.68)',
+  neutral700: '#5c87a6',
+  neutral800: '#7ba3c0',
 
   accent: '#00679f',
   accentBright: '#0090d8',
@@ -187,18 +187,33 @@ export const lightColors: Colors = Object.freeze({
   warm: '#b3003c',
 
   text: '#000031',
-  textSecondary: 'rgba(0,0,49,0.72)',
+  textSecondary: 'rgba(0,0,49,0.86)',
   /*
-    Raised from 0.56 and 0.42.
+    Raised twice: 0.56/0.42, then 0.66/0.54, now 0.78/0.68.
 
-    Dark mode's figures were measured and light mode's never were, and at those
-    alphas an icon or a caption on this ground came out around 2.5:1 — legal
-    for nothing, and the reason every icon in the app read as washed out.
+    **The second round was measured against the wrong thing.** Those alphas
+    clear WCAG comfortably — `textMuted` was 6.8:1 on a card and `textFaint`
+    4.4:1 — and the icons still read as washed out on a real screen in
+    daylight. Contrast ratio is a legibility floor, not a measure of how
+    present a 12px glyph looks: at that size the eye is reading a few dozen
+    pixels of stroke, and a translucent navy that passes as text is thin as a
+    mark.
+ 
+    So these are pitched by how they look rather than by the floor they
+    clear, which is what dark mode's were pitched by too — its icons sit on a
+    near-black ground at full-ish brightness and nobody has ever called them
+    faint. The floor is still met by a wide margin; see the theme tests.
   */
-  textMuted: 'rgba(0,0,49,0.66)',
-  textFaint: 'rgba(0,0,49,0.54)',
-  /* Darkened from #afcfe4: a hairline that pale did not draw a button's edge. */
-  divider: '#94b8d2',
+  textMuted: 'rgba(0,0,49,0.78)',
+  textFaint: 'rgba(0,0,49,0.68)',
+  /*
+    Darkened from #afcfe4, then again from #94b8d2.
+ 
+    It draws a card's edge, a row separator and the ring round every nav
+    button, and at the old value it was doing the first two and losing the
+    third against a page that is itself pale.
+  */
+  divider: '#7ba3c0',
 
   /* On `accentFill`, which is the only accent large enough to sit text on. */
   onAccent: '#000031',

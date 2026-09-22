@@ -6,16 +6,35 @@ import {
 
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { useStreak } from '@/features/settings';
-import { colors } from '@/theme';
+import { useTheme } from '@/theme';
 
-/** `settings` — the hub. Each domain configures itself on its own screen. */
+/**
+ * `settings` — the hub. Each domain configures itself on its own screen.
+ *
+ * **It reads colour through `useTheme` rather than the module's `colors`, and
+ * that is load-bearing.** This screen is a dozen rows and their icons and has
+ * no `StyleSheet` of its own — so it had no `makeStyles` call, and
+ * `makeStyles` is the thing that subscribes a component to the theme.
+ *
+ * Without a subscription it simply did not re-render when the scheme changed.
+ * Every other screen did, because every other screen has styles; this one sat
+ * in the tab stack still mounted, holding the palette it was last painted
+ * with. The effect was that changing the theme from Settings → General and
+ * coming back showed a page of light-mode icons on a dark page, corrected
+ * only by a reload.
+ *
+ * `Toggle` has the same note on it for the same reason. Any component that
+ * renders colour without styles is at risk of this, which is why
+ * `scripts/check-theme.mjs` now fails on one.
+ */
 export default function SettingsScreen() {
   const router = useRouter();
   const streak = useStreak();
+  const { colors } = useTheme();
 
   return (
     <Screen>
-      <ScreenHeader variant="root" subtitle="Preferences" title="Settings" />
+      <ScreenHeader variant="root" subtitle="Preferences" title="Settings" divider />
 
       {/*
         A status line at the top. The screen went straight into functional
