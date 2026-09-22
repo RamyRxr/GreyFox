@@ -25,15 +25,6 @@ export function useBodyWeights(): BodyWeightLog[] {
   return useRows(body.bodyWeightsQuery());
 }
 
-/** What was weighed on exactly this day, or null if nothing was. */
-export function useBodyWeight(date: DateKey): number | null {
-  const log = useBodyWeights();
-  return useMemo(
-    () => log.find((entry) => entry.entryDate === date)?.kg ?? null,
-    [log, date],
-  );
-}
-
 /**
  * The weight in force on a given day — see `weightOn` for what "in force"
  * means, and why it is not simply the most recent one.

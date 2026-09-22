@@ -30,7 +30,7 @@ export function useNutritionFields(): NutritionField[] {
 }
 
 /** Every field including archived — for Settings and for historical charts. */
-export function useAllNutritionFields(): NutritionField[] {
+function useAllNutritionFields(): NutritionField[] {
   return useRows(nutrition.allFieldsQuery());
 }
 
@@ -145,7 +145,7 @@ export function useAllMeals(): Record<DateKey, Meal[]> {
 }
 
 /** Values logged straight against a day, with no meal behind them. */
-export function useNutritionEntries(date: DateKey = todayKey()): Record<string, number> {
+function useNutritionEntries(date: DateKey = todayKey()): Record<string, number> {
   const rows = useRows(nutrition.entriesForDateQuery(date), [date]);
   return useMemo(() => {
     const byField: Record<string, number> = {};

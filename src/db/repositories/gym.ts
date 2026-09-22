@@ -344,7 +344,7 @@ function mediaDirectory(): Directory {
  * tell which update broke it. Only the filename is in the database; this puts
  * it back together against wherever the container happens to be now.
  */
-export function mediaUri(filename: string): string {
+function mediaUri(filename: string): string {
   return new File(mediaDirectory(), filename).uri;
 }
 

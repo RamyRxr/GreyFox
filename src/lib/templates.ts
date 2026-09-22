@@ -6,7 +6,7 @@
  * is a normal thing to do, and it is not the same as doing that template. The
  * line has to go somewhere; four fifths is where it goes.
  */
-export const TEMPLATE_CREDIT_RATIO = 0.8;
+const TEMPLATE_CREDIT_RATIO = 0.8;
 
 /**
  * Whether a finished session counts as a run of the template it started from.
