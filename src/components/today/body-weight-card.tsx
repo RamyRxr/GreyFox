@@ -41,9 +41,12 @@ interface Props {
  * time, then the height — and the fields only exist while the section's edit
  * button is on.
  *
- * The one exception is a body that has never been weighed. There is nothing
- * to read then, so the fields open themselves: the first useful thing this
- * card can do is ask.
+ * **That includes the very first run**, which used to be an exception: with
+ * nothing recorded the fields opened themselves, on the argument that there
+ * is nothing to read yet. But a fresh install then opens on a form standing
+ * ready before anyone has decided to fill one in. It reads `-- KG` instead,
+ * and the line above the figures is what asks — which it does in words,
+ * better than an empty box does.
  *
  * ## The arrows appear on the second reading, not the first
  *
@@ -88,8 +91,21 @@ export function BodyWeightCard({
     ? Number((trend.current - trend.previous).toFixed(1))
     : null;
 
-  /* Nothing recorded yet means there is nothing to read, so it asks instead. */
-  const showFields = editing || trend.current === null;
+  /*
+    The edit button, and nothing else.
+
+    A body that has never been weighed used to open its own fields, on the
+    argument that there is nothing to read yet so the card may as well ask.
+    That is wrong about what a first run looks like: the app opens on a form
+    already waiting, with a keyboard one stray tap away, before anyone has
+    decided to enter anything. The line at the top is what does the asking,
+    and it asks better than a box does.
+
+    So the resting state is a reading in every case — `-- KG` when there is
+    nothing yet, which says "this is where your weight goes" without being a
+    field.
+  */
+  const showFields = editing;
 
   /*
     What is in the boxes while they are open, which is not the same thing as
@@ -144,7 +160,7 @@ export function BodyWeightCard({
               accessibilityLabel="Weight in kilograms"
             />
           ) : (
-            <Reading value={String(trend.current)} unit="KG" />
+            <Reading value={trend.current === null ? '--' : String(trend.current)} unit="KG" />
           )}
 
           {/*
@@ -188,7 +204,7 @@ export function BodyWeightCard({
               accessibilityLabel="Height in centimetres"
             />
           ) : (
-            <Reading value={heightCm === '' ? '—' : heightCm} unit="CM" />
+            <Reading value={heightCm === '' ? '--' : heightCm} unit="CM" />
           )}
         </View>
       </View>
@@ -264,7 +280,7 @@ function Reading({ value, unit }: { value: string; unit: string }) {
   return (
     <View style={styles.reading}>
       <Text style={styles.readingValue}>{value}</Text>
-      <Text style={styles.unit}>{unit}</Text>
+      <Text style={[styles.unit, styles.unitReading]}>{unit}</Text>
     </View>
   );
 }
@@ -298,26 +314,38 @@ function Measure({
   */
   const [text, setText] = useState(stored);
 
+  /*
+    The unit sits outside the box, beside it.
+
+    Inside, it was part of the control — which reads as though "KG" were
+    something you could put a cursor in, and forced the box wide enough to
+    hold a word it will never contain. The box is now exactly the figure:
+    three digits and a decimal point, no more. The unit stays on the same
+    line at the same size, so the pair still reads as one measurement, and
+    the resting state reads identically because `Reading` does the same.
+  */
   return (
-    <View style={styles.box}>
-      <TextField
-        style={styles.input}
-        value={text}
-        placeholder="—"
-        placeholderTextColor={colors.textFaint}
-        keyboardType="decimal-pad"
-        onChangeText={(next) => {
-          setText(next);
-          const parsed = parseMeasure(next);
-          if (parsed !== null) onCommit(parsed);
-        }}
-        /*
-          Clearing the field is allowed to mean "remove this", but only once
-          you have left it — never on the keystroke that passes through empty.
-        */
-        onBlur={() => { if (text.trim() === '') onCommit(null); }}
-        accessibilityLabel={accessibilityLabel}
-      />
+    <View style={styles.measure}>
+      <View style={styles.box}>
+        <TextField
+          style={styles.input}
+          value={text}
+          placeholder="—"
+          placeholderTextColor={colors.textFaint}
+          keyboardType="decimal-pad"
+          onChangeText={(next) => {
+            setText(next);
+            const parsed = parseMeasure(next);
+            if (parsed !== null) onCommit(parsed);
+          }}
+          /*
+            Clearing the field is allowed to mean "remove this", but only once
+            you have left it — never on the keystroke that passes through empty.
+          */
+          onBlur={() => { if (text.trim() === '') onCommit(null); }}
+          accessibilityLabel={accessibilityLabel}
+        />
+      </View>
       <Text style={styles.unit}>{unit}</Text>
     </View>
   );
@@ -376,14 +404,36 @@ const useStyles = makeStyles((t) => ({
     fontVariant: ['tabular-nums'],
   },
 
-  /* --- editing: the same figure, in a box --- */
-  box: {
+  /*
+    --- editing: the same figure, in a box ---
+
+    **Sized to the figure, not to the column.** It was a fixed 128 wide, which
+    is about twice what "82" and its unit need — two long boxes side by side
+    read as a form rather than as the two numbers they hold, which is the
+    thing this card was already trying to stop looking like. Now the box hugs
+    its contents: a little padding, a field wide enough for three digits and
+    a decimal, and the unit.
+  */
+  /* The box and its unit, on one line — the same shape `reading` makes. */
+  measure: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    width: 128,
     height: 52,
+  },
+  /*
+    Sized to the number and nothing else.
+
+    Three digits and a decimal point is every weight and every height this
+    app will ever hold — `182`, `82.4` — so the field is built for that and
+    the unit lives outside it. It was wide enough for the figure *and* the
+    word, which made two boxes that were mostly empty space.
+  */
+  box: {
+    justifyContent: 'center',
+    height: 52,
+    paddingHorizontal: t.spacing.sm,
     borderRadius: t.radius.md,
     backgroundColor: t.colors.inset,
     borderWidth: 1,
@@ -392,28 +442,32 @@ const useStyles = makeStyles((t) => ({
   input: {
     height: 50,
     padding: 0,
-    minWidth: 52,
-    textAlign: 'right',
-    fontSize: 25,
+    minWidth: 62,
+    textAlign: 'center',
+    fontSize: 26,
     fontWeight: '700',
     letterSpacing: -0.5,
     color: t.colors.text,
     fontVariant: ['tabular-nums'],
   },
   /*
-    Reads as part of the figure, not as a footnote to it.
+    The unit is the same size as the figure, on the same line.
 
-    At 13pt beside a 25pt number the unit looked like a superscript — "82"
-    with something small attached, rather than "82 KG". A measurement is the
-    number *and* its unit. Still lighter than the figure, so the eye lands on
-    the number first.
+    It was two thirds the size, which made "82" the measurement and "KG" an
+    annotation hanging off it. They are one thing said in two parts — you do
+    not read "eighty-two" and then separately notice it is kilograms — so
+    they are set at the same size and separated only by colour, which keeps
+    the number the thing the eye lands on without shrinking the unit into a
+    superscript.
   */
   unit: {
-    fontSize: 18,
+    fontSize: 26,
     fontWeight: '700',
-    letterSpacing: 0.6,
+    letterSpacing: 0.4,
     color: t.colors.accent,
   },
+  /* The resting figure is larger, so its unit matches that instead. */
+  unitReading: { fontSize: 30 },
 
   change: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   /* Both arrows always drawn; the one that happened is the one with colour. */
