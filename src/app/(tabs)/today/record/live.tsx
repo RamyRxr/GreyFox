@@ -11,7 +11,8 @@ import {
 } from '@/components';
 import { useCardioType, useRecording, useSaveCardioSession } from '@/features/cardio';
 import {
-  estimateCalories, formatClock, formatPace, paceSecondsPerKm, parseNumber, todayKey,
+  estimateCalories, formatClock, formatDuration, formatPace, paceSecondsPerKm,
+  parseNumber, todayKey,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -32,17 +33,22 @@ import { colors, makeStyles, typography } from '@/theme';
  * moving with no explanation is what makes people give up on a tracker
  * mid-run, so "searching" is stated rather than implied.
  *
- * The map is `expo-maps`, which is Expo's own module and versioned with the
- * SDK — `react-native-maps` is the older third-party answer and is not what
- * SDK 57 ships. **Neither this nor `expo-location` runs in Expo Go**, so from
- * here the daily loop is a development build.
+ * The map is MapLibre against OpenFreeMap tiles — no account, no billing, no
+ * API key, which is what keeps `docs/principles.md`'s "v1 ships with no secrets" true.
+ * The reasoning is in `components/cardio/route-map.tsx`; this screen only
+ * hands it a track. **Neither it nor `expo-location` runs in Expo Go**, so
+ * from here the daily loop is a development build.
  */
 export default function RecordingScreen() {
   const styles = useStyles();
 
   const router = useRouter();
   const params = useLocalSearchParams<{
-    typeId?: string; distance?: string; duration?: string; calories?: string;
+    typeId?: string;
+    /** Kilometres, as typed. Empty unless the target mode was "distance". */
+    distance?: string;
+    /** Seconds. Empty unless the target mode was "time". */
+    duration?: string;
   }>();
 
   const type = useCardioType(params.typeId);
@@ -72,14 +78,24 @@ export default function RecordingScreen() {
 
   const targetKm = parseNumber(params.distance ?? '');
   const targetM = targetKm === null ? null : targetKm * 1000;
+  /*
+    The time target, which the Start screen could not send until it had a mode
+    to send it in. Seconds on the wire and seconds in the column, so nothing
+    here converts anything. See trap 2.
+  */
+  const targetSeconds = parseNumber(params.duration ?? '');
 
   const finish = () => {
+    /* The id and the timestamps belong to the repository — see `entity.ts`. */
     saveSession({
-      id: `cs-${Date.now()}`,
-      createdAt: startedAt.current,
-      updatedAt: new Date().toISOString(),
-      deletedAt: null,
-      cardioTypeId: type?.id ?? '',
+      /*
+        The param, not `type?.id`. `useCardioType` is a live query too, so
+        `type` is undefined for the first renders of this screen — and the old
+        `?? ''` fallback meant a session finished inside that window was
+        written against no activity at all. The param is already a real id;
+        the lookup exists to get the *name*, not to confirm the id is real.
+      */
+      cardioTypeId: type?.id ?? params.typeId ?? '',
       sessionDate: todayKey(),
       status: 'completed',
       startedAt: startedAt.current,
@@ -90,7 +106,7 @@ export default function RecordingScreen() {
       calories,
       notes: null,
       targetDistanceM: targetM,
-      targetDurationSeconds: null,
+      targetDurationSeconds: targetSeconds === null ? null : Math.round(targetSeconds),
       targetCalories: null,
       targetPaceSPerKm: null,
     },
@@ -128,40 +144,44 @@ export default function RecordingScreen() {
         Nothing is drawn until there are two of them: a polyline of one point
         is an invisible line, and an empty map with a spinner says more than a
         map with nothing on it.
+
+        **The map is not wrapped in the placeholder box**, and used to be. That
+        box is 180 points tall and centres its child on the cross axis, while
+        the map sets a height of 260 and no width at all — so centring gave it
+        nothing to be wide against and squeezed it to a sliver. The two are
+        alternatives, not a container and its contents.
       */}
-      <View style={styles.map}>
-        {recording.track.length > 1 ? (
-          <CardioRouteMap
-            track={recording.track}
-            seconds={seconds}
-            distanceM={distanceM}
-          />
-        ) : (
-          <View style={styles.mapWaiting}>
-            {recording.status === 'denied' ? (
-              <>
-                <WarningIcon size={22} color={colors.warm} />
-                <Text style={styles.mapLabel}>No location permission</Text>
-                <Text style={styles.mapHint}>
-                  Time still records. Distance and route need location access.
-                </Text>
-              </>
-            ) : (
-              <>
-                <MapPinIcon size={22} color={colors.textFaint} />
-                <Text style={styles.mapLabel}>
-                  {recording.status === 'requesting' ? 'Asking for location' : 'Finding you'}
-                </Text>
-                <Text style={styles.mapHint}>
-                  {recording.accuracyM === null
-                    ? 'Waiting for the first fix'
-                    : `Accurate to ${Math.round(recording.accuracyM)} m — needs 30 m or better`}
-                </Text>
-              </>
-            )}
-          </View>
-        )}
-      </View>
+      {recording.track.length > 1 ? (
+        <CardioRouteMap
+          track={recording.track}
+          seconds={seconds}
+          distanceM={distanceM}
+        />
+      ) : (
+        <View style={styles.mapWaiting}>
+          {recording.status === 'denied' ? (
+            <>
+              <WarningIcon size={22} color={colors.warm} />
+              <Text style={styles.mapLabel}>No location permission</Text>
+              <Text style={styles.mapHint}>
+                Time still records. Distance and route need location access.
+              </Text>
+            </>
+          ) : (
+            <>
+              <MapPinIcon size={22} color={colors.textFaint} />
+              <Text style={styles.mapLabel}>
+                {recording.status === 'requesting' ? 'Asking for location' : 'Finding you'}
+              </Text>
+              <Text style={styles.mapHint}>
+                {recording.accuracyM === null
+                  ? 'Waiting for the first fix'
+                  : `Accurate to ${Math.round(recording.accuracyM)} m — needs 30 m or better`}
+              </Text>
+            </>
+          )}
+        </View>
+      )}
 
       <StatRow>
         <StatTile value={(distanceM / 1000).toFixed(2)} label="km" accent />
@@ -169,6 +189,15 @@ export default function RecordingScreen() {
         <StatTile value={String(calories)} label="kcal" />
       </StatRow>
 
+      {/*
+        Whichever target was set, measured in its own units.
+
+        Only one can be showing: the Start screen sends a distance or a time,
+        never both, because the mode that produced it is exclusive. Reading
+        the elapsed clock against a time target rather than deriving it from
+        distance keeps the bar honest when the GPS is still searching — the
+        seconds are true even when the metres are not there yet.
+      */}
       {targetM !== null ? (
         <Card>
           <CardLabel>{targetKm?.toFixed(1)} km target</CardLabel>
@@ -176,6 +205,19 @@ export default function RecordingScreen() {
             <ProgressBar progress={distanceM / targetM} />
             <Text style={styles.progressLabel}>
               {(distanceM / 1000).toFixed(2)} / {targetKm?.toFixed(1)} km
+            </Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {targetSeconds !== null ? (
+        <Card>
+          <CardLabel>{formatDuration(targetSeconds)} target</CardLabel>
+          <View style={styles.progressWrap}>
+            <ProgressBar progress={seconds / targetSeconds} />
+            <Text style={styles.progressLabel}>
+              {formatClock(seconds)} / {formatClock(targetSeconds)}
+              {seconds >= targetSeconds ? ' · done' : ''}
             </Text>
           </View>
         </Card>
@@ -226,9 +268,16 @@ export default function RecordingScreen() {
         />
       </View>
 
+      {/*
+        This line said "distance is simulated at a steady pace until GPS is
+        wired up" for as long as that was true, and for a while after it
+        stopped being. A screen that describes its own numbers as fake while
+        measuring real ones is worse than a screen that says nothing.
+      */}
       <Text style={styles.hint}>
-        Distance is simulated at a steady pace until GPS is wired up. Finishing
-        saves the session to the activity&apos;s history.
+        {splits.length > 0
+          ? 'Laps are shown while recording and are not saved with the session.'
+          : 'Finishing saves the session, and its route, to the activity’s history.'}
       </Text>
     </Screen>
   );
@@ -250,13 +299,13 @@ const useStyles = makeStyles((t) => ({
     letterSpacing: 1.4,
     color: t.colors.textMuted,
   },
+  /*
+    The box shown while there is no route yet. Dashed, because it is a space
+    reserved for something that has not arrived — the same language the "add"
+    tiles use elsewhere — and a fixed height rather than `flex: 1`, which
+    inside a scrolling column resolves to nothing.
+  */
   mapWaiting: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  map: {
     height: 180,
     borderRadius: t.radius.lg,
     backgroundColor: t.colors.surface,
@@ -265,7 +314,7 @@ const useStyles = makeStyles((t) => ({
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 6,
   },
   mapLabel: { ...typography.row, color: t.colors.textSecondary },
   mapHint: { ...typography.caption, color: t.colors.textFaint },

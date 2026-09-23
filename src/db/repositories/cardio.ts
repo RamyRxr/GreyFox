@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
-import type { CardioSession, CardioStatus } from '@/types';
+import type { CardioSession, CardioStatus, Entity } from '@/types';
 import { db } from '../client';
 import { newEntity, stamp } from '../entity';
 import { cardioSessions, cardioTrackPoints, cardioTypes } from '../schema';
@@ -83,12 +83,25 @@ export function addCardioType(input: {
 }
 
 /**
- * Saves a finished recording.
+ * A finished recording, as the screen has it.
  *
- * Takes a whole session because that is what the recording screen has: it has
+ * Everything about the run and nothing about the row. The recording screen has
  * been holding the elapsed time, distance and targets in memory for the length
- * of the run, and the row is the first time any of it is written down.
+ * of the session, and this is the first moment any of it is written down — but
+ * the `id` and the three timestamps are not its business, for the same reason
+ * they are not `TrackFix`'s below.
+ *
+ * **It used to take the whole `CardioSession`, and the screen minted
+ * `cs-${Date.now()}`.** That is the one non-UUID primary key in the database:
+ * `entity.ts` exists precisely so no caller has to remember this, and it was
+ * bypassed here. Nothing breaks today — the row saves, the app reads it back —
+ * which is exactly the problem. It surfaces the day two devices are reconciled
+ * and a key that was never universally unique has to behave as if it were.
+ * Narrowing the parameter is what makes it impossible to get wrong again,
+ * rather than a comment asking the next caller to be careful.
  */
+export type NewCardioSession = Omit<CardioSession, keyof Entity>;
+
 /**
  * One accepted GPS fix, as the recording screen hands it over.
  *
@@ -117,18 +130,22 @@ export interface TrackFix {
  * through the bridge at the moment the user presses Finish is a visible
  * freeze on the one action that must feel instant.
  */
-export function saveCardioSession(session: CardioSession, track: TrackFix[] = []): void {
+export function saveCardioSession(
+  session: NewCardioSession,
+  track: TrackFix[] = [],
+): string {
   const now = stamp();
+  const entity = newEntity(now);
 
   db.transaction((tx) => {
-    tx.insert(cardioSessions).values(session).run();
+    tx.insert(cardioSessions).values({ ...entity, ...session }).run();
 
     if (track.length === 0) return;
 
     tx.insert(cardioTrackPoints).values(
       track.map((fix) => ({
         ...newEntity(now),
-        sessionId: session.id,
+        sessionId: entity.id,
         recordedAt: new Date(fix.timestamp).toISOString(),
         latitude: fix.latitude,
         longitude: fix.longitude,
@@ -138,6 +155,8 @@ export function saveCardioSession(session: CardioSession, track: TrackFix[] = []
       })),
     ).run();
   });
+
+  return entity.id;
 }
 
 /**
