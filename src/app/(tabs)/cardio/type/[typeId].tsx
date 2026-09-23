@@ -2,22 +2,26 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
-import { ChartLineUpIcon, ClockCounterClockwiseIcon } from 'phosphor-react-native';
+import {
+  ChartLineUpIcon, ClockCounterClockwiseIcon, PathIcon,
+} from 'phosphor-react-native';
 
 import {
-  Badge, Button, Card, CardLabel, DetailHero, EmptyState, Row, Screen, ScreenHeader,
-  SectionDivider, Segmented,
+  Badge, Button, Card, CardioRouteMap, CardLabel, DetailHero, EmptyState, Row, Screen,
+  ScreenHeader, SectionDivider, Segmented,
 } from '@/components';
-import { useCardioSessions, useCardioType } from '@/features/cardio';
-import { useWeekCardioKm } from '@/features/home';
+import {
+  useCardioSessions, useCardioType, useCardioWeek, useSessionTrack,
+} from '@/features/cardio';
+import { useSettings } from '@/features/settings';
 import {
   findCardioRecords, formatDuration, formatKm, formatPace, paceSecondsPerKm,
+  weekdayInitials,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
 const VIEWS = ['week', 'month', 'year'] as const;
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /** `cardio-type-detail` — one activity's graph and its saved records. */
 export default function CardioTypeScreen() {
@@ -26,22 +30,56 @@ export default function CardioTypeScreen() {
   const router = useRouter();
   const { typeId } = useLocalSearchParams<{ typeId: string }>();
   const [view, setView] = useState<GraphView>('week');
+  /*
+    Which session's route is on screen. Null means the newest, so the page
+    opens on the run you just finished rather than on nothing.
+  */
+  const [openSession, setOpenSession] = useState<string | null>(null);
 
+  const settings = useSettings();
   const type = useCardioType(typeId);
   const sessions = useCardioSessions(typeId);
-  const weekCardioKm = useWeekCardioKm();
+  const week = useCardioWeek(settings.startOfWeek);
 
   // Records are derived by comparing sessions against each other, never
   // stored — the same reasoning as gym PRs. Gold marks achievement here
   // too, so the two tabs share one reward language.
   const records = findCardioRecords(sessions);
 
-  const bars = weekCardioKm.map((km, index) => ({
+  /*
+    The route of a finished session, drawn from the points saved with it.
+
+    **Nothing showed this before.** A run recorded its shape, saved it, and
+    then had no screen that drew it — the whole of GPS existed and only the
+    distance it produced was ever visible.
+  */
+  const shown = sessions.find((session) => session.id === openSession) ?? sessions[0];
+  const track = useSessionTrack(shown?.id);
+
+  /*
+    This activity's week, with the user's own week start.
+
+    **Two things were wrong here and both were invisible.** The chart read
+    `useWeekCardioKm`, which is *every* activity's distance — so opening
+    "Running" drew a week that included the rides. And the day labels were a
+    hardcoded `['M','T','W','T','F','S','S']`, so on a Sunday-start week every
+    bar was captioned one day off. Neither throws; both just quietly describe
+    somebody else's week.
+
+    Derived from the same per-day walk the Cardio tab uses, filtered to this
+    activity, so the two screens cannot disagree about the same seven days.
+  */
+  const initials = weekdayInitials(settings.startOfWeek);
+  const byDay = week.dates.map((date) => sessions
+    .filter((session) => session.sessionDate === date)
+    .reduce((sum, session) => sum + session.distanceM, 0) / 1000);
+
+  const bars = byDay.map((km, index) => ({
     value: km,
-    label: DAYS[index],
+    label: initials[index],
     frontColor: km > 0 ? colors.accent : colors.inset,
   }));
-  const hasData = weekCardioKm.some((km) => km > 0);
+  const hasData = byDay.some((km) => km > 0);
 
   if (!type) {
     return (
@@ -97,6 +135,32 @@ export default function CardioTypeScreen() {
         )}
       </Card>
 
+      {/*
+        The route, when the shown session has one.
+
+        Sessions logged before GPS, or recorded with location refused, have no
+        points — the section simply is not there rather than showing an empty
+        map, which would read as a route that failed to load.
+      */}
+      {shown && track.length > 1 ? (
+        <>
+          <SectionDivider
+            label="Route"
+            icon={<PathIcon size={13} color={colors.textSecondary} />}
+            caption={
+              shown.id === sessions[0]?.id
+                ? 'Your most recent session. Tap another below to see its route.'
+                : shown.title ?? shown.sessionDate
+            }
+          />
+          <CardioRouteMap
+            track={track}
+            seconds={shown.durationSeconds}
+            distanceM={shown.distanceM}
+          />
+        </>
+      ) : null}
+
       <SectionDivider
         label="Records"
         icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
@@ -112,10 +176,13 @@ export default function CardioTypeScreen() {
         ) : (
           sessions.map((session) => (
             <View key={session.id}>
+              {/* Pressable so the map above can be pointed at any session. */}
               <Row
                 label={session.title ?? session.sessionDate}
                 sub={`${session.sessionDate} · ${formatDuration(session.durationSeconds)}`}
                 value={`${formatKm(session.distanceM)} · ${formatPace(paceSecondsPerKm(session.durationSeconds, session.distanceM), ' /km')}`}
+                onPress={() => setOpenSession(session.id)}
+                chevron={false}
               />
               {session.id === records.longestId || session.id === records.fastestId ? (
                 <View style={styles.badges}>
