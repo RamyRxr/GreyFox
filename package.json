@@ -47,7 +47,24 @@
     "react-native-worklets": "0.10.1",
     "zustand": "^5.0.15"
   },
+  "//devDependencies": [
+    "The two @emnapi packages below are not used by this app and must not be removed.",
+    "EAS Build runs npm ci on Linux under Node 22 (npm 10); this machine runs npm 11.",
+    "eslint-config-expo -> eslint-import-resolver-typescript -> unrs-resolver pulls in",
+    "@unrs/resolver-binding-wasm32-wasi -> @napi-rs/wasm-runtime, which declares",
+    "@emnapi/core and @emnapi/runtime as PEER dependencies. npm 11 skips them (the",
+    "package asking is an optional wasm32 binding that never installs on a real",
+    "platform); npm 10 demands them, does not find them in a lockfile npm 11 wrote,",
+    "and fails the build at Install dependencies before any Android code compiles.",
+    "Declaring them here puts them in the lockfile where npm 10 expects them. Pinned",
+    "exactly because the version is the one npm 10 resolves to; if a future build",
+    "fails asking for a different one, change these two numbers to match it.",
+    "Rejected alternative: legacy-peer-deps=true in .npmrc fixes this npm-10 error",
+    "but silently drops 13 real packages, @react-native/babel-preset among them."
+  ],
   "devDependencies": {
+    "@emnapi/core": "1.11.3",
+    "@emnapi/runtime": "1.11.3",
     "@types/jest": "29.5.14",
     "@types/react": "~19.2.2",
     "babel-plugin-inline-import": "^3.0.0",
