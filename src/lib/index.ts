@@ -1,6 +1,7 @@
 export * from './dates';
 export * from './delta';
 export * from './format';
+export * from './gps';
 export * from './periods';
 export * from './records';
 export * from './sets';

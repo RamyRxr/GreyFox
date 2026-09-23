@@ -6,8 +6,8 @@ import {
 } from 'phosphor-react-native';
 
 import { Card, Field, Screen, ScreenHeader, SectionDivider } from '@/components';
-import { useCardioSessions, useCardioTypes, useMonthlyTotals } from '@/features/cardio';
-import { formatDuration, formatKm } from '@/lib';
+import { useCardioSessions, useCardioTotals, useCardioTypes } from '@/features/cardio';
+import { formatDuration, formatKm, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /** One-tap targets, so the common cases never need the keyboard. */
@@ -33,7 +33,8 @@ export default function NewRecordScreen() {
 
   const router = useRouter();
   const types = useCardioTypes();
-  const totals = useMonthlyTotals();
+  /* This month's, matching the Cardio tab — see `useCardioTotals`. */
+  const totals = useCardioTotals(todayKey().slice(0, 7));
   const sessions = useCardioSessions();
 
   const [typeId, setTypeId] = useState(types[0]?.id ?? '');

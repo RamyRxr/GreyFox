@@ -5,6 +5,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "@expo/ui": "~57.0.19",
+    "@maplibre/maplibre-react-native": "^11.4.0",
     "drizzle-orm": "^0.45.2",
     "expo": "~57.0.24",
     "expo-constants": "~57.0.13",
@@ -19,6 +20,7 @@
     "expo-image-picker": "~57.0.19",
     "expo-linear-gradient": "~57.0.2",
     "expo-linking": "~57.0.10",
+    "expo-location": "~57.0.19",
     "expo-router": "~57.0.22",
     "expo-sharing": "~57.0.21",
     "expo-splash-screen": "~57.0.9",
@@ -26,6 +28,7 @@
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",
+    "expo-task-manager": "~57.0.19",
     "expo-video": "~57.0.4",
     "expo-web-browser": "~57.0.3",
     "phosphor-react-native": "^3.0.6",

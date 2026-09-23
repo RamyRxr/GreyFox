@@ -20,8 +20,9 @@ import {
   useAddTodo, useMoveTodo, useRemoveTodo, useTodos, useToggleTodo,
 } from '@/features/todos';
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
+import { useCardioOn } from '@/features/cardio';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
-import { HOURS_IN_DAY, formatFullDate, parseNumber, todayKey } from '@/lib';
+import { HOURS_IN_DAY, formatFullDate, formatKm, parseNumber, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey, NutritionField, TodoItem } from '@/types';
 
@@ -50,6 +51,8 @@ export default function TodayScreen() {
   const weightHistory = useBodyWeights();
   const [bodyEditing, setBodyEditing] = useState(false);
   const setBodyWeight = useSetBodyWeight();
+  /* What was actually run today, so the cardio card can stop guessing. */
+  const cardioToday = useCardioOn(date);
 
   // Arriving from another tab with a date carries that date in.
   useEffect(() => {
@@ -473,10 +476,24 @@ export default function TodayScreen() {
               }
               onPress={() => router.push('/today/workout')}
             />
+            {/*
+              The same three states the workout card has, for the same reason.
+
+              **This said "Not started" from a string literal.** It said it
+              after a 10 km run as readily as before one — the comment on the
+              card above describes fixing exactly this fault, and the card
+              beside it kept it. A summary that cannot be wrong is not a
+              summary; it is a label.
+            */}
             <SummaryCard
               icon={<SneakerMoveIcon size={20} color={colors.accent} />}
               title="Cardio"
-              sub="Not started"
+              sub={
+                cardioToday.length === 0
+                  ? 'Nothing yet. Get out the door?'
+                  : `${cardioToday.length} session${cardioToday.length === 1 ? '' : 's'}`
+                    + ` · ${formatKm(cardioToday.reduce((sum, s) => sum + s.distanceM, 0), 1)}`
+              }
               onPress={() => router.push('/today/record/new')}
             />
           </View>
