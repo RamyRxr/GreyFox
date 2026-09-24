@@ -165,3 +165,29 @@ export function maxTargetFrom(
     ),
   );
 }
+
+/**
+ * An id no category has — a UUID is never empty. Stands in for a category
+ * that does not exist yet, so the checks above can ask about it.
+ */
+const NEW_CATEGORY = '';
+
+/**
+ * The most a category created now could aim at.
+ *
+ * A new category's goal starts today (see `addHourCategory`), whichever day
+ * the screen was showing when it was added, and it has no later change of its
+ * own — so it covers today and every day after, including any day another
+ * category's scheduled change starts. The tightest of those decides.
+ *
+ * This is the check the add dialog was missing entirely: it saved whatever
+ * was typed, so a new category could take the day past 24 hours and every
+ * bar after it could never fill.
+ */
+export function maxTargetForNew(
+  categoryIds: readonly string[],
+  history: TargetHistory,
+  today: DateKey,
+): number {
+  return maxTargetFrom(categoryIds, history, NEW_CATEGORY, today);
+}

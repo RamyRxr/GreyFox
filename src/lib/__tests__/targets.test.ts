@@ -1,6 +1,6 @@
 import {
-  HOURS_IN_DAY, fitsFrom, fitsInDay, freeTargetHours, maxTargetFor, maxTargetFrom,
-  targetsOn, totalTargetHours,
+  HOURS_IN_DAY, fitsFrom, fitsInDay, freeTargetHours, maxTargetFor, maxTargetForNew,
+  maxTargetFrom, targetsOn, totalTargetHours,
 } from '../targets';
 import { SINCE_ALWAYS, type TargetHistory } from '../target-history';
 
@@ -181,5 +181,23 @@ describe('over time', () => {
     expect(fitsFrom(ids, history, { id: 'reading', from: TODAY, hours: 5 })).toBe(true);
     expect(fitsFrom(ids, history, { id: 'reading', from: TODAY, hours: 6 })).toBe(false);
     expect(maxTargetFrom(ids, history, 'reading', TODAY)).toBe(5);
+  });
+
+  /*
+    The add dialog's limit. Today leaves 10 h free, but the new goal also
+    covers October 1, where dev's scheduled rise leaves only 5 — and that is
+    what the dialog has to refuse above.
+  */
+  it('gives a brand-new category the tightest day it will cover', () => {
+    expect(maxTargetForNew(ids, history, TODAY)).toBe(5);
+  });
+
+  it('gives a new category the whole day when nothing else has a goal', () => {
+    expect(maxTargetForNew([], {}, TODAY)).toBe(HOURS_IN_DAY);
+  });
+
+  it('gives a new category nothing when the day is already fully claimed', () => {
+    const full: TargetHistory = { sleep: [{ effectiveFrom: SINCE_ALWAYS, value: 24 }] };
+    expect(maxTargetForNew(['sleep'], full, TODAY)).toBe(0);
   });
 });

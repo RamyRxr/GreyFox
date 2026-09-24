@@ -15,8 +15,8 @@ import {
   useRestoreHourCategory, useSetHourTarget, useUpdateHourCategory,
 } from '@/features/hours';
 import {
-  HOURS_IN_DAY, fitsFrom, freeTargetHours, maxTargetFrom, parseNumber, targetOn, targetsOn,
-  todayKey,
+  HOURS_IN_DAY, fitsFrom, freeTargetHours, maxTargetForNew, maxTargetFrom, parseNumber,
+  targetOn, targetsOn, todayKey,
 } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { HourCategory } from '@/types';
@@ -352,6 +352,7 @@ export default function HomeSettingsScreen() {
 
       <AddCategoryDialog
         visible={adding}
+        maxTarget={maxTargetForNew(liveIds, history, today)}
         onCancel={() => setAdding(false)}
         onSubmit={(name, color, targetHours) => {
           addCategory(name, color, targetHours);

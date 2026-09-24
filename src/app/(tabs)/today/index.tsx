@@ -74,7 +74,7 @@ export default function TodayScreen() {
     categories, hourEntries, setHourEntry, addCategory, archiveCategory, updateCategory,
     hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
     hourSegments, totalHours, targetSegments, freeHours, hourRings,
-    targetOf, targetsLocked,
+    targetOf, targetsLocked, maxForNewCategory,
   } = useHoursPanel(date);
 
   const {
@@ -550,6 +550,7 @@ export default function TodayScreen() {
 
     <AddCategoryDialog
       visible={dialog === 'category'}
+      maxTarget={maxForNewCategory}
       onCancel={() => setDialog(null)}
       onSubmit={(name, color, targetHours) => {
         addCategory(name, color, targetHours);

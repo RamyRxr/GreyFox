@@ -3,15 +3,26 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 
 import { Button } from './button';
 import { ColorHoneycomb } from './color-honeycomb';
+import { HOURS_IN_DAY, parseNumber } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
   onCancel: () => void;
   onSubmit: (name: string, color: string, targetHours: number | null) => void;
+  /**
+   * The most hours this new category's target can be.
+   *
+   * Every category's target together has to fit in 24 hours, on every day
+   * the new target covers — see `maxTargetForNew`. The dialog is told the
+   * limit rather than working it out, because the limit depends on which
+   * categories are live and on their goal history, and those belong to the
+   * screen, not to a form.
+   */
+  maxTarget: number;
 }
 
-export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
+export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Props) {
   const styles = useStyles();
 
   const [name, setName] = useState('');
@@ -28,14 +39,40 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
     }
   }, [visible]);
 
-  const canSubmit = name.trim().length > 0;
-  const parsedTarget = targetHours.trim() === '' ? null : Number(targetHours.replace(',', '.'));
+  /*
+    The shared rule for turning typed text into a number, so "7,5" and "7.5"
+    mean the same here as everywhere else. It used to be parsed by hand, and
+    `parsed && …` turned a target of 0 into no target at all — two facts the
+    rest of the app keeps apart.
+
+    A trailing separator is dropped first. `parseNumber` treats "5." as not a
+    number yet, which is right while it is being typed, but by the time Create
+    is pressed "5." can only mean 5.
+  */
+  const target = parseNumber(targetHours.trim().replace(/[.,]$/, ''));
+
+  /*
+    Checked while typing, not on Create, so the number is still on screen
+    beside the reason it does not fit. A target of more than the day has left
+    is a bar that can never fill, and it would squeeze every other target too.
+  */
+  const overBudget = target !== null && target > maxTarget;
+  const limit = Math.round(maxTarget * 10) / 10;
+
+  const canSubmit = name.trim().length > 0 && !overBudget;
 
   const handleSubmit = () => {
-    if (canSubmit) {
-      onSubmit(name.trim(), color, parsedTarget && Number.isFinite(parsedTarget) ? parsedTarget : null);
-    }
+    if (canSubmit) onSubmit(name.trim(), color, target);
   };
+
+  let budgetNote: string;
+  if (overBudget) {
+    budgetNote = `Too much — targets across every category can add up to ${HOURS_IN_DAY} h, so this one can go up to ${limit} h.`;
+  } else if (limit <= 0) {
+    budgetNote = `Your other targets already fill all ${HOURS_IN_DAY} h. Leave this blank, or lower another target first.`;
+  } else {
+    budgetNote = `Applies from today. Up to ${limit} h of the day is still free to aim at.`;
+  }
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
@@ -85,9 +122,9 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
                 <Text style={styles.sectionLabel}>Daily target</Text>
                 <Text style={styles.optional}>(optional)</Text>
               </View>
-              <View style={styles.inputBox}>
+              <View style={[styles.inputBox, overBudget && styles.inputBoxOver]}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, overBudget && styles.inputOver]}
                   value={targetHours}
                   onChangeText={setTargetHours}
                   placeholder="8"
@@ -95,9 +132,16 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit }: Props) {
                   keyboardType="decimal-pad"
                   returnKeyType="done"
                   accessibilityLabel="Daily target hours"
+                  accessibilityHint={budgetNote}
                 />
                 <Text style={styles.inputUnit}>h</Text>
               </View>
+              <Text
+                style={[styles.budgetNote, overBudget && styles.budgetNoteOver]}
+                accessibilityLiveRegion={overBudget ? 'polite' : 'none'}
+              >
+                {budgetNote}
+              </Text>
             </View>
 
             {/* Actions */}
@@ -192,6 +236,15 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.textMuted,
     fontWeight: '600',
   },
+  /*
+    Over the day's 24 hours: the box and the number go warm rather than the
+    number being cleared, so what was typed stays readable beside why it
+    does not fit. The same treatment the Today grid gives a refused target.
+  */
+  inputBoxOver: { borderColor: t.colors.warm },
+  inputOver: { color: t.colors.warm },
+  budgetNote: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, lineHeight: 16 },
+  budgetNoteOver: { color: t.colors.warm },
   colorPreview: {
     flexDirection: 'row',
     alignItems: 'center',

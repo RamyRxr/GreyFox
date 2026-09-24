@@ -7,7 +7,8 @@ import {
 } from '@/features/hours';
 import { useEditSession } from '@/features/editing';
 import {
-  canChangeTargetOn, fitsFrom, freeTargetHours, parseNumber, targetOn, targetsOn,
+  canChangeTargetOn, fitsFrom, freeTargetHours, maxTargetForNew, parseNumber, targetOn,
+  targetsOn, todayKey,
 } from '@/lib';
 import type { DateKey } from '@/types';
 import type { ActivityRing, Segment } from '@/components';
@@ -60,6 +61,13 @@ export function useHoursPanel(date: DateKey) {
    * against, and moving it afterwards rewrites how the day went.
    */
   const targetsLocked = !canChangeTargetOn(date);
+
+  /*
+    The most a category added from this panel may aim at. Its goal starts
+    today whichever day is on screen — see `addHourCategory` — so this asks
+    about today and the days after it, not about `date`.
+  */
+  const maxForNewCategory = maxTargetForNew(categoryIds, history, todayKey());
 
   /*
     Edit mode is a session, not a boolean. The panel writes straight through,
@@ -163,6 +171,6 @@ export function useHoursPanel(date: DateKey) {
     categories, hourEntries, setHourEntry, addCategory, archiveCategory, updateCategory,
     hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
     hourSegments, totalHours, targetSegments, freeHours, hourRings,
-    targetOf, targetsLocked,
+    targetOf, targetsLocked, maxForNewCategory,
   };
 }

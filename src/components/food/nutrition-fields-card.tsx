@@ -163,9 +163,15 @@ export function NutritionFieldsCard({
         })}
       </View>
 
+      {/*
+        "From today" is said here because this screen has no day on it, and
+        without it a saved target reads as though it rewrote every day before
+        — which is exactly what it no longer does. See `lib/target-history.ts`.
+      */}
       <Text style={styles.hint}>
-        Leave the target blank for no goal. It shows beside the value on Today
-        and as a dashed line on the Home chart.
+        Leave the target blank for no goal. A target applies from today; past
+        days keep the one they had. It shows beside the value on Today and as a
+        dashed line on the Graphs chart.
       </Text>
 
       <ColorHoneycomb value={color} onChange={setColor} />
