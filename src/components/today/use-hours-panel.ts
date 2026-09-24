@@ -2,10 +2,13 @@ import { useState } from 'react';
 
 import {
   useAddHourCategory, useArchiveHourCategory, useHourCategories, useHourEntries,
-  useReadHoursSnapshot, useRestoreHoursSnapshot, useSetHourEntry, useUpdateHourCategory,
+  useHourTargets, useReadHoursSnapshot, useRestoreHoursSnapshot, useSetHourEntry,
+  useSetHourTarget, useUpdateHourCategory,
 } from '@/features/hours';
 import { useEditSession } from '@/features/editing';
-import { fitsInDay, freeTargetHours, parseNumber } from '@/lib';
+import {
+  canChangeTargetOn, fitsFrom, freeTargetHours, parseNumber, targetOn, targetsOn,
+} from '@/lib';
 import type { DateKey } from '@/types';
 import type { ActivityRing, Segment } from '@/components';
 
@@ -34,6 +37,29 @@ export function useHoursPanel(date: DateKey) {
   const addCategory = useAddHourCategory();
   const archiveCategory = useArchiveHourCategory();
   const updateCategory = useUpdateHourCategory();
+  const history = useHourTargets();
+  const setHourTarget = useSetHourTarget();
+
+  /*
+    The goals of *this* day, not of the category.
+
+    A category used to carry one goal, so every day on this screen showed
+    whatever it had been set to most recently — lower Sleep today and every
+    past day was re-judged against the new number. Each day now reads the
+    goal that was in effect on it. See `lib/target-history.ts`.
+  */
+  const targetOf = (categoryId: string) => targetOn(history[categoryId], date);
+  const categoryIds = categories.map((category) => category.id);
+  const dayTargets = targetsOn(categoryIds, history, date);
+
+  /**
+   * True on a past day: its goals are locked.
+   *
+   * Values logged on a past day can still be corrected — a forgotten evening
+   * is still worth filling in — but the goal is what that day was measured
+   * against, and moving it afterwards rewrites how the day went.
+   */
+  const targetsLocked = !canChangeTargetOn(date);
 
   /*
     Edit mode is a session, not a boolean. The panel writes straight through,
@@ -65,13 +91,19 @@ export function useHoursPanel(date: DateKey) {
    */
   const [rejectedTargets, setRejectedTargets] = useState<Record<string, boolean>>({});
 
+  /*
+    A goal typed here applies from the day on screen onward, and has to fit
+    the day's 24 hours on every day it covers — including a later day where
+    another category's scheduled change starts. See `fitsFrom`.
+  */
   const editTarget = (categoryId: string, text: string) => {
+    if (targetsLocked) return;
     setTargetDrafts((current) => ({ ...current, [categoryId]: text }));
     const hours = parseNumber(text);
-    const fits = fitsInDay(categories, { id: categoryId, hours });
+    const fits = fitsFrom(categoryIds, history, { id: categoryId, from: date, hours });
     setRejectedTargets((current) => ({ ...current, [categoryId]: !fits }));
     if (!fits) return;
-    updateCategory(categoryId, { targetHoursPerDay: hours });
+    setHourTarget(categoryId, date, hours);
   };
 
   /*
@@ -96,14 +128,14 @@ export function useHoursPanel(date: DateKey) {
   const totalHours = hourSegments.reduce((sum, segment) => sum + segment.value, 0);
 
   const targetSegments: Segment[] = categories
-    .filter((category) => (category.targetHoursPerDay ?? 0) > 0)
+    .filter((category) => (targetOf(category.id) ?? 0) > 0)
     .map((category) => ({
       id: category.id,
       label: category.name,
-      value: category.targetHoursPerDay ?? 0,
+      value: targetOf(category.id) ?? 0,
       color: category.color,
     }));
-  const freeHours = freeTargetHours(categories);
+  const freeHours = freeTargetHours(dayTargets);
 
   /*
     One bar per category that has a daily target.
@@ -117,13 +149,13 @@ export function useHoursPanel(date: DateKey) {
     reach; an unfinishable race is not progress.
   */
   const hourRings: ActivityRing[] = categories
-    .filter((category) => (category.targetHoursPerDay ?? 0) > 0)
+    .filter((category) => (targetOf(category.id) ?? 0) > 0)
     .map((category) => ({
       id: category.id,
       label: category.name,
       color: category.color,
       current: hourEntries[category.id] ?? 0,
-      target: category.targetHoursPerDay as number,
+      target: targetOf(category.id) as number,
       unit: 'h',
     }));
 
@@ -131,5 +163,6 @@ export function useHoursPanel(date: DateKey) {
     categories, hourEntries, setHourEntry, addCategory, archiveCategory, updateCategory,
     hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
     hourSegments, totalHours, targetSegments, freeHours, hourRings,
+    targetOf, targetsLocked,
   };
 }

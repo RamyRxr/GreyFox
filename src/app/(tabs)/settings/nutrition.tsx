@@ -9,9 +9,10 @@ import {
 } from '@/components';
 import {
   useAddNutritionField, useArchiveNutritionField, useArchivedNutritionFields,
-  useNutritionFields, useRestoreAllNutritionFields, useRestoreNutritionField,
-  useUpdateNutritionField,
+  useNutritionFields, useNutritionTargets, useRestoreAllNutritionFields,
+  useRestoreNutritionField, useSetNutritionTarget, useUpdateNutritionField,
 } from '@/features/nutrition';
+import { targetOn, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -37,6 +38,15 @@ export default function NutritionSettingsScreen() {
   const archiveField = useArchiveNutritionField();
   const restoreField = useRestoreNutritionField();
   const restoreAllFields = useRestoreAllNutritionFields();
+  const history = useNutritionTargets();
+  const setNutritionTarget = useSetNutritionTarget();
+
+  /*
+    No day on screen, so today's goals — and a goal saved here applies from
+    today on. Past days keep theirs. See `lib/target-history.ts`.
+  */
+  const today = todayKey();
+  const targetOf = (fieldId: string) => targetOn(history[fieldId], today);
 
   return (
     <Screen>
@@ -57,8 +67,12 @@ export default function NutritionSettingsScreen() {
       <NutritionFieldsCard
         fields={fields}
         archived={archivedFields}
+        targetOf={targetOf}
         onAdd={addField}
-        onUpdate={updateField}
+        onUpdate={(id, { target, ...rest }) => {
+          updateField(id, rest);
+          setNutritionTarget(id, today, target);
+        }}
         onArchive={archiveField}
         onRestore={restoreField}
         onRestoreAll={restoreAllFields}

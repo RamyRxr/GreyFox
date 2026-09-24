@@ -29,7 +29,11 @@ export interface Entity {
 export interface HourCategory extends Entity {
   name: string;
   color: string;
-  targetHoursPerDay: number | null;
+  /*
+    No goal here. A category's goal depends on which day you ask about, so it
+    lives in `hour_category_targets` and is read with `targetOn` for a date —
+    see `lib/target-history.ts`.
+  */
   showOnGraph: boolean;
   /**
    * Whether its dashed target line is drawn on that chart.
@@ -69,7 +73,7 @@ export interface NutritionField extends Entity {
    * record without wanting to read it daily stays out of the way.
    */
   showOnToday: boolean;
-  dailyTarget: number | null;
+  /* No goal here either — see `HourCategory`. It is `nutrition_field_targets`. */
   sortOrder: number;
   archivedAt: Timestamp | null;
 }

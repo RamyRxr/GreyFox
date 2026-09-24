@@ -10,6 +10,7 @@ import m0005 from './0005_flaky_black_panther.sql';
 import m0006 from './0006_bent_hobgoblin.sql';
 import m0007 from './0007_remap_palette_colours.sql';
 import m0008 from './0008_set_parts.sql';
+import m0009 from './0009_goal_history.sql';
 
   export default {
     journal,
@@ -22,7 +23,8 @@ m0004,
 m0005,
 m0006,
 m0007,
-m0008
+m0008,
+m0009
     }
   }
   

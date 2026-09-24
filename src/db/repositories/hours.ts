@@ -1,10 +1,12 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
+import { canChangeTargetOn, isRedundantChange } from '@/lib/target-history';
+import { todayKey } from '@/lib/streak';
 import type { DateKey, HourCategory } from '@/types';
 import { db } from '../client';
 import { datedWrite } from '../dated-write';
 import { newEntity, stamp } from '../entity';
-import { hourCategories, hourEntries } from '../schema';
+import { hourCategories, hourCategoryTargets, hourEntries } from '../schema';
 
 /**
  * Hours, as SQL.
@@ -79,6 +81,27 @@ export function allEntriesQuery() {
     .where(isNull(hourEntries.deletedAt));
 }
 
+/**
+ * Every live goal change, for every category.
+ *
+ * All of them rather than one day's, because the answer for a day depends on
+ * the change before it, and because Graphs needs a whole period's worth at
+ * once. It is a handful of rows per category. See `lib/target-history.ts`.
+ *
+ * Archived categories are included: last month's chart still measures an
+ * archived category against the goal it had last month.
+ */
+export function targetsQuery() {
+  return db
+    .select({
+      categoryId: hourCategoryTargets.categoryId,
+      effectiveFrom: hourCategoryTargets.effectiveFrom,
+      value: hourCategoryTargets.value,
+    })
+    .from(hourCategoryTargets)
+    .where(isNull(hourCategoryTargets.deletedAt));
+}
+
 /* ----------------------------------------------------------------- writes */
 
 /**
@@ -119,10 +142,19 @@ export function setHourEntry(categoryId: string, date: DateKey, hours: number | 
   }
 }
 
+/**
+ * A new category, and its first goal if it was given one.
+ *
+ * The goal starts **today**, not at the beginning of time. The category did
+ * not exist yesterday, so yesterday had no goal for it — and a new goal
+ * reaching into the past is precisely what goal history exists to prevent.
+ * Hours logged against an earlier day are still welcome; they are simply
+ * measured against no goal.
+ */
 export function addHourCategory(
   name: string,
   color: string,
-  targetHoursPerDay: number | null = null,
+  target: number | null = null,
 ): string {
   const now = stamp();
   const entity = newEntity(now);
@@ -138,30 +170,118 @@ export function addHourCategory(
     .all();
   const sortOrder = last.length > 0 ? last[last.length - 1].sortOrder + 1 : 0;
 
-  db.insert(hourCategories)
-    .values({
-      ...entity,
-      name,
-      color,
-      targetHoursPerDay,
-      showOnGraph: true,
-      showTargetOnGraph: true,
-      sortOrder,
-      archivedAt: null,
-    })
-    .run();
+  db.transaction((tx) => {
+    tx.insert(hourCategories)
+      .values({
+        ...entity,
+        name,
+        color,
+        showOnGraph: true,
+        showTargetOnGraph: true,
+        sortOrder,
+        archivedAt: null,
+      })
+      .run();
+
+    if (target !== null) {
+      tx.insert(hourCategoryTargets)
+        .values({
+          ...newEntity(now),
+          categoryId: entity.id,
+          effectiveFrom: todayKey(),
+          value: target,
+        })
+        .run();
+    }
+  });
 
   return entity.id;
 }
 
+/** Name and colour. The goal is not here — it has a date; see `setHourTarget`. */
 export function updateHourCategory(
   id: string,
-  patch: Partial<Pick<HourCategory, 'name' | 'color' | 'targetHoursPerDay'>>,
+  patch: Partial<Pick<HourCategory, 'name' | 'color'>>,
 ): void {
   db.update(hourCategories)
     .set({ ...patch, updatedAt: stamp() })
     .where(eq(hourCategories.id, id))
     .run();
+}
+
+/**
+ * Sets a category's goal from `from` onward.
+ *
+ * **A past day keeps the goal it had.** This refuses any `from` before today
+ * rather than trusting every screen to remember: the rule lives where it
+ * cannot be forgotten, and `guard` turns the refusal into an alert instead of
+ * a silent no-op. Today and later days are fine, and a change applies from
+ * that day until this category's next change, if one is scheduled — a later
+ * change keeps its own value.
+ *
+ * The four outcomes are `datedWrite`'s, with "has a value" meaning "says
+ * something new":
+ *
+ * - a goal equal to the one already in effect the day before is **redundant**
+ *   — typing the old goal back removes the change instead of storing a row
+ *   that restates it;
+ * - otherwise the change is written, reviving its tombstone if one sits on
+ *   that day, so the partial unique index is never tripped.
+ *
+ * The lookup prefers a live row over a tombstone, so a day that has both
+ * edits the one that is actually in effect.
+ *
+ * The budget is not checked here. It depends on which categories are live and
+ * on what the screen is showing while you type, so the caller checks it with
+ * `fitsFrom` before calling this — see `use-hours-panel`.
+ */
+export function setHourTarget(categoryId: string, from: DateKey, value: number | null): void {
+  if (!canChangeTargetOn(from)) {
+    throw new Error('A past day keeps the goal it had. Goals can be changed from today on.');
+  }
+
+  const now = stamp();
+  db.transaction((tx) => {
+    const rows = tx
+      .select({
+        id: hourCategoryTargets.id,
+        effectiveFrom: hourCategoryTargets.effectiveFrom,
+        value: hourCategoryTargets.value,
+        deletedAt: hourCategoryTargets.deletedAt,
+      })
+      .from(hourCategoryTargets)
+      .where(eq(hourCategoryTargets.categoryId, categoryId))
+      .all();
+
+    const live = rows.filter((row) => row.deletedAt === null);
+    // This day's row, live one first.
+    const existing = [
+      ...live.filter((row) => row.effectiveFrom === from),
+      ...rows.filter((row) => row.effectiveFrom === from && row.deletedAt !== null),
+    ];
+    const redundant = isRedundantChange(live, from, value);
+
+    switch (datedWrite(existing.length > 0, !redundant)) {
+      case 'ignore':
+        return;
+      case 'clear':
+        tx.update(hourCategoryTargets)
+          .set({ deletedAt: now, updatedAt: now })
+          .where(eq(hourCategoryTargets.id, existing[0].id))
+          .run();
+        return;
+      case 'revive':
+        tx.update(hourCategoryTargets)
+          .set({ value, deletedAt: null, updatedAt: now })
+          .where(eq(hourCategoryTargets.id, existing[0].id))
+          .run();
+        return;
+      case 'insert':
+        tx.insert(hourCategoryTargets)
+          .values({ ...newEntity(now), categoryId, effectiveFrom: from, value })
+          .run();
+    }
+  });
 }
 
 export function setHourCategoryOnGraph(id: string, showOnGraph: boolean): void {
@@ -246,6 +366,12 @@ export function restoreAllHourCategories(): void {
 export interface HoursSnapshot {
   categories: HourCategory[];
   entries: Record<DateKey, Record<string, number>>;
+  /**
+   * Every live goal change, whole rows. Edit mode is where goals are typed,
+   * so a Discard that put back the names and hours but not the goal would
+   * keep exactly the mistake it was pressed to undo.
+   */
+  targets: (typeof hourCategoryTargets.$inferSelect)[];
 }
 
 /**
@@ -261,7 +387,16 @@ export function readHoursSnapshot(): HoursSnapshot {
   for (const row of allEntriesQuery().all()) {
     (entries[row.entryDate] ??= {})[row.categoryId] = row.hours;
   }
-  return { categories, entries };
+  // Only changes whose category comes back with the snapshot — putting back a
+  // change for a category that is not being restored would point at nothing.
+  const kept = new Set(categories.map((category) => category.id));
+  const targets = db
+    .select()
+    .from(hourCategoryTargets)
+    .where(isNull(hourCategoryTargets.deletedAt))
+    .all()
+    .filter((row) => kept.has(row.categoryId));
+  return { categories, entries, targets };
 }
 
 /**
@@ -279,11 +414,17 @@ export function readHoursSnapshot(): HoursSnapshot {
 export function restoreHoursSnapshot(snapshot: HoursSnapshot): void {
   const now = stamp();
   db.transaction((tx) => {
+    // Children before parents on the way out, parents first on the way back
+    // in: both tables below point at a category.
+    tx.delete(hourCategoryTargets).run();
     tx.delete(hourEntries).run();
     tx.delete(hourCategories).run();
 
     if (snapshot.categories.length > 0) {
       tx.insert(hourCategories).values(snapshot.categories).run();
+    }
+    if (snapshot.targets.length > 0) {
+      tx.insert(hourCategoryTargets).values(snapshot.targets).run();
     }
 
     const rows = Object.entries(snapshot.entries).flatMap(([entryDate, byCategory]) =>

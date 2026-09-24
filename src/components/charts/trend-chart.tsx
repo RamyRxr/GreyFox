@@ -25,8 +25,12 @@ export interface TrendSeries {
    *
    * Null or absent draws nothing. Goals count toward the scale, so a target
    * above everything logged still lands on the chart instead of off the top.
+   *
+   * A single bucket can be null too: a day before the goal was first set had
+   * no goal, and the line breaks there rather than dropping to the floor —
+   * a line at zero would claim a goal of nothing, which is a different fact.
    */
-  goals?: number[] | null;
+  goals?: (number | null)[] | null;
 }
 
 interface Props {
@@ -58,6 +62,14 @@ const LABEL_H = 20;
 /** Horizontal rules, including the baseline. */
 const GRID_LINES = 5;
 const TOOLTIP_W = 158;
+/**
+ * Half the width of a goal that stands alone.
+ *
+ * A goal present in one bucket with no goal either side has nothing to be
+ * joined to, and a path that only moves draws nothing. A short level tick is
+ * the goal still being said.
+ */
+const GOAL_TICK = 6;
 
 /**
  * A multi-series line chart, drawn here rather than by a chart library.
@@ -144,7 +156,7 @@ export function TrendChart({
   */
   const peak = Math.max(
     ...series.flatMap((line) => line.values),
-    ...series.flatMap((line) => line.goals ?? []),
+    ...series.flatMap((line) => (line.goals ?? []).filter((goal): goal is number => goal !== null)),
     0,
   );
   const ceiling = niceCeiling(peak, GRID_LINES - 1);
@@ -268,9 +280,23 @@ export function TrendChart({
             {series.map((line) => {
               const goals = line.goals;
               if (!goals || goals.length === 0) return null;
-              if (goals.every((goal) => goal <= 0)) return null;
+              if (goals.every((goal) => goal === null || goal <= 0)) return null;
+              /*
+                Joined only between neighbours that both have a goal. A null
+                bucket lifts the pen, so the next goal starts a new stretch.
+              */
+              const has = (index: number) =>
+                index >= 0 && index < goals.length && goals[index] !== null;
               const d = goals
-                .map((goal, index) => `${index === 0 ? 'M' : 'L'} ${xAt(index)} ${yAt(goal)}`)
+                .flatMap((goal, index) => {
+                  if (goal === null) return [];
+                  const x = xAt(index);
+                  const y = yAt(goal);
+                  if (!has(index - 1) && !has(index + 1)) {
+                    return [`M ${x - GOAL_TICK} ${y} L ${x + GOAL_TICK} ${y}`];
+                  }
+                  return [`${has(index - 1) ? 'L' : 'M'} ${x} ${y}`];
+                })
                 .join(' ');
               return (
                 <Path

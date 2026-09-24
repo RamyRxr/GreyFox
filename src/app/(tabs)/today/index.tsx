@@ -74,6 +74,7 @@ export default function TodayScreen() {
     categories, hourEntries, setHourEntry, addCategory, archiveCategory, updateCategory,
     hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
     hourSegments, totalHours, targetSegments, freeHours, hourRings,
+    targetOf, targetsLocked,
   } = useHoursPanel(date);
 
   const {
@@ -82,6 +83,7 @@ export default function TodayScreen() {
     addField, updateField, setFieldOnToday,
     nutritionEdit, fieldTargetDrafts, editFieldTarget, closeNutritionEdit,
     shownFields, gridFields, nutritionRings, unitBars,
+    fieldTargetOf, fieldTargetsLocked,
   } = useNutritionPanel(date);
 
   const todos = useTodos(date);
@@ -247,6 +249,15 @@ export default function TodayScreen() {
           </View>
         ) : null}
 
+        {/*
+          Said once, above the grid, rather than left for the lock icons to
+          explain: the question on a past day is "why won't this take my
+          number", and the answer is a rule rather than a fault.
+        */}
+        {hoursEdit.editing && targetsLocked ? (
+          <Text style={styles.lockedNote}>{LOCKED_GOALS_NOTE}</Text>
+        ) : null}
+
         <Grid editing={hoursEdit.editing}>
           {categories.map((category) => (
             <GridCell
@@ -261,15 +272,11 @@ export default function TodayScreen() {
                 const num = parseNumber(text);
                 if (num !== null || text === '') setHourEntry(category.id, date, num);
               }}
-              target={category.targetHoursPerDay}
-              targetText={
-                targetDrafts[category.id] ??
-                (category.targetHoursPerDay === null
-                  ? ''
-                  : String(category.targetHoursPerDay))
-              }
+              target={targetOf(category.id)}
+              targetText={targetDrafts[category.id] ?? targetToText(targetOf(category.id))}
               onChangeTarget={(text) => editTarget(category.id, text)}
               targetRejected={rejectedTargets[category.id]}
+              targetLocked={targetsLocked}
               onChangeLabel={(text) => updateCategory(category.id, { name: text })}
             />
           ))}
@@ -333,6 +340,10 @@ export default function TodayScreen() {
           behind it. The target still shows beside the total — reading "40 of
           160" is the whole point of having set one.
         */}
+        {nutritionEdit.editing && fieldTargetsLocked ? (
+          <Text style={styles.lockedNote}>{LOCKED_GOALS_NOTE}</Text>
+        ) : null}
+
         <Grid editing={nutritionEdit.editing} wide>
           {gridFields.map((field) => (
             <GridCell
@@ -346,16 +357,14 @@ export default function TodayScreen() {
               hidden={!field.showOnToday}
               onToggleHidden={() => setFieldOnToday(field.id, !field.showOnToday)}
               onChangeLabel={(text) => updateField(field.id, { name: text })}
-              targetText={
-                fieldTargetDrafts[field.id] ??
-                (field.dailyTarget === null ? '' : String(field.dailyTarget))
-              }
+              targetText={fieldTargetDrafts[field.id] ?? targetToText(fieldTargetOf(field.id))}
               onChangeTarget={(text) => editFieldTarget(field.id, text)}
+              targetLocked={fieldTargetsLocked}
               onPickUnit={() => setUnitPicker(field)}
               wide
               readOnly
               onPress={() => setMealsOpen(true)}
-              target={field.dailyTarget}
+              target={fieldTargetOf(field.id)}
               value={
                 nutritionTotals[field.id] === undefined
                   ? ''
@@ -564,6 +573,15 @@ function valueToText(value: number | undefined): string {
   return value === undefined ? '' : String(value);
 }
 
+/** A goal as input text. No goal is an empty box, not "0" — they differ. */
+function targetToText(target: number | null): string {
+  return target === null ? '' : String(target);
+}
+
+/** Shown in edit mode on a past day, above each grid whose goals it locks. */
+const LOCKED_GOALS_NOTE =
+  'A past day keeps the goals it had. What you logged can still be changed — to change a goal, open today or a later day.';
+
 function greeting(): string {
   const hour = new Date().getHours();
   if (hour < 12) return 'Good morning';
@@ -650,6 +668,15 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.divider,
   },
   mealsLabel: { ...typography.label, fontSize: 13, color: t.colors.accent, fontWeight: '600' },
+  /* The same quiet caption as `allHidden`: a rule being stated, not an error. */
+  lockedNote: {
+    ...typography.caption,
+    fontSize: 12.5,
+    color: t.colors.textFaint,
+    textAlign: 'center',
+    paddingHorizontal: 11,
+    paddingBottom: t.spacing.sm,
+  },
   allHidden: {
     ...typography.caption,
     fontSize: 12.5,

@@ -30,6 +30,7 @@ worse than no document:
 | `todos` table | The day's task list, with its Eisenhower quadrant. Null quadrant means the simple list; the two lists are separate, so null is a real value rather than "unsorted". |
 | `minutes` on `workouts` | Banked when a session finishes, excluding time paused. |
 | `todo_mode`, `show_hour_targets` on `settings` | Preferences that reached the UI after this was written. |
+| `hour_category_targets`, `nutrition_field_targets` (`0009`) | Goals became a **history**. `target_hours_per_day` and `daily_target` were single columns, so saving a new goal overwrote the old one and every past day was re-judged against it. Each goal change is now a row, and the goal for a day is the latest change on or before it. The two columns were dropped after their values were copied in. See [Goals are a history](#goals-are-a-history). |
 
 **Settled here, not deferred:** the open question about route storage.
 `cardio_track_points` is rows, not an encoded polyline — rows can be appended
@@ -124,13 +125,24 @@ Screens: `settings-general`, `settings-gym`, `settings-cardio`, `settings-home`.
 ```
 name                    TEXT     NOT NULL
 color                   TEXT     NOT NULL   -- '#9184d9'
-target_hours_per_day    REAL                -- nullable; draws the goal line
 show_on_graph           INTEGER  NOT NULL   -- 0/1
 sort_order              INTEGER  NOT NULL
 archived_at             TEXT
 ```
 
-Maps 1:1 onto `settings-home`, which is the only screen that configures these — an on-graph toggle, a color, and a target per day.
+Maps 1:1 onto `settings-home` — an on-graph toggle, a color, and a target per day. The target is not on this row any more: it has a date, so it lives in `hour_category_targets` below. `target_hours_per_day` was dropped in `0009`.
+
+### `hour_category_targets` — added in `0009`
+
+```
+category_id      TEXT   NOT NULL   -> hour_categories.id
+effective_from   TEXT   NOT NULL   -- 'YYYY-MM-DD'; the first day this goal applies
+value            REAL              -- nullable: "no goal from here on", not zero
+
+UNIQUE (category_id, effective_from) WHERE deleted_at IS NULL
+```
+
+One row per goal change. The goal on any day is the row with the latest `effective_from` on or before it — see [Goals are a history](#goals-are-a-history).
 
 > **Changed from the earlier draft:** `target_hours_per_week` is dropped. It is redundant with the daily target and no screen shows it. An unused column rots — nobody remembers whether it is maintained, and it eventually gets read by mistake.
 
@@ -161,14 +173,37 @@ Deliberately separate from hours. The two look similar — user-defined list, on
 ```
 name           TEXT      NOT NULL   -- 'Protein'
 unit           TEXT      NOT NULL   -- 'g', 'kcal'
-daily_target   REAL                 -- nullable
 sort_order     INTEGER   NOT NULL
 archived_at    TEXT
 ```
 
-> **Note:** `daily_target` has no screen in the prototype — `today` shows raw values with no goal. It is kept because it is the only target this domain can have and a protein goal is an obvious future want.
+> **Note:** the goal — `daily_target` until `0009` — is not on this row any more. It lives in `nutrition_field_targets`, with the same shape and the same reasons as `hour_category_targets`.
 >
 > **Where fields are edited, as of 2026-08-25:** at the bottom of `settings-food`, under the ingredient list. There is no `settings-nutrition` screen any more. A field is a *column on a food*; on a screen of its own it never explained what it was for.
+
+### `nutrition_field_targets` — added in `0009`
+
+```
+field_id         TEXT   NOT NULL   -> nutrition_fields.id
+effective_from   TEXT   NOT NULL   -- 'YYYY-MM-DD'
+value            REAL              -- nullable
+
+UNIQUE (field_id, effective_from) WHERE deleted_at IS NULL
+```
+
+### Goals are a history
+
+A goal is a fact about a day, the same way a logged value is. Storing it as one number on the category meant a change destroyed the old value: lower Sleep from 8 h to 7 h on the 20th, and every day before the 20th was measured against 7 h from then on, on Today and on Graphs, with nothing left to say it had ever been 8.
+
+So each change is a row, and three rules follow from it:
+
+1. **The goal on a day is the latest change on or before it.** A change on the 20th covers the 20th itself and runs until the next change, if one is scheduled — a later change keeps its own value.
+2. **Past days keep the goal they had.** A goal can be changed from today onward, never for a day already lived. The repository refuses an earlier `effective_from` (`setHourTarget`, `setNutritionTarget`), so the rule holds even if a screen forgets it. Values *logged* on a past day stay editable; only the goal is locked.
+3. **Typing the old goal back removes the change** rather than storing a row that restates it.
+
+Goals that existed before `0009` start at `0000-01-01` (`SINCE_ALWAYS` in `src/lib/target-history.ts`). Their real history was overwritten in place and cannot be recovered, so "this has been the goal for as long as we know" is the honest statement. A category created after `0009` gets its first goal from the day it was created.
+
+The 24-hour budget on hours goals is checked on every day a change covers — the day it starts and every later day where another category's scheduled change starts — not only on the day being edited (`fitsFrom` in `src/lib/targets.ts`).
 
 ### `nutrition_entries`
 
@@ -581,7 +616,7 @@ Seeding is a normal insert on first run, **not a migration**. Migrations must st
 
 **`measurement_options` ids are not UUIDs.** The three built-ins use the `MeasurementKind` strings — `weight_reps`, `bodyweight`, `bodyweight_plus` — as their primary keys, because `exercises.measurement_kind` stores that id and the three bases are what volume arithmetic branches on. A random id would sever an exercise from the way it is measured.
 
-**No targets are seeded.** `target_hours_per_day` and `daily_target` are left null. A target is a goal, and a seeded one presents a guess as a decision the user made; the columns are nullable precisely because "no target" and "a target of zero" are different facts. Structure — names, units, colours, order — is what makes the app usable on first launch.
+**No targets are seeded.** No rows are written to `hour_category_targets` or `nutrition_field_targets`. A target is a goal, and a seeded one presents a guess as a decision the user made; no row means no goal, which is different from a goal of zero. Structure — names, units, colours, order — is what makes the app usable on first launch.
 
 **The whole seed is one transaction**, with `seeded_at` written inside it, so a process killed mid-write leaves an unseeded database that retries cleanly rather than a half-filled one that never will.
 

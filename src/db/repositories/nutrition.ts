@@ -1,11 +1,14 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
+import { canChangeTargetOn, isRedundantChange } from '@/lib/target-history';
+import { todayKey } from '@/lib/streak';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 import { db } from '../client';
+import { datedWrite } from '../dated-write';
 import { newEntity, stamp } from '../entity';
 import {
-  foodNutrition, foods, mealItems, meals, nutritionEntries, nutritionFields,
-  savedMealItems, savedMeals,
+  foodNutrition, foods, mealItems, meals, nutritionEntries, nutritionFieldTargets,
+  nutritionFields, savedMealItems, savedMeals,
 } from '../schema';
 
 /**
@@ -59,6 +62,22 @@ export function archivedFieldsQuery() {
     .from(nutritionFields)
     .where(and(isNull(nutritionFields.deletedAt), isNotNull(nutritionFields.archivedAt)))
     .orderBy(nutritionFields.sortOrder);
+}
+
+/**
+ * Every live goal change, for every field — including archived ones, which
+ * past charts still measure against the goal they had. See `targetsQuery` in
+ * `hours.ts`, which this mirrors.
+ */
+export function fieldTargetsQuery() {
+  return db
+    .select({
+      fieldId: nutritionFieldTargets.fieldId,
+      effectiveFrom: nutritionFieldTargets.effectiveFrom,
+      value: nutritionFieldTargets.value,
+    })
+    .from(nutritionFieldTargets)
+    .where(isNull(nutritionFieldTargets.deletedAt));
 }
 
 export function foodsQuery() {
@@ -219,11 +238,15 @@ export function assembleMeals(
 
 /* --------------------------------------------------------- field writes */
 
+/**
+ * A new field, and its first goal if it was given one — starting today, for
+ * the reason `addHourCategory` gives.
+ */
 export function addNutritionField(
   name: string,
   unit: string,
   color: string,
-  dailyTarget: number | null = null,
+  target: number | null = null,
 ): string {
   const now = stamp();
   const entity = newEntity(now);
@@ -231,32 +254,96 @@ export function addNutritionField(
   const existing = allFieldsQuery().all();
   const sortOrder = existing.length > 0 ? existing[existing.length - 1].sortOrder + 1 : 0;
 
-  db.insert(nutritionFields)
-    .values({
-      ...entity,
-      name,
-      unit,
-      color,
-      showOnGraph: true,
-      showTargetOnGraph: true,
-      showOnToday: true,
-      dailyTarget,
-      sortOrder,
-      archivedAt: null,
-    })
-    .run();
+  db.transaction((tx) => {
+    tx.insert(nutritionFields)
+      .values({
+        ...entity,
+        name,
+        unit,
+        color,
+        showOnGraph: true,
+        showTargetOnGraph: true,
+        showOnToday: true,
+        sortOrder,
+        archivedAt: null,
+      })
+      .run();
+
+    if (target !== null) {
+      tx.insert(nutritionFieldTargets)
+        .values({ ...newEntity(now), fieldId: entity.id, effectiveFrom: todayKey(), value: target })
+        .run();
+    }
+  });
 
   return entity.id;
 }
 
+/** Name, unit and colour. The goal has a date — see `setNutritionTarget`. */
 export function updateNutritionField(
   id: string,
-  patch: Partial<Pick<NutritionField, 'name' | 'unit' | 'color' | 'dailyTarget'>>,
+  patch: Partial<Pick<NutritionField, 'name' | 'unit' | 'color'>>,
 ): void {
   db.update(nutritionFields)
     .set({ ...patch, updatedAt: stamp() })
     .where(eq(nutritionFields.id, id))
     .run();
+}
+
+/**
+ * Sets a field's goal from `from` onward. Refuses a past day.
+ *
+ * The same rule and the same four outcomes as `setHourTarget` in `hours.ts`,
+ * which explains both. There is no budget to check: grams in a day have no
+ * ceiling the way the 24 hours in one do.
+ */
+export function setNutritionTarget(fieldId: string, from: DateKey, value: number | null): void {
+  if (!canChangeTargetOn(from)) {
+    throw new Error('A past day keeps the goal it had. Goals can be changed from today on.');
+  }
+
+  const now = stamp();
+  db.transaction((tx) => {
+    const rows = tx
+      .select({
+        id: nutritionFieldTargets.id,
+        effectiveFrom: nutritionFieldTargets.effectiveFrom,
+        value: nutritionFieldTargets.value,
+        deletedAt: nutritionFieldTargets.deletedAt,
+      })
+      .from(nutritionFieldTargets)
+      .where(eq(nutritionFieldTargets.fieldId, fieldId))
+      .all();
+
+    const live = rows.filter((row) => row.deletedAt === null);
+    // This day's row, live one first.
+    const existing = [
+      ...live.filter((row) => row.effectiveFrom === from),
+      ...rows.filter((row) => row.effectiveFrom === from && row.deletedAt !== null),
+    ];
+    const redundant = isRedundantChange(live, from, value);
+
+    switch (datedWrite(existing.length > 0, !redundant)) {
+      case 'ignore':
+        return;
+      case 'clear':
+        tx.update(nutritionFieldTargets)
+          .set({ deletedAt: now, updatedAt: now })
+          .where(eq(nutritionFieldTargets.id, existing[0].id))
+          .run();
+        return;
+      case 'revive':
+        tx.update(nutritionFieldTargets)
+          .set({ value, deletedAt: null, updatedAt: now })
+          .where(eq(nutritionFieldTargets.id, existing[0].id))
+          .run();
+        return;
+      case 'insert':
+        tx.insert(nutritionFieldTargets)
+          .values({ ...newEntity(now), fieldId, effectiveFrom: from, value })
+          .run();
+    }
+  });
 }
 
 export function setNutritionFieldOnGraph(id: string, showOnGraph: boolean): void {
@@ -647,19 +734,38 @@ export function removeMeal(id: string): void {
 
 /* -------------------------------------------------------------- snapshot */
 
-/**
- * The fields, for the Discard that edit mode on Today needs.
- *
- * Only the fields — edit mode on the nutrition panel changes names, units,
- * colours, targets and archive state, and never touches a logged meal.
- */
-export function readNutritionSnapshot(): NutritionField[] {
-  return allFieldsQuery().all();
+export interface NutritionSnapshot {
+  fields: NutritionField[];
+  /** Every live goal change, whole rows — see `HoursSnapshot.targets`. */
+  targets: (typeof nutritionFieldTargets.$inferSelect)[];
 }
 
-export function restoreNutritionSnapshot(fields: NutritionField[]): void {
+/**
+ * The fields and their goals, for the Discard that edit mode on Today needs.
+ *
+ * Only those — edit mode on the nutrition panel changes names, units,
+ * colours, goals and archive state, and never touches a logged meal.
+ */
+export function readNutritionSnapshot(): NutritionSnapshot {
+  const fields = allFieldsQuery().all();
+  const kept = new Set(fields.map((field) => field.id));
+  const targets = db
+    .select()
+    .from(nutritionFieldTargets)
+    .where(isNull(nutritionFieldTargets.deletedAt))
+    .all()
+    .filter((row) => kept.has(row.fieldId));
+  return { fields, targets };
+}
+
+export function restoreNutritionSnapshot(snapshot: NutritionSnapshot): void {
   db.transaction((tx) => {
+    // The goals point at the fields: out first, back in after.
+    tx.delete(nutritionFieldTargets).run();
     tx.delete(nutritionFields).run();
-    if (fields.length > 0) tx.insert(nutritionFields).values(fields).run();
+    if (snapshot.fields.length > 0) tx.insert(nutritionFields).values(snapshot.fields).run();
+    if (snapshot.targets.length > 0) {
+      tx.insert(nutritionFieldTargets).values(snapshot.targets).run();
+    }
   });
 }

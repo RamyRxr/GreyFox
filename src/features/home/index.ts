@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 
 import { useCardioSessions } from '@/features/cardio';
 import { useAllGymMinutes, useSessionVolume, useWorkoutHistory } from '@/features/gym';
-import { useAllHourEntries, useHourCategories } from '@/features/hours';
-import { useAllMeals, useNutritionFields } from '@/features/nutrition';
+import { useAllHourEntries, useHourCategories, useHourTargets } from '@/features/hours';
+import { useAllMeals, useNutritionFields, useNutritionTargets } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
-import { monthDates, periodDates, periodLabel, weekdayInitials } from '@/lib';
+import {
+  goalOver, monthDates, periodDates, periodLabel, weekdayInitials, type TargetHistory,
+} from '@/lib';
 import type {
   CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
 } from '@/types';
@@ -33,10 +35,15 @@ import type {
  * So the period now starts from `dates`: every calendar date it actually
  * covers. A total is the sum over those dates and a goal is the sum of each
  * date's own goal, which makes all four views right by construction rather
- * than by coincidence — and means per-day goals (a lighter target on Sundays,
- * say) will start working the day `dailyGoal` stops returning a constant.
- * Buckets are then only a drawing decision: how those days are grouped into
- * bars, and nothing arithmetic depends on how many there are.
+ * than by coincidence. Buckets are then only a drawing decision: how those
+ * days are grouped into bars, and nothing arithmetic depends on how many
+ * there are.
+ *
+ * "Each date's own goal" is now literally true. Goals are a history — see
+ * `lib/target-history.ts` — so a goal lowered on the 20th counts the old value
+ * for the days before it and the new one after, and a week that straddles the
+ * change sums both. Before that, every past period was re-measured against
+ * whatever the goal was most recently set to.
  *
  * ## Real data first, generated only where history is missing
  *
@@ -97,12 +104,16 @@ export interface PeriodData {
    * The dashed goal line, as one value per bucket rather than one flat number.
    *
    * A flat number cannot be right in the year view, where each bar is a month
-   * and February's goal is three days smaller than March's. Per bucket it is
-   * flat wherever the buckets are equal — which is every view but the year —
-   * and correct where they are not.
+   * and February's goal is three days smaller than March's — nor in any view
+   * once a goal changes partway through. Per bucket it is flat wherever the
+   * buckets and the goal are both unchanged, and steps where either changes.
+   *
+   * A bucket is null where none of its days had a goal — before the goal was
+   * first set, say — so the line has a gap there instead of dropping to zero.
+   * The whole series is null when no bucket has one.
    */
-  hourGoals: Record<string, number[] | null>;
-  nutritionGoals: Record<string, number[] | null>;
+  hourGoals: Record<string, (number | null)[] | null>;
+  nutritionGoals: Record<string, (number | null)[] | null>;
   /**
    * Per bucket: how long the session ran, how many exercises it covered,
    * and the volume moved. Time and exercise count are what a training log
@@ -171,6 +182,9 @@ function bucketsFor(
 interface Inputs {
   categories: HourCategory[];
   fields: NutritionField[];
+  /** Each category's goal history — the goal on a day is `targetOn` for it. */
+  hourTargets: TargetHistory;
+  nutritionTargets: TargetHistory;
   hourEntries: Record<DateKey, Record<string, number>>;
   meals: Record<DateKey, Meal[]>;
   gymMinutes: Record<string, number>;
@@ -197,6 +211,11 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+/** A goal line, or null when not one bucket in it has a goal to draw. */
+function goalLine(goals: (number | null)[]): (number | null)[] | null {
+  return goals.every((goal) => goal === null) ? null : goals;
+}
+
 /**
  * One period, computed end to end.
  *
@@ -207,8 +226,8 @@ function round1(value: number): number {
  */
 function computePeriod(period: GraphView, offset: number, input: Inputs) {
   const {
-    categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
-    volumeOf, sessions, weekStartsOn,
+    categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
+    workoutHistory, volumeOf, sessions, weekStartsOn,
   } = input;
 
   const dates = periodDates(period, offset, weekStartsOn);
@@ -226,10 +245,10 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
 
   const hoursByCategory: Record<string, number[]> = {};
   const hourTotals: Record<string, SeriesTotal> = {};
-  const hourGoals: Record<string, number[] | null> = {};
+  const hourGoals: Record<string, (number | null)[] | null> = {};
 
   for (const category of categories) {
-    const target = category.targetHoursPerDay;
+    const changes = hourTargets[category.id];
 
     const daily = dates.map((date) => {
       /*
@@ -249,9 +268,10 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
     });
 
     const total = round1(sum(daily));
+    const periodGoal = goalOver(changes, dates);
     hourTotals[category.id] = {
       total,
-      goal: target === null ? null : round1(target * dates.length),
+      goal: periodGoal === null ? null : round1(periodGoal),
       days: dates.length,
     };
 
@@ -261,19 +281,22 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
       ? categories.map((other) => (other.id === category.id ? total : 0))
       : buckets.map((bucket) => round1(overBucket(daily, bucket)));
 
-    hourGoals[category.id] = target === null
-      ? null
-      : buckets.map((bucket) => round1(target * bucket.dates.length));
+    hourGoals[category.id] = goalLine(
+      buckets.map((bucket) => {
+        const goal = goalOver(changes, bucket.dates);
+        return goal === null ? null : round1(goal);
+      }),
+    );
   }
 
   /* --------------------------------------------------------- nutrition */
 
   const nutritionByField: Record<string, number[]> = {};
   const nutritionTotals: Record<string, SeriesTotal> = {};
-  const nutritionGoals: Record<string, number[] | null> = {};
+  const nutritionGoals: Record<string, (number | null)[] | null> = {};
 
   for (const field of fields) {
-    const target = field.dailyTarget;
+    const changes = nutritionTargets[field.id];
 
     const daily = dates.map((date) => {
       // What was eaten, and nothing else. See the note on hours above.
@@ -284,7 +307,7 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
 
     nutritionTotals[field.id] = {
       total: Math.round(sum(daily)),
-      goal: target === null ? null : target * dates.length,
+      goal: goalOver(changes, dates),
       days: dates.length,
     };
 
@@ -292,9 +315,9 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
       Math.round(overBucket(daily, bucket)),
     );
 
-    nutritionGoals[field.id] = target === null
-      ? null
-      : buckets.map((bucket) => target * bucket.dates.length);
+    nutritionGoals[field.id] = goalLine(
+      buckets.map((bucket) => goalOver(changes, bucket.dates)),
+    );
   }
 
   /* --------------------------------------------------------------- gym */
@@ -374,6 +397,8 @@ function computePeriod(period: GraphView, offset: number, input: Inputs) {
 export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const categories = useHourCategories();
   const fields = useNutritionFields();
+  const hourTargets = useHourTargets();
+  const nutritionTargets = useNutritionTargets();
   const hourEntries = useAllHourEntries();
   const meals = useAllMeals();
   const gymMinutes = useAllGymMinutes();
@@ -387,8 +412,8 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
 
   return useMemo(() => {
     const input: Inputs = {
-      categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
-      volumeOf, sessions, weekStartsOn,
+      categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
+      workoutHistory, volumeOf, sessions, weekStartsOn,
     };
     const current = computePeriod(period, offset, input);
     // The period before, through the identical code path, so the deltas are
@@ -402,8 +427,8 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
       canGoForward: offset < 0,
     };
   }, [
-    categories, fields, hourEntries, meals, gymMinutes, workoutHistory,
-    volumeOf, sessions, weekStartsOn, period, offset,
+    categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
+    workoutHistory, volumeOf, sessions, weekStartsOn, period, offset,
   ]);
 }
 

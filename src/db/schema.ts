@@ -122,8 +122,6 @@ export const hourCategories = sqliteTable('hour_categories', {
   ...entity,
   name: text('name').notNull(),
   color: text('color').notNull(),
-  /** Nullable: "no target" and "a target of zero" are different facts. */
-  targetHoursPerDay: real('target_hours_per_day'),
   showOnGraph: integer('show_on_graph', { mode: 'boolean' }).notNull(),
   showTargetOnGraph: integer('show_target_on_graph', { mode: 'boolean' }).notNull(),
   sortOrder: integer('sort_order').notNull(),
@@ -153,6 +151,38 @@ export const hourEntries = sqliteTable('hour_entries', {
   index('ix_hour_entries_date').on(t.entryDate),
 ]);
 
+/**
+ * A category's goal, as a history of changes rather than one number.
+ *
+ * Each row says "from `effective_from` on, the goal is `value`", and the goal
+ * for any day is the latest row on or before it. This replaced
+ * `hour_categories.target_hours_per_day` in `0009`: a single column meant
+ * saving a new goal destroyed the old one, so every past day was re-judged
+ * against the new goal. See `lib/target-history.ts`.
+ *
+ * `effective_from` is a local calendar date, like every date in this schema —
+ * see trap 1. Goals that existed before this table start at `SINCE_ALWAYS`,
+ * because their real history was overwritten and cannot be recovered.
+ *
+ * `value` is nullable for the same reason the column it replaced was: "no goal
+ * from this day on" and "a goal of zero" are different facts.
+ */
+export const hourCategoryTargets = sqliteTable('hour_category_targets', {
+  ...entity,
+  categoryId: text('category_id').notNull().references(() => hourCategories.id),
+  effectiveFrom: text('effective_from').notNull(),
+  value: real('value'),
+}, (t) => [
+  /*
+    One live change per category per day. Partial, like every unique index in
+    this schema, so a change that was removed and made again is not blocked by
+    its own tombstone.
+  */
+  uniqueIndex('ux_hour_category_targets_category_from')
+    .on(t.categoryId, t.effectiveFrom)
+    .where(live),
+]);
+
 /* --------------------------------------------------------------- nutrition */
 
 export const nutritionFields = sqliteTable('nutrition_fields', {
@@ -175,10 +205,22 @@ export const nutritionFields = sqliteTable('nutrition_fields', {
    * column existed, and a value added later is added to be looked at.
    */
   showOnToday: integer('show_on_today', { mode: 'boolean' }).notNull().default(true),
-  dailyTarget: real('daily_target'),
   sortOrder: integer('sort_order').notNull(),
   archivedAt: text('archived_at'),
 });
+
+/**
+ * A nutrition field's goal, as a history of changes. See `hourCategoryTargets`
+ * — the same shape and the same reasons, for kcal and grams instead of hours.
+ */
+export const nutritionFieldTargets = sqliteTable('nutrition_field_targets', {
+  ...entity,
+  fieldId: text('field_id').notNull().references(() => nutritionFields.id),
+  effectiveFrom: text('effective_from').notNull(),
+  value: real('value'),
+}, (t) => [
+  uniqueIndex('ux_nutrition_field_targets_field_from').on(t.fieldId, t.effectiveFrom).where(live),
+]);
 
 /**
  * A value logged directly against a day, with no meal behind it.

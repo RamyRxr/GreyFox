@@ -18,10 +18,18 @@ import type { NutritionField } from '@/types';
 interface Props {
   fields: NutritionField[];
   archived: NutritionField[];
-  onAdd: (name: string, unit: string, color: string, dailyTarget: number | null) => void;
+  /**
+   * Today's goal for a field.
+   *
+   * A field has no goal of its own — its goal depends on the day — and this
+   * card has no day on screen, so it shows and edits today's. A goal saved
+   * here applies from today on; past days keep theirs.
+   */
+  targetOf: (fieldId: string) => number | null;
+  onAdd: (name: string, unit: string, color: string, target: number | null) => void;
   onUpdate: (
     id: string,
-    patch: { name: string; unit: string; color: string; dailyTarget: number | null },
+    patch: { name: string; unit: string; color: string; target: number | null },
   ) => void;
   onArchive: (id: string) => void;
   onRestore: (id: string) => void;
@@ -48,7 +56,7 @@ interface Props {
  * I looking at" is a different question from "what is this value".
  */
 export function NutritionFieldsCard({
-  fields, archived, onAdd, onUpdate, onArchive, onRestore, onRestoreAll,
+  fields, archived, targetOf, onAdd, onUpdate, onArchive, onRestore, onRestoreAll,
 }: Props) {
   const styles = useStyles();
 
@@ -74,7 +82,8 @@ export function NutritionFieldsCard({
     setName(field.name);
     setUnit(field.unit);
     setColor(field.color);
-    setTarget(field.dailyTarget === null ? '' : String(field.dailyTarget));
+    const current = targetOf(field.id);
+    setTarget(current === null ? '' : String(current));
   };
 
   const save = () => {
@@ -88,7 +97,7 @@ export function NutritionFieldsCard({
         color,
         // An empty target is null, not zero. "No goal" and "a goal of nothing"
         // are different facts, and a zero would draw a full progress bar.
-        dailyTarget: parseNumber(target),
+        target: parseNumber(target),
       });
     }
     setEditing(null);
@@ -187,8 +196,8 @@ export function NutritionFieldsCard({
             <Row
               label={field.name}
               sub={
-                field.dailyTarget
-                  ? `Target ${field.dailyTarget.toLocaleString()} ${field.unit} per day`
+                targetOf(field.id)
+                  ? `Target ${(targetOf(field.id) as number).toLocaleString()} ${field.unit} per day`
                   : `No daily target · ${field.unit}`
               }
               icon={<View style={[styles.dot, { backgroundColor: field.color }]} />}

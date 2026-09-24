@@ -1,6 +1,8 @@
 import {
-  HOURS_IN_DAY, fitsInDay, freeTargetHours, maxTargetFor, totalTargetHours,
+  HOURS_IN_DAY, fitsFrom, fitsInDay, freeTargetHours, maxTargetFor, maxTargetFrom,
+  targetsOn, totalTargetHours,
 } from '../targets';
+import { SINCE_ALWAYS, type TargetHistory } from '../target-history';
 
 /**
  * The 24-hour budget behind the hours targets.
@@ -16,9 +18,9 @@ import {
  */
 
 const categories = [
-  { id: 'sleep', targetHoursPerDay: 8 },
-  { id: 'dev', targetHoursPerDay: 5 },
-  { id: 'gym', targetHoursPerDay: 1 },
+  { id: 'sleep', hours: 8 },
+  { id: 'dev', hours: 5 },
+  { id: 'gym', hours: 1 },
 ];
 
 describe('totalTargetHours', () => {
@@ -27,7 +29,7 @@ describe('totalTargetHours', () => {
   });
 
   it('treats a null target as no claim on the day, not as zero hours saved', () => {
-    expect(totalTargetHours([{ id: 'a', targetHoursPerDay: null }])).toBe(0);
+    expect(totalTargetHours([{ id: 'a', hours: null }])).toBe(0);
     expect(totalTargetHours([])).toBe(0);
   });
 
@@ -74,7 +76,7 @@ describe('freeTargetHours', () => {
   });
 
   it('never reports a negative amount of free time', () => {
-    expect(freeTargetHours([{ id: 'a', targetHoursPerDay: 30 }])).toBe(0);
+    expect(freeTargetHours([{ id: 'a', hours: 30 }])).toBe(0);
   });
 });
 
@@ -85,7 +87,99 @@ describe('maxTargetFor', () => {
   });
 
   it('is zero when the rest of the day is already full', () => {
-    const full = [{ id: 'sleep', targetHoursPerDay: 24 }, { id: 'dev', targetHoursPerDay: 0 }];
+    const full = [{ id: 'sleep', hours: 24 }, { id: 'dev', hours: 0 }];
     expect(maxTargetFor(full, 'dev')).toBe(0);
+  });
+});
+
+/*
+  The same budget, once goals change over time.
+
+  A goal change covers every day from its start until that category's own next
+  change, and the budget has to hold on all of them — not only on the day
+  being edited. Other categories may have changes of their own scheduled
+  inside that span, and each of those is a day where the sum moves.
+*/
+describe('over time', () => {
+  const ids = ['sleep', 'dev', 'gym'];
+  const TODAY = '2026-09-24';
+
+  /** Sleep 8, gym 1 as they always were; dev 5, rising to 10 from October 1. */
+  const history: TargetHistory = {
+    sleep: [{ effectiveFrom: SINCE_ALWAYS, value: 8 }],
+    dev: [
+      { effectiveFrom: SINCE_ALWAYS, value: 5 },
+      { effectiveFrom: '2026-10-01', value: 10 },
+    ],
+    gym: [{ effectiveFrom: SINCE_ALWAYS, value: 1 }],
+  };
+
+  it('reads each category at the date asked about', () => {
+    expect(targetsOn(ids, history, TODAY)).toEqual([
+      { id: 'sleep', hours: 8 },
+      { id: 'dev', hours: 5 },
+      { id: 'gym', hours: 1 },
+    ]);
+    expect(targetsOn(ids, history, '2026-10-01').find((t) => t.id === 'dev')?.hours).toBe(10);
+  });
+
+  /*
+    The case the single-day check misses. Today: 16 + 5 + 1 = 22, fits.
+    October 1: 16 + 10 + 1 = 27, does not — and the sleep change from today
+    covers October 1, because sleep has no later change of its own.
+  */
+  it('refuses a change that fits today but not on a day a later change starts', () => {
+    const draft = { id: 'sleep', from: TODAY, hours: 16 };
+    expect(fitsInDay(targetsOn(ids, history, TODAY), draft)).toBe(true);
+    expect(fitsFrom(ids, history, draft)).toBe(false);
+  });
+
+  it('allows a change that fits on every day it covers', () => {
+    // 13 + 10 + 1 = 24 on October 1: exactly full is allowed.
+    expect(fitsFrom(ids, history, { id: 'sleep', from: TODAY, hours: 13 })).toBe(true);
+  });
+
+  /*
+    A change only reaches as far as this category's own next change. Dev's
+    change from today stops at its October 1 change, so October 1 does not
+    constrain it: that day keeps dev at the 10 already scheduled.
+  */
+  it("stops checking at this category's own next change", () => {
+    // 8 + 15 + 1 = 24 today. After October 1 dev is 10 again, whatever this is.
+    expect(fitsFrom(ids, history, { id: 'dev', from: TODAY, hours: 15 })).toBe(true);
+    expect(fitsFrom(ids, history, { id: 'dev', from: TODAY, hours: 16 })).toBe(false);
+  });
+
+  it('reports the tightest day as the most a change can be', () => {
+    // Today leaves 18 for sleep; October 1 leaves only 13.
+    expect(maxTargetFrom(ids, history, 'sleep', TODAY)).toBe(13);
+    // Dev's change stops before October 1, so only today counts: 24 - 9.
+    expect(maxTargetFrom(ids, history, 'dev', TODAY)).toBe(15);
+  });
+
+  it('checks a change made on a future day from that day', () => {
+    // From October 2, dev is 10: sleep can take 24 - 10 - 1 = 13.
+    expect(fitsFrom(ids, history, { id: 'sleep', from: '2026-10-02', hours: 13 })).toBe(true);
+    expect(fitsFrom(ids, history, { id: 'sleep', from: '2026-10-02', hours: 14 })).toBe(false);
+  });
+
+  it('leaves out categories that are not competing for the day', () => {
+    // An archived category is not in `ids`, so its goal claims nothing.
+    const withArchived: TargetHistory = {
+      ...history,
+      old: [{ effectiveFrom: SINCE_ALWAYS, value: 20 }],
+    };
+    expect(fitsFrom(ids, withArchived, { id: 'sleep', from: TODAY, hours: 13 })).toBe(true);
+  });
+
+  /*
+    A new category has no later change of its own, so its goal from today
+    also covers October 1 — where dev rises to 10. Today leaves 10 free, but
+    October 1 leaves only 24 - 8 - 10 - 1 = 5, and that is the real limit.
+  */
+  it('checks a category with no history yet like any other', () => {
+    expect(fitsFrom(ids, history, { id: 'reading', from: TODAY, hours: 5 })).toBe(true);
+    expect(fitsFrom(ids, history, { id: 'reading', from: TODAY, hours: 6 })).toBe(false);
+    expect(maxTargetFrom(ids, history, 'reading', TODAY)).toBe(5);
   });
 });

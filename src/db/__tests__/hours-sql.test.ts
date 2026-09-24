@@ -57,12 +57,13 @@ function freshDatabase(): DatabaseSync {
 
   database
     .prepare(
+      // No goal column: since `0009` a goal lives in `hour_category_targets`.
       `INSERT INTO hour_categories
-       (id, created_at, updated_at, deleted_at, name, color, target_hours_per_day,
+       (id, created_at, updated_at, deleted_at, name, color,
         show_on_graph, show_target_on_graph, sort_order, archived_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
     )
-    .run(CATEGORY, STAMP, STAMP, null, 'Dev', '#7ab8b0', null, 1, 1, 0, null);
+    .run(CATEGORY, STAMP, STAMP, null, 'Dev', '#7ab8b0', 1, 1, 0, null);
 
   return database;
 }
@@ -119,19 +120,27 @@ describe('the shipped migrations', () => {
     ).map((row) => row.name);
 
     // 25 from 0000, meal_values from 0001, pins from 0002, workout_draft from
-    // 0003, body_weights from 0005. (0004 added a column, not a table.)
-    expect(tables).toHaveLength(29);
+    // 0003, body_weights from 0005, and the two goal histories from 0009.
+    // (0004 added a column, not a table.)
+    expect(tables).toHaveLength(31);
     expect(tables).toContain('meal_values');
     expect(tables).toContain('pins');
     expect(tables).toContain('workout_draft');
     expect(tables).toContain('body_weights');
+    expect(tables).toContain('hour_category_targets');
+    expect(tables).toContain('nutrition_field_targets');
   });
 
   /*
-    Every migration after 0000 must be additive. A migration that dropped or rewrote a table from
+    Every migration after 0000 must keep every value it finds. A migration that dropped or rewrote a table from
     0000 would take real days with it on any phone that had already run it,
     and there is no reset — the file is inside app storage on a device you
     cannot reach.
+
+    0009 is the one migration that removes anything: the two single-goal
+    columns, and only after copying every value out of them into the goal
+    history tables. `goal-history-migration.test.ts` proves the copy row by
+    row, and that the drop cannot run first.
   */
   it('leave the tables 0000 created intact', () => {
     const tables = (

@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as hours from '@/db/repositories/hours';
-import { todayKey } from '@/lib';
+import { groupTargetChanges, todayKey, type TargetHistory } from '@/lib';
 import type { DateKey, HourCategory } from '@/types';
 
 export type { HoursSnapshot } from '@/db/repositories/hours';
@@ -78,6 +78,21 @@ export function useAllHourEntries(): Record<DateKey, Record<string, number>> {
   }, [data]);
 }
 
+/**
+ * Every category's goal history.
+ *
+ * A category has no goal of its own any more — its goal depends on the day.
+ * Read one day's with `targetOn(history[categoryId], date)`; see
+ * `lib/target-history.ts` for why a goal is a history.
+ */
+export function useHourTargets(): TargetHistory {
+  const data = useRows(hours.targetsQuery());
+  return useMemo(
+    () => groupTargetChanges(data.map((row) => ({ ...row, ownerId: row.categoryId }))),
+    [data],
+  );
+}
+
 /*
   The writes.
 
@@ -98,6 +113,11 @@ export function useAddHourCategory() {
 
 export function useUpdateHourCategory() {
   return guard(hours.updateHourCategory);
+}
+
+/** Sets a goal from a day onward. Refuses a past day — see `setHourTarget`. */
+export function useSetHourTarget() {
+  return guard(hours.setHourTarget);
 }
 
 export function useSetHourCategoryOnGraph() {

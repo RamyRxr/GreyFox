@@ -7,6 +7,7 @@ export * from './records';
 export * from './sets';
 export * from './streak';
 export * from './targets';
+export * from './target-history';
 export * from './body';
 export * from './meals';
 export * from './templates';

@@ -11,14 +11,18 @@ import {
   ControlLegend,
 } from '@/components';
 import {
-  useHourCategories, useSetAllHourCategoriesOnGraph, useSetAllHourTargetsOnGraph,
-  useSetHourCategoryOnGraph, useSetHourCategoryTargetOnGraph, useUpdateHourCategory,
+  useHourCategories, useHourTargets, useSetAllHourCategoriesOnGraph,
+  useSetAllHourTargetsOnGraph, useSetHourCategoryOnGraph, useSetHourCategoryTargetOnGraph,
+  useUpdateHourCategory,
 } from '@/features/hours';
 import {
-  useNutritionFields, useSetAllNutritionFieldsOnGraph, useSetAllNutritionTargetsOnGraph,
-  useSetNutritionFieldOnGraph, useSetNutritionFieldTargetOnGraph, useUpdateNutritionField,
+  useNutritionFields, useNutritionTargets, useSetAllNutritionFieldsOnGraph,
+  useSetAllNutritionTargetsOnGraph, useSetNutritionFieldOnGraph,
+  useSetNutritionFieldTargetOnGraph, useUpdateNutritionField,
 } from '@/features/nutrition';
-import { HOURS_IN_DAY, freeTargetHours } from '@/lib';
+import {
+  HOURS_IN_DAY, freeTargetHours, hasEverHadTarget, targetOn, targetsOn, todayKey,
+} from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 /** What the edit dialog is currently open on. `opens` keys its remount. */
@@ -53,6 +57,17 @@ export default function GraphsSettingsScreen() {
 
   const categories = useHourCategories();
   const fields = useNutritionFields();
+  const hourHistory = useHourTargets();
+  const fieldHistory = useNutritionTargets();
+
+  /*
+    Today's goals, for the labels and the bar. The switches ask a different
+    question — whether a goal line exists anywhere on any chart — so they read
+    the whole history: a goal removed today still draws last month.
+  */
+  const today = todayKey();
+  const hourTargetOf = (id: string) => targetOn(hourHistory[id], today);
+  const fieldTargetOf = (id: string) => targetOn(fieldHistory[id], today);
 
   const updateCategory = useUpdateHourCategory();
   const setCategoryOnGraph = useSetHourCategoryOnGraph();
@@ -105,14 +120,17 @@ export default function GraphsSettingsScreen() {
     looking at?
   */
   const targetSegments: Segment[] = categories
-    .filter((category) => category.showTargetOnGraph && (category.targetHoursPerDay ?? 0) > 0)
+    .filter((category) => category.showTargetOnGraph && (hourTargetOf(category.id) ?? 0) > 0)
     .map((category) => ({
       id: category.id,
       label: category.name,
-      value: category.targetHoursPerDay ?? 0,
+      value: hourTargetOf(category.id) ?? 0,
       color: category.color,
     }));
   const claimed = targetSegments.reduce((sum, segment) => sum + segment.value, 0);
+  const unclaimed = freeTargetHours(
+    targetsOn(categories.map((category) => category.id), hourHistory, today),
+  );
 
   return (
     <>
@@ -158,7 +176,7 @@ export default function GraphsSettingsScreen() {
             <StackedBar
               segments={targetSegments}
               total={HOURS_IN_DAY}
-              caption={`${claimed.toFixed(1)} h of ${HOURS_IN_DAY} claimed · ${freeTargetHours(categories).toFixed(1)} h unclaimed`}
+              caption={`${claimed.toFixed(1)} h of ${HOURS_IN_DAY} claimed · ${unclaimed.toFixed(1)} h unclaimed`}
             />
           </View>
         </Card>
@@ -181,13 +199,13 @@ export default function GraphsSettingsScreen() {
               name={category.name}
               color={category.color}
               sub={
-                category.targetHoursPerDay
-                  ? `${category.targetHoursPerDay} h/day`
+                hourTargetOf(category.id)
+                  ? `${hourTargetOf(category.id)} h/day`
                   : 'No target'
               }
               onGraph={category.showOnGraph}
               targetOnGraph={category.showTargetOnGraph}
-              hasTarget={category.targetHoursPerDay !== null}
+              hasTarget={hasEverHadTarget(hourHistory[category.id])}
               onEdit={() => openEdit('Category', category.id, category.name, category.color)}
               onToggleGraph={(value) => setCategoryOnGraph(category.id, value)}
               onToggleTarget={(value) => setCategoryTarget(category.id, value)}
@@ -239,13 +257,13 @@ export default function GraphsSettingsScreen() {
               name={field.name}
               color={field.color}
               sub={
-                field.dailyTarget
-                  ? `${field.dailyTarget.toLocaleString()} ${field.unit}/day`
+                fieldTargetOf(field.id)
+                  ? `${(fieldTargetOf(field.id) as number).toLocaleString()} ${field.unit}/day`
                   : `No target · ${field.unit}`
               }
               onGraph={field.showOnGraph}
               targetOnGraph={field.showTargetOnGraph}
-              hasTarget={field.dailyTarget !== null}
+              hasTarget={hasEverHadTarget(fieldHistory[field.id])}
               onEdit={() => openEdit('Value', field.id, field.name, field.color)}
               onToggleGraph={(value) => setFieldOnGraph(field.id, value)}
               onToggleTarget={(value) => setFieldTarget(field.id, value)}

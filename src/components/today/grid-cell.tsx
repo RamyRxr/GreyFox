@@ -5,7 +5,7 @@ import Animated, {
   FadeOut,
   LinearTransition,
 } from 'react-native-reanimated';
-import { EyeIcon, EyeSlashIcon, PlusIcon } from 'phosphor-react-native';
+import { EyeIcon, EyeSlashIcon, LockSimpleIcon, PlusIcon } from 'phosphor-react-native';
 
 import { PressableScale } from '../ui/pressable-scale';
 import { colors, makeStyles, typography } from '@/theme';
@@ -78,6 +78,16 @@ interface Props {
    * colours says "this is what you typed, and it was not saved".
    */
   targetRejected?: boolean;
+  /**
+   * The goal is shown in edit mode but cannot be changed.
+   *
+   * A past day keeps the goal it had — see `canChangeTargetOn`. The box stays
+   * where it always is, holding that day's goal, so edit mode on a past day
+   * still answers "what was I aiming at". It is greyed and carries a lock,
+   * because an input that silently ignores your typing is worse than one that
+   * plainly will not take any.
+   */
+  targetLocked?: boolean;
   /** Edits the category name in edit mode. */
   onChangeLabel?: (text: string) => void;
   /**
@@ -104,6 +114,9 @@ interface Props {
   wide?: boolean;
 }
 
+/** What a screen reader says about a goal box that will not take typing. */
+const LOCKED_HINT = 'Past days keep the goal they had. Goals can be changed from today on.';
+
 /**
  * One cell of the two-column grid on `today` — a labelled number the user
  * types directly into.
@@ -116,7 +129,8 @@ interface Props {
 export function GridCell({
   label, value, onChangeValue, unit, color, editing, onRemove, hidden, onToggleHidden,
   readOnly, onPress,
-  target, targetText, onChangeTarget, targetRejected, onChangeLabel, onPickUnit, wide,
+  target, targetText, onChangeTarget, targetRejected, targetLocked, onChangeLabel, onPickUnit,
+  wide,
 }: Props) {
   const styles = useStyles();
 
@@ -201,16 +215,30 @@ export function GridCell({
           exiting={FadeOut.duration(110)}
           style={styles.editRow}
         >
-          <View style={[styles.valueBox, styles.targetBox, styles.targetBoxWide]}>
+          <View
+            style={[
+              styles.valueBox,
+              styles.targetBox,
+              styles.targetBoxWide,
+              targetLocked && styles.targetBoxLocked,
+            ]}
+          >
+            {targetLocked ? <LockSimpleIcon size={11} color={colors.textFaint} /> : null}
             <TextInput
-              style={[styles.value, styles.valueEditingSmall]}
+              style={[
+                styles.value,
+                styles.valueEditingSmall,
+                targetLocked && styles.targetLockedText,
+              ]}
               value={targetText}
               onChangeText={onChangeTarget}
+              editable={!targetLocked}
               placeholder="—"
               placeholderTextColor={colors.textFaint}
               keyboardType="decimal-pad"
               returnKeyType="done"
               accessibilityLabel={`${label} daily target${unit ? ` in ${unit}` : ''}`}
+              accessibilityHint={targetLocked ? LOCKED_HINT : undefined}
             />
           </View>
 
@@ -232,24 +260,29 @@ export function GridCell({
             styles.valueBoxEditing,
             styles.targetBox,
             targetRejected && styles.targetBoxRejected,
+            targetLocked && styles.targetBoxLocked,
           ]}
         >
+          {targetLocked ? <LockSimpleIcon size={11} color={colors.textFaint} /> : null}
           <TextInput
             style={[
               styles.value,
               styles.valueReading,
               styles.valueEditingSmall,
               targetRejected && styles.targetRejected,
+              targetLocked && styles.targetLockedText,
             ]}
             value={targetText}
             onChangeText={onChangeTarget}
+            editable={!targetLocked}
             placeholder="—"
             placeholderTextColor={colors.textFaint}
             keyboardType="decimal-pad"
             returnKeyType="done"
             accessibilityLabel={`${label} daily target in hours`}
+            accessibilityHint={targetLocked ? LOCKED_HINT : undefined}
           />
-          <Text style={styles.targetUnit}>h</Text>
+          <Text style={[styles.targetUnit, targetLocked && styles.targetLockedText]}>h</Text>
         </Animated.View>
       ) : reading && wide && unit ? (
         /*
@@ -710,6 +743,12 @@ const useStyles = makeStyles((t) => ({
   /* Refused: over the day's 24 hours, and therefore not saved. */
   targetBoxRejected: { borderColor: t.colors.warm },
   targetRejected: { color: t.colors.warm },
+  /*
+    Locked: a past day's goal. Recessed rather than outlined in accent — the
+    accent border is what says "type here", and this box does not want it.
+  */
+  targetBoxLocked: { borderColor: t.colors.divider, backgroundColor: t.colors.inset },
+  targetLockedText: { color: t.colors.textMuted },
   /** Nutrition's edit row: target takes two thirds, unit the last third. */
   editRow: { flexDirection: 'row', alignItems: 'stretch', gap: 4, marginTop: 4 },
   targetBoxWide: { flex: 2, marginTop: 0, paddingHorizontal: 4 },

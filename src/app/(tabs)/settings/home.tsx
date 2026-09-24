@@ -11,11 +11,12 @@ import {
 } from '@/components';
 import {
   useAddHourCategory, useAllHourCategories, useArchiveHourCategory,
-  useArchivedHourCategories, useRestoreAllHourCategories, useRestoreHourCategory,
-  useUpdateHourCategory,
+  useArchivedHourCategories, useHourTargets, useRestoreAllHourCategories,
+  useRestoreHourCategory, useSetHourTarget, useUpdateHourCategory,
 } from '@/features/hours';
 import {
-  HOURS_IN_DAY, fitsInDay, freeTargetHours, maxTargetFor, parseNumber,
+  HOURS_IN_DAY, fitsFrom, freeTargetHours, maxTargetFrom, parseNumber, targetOn, targetsOn,
+  todayKey,
 } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { HourCategory } from '@/types';
@@ -38,6 +39,8 @@ export default function HomeSettingsScreen() {
   const archiveCategory = useArchiveHourCategory();
   const restoreCategory = useRestoreHourCategory();
   const restoreAll = useRestoreAllHourCategories();
+  const history = useHourTargets();
+  const setHourTarget = useSetHourTarget();
 
   const [adding, setAdding] = useState(false);
   /** The category being edited, or null. Only ever one at a time. */
@@ -47,14 +50,22 @@ export default function HomeSettingsScreen() {
   const [draftTarget, setDraftTarget] = useState('');
 
   const live = all.filter((category) => !category.archivedAt);
+  const liveIds = live.map((category) => category.id);
+
+  /*
+    Settings has no day on screen, so everything here is about today: the
+    goals shown are today's, and a goal saved here applies from today on.
+    Past days keep the goal they had — see `lib/target-history.ts`.
+  */
+  const today = todayKey();
+  const targetOf = (id: string) => targetOn(history[id], today);
 
   const beginEdit = (category: HourCategory) => {
+    const target = targetOf(category.id);
     setEditingId(category.id);
     setDraftName(category.name);
     setDraftColor(category.color);
-    setDraftTarget(
-      category.targetHoursPerDay === null ? '' : String(category.targetHoursPerDay),
-    );
+    setDraftTarget(target === null ? '' : String(target));
   };
 
   /*
@@ -66,20 +77,24 @@ export default function HomeSettingsScreen() {
     day *would* look like, not what it currently is.
   */
   const draft = { id: editingId ?? '', hours: parseNumber(draftTarget) };
-  const free = freeTargetHours(live, draft);
-  const overBudget = editingId !== null && !fitsInDay(live, draft);
+  const free = freeTargetHours(targetsOn(liveIds, history, today), draft);
+  /*
+    From today on, not just today: a change here also covers any later day
+    where another category's scheduled change starts. See `fitsFrom`.
+  */
+  const overBudget =
+    editingId !== null && !fitsFrom(liveIds, history, { ...draft, from: today });
+  const maxForDraft = maxTargetFrom(liveIds, history, editingId ?? '', today);
 
   const targetSegments: Segment[] = live
     .filter((category) => {
-      const hours =
-        category.id === editingId ? draft.hours : category.targetHoursPerDay;
+      const hours = category.id === editingId ? draft.hours : targetOf(category.id);
       return (hours ?? 0) > 0;
     })
     .map((category) => ({
       id: category.id,
       label: category.name,
-      value:
-        (category.id === editingId ? draft.hours : category.targetHoursPerDay) ?? 0,
+      value: (category.id === editingId ? draft.hours : targetOf(category.id)) ?? 0,
       color: category.color,
     }));
 
@@ -92,18 +107,16 @@ export default function HomeSettingsScreen() {
     if (overBudget) {
       Alert.alert(
         'That does not fit in a day',
-        `Targets across every category can add up to ${HOURS_IN_DAY} hours at most. This one can go up to ${maxTargetFor(live, editingId ?? '')} h.`,
+        `Targets across every category can add up to ${HOURS_IN_DAY} hours at most. This one can go up to ${maxForDraft} h.`,
       );
       return;
     }
     if (editingId) {
-      updateCategory(editingId, {
-        name,
-        color: draftColor,
-        // Blank means no target, which is different from a target of zero:
-        // one says "not aiming at anything", the other says "aiming at none".
-        targetHoursPerDay: draft.hours,
-      });
+      updateCategory(editingId, { name, color: draftColor });
+      // Blank means no target, which is different from a target of zero:
+      // one says "not aiming at anything", the other says "aiming at none".
+      // From today: an unchanged goal writes nothing — see `setHourTarget`.
+      setHourTarget(editingId, today, draft.hours);
     }
     setEditingId(null);
   };
@@ -159,8 +172,8 @@ export default function HomeSettingsScreen() {
             <Row
               label={category.name}
               sub={
-                category.targetHoursPerDay
-                  ? `Target ${category.targetHoursPerDay} h/day`
+                targetOf(category.id)
+                  ? `Target ${targetOf(category.id)} h/day`
                   : 'No daily target'
               }
               icon={<View style={[styles.dot, { backgroundColor: category.color }]} />}
@@ -227,8 +240,8 @@ export default function HomeSettingsScreen() {
 
                 <Text style={[styles.budgetNote, overBudget && styles.budgetNoteOver]}>
                   {overBudget
-                    ? `Too much — this one can go up to ${maxTargetFor(live, editingId ?? '')} h.`
-                    : `Leave it blank for no target. ${free.toFixed(1)} h of the day are still unclaimed.`}
+                    ? `Too much — this one can go up to ${maxForDraft} h.`
+                    : `Applies from today; past days keep the target they had. Leave it blank for no target. ${free.toFixed(1)} h of the day are still unclaimed.`}
                 </Text>
 
                 <ColorHoneycomb value={draftColor} onChange={setDraftColor} />

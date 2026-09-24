@@ -3,7 +3,9 @@ import { useCallback, useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as nutrition from '@/db/repositories/nutrition';
-import { findMealClash, todayKey, type MealClash } from '@/lib';
+import {
+  findMealClash, groupTargetChanges, todayKey, type MealClash, type TargetHistory,
+} from '@/lib';
 import { categoryColors } from '@/theme';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -219,12 +221,12 @@ export function useMealActions() {
 export function useAddNutritionField() {
   const fields = useAllNutritionFields();
   return useCallback(
-    (name: string, unit: string, color?: string, dailyTarget: number | null = null) =>
+    (name: string, unit: string, color?: string, target: number | null = null) =>
       nutrition.addNutritionField(
         name,
         unit,
         color ?? categoryColors[fields.length % categoryColors.length],
-        dailyTarget,
+        target,
       ),
     [fields.length],
   );
@@ -232,6 +234,23 @@ export function useAddNutritionField() {
 
 export function useUpdateNutritionField() {
   return guard(nutrition.updateNutritionField);
+}
+
+/**
+ * Every field's goal history. Read one day's with
+ * `targetOn(history[fieldId], date)` — see `useHourTargets`.
+ */
+export function useNutritionTargets(): TargetHistory {
+  const data = useRows(nutrition.fieldTargetsQuery());
+  return useMemo(
+    () => groupTargetChanges(data.map((row) => ({ ...row, ownerId: row.fieldId }))),
+    [data],
+  );
+}
+
+/** Sets a goal from a day onward. Refuses a past day — see `setNutritionTarget`. */
+export function useSetNutritionTarget() {
+  return guard(nutrition.setNutritionTarget);
 }
 
 export function useSetNutritionFieldOnGraph() {

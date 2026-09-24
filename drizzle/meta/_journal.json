@@ -64,6 +64,13 @@
       "when": 1789934635740,
       "tag": "0008_set_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1790277619045,
+      "tag": "0009_goal_history",
+      "breakpoints": true
     }
   ]
 }

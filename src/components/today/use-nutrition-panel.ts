@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 
 import {
   useAddNutritionField, useFoodActions, useFoods, useMealActions, useMeals,
-  useNutritionFields, useNutritionTotals, useReadNutritionSnapshot,
+  useNutritionFields, useNutritionTargets, useNutritionTotals, useReadNutritionSnapshot,
   useRestoreNutritionSnapshot, useSavedMealActions, useSavedMeals,
-  useSetNutritionFieldOnToday, useUpdateNutritionField,
+  useSetNutritionFieldOnToday, useSetNutritionTarget, useUpdateNutritionField,
 } from '@/features/nutrition';
 import { useEditSession } from '@/features/editing';
-import { parseNumber } from '@/lib';
+import { canChangeTargetOn, parseNumber, targetOn } from '@/lib';
 import type { DateKey, NutritionField } from '@/types';
 import type { ActivityRing, Segment } from '@/components';
 
@@ -32,6 +32,16 @@ export function useNutritionPanel(date: DateKey) {
   const addField = useAddNutritionField();
   const updateField = useUpdateNutritionField();
   const setFieldOnToday = useSetNutritionFieldOnToday();
+  const history = useNutritionTargets();
+  const setNutritionTarget = useSetNutritionTarget();
+
+  /*
+    This day's goals, and whether they can be changed — the same rule as the
+    hours panel, which explains it. A past day's goals are locked; its meals
+    are not.
+  */
+  const fieldTargetOf = (fieldId: string) => targetOn(history[fieldId], date);
+  const fieldTargetsLocked = !canChangeTargetOn(date);
 
   const readNutritionSnapshot = useReadNutritionSnapshot();
   const restoreNutrition = useRestoreNutritionSnapshot();
@@ -47,9 +57,11 @@ export function useNutritionPanel(date: DateKey) {
   */
   const [fieldTargetDrafts, setFieldTargetDrafts] = useState<Record<string, string>>({});
 
+  /* From the day on screen onward, like the hours panel's goals. */
   const editFieldTarget = (fieldId: string, text: string) => {
+    if (fieldTargetsLocked) return;
     setFieldTargetDrafts((current) => ({ ...current, [fieldId]: text }));
-    updateField(fieldId, { dailyTarget: parseNumber(text) });
+    setNutritionTarget(fieldId, date, parseNumber(text));
   };
 
   /*
@@ -79,13 +91,13 @@ export function useNutritionPanel(date: DateKey) {
   const gridFields = nutritionEdit.editing ? fields : shownFields;
 
   const nutritionRings: ActivityRing[] = shownFields
-    .filter((field) => (field.dailyTarget ?? 0) > 0)
+    .filter((field) => (fieldTargetOf(field.id) ?? 0) > 0)
     .map((field) => ({
       id: field.id,
       label: field.name,
       color: field.color,
       current: nutritionTotals[field.id] ?? 0,
-      target: field.dailyTarget as number,
+      target: fieldTargetOf(field.id) as number,
       unit: field.unit,
     }));
 
@@ -133,5 +145,6 @@ export function useNutritionPanel(date: DateKey) {
     addField, updateField, setFieldOnToday,
     nutritionEdit, fieldTargetDrafts, editFieldTarget, closeNutritionEdit,
     shownFields, gridFields, nutritionRings, unitBars,
+    fieldTargetOf, fieldTargetsLocked,
   };
 }
