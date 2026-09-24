@@ -19,7 +19,7 @@ import {
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import {
-  countSets, formatKg, formatRest, isWeightRecord, parseNumber, relativeDay,
+  countSets, formatKg, formatRest, isWeightRecord, parseNumber, relativeDay, unsignedText,
 } from '@/lib';
 import { colors, makeStyles, motion, typography } from '@/theme';
 import type { DraftPart, DraftSet, MeasurementKind, WorkoutSet } from '@/types';
@@ -765,7 +765,8 @@ function NumberBox({
         value={value}
         placeholder={placeholder}
         placeholderTextColor={colors.textFaint}
-        onChangeText={onChangeText}
+        // No amount can be negative — see `unsignedText`.
+        onChangeText={(typed) => onChangeText(unsignedText(typed))}
         keyboardType="decimal-pad"
         returnKeyType="done"
         accessibilityLabel={accessibilityLabel}

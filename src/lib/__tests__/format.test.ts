@@ -1,4 +1,6 @@
-import { formatPace, paceSecondsPerKm, parseNumber } from '../format';
+import {
+  formatPace, paceSecondsPerKm, parseNumber, parseSubmittedNumber, unsignedText,
+} from '../format';
 
 /**
  * Number parsing and pace.
@@ -32,6 +34,30 @@ describe('parseNumber', () => {
     is typed and re-renders as "5" — the dot vanishes under the cursor and a
     decimal cannot be entered at all.
   */
+  /*
+    No amount in this app can be negative, and a minus is a slip rather than a
+    value: it is turned into the positive number, not refused. A negative goal
+    would otherwise read as hours *freed* and let the other goals pass 24.
+  */
+  it('turns a negative number into the positive one', () => {
+    expect(parseNumber('-5')).toBe(5);
+    expect(parseNumber('-7.5')).toBe(7.5);
+    expect(parseNumber('-7,5')).toBe(7.5);
+    expect(parseNumber('--3')).toBe(3);
+  });
+
+  it('reads the typographic minus sign the same way', () => {
+    expect(parseNumber('\u22125')).toBe(5);
+  });
+
+  it('gives zero, not negative zero, for "-0"', () => {
+    expect(Object.is(parseNumber('-0'), 0)).toBe(true);
+  });
+
+  it('treats a lone minus as nothing typed yet', () => {
+    expect(parseNumber('-')).toBeNull();
+  });
+
   it('treats a trailing dot as incomplete, not as the integer before it', () => {
     expect(parseNumber('5.')).toBeNull();
     expect(parseNumber('5,')).toBeNull();
@@ -49,8 +75,13 @@ describe('parseNumber', () => {
     expect(parseNumber('1.2.3')).toBeNull();
   });
 
-  it('parses negatives, leaving any floor to the caller', () => {
-    expect(parseNumber('-3')).toBe(-3);
+  /*
+    This used to read "parses negatives, leaving any floor to the caller", and
+    no caller ever set one — so a negative goal went straight through and freed
+    hours that were never free. The floor is here now, once, for every caller.
+  */
+  it('never returns a negative, so no caller has to guard against one', () => {
+    expect(parseNumber('-3')).toBe(3);
   });
 });
 
@@ -82,5 +113,41 @@ describe('formatPace', () => {
     expect(formatPace(null)).toBe('—');
     expect(formatPace(0)).toBe('—');
     expect(formatPace(Infinity)).toBe('—');
+  });
+});
+
+describe('unsignedText', () => {
+  /*
+    What a numeric field shows while it is typed into. Dropping the sign from
+    the text itself, not only from the parsed number, is what keeps the box
+    showing the value that is actually saved.
+  */
+  it('drops every minus sign and leaves the rest alone', () => {
+    expect(unsignedText('-5')).toBe('5');
+    expect(unsignedText('-7.5')).toBe('7.5');
+    expect(unsignedText('\u22123,5')).toBe('3,5');
+    expect(unsignedText('12')).toBe('12');
+    expect(unsignedText('')).toBe('');
+  });
+});
+
+describe('parseSubmittedNumber', () => {
+  it('takes a trailing separator as complete once the form is submitted', () => {
+    expect(parseSubmittedNumber('5.')).toBe(5);
+    expect(parseSubmittedNumber('5,')).toBe(5);
+  });
+
+  it('keeps zero as zero, which is a goal and not the absence of one', () => {
+    expect(parseSubmittedNumber('0')).toBe(0);
+  });
+
+  it('is null for a blank field', () => {
+    expect(parseSubmittedNumber('')).toBeNull();
+    expect(parseSubmittedNumber('   ')).toBeNull();
+  });
+
+  it('turns a negative number positive, like parseNumber', () => {
+    expect(parseSubmittedNumber('-8')).toBe(8);
+    expect(parseSubmittedNumber('-8.')).toBe(8);
   });
 });

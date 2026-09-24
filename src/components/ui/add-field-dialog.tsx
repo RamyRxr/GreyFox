@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
+import { parseSubmittedNumber } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -45,7 +46,8 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
   }, [visible]);
 
   const canSubmit = name.trim().length > 0;
-  const parsedTarget = target.trim() === '' ? null : Number(target.replace(',', '.'));
+  /* The shared rule — see `parseSubmittedNumber`. Zero stays a goal of zero. */
+  const parsedTarget = parseSubmittedNumber(target);
 
   const handleSubmit = () => {
     if (!canSubmit) return;
@@ -55,7 +57,7 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
       color,
       // An empty target is null, not zero. "No goal" and "a goal of nothing"
       // are different facts, and a zero would draw a full progress bar.
-      parsedTarget && Number.isFinite(parsedTarget) ? parsedTarget : null,
+      parsedTarget,
     );
   };
 

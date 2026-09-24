@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
+import { unsignedText } from '@/lib';
 import { makeStyles } from '@/theme';
 import { TextInput, type TextInputProps } from 'react-native';
+
+/** The keyboards a number is typed on. See the note on negatives below. */
+const NUMERIC_KEYBOARDS = new Set(['decimal-pad', 'numeric', 'number-pad']);
 
 type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
   value: string;
@@ -45,9 +49,18 @@ type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
  * digits. If tap-to-replace is wanted back, it belongs in this component as an
  * explicit selection set once on focus and cleared immediately, not as a flag
  * on the platform's own behaviour.
+ *
+ * ## A number field cannot hold a minus sign
+ *
+ * On a numeric keyboard the minus is dropped as it is typed, so "−5" shows —
+ * and is saved — as 5. No amount in this app can be negative; see
+ * `unsignedText`. Doing it here rather than at each call site is what covers
+ * every field built on this one, including the ones added later.
  */
 export function TextField({ value, onChangeText, style, ...rest }: Props) {
   const styles = useStyles();
+
+  const numeric = rest.keyboardType !== undefined && NUMERIC_KEYBOARDS.has(rest.keyboardType);
 
   const [text, setText] = useState(value);
 
@@ -61,7 +74,8 @@ export function TextField({ value, onChangeText, style, ...rest }: Props) {
       {...rest}
       style={[styles.base, style]}
       value={text}
-      onChangeText={(next) => {
+      onChangeText={(typed) => {
+        const next = numeric ? unsignedText(typed) : typed;
         setText(next);
         onChangeText(next);
       }}

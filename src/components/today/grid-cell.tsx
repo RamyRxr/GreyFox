@@ -8,6 +8,7 @@ import Animated, {
 import { EyeIcon, EyeSlashIcon, LockSimpleIcon, PlusIcon } from 'phosphor-react-native';
 
 import { PressableScale } from '../ui/pressable-scale';
+import { unsignedText } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -231,7 +232,7 @@ export function GridCell({
                 targetLocked && styles.targetLockedText,
               ]}
               value={targetText}
-              onChangeText={onChangeTarget}
+              onChangeText={(typed) => onChangeTarget?.(unsignedText(typed))}
               editable={!targetLocked}
               placeholder="—"
               placeholderTextColor={colors.textFaint}
@@ -273,7 +274,7 @@ export function GridCell({
               targetLocked && styles.targetLockedText,
             ]}
             value={targetText}
-            onChangeText={onChangeTarget}
+            onChangeText={(typed) => onChangeTarget?.(unsignedText(typed))}
             editable={!targetLocked}
             placeholder="—"
             placeholderTextColor={colors.textFaint}
@@ -318,7 +319,8 @@ export function GridCell({
               <TextInput
                 style={[styles.value, styles.valueWide]}
                 value={inputValue}
-                onChangeText={(text) => {
+                onChangeText={(typed) => {
+                  const text = unsignedText(typed);
                   setInputValue(text);
                   onChangeValue?.(text);
                 }}
@@ -359,7 +361,9 @@ export function GridCell({
             <TextInput
               style={[styles.value, reading && styles.valueReading]}
               value={inputValue}
-              onChangeText={(text) => {
+              onChangeText={(typed) => {
+                // No amount can be negative — see `unsignedText`.
+                const text = unsignedText(typed);
                 setInputValue(text);
                 onChangeValue?.(text);
               }}

@@ -4,7 +4,9 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
 import { TextField } from '../ui/text-field';
-import { formatDayLabel, weightMood, type BodyWeightLog, type WeightTrend } from '@/lib';
+import {
+  formatDayLabel, unsignedText, weightMood, type BodyWeightLog, type WeightTrend,
+} from '@/lib';
 import { colors, dataPalette, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -359,7 +361,8 @@ function Measure({
  * of the draft above.
  */
 function parseMeasure(text: string): number | null {
-  const trimmed = text.trim();
+  // A minus is dropped rather than refusing the number — see `unsignedText`.
+  const trimmed = unsignedText(text).trim();
   if (trimmed.length === 0) return null;
   const parsed = Number(trimmed.replace(',', '.'));
   if (!Number.isFinite(parsed) || parsed <= 0) return null;

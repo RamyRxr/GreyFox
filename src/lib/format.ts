@@ -136,8 +136,33 @@ export function estimateCalories(durationSeconds: number, distanceM: number): nu
 }
 
 /**
+ * Typed number text with every minus sign taken out.
+ *
+ * **Nothing typed into this app can be negative.** Hours, kcal, grams, kg,
+ * reps, kilometres and minutes are all amounts, and a negative one is not a
+ * value — it is a slip of the key. Worse, it is one that looks like it worked:
+ * a goal of −5 h reads as 5 h of the day *freed*, so the other goals can add
+ * up past 24 and nothing complains.
+ *
+ * So a minus is not refused with a message; it is simply dropped, and "−5"
+ * becomes the 5 it was almost certainly meant to be. Numeric fields run their
+ * text through this as it is typed, so the box shows what will be saved, and
+ * `parseNumber` runs it too, so the rule holds even for text that did not come
+ * through a field.
+ *
+ * Both the ASCII hyphen-minus and U+2212, the typographic minus sign, which
+ * some keyboards produce and which `Number` does not read as a sign at all.
+ */
+export function unsignedText(text: string): string {
+  return text.replace(/[-\u2212]/g, '');
+}
+
+/**
  * Parses user input that may be blank, comma-decimalled, incomplete, or
  * nonsense. `null` means "not a number yet", which is not the same as zero.
+ *
+ * **Never negative.** A minus sign is dropped first — see `unsignedText` for
+ * why no amount in this app can be below zero.
  *
  * **A trailing dot is treated as incomplete, not as the integer before it.**
  * `Number('5.')` is `5`, so without this rule the moment you type the dot the
@@ -150,10 +175,25 @@ export function estimateCalories(durationSeconds: number, distanceM: number): nu
  * screen disagreed about what `5.` meant.
  */
 export function parseNumber(text: string): number | null {
-  const cleaned = text.replace(',', '.').trim();
+  const cleaned = unsignedText(text).replace(',', '.').trim();
   if (cleaned === '' || cleaned.endsWith('.')) return null;
   const value = Number(cleaned);
   return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * A number from a form being submitted, rather than a field being typed in.
+ *
+ * The one difference from `parseNumber`: a trailing separator is complete.
+ * While typing, "5." is on its way to "5.5" and must not commit; once Create
+ * is pressed it can only mean 5. Everything else — blank is null, zero stays
+ * zero, a minus sign is dropped — is `parseNumber`'s rule, deliberately.
+ *
+ * Both add dialogs used to parse by hand and pass `parsed && …` on, which
+ * turned a target of 0 into no target at all.
+ */
+export function parseSubmittedNumber(text: string): number | null {
+  return parseNumber(text.trim().replace(/[.,]$/, ''));
 }
 
 /**

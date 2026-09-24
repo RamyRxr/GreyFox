@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 
 import { Button } from './button';
 import { ColorHoneycomb } from './color-honeycomb';
-import { HOURS_IN_DAY, parseNumber } from '@/lib';
+import { HOURS_IN_DAY, parseSubmittedNumber, unsignedText } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -40,16 +40,12 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
   }, [visible]);
 
   /*
-    The shared rule for turning typed text into a number, so "7,5" and "7.5"
-    mean the same here as everywhere else. It used to be parsed by hand, and
+    The shared rule for a submitted number, so "7,5" and "7.5" mean the same
+    here as everywhere else and "5." means 5. It used to be parsed by hand, and
     `parsed && …` turned a target of 0 into no target at all — two facts the
-    rest of the app keeps apart.
-
-    A trailing separator is dropped first. `parseNumber` treats "5." as not a
-    number yet, which is right while it is being typed, but by the time Create
-    is pressed "5." can only mean 5.
+    rest of the app keeps apart. See `parseSubmittedNumber`.
   */
-  const target = parseNumber(targetHours.trim().replace(/[.,]$/, ''));
+  const target = parseSubmittedNumber(targetHours);
 
   /*
     Checked while typing, not on Create, so the number is still on screen
@@ -126,7 +122,7 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
                 <TextInput
                   style={[styles.input, overBudget && styles.inputOver]}
                   value={targetHours}
-                  onChangeText={setTargetHours}
+                  onChangeText={(typed) => setTargetHours(unsignedText(typed))}
                   placeholder="8"
                   placeholderTextColor={colors.textFaint}
                   keyboardType="decimal-pad"
