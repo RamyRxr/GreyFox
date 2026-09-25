@@ -95,6 +95,32 @@ export function formatSpanHm(totalMinutes: number): string {
   return `${Math.floor(safe / 60)}h${safe % 60}m`;
 }
 
+/**
+ * km/h -> `"9.1 km/h"`. Cardio speaks speed rather than pace: one number that
+ * goes up when you go faster, which is the direction people read a figure in.
+ */
+export function formatSpeed(kmh: number): string {
+  return `${(Number.isFinite(kmh) && kmh > 0 ? kmh : 0).toFixed(1)} km/h`;
+}
+
+/** kcal -> `"142 kcal"`. Whole numbers: a tenth of a calorie is not a thing anyone burns. */
+export function formatKcal(kcal: number): string {
+  return `${Math.round(Number.isFinite(kcal) && kcal > 0 ? kcal : 0)} kcal`;
+}
+
+/**
+ * An ISO instant -> `"07:41"`, in the phone's own time zone.
+ *
+ * Built by hand rather than with `toLocaleTimeString`, whose output differs
+ * between JS engines and locales — Hermes on one phone and V8 in a test would
+ * disagree about whether there is an "AM".
+ */
+export function formatTimeOfDay(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
+
 /** Seconds -> `"32 min"`, for a duration being read rather than watched. */
 export function formatDuration(totalSeconds: number): string {
   const minutes = Math.round(totalSeconds / 60);

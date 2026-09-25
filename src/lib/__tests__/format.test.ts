@@ -1,5 +1,6 @@
 import {
-  formatPace, paceSecondsPerKm, parseNumber, parseSubmittedNumber, unsignedText,
+  formatKcal, formatPace, formatSpeed, formatTimeOfDay, paceSecondsPerKm, parseNumber,
+  parseSubmittedNumber, unsignedText,
 } from '../format';
 
 /**
@@ -149,5 +150,29 @@ describe('parseSubmittedNumber', () => {
   it('turns a negative number positive, like parseNumber', () => {
     expect(parseSubmittedNumber('-8')).toBe(8);
     expect(parseSubmittedNumber('-8.')).toBe(8);
+  });
+});
+
+describe('formatSpeed and formatKcal', () => {
+  it('prints one decimal of speed and whole calories', () => {
+    expect(formatSpeed(9.14)).toBe('9.1 km/h');
+    expect(formatKcal(141.6)).toBe('142 kcal');
+  });
+
+  it('never prints NaN, Infinity or a negative', () => {
+    expect(formatSpeed(Number.NaN)).toBe('0.0 km/h');
+    expect(formatSpeed(Infinity)).toBe('0.0 km/h');
+    expect(formatKcal(-3)).toBe('0 kcal');
+  });
+});
+
+describe('formatTimeOfDay', () => {
+  it('prints a local 24-hour time', () => {
+    const local = new Date(2026, 8, 23, 7, 41).toISOString();
+    expect(formatTimeOfDay(local)).toBe('07:41');
+  });
+
+  it('prints nothing for a string that is not a time', () => {
+    expect(formatTimeOfDay('not a date')).toBe('');
   });
 });
