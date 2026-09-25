@@ -33,7 +33,7 @@ mean one phase now blocks five.
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
 | 4 | Backup export / import | **done** — export and restore, not yet device-tested |
 | 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
-| 6 | Cardio | **built** — recorder, GPS, screens, calories (2026-09-25) · **awaiting the device check** |
+| 6 | Cardio | **built** — recorder, GPS, screens, calories, run alerts (2026-09-25) · **awaiting the device check on the new build** |
 | 7 | Gym | **done** — SQLite · media stored permanently |
 | 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
@@ -189,9 +189,13 @@ MapLibre on OpenFreeMap tiles, so still **no key and no secret**. The route
 question is settled: rows (`cardio_track_points`), with `moving_seconds` and
 `segment` added in `0010`.
 
-**No new build needed.** `expo-location`, `expo-task-manager`, MapLibre and
-`react-native-pager-view` are all in the development build made from `aca56f7`.
-A new EAS build is needed only when a native module is added.
+**A new development build is needed, and was started 2026-09-25.** The first
+recording crashed the app: `expo-task-manager` schedules a persisted
+JobScheduler job for each batch of fixes, and Android refuses one from an app
+without `RECEIVE_BOOT_COMPLETED`. That permission, `expo-notifications` with
+`POST_NOTIFICATIONS` and `expo-speech` (the run alerts) are all native, so
+none of them exists on the phone until the new build is installed. The
+earlier build from `aca56f7` must not be used to record.
 
 **Why it still needs the phone.** Three things cannot be proven in Node:
 - whether Samsung keeps the foreground service alive through ten locked
@@ -199,6 +203,10 @@ A new EAS build is needed only when a native module is added.
 - how the accuracy filter behaves on real drift;
 - whether a MapLibre view inside a native Modal, and inside the pager, draws
   and clips correctly.
+
+**Run alerts** landed with it: each kilometre and "Target reached", heard
+with the screen off, and a duration target scheduled for its moment rather
+than waiting on a fix.
 
 **Done when** a real walk records a route with the screen locked part-way,
 survives the window being closed and reopened, pauses and resumes without a

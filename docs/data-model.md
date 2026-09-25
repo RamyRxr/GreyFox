@@ -552,6 +552,19 @@ rejected as inaccurate before anything measures from it.
 >
 > `deleted_at` is carried for consistency but points are never individually deleted; they go when their session does.
 
+### Run alerts: nothing stored
+
+What a session has already announced — the kilometres, and whether its
+target was reached — is state, and it has to survive the app being killed:
+a session put back after a crash must not announce "1 km, 2 km…" again. It
+is **not** a column. It is rebuilt from the session's own saved route and
+figures when the session is put back (`ledgerForRestore` in
+`lib/cardio-alerts.ts`): every whole km the saved route has passed was
+announced when it was passed, and the target is reached if the saved figures
+reach it. Storing it would be storing a value derived from the rows beside
+it, which is the one thing this schema does not do; derived, it cannot
+disagree with the route it describes.
+
 ### Calories: a MET model per kind
 
 `kcal = MET × body weight (kg) × hours`, summed over one-minute buckets of
