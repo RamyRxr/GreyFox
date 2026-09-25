@@ -285,3 +285,57 @@ export function activityRecords<T extends SessionLike & { id: string }>(
     firstSessionDate: own.length > 0 ? own[0].sessionDate : null,
   };
 }
+
+/** One bar of the activity chart: a day, or a month of a year. */
+export interface PeriodSlot {
+  distanceM: number;
+  durationSeconds: number;
+  sessions: number;
+}
+
+const emptySlot = (): PeriodSlot => ({ distanceM: 0, durationSeconds: 0, sessions: 0 });
+
+function addTo(slot: PeriodSlot, session: SessionLike): PeriodSlot {
+  return {
+    distanceM: slot.distanceM + session.distanceM,
+    durationSeconds: slot.durationSeconds + session.durationSeconds,
+    sessions: slot.sessions + 1,
+  };
+}
+
+/**
+ * Distance, time and session count for each date, in the order given — one
+ * activity's, or every activity's when `typeId` is null. A date with nothing
+ * is an empty slot, never a missing one.
+ */
+export function totalsByDay(
+  sessions: readonly SessionLike[],
+  typeId: string | null,
+  dates: readonly DateKey[],
+): PeriodSlot[] {
+  const index = new Map(dates.map((date, position) => [date, position]));
+  const slots = dates.map(emptySlot);
+  for (const session of sessions) {
+    if (typeId !== null && session.cardioTypeId !== typeId) continue;
+    const at = index.get(session.sessionDate);
+    if (at !== undefined) slots[at] = addTo(slots[at], session);
+  }
+  return slots;
+}
+
+/** The same, for each month of `year`, January first. */
+export function totalsByMonth(
+  sessions: readonly SessionLike[],
+  typeId: string | null,
+  year: number,
+): PeriodSlot[] {
+  const prefix = `${year}-`;
+  const slots = Array.from({ length: 12 }, emptySlot);
+  for (const session of sessions) {
+    if (typeId !== null && session.cardioTypeId !== typeId) continue;
+    if (!session.sessionDate.startsWith(prefix)) continue;
+    const month = Number(session.sessionDate.slice(5, 7)) - 1;
+    if (month >= 0 && month < 12) slots[month] = addTo(slots[month], session);
+  }
+  return slots;
+}

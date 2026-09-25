@@ -1,6 +1,7 @@
 import type { DateKey } from '@/types';
 import {
   weekSummary, activityStats, activityRecords, sessionsByDay, distanceByDay, distanceByMonth,
+  totalsByDay, totalsByMonth,
   type SessionLike,
 } from '../cardio-stats';
 
@@ -329,5 +330,45 @@ describe('activityRecords', () => {
       averageSpeedKmh: null,
       firstSessionDate: null,
     });
+  });
+});
+
+describe('totalsByDay and totalsByMonth', () => {
+  /*
+    What each bar of the activity chart stands for: distance, time and how
+    many sessions, per day of a week or month, or per month of a year. A day
+    with nothing is a zero slot, never missing — a gap in the week is the
+    point of drawing a week.
+  */
+  const sessions = [
+    session({ sessionDate: '2026-01-01', distanceM: 5000, durationSeconds: 1800 }),
+    session({ sessionDate: '2026-01-01', distanceM: 2000, durationSeconds: 900 }),
+    session({ sessionDate: '2026-01-03', distanceM: 3000, durationSeconds: 1200 }),
+    session({ sessionDate: '2026-02-10', distanceM: 4000, durationSeconds: 1500 }),
+    session({ cardioTypeId: 'ride', sessionDate: '2026-01-02', distanceM: 20_000, durationSeconds: 3600 }),
+  ];
+
+  test('sums each day of the period, for one activity', () => {
+    const slots = totalsByDay(sessions, 'run', WEEK);
+    expect(slots).toHaveLength(7);
+    expect(slots[0]).toEqual({ distanceM: 7000, durationSeconds: 2700, sessions: 2 });
+    expect(slots[1]).toEqual({ distanceM: 0, durationSeconds: 0, sessions: 0 });
+    expect(slots[2]).toEqual({ distanceM: 3000, durationSeconds: 1200, sessions: 1 });
+  });
+
+  test('sums every activity when no type is given', () => {
+    expect(totalsByDay(sessions, null, WEEK)[1].distanceM).toBe(20_000);
+  });
+
+  test('sums each month of a year', () => {
+    const months = totalsByMonth(sessions, 'run', 2026);
+    expect(months).toHaveLength(12);
+    expect(months[0]).toEqual({ distanceM: 10_000, durationSeconds: 3900, sessions: 3 });
+    expect(months[1]).toEqual({ distanceM: 4000, durationSeconds: 1500, sessions: 1 });
+    expect(months[2]).toEqual({ distanceM: 0, durationSeconds: 0, sessions: 0 });
+  });
+
+  test('leaves out other years', () => {
+    expect(totalsByMonth(sessions, 'run', 2025).every((slot) => slot.sessions === 0)).toBe(true);
   });
 });
