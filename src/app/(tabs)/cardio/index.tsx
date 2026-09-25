@@ -4,8 +4,9 @@ import {
   CalendarBlankIcon, CaretRightIcon, ClockCounterClockwiseIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
-import { Chip, ChipRow, Screen, ScreenHeader, SectionDivider } from '@/components';
+import { Screen, ScreenHeader, SectionDivider } from '@/components';
 import { ActivityCard } from '@/components/cardio/activity-card';
+import { ActivityFilter } from '@/components/cardio/activity-filter';
 import { CardioWeekStrip } from '@/components/cardio/cardio-week-strip';
 import { CardioWindows } from '@/components/cardio/cardio-windows';
 import { FigureCard, FigureGrid } from '@/components/cardio/figure-card';
@@ -97,17 +98,14 @@ export default function CardioScreen() {
         {/* ------------------------------------------------------ the week */}
 
         <View style={styles.week}>
-          <ChipRow>
-            <Chip label="All" selected={filter === null} onPress={() => setFilter(null)} />
-            {types.map((type) => (
-              <Chip
-                key={type.id}
-                label={type.name}
-                selected={filter === type.id}
-                onPress={() => setFilter(type.id)}
-              />
-            ))}
-          </ChipRow>
+          <ActivityFilter
+            options={[
+              { id: null, name: 'All' },
+              ...types.map((type) => ({ id: type.id, name: type.name })),
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
 
           <FigureGrid>
             <FigureCard label="Distance" value={formatKm(shownWeek.distanceM, 1)} />

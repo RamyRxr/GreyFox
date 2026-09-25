@@ -230,3 +230,20 @@ export function formatFieldValue(
   if (field.unit === 'kcal') return `${rounded} kcal`;
   return `${rounded}${field.unit} ${field.name.charAt(0).toUpperCase()}`;
 }
+
+/** Longest name a narrow segment shows whole. */
+const SHORT_NAME_MAX = 9;
+
+/**
+ * A name short enough for a narrow segment: "Trail running" → "Trail".
+ *
+ * The first word, because it is the one that tells activities apart. A first
+ * word still too long is cut with an ellipsis. The full name stays the
+ * accessibility label wherever this is shown.
+ */
+export function shortName(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length <= SHORT_NAME_MAX) return trimmed;
+  const first = trimmed.split(/\s+/)[0];
+  return first.length <= SHORT_NAME_MAX ? first : `${first.slice(0, SHORT_NAME_MAX - 1)}…`;
+}

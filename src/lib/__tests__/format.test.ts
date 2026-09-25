@@ -1,6 +1,6 @@
 import {
   formatKcal, formatPace, formatSpeed, formatTimeOfDay, paceSecondsPerKm, parseNumber,
-  parseSubmittedNumber, unsignedText,
+  parseSubmittedNumber, shortName, unsignedText,
 } from '../format';
 
 /**
@@ -174,5 +174,21 @@ describe('formatTimeOfDay', () => {
 
   it('prints nothing for a string that is not a time', () => {
     expect(formatTimeOfDay('not a date')).toBe('');
+  });
+});
+
+describe('shortName', () => {
+  it('keeps a name that fits', () => {
+    expect(shortName('Walking')).toBe('Walking');
+    expect(shortName('Cycling')).toBe('Cycling');
+  });
+
+  it('shortens a long name to its first word', () => {
+    expect(shortName('Trail running')).toBe('Trail');
+    expect(shortName('Sand Beach Running')).toBe('Sand');
+  });
+
+  it('cuts a first word that is itself too long', () => {
+    expect(shortName('Snowshoeing uphill')).toBe('Snowshoe…');
   });
 });
