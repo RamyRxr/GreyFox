@@ -1,6 +1,6 @@
 import type { DateKey } from '@/types';
 import {
-  weekSummary, activityStats, sessionsByDay, distanceByDay, distanceByMonth,
+  weekSummary, activityStats, activityRecords, sessionsByDay, distanceByDay, distanceByMonth,
   type SessionLike,
 } from '../cardio-stats';
 
@@ -253,5 +253,81 @@ describe('distanceByMonth', () => {
 
     expect(distanceByMonth(sessions, 'run', 2026)[5]).toBe(5000);
     expect(distanceByMonth(sessions, null, 2026)[5]).toBe(25_000);
+  });
+});
+
+describe('activityRecords', () => {
+  /* A session with an id, which the record cards need to open it. */
+  const with_ = (id: string, over: Partial<SessionLike> = {}) => ({ ...session(over), id });
+
+  const sessions = [
+    with_('a', { sessionDate: '2026-03-02', startedAt: '2026-03-02T07:00:00.000Z', distanceM: 5000, durationSeconds: 1800 }),
+    with_('b', { sessionDate: '2026-03-09', startedAt: '2026-03-09T07:00:00.000Z', distanceM: 8000, durationSeconds: 3000 }),
+    with_('c', { sessionDate: '2026-03-16', startedAt: '2026-03-16T07:00:00.000Z', distanceM: 4000, durationSeconds: 1200 }),
+    with_('x', { cardioTypeId: 'ride', distanceM: 40_000, durationSeconds: 5400 }),
+  ];
+
+  test('finds the longest distance, with that session’s duration and date', () => {
+    const { longestDistance } = activityRecords(sessions, 'run');
+    expect(longestDistance).toMatchObject({ sessionId: 'b', distanceM: 8000, durationSeconds: 3000, sessionDate: '2026-03-09' });
+  });
+
+  test('finds the longest duration', () => {
+    expect(activityRecords(sessions, 'run').longestDuration?.sessionId).toBe('b');
+  });
+
+  test('highest speed is the fastest session’s average speed, not a GPS peak', () => {
+    // a: 10.0 km/h, b: 9.6 km/h, c: 12.0 km/h.
+    const { highestSpeed } = activityRecords(sessions, 'run');
+    expect(highestSpeed?.sessionId).toBe('c');
+    expect(highestSpeed?.speedKmh).toBeCloseTo(12, 10);
+  });
+
+  test('average speed is total distance over total moving time, not an average of speeds', () => {
+    const records = activityRecords(sessions, 'run');
+    // 17 km in 6000 s = 10.2 km/h. The mean of the three speeds would be 10.53.
+    expect(records.averageSpeedKmh).toBeCloseTo(10.2, 10);
+    expect(records.sessions).toBe(3);
+    expect(records.totalDistanceM).toBe(17_000);
+    expect(records.totalDurationSeconds).toBe(6000);
+  });
+
+  test('only counts the activity asked for', () => {
+    expect(activityRecords(sessions, 'ride').longestDistance?.sessionId).toBe('x');
+  });
+
+  test('gives the first session’s date, for "since March"', () => {
+    expect(activityRecords(sessions, 'run').firstSessionDate).toBe('2026-03-02');
+  });
+
+  test('keeps the earliest session when two tie — the record was set first', () => {
+    const tied = [
+      with_('late', { sessionDate: '2026-04-02', startedAt: '2026-04-02T07:00:00.000Z', distanceM: 6000 }),
+      with_('early', { sessionDate: '2026-04-01', startedAt: '2026-04-01T07:00:00.000Z', distanceM: 6000 }),
+    ];
+    expect(activityRecords(tied, 'run').longestDistance?.sessionId).toBe('early');
+  });
+
+  test('a session with no time or no distance has no speed to be fastest with', () => {
+    const odd = [
+      with_('still', { distanceM: 0, durationSeconds: 600 }),
+      with_('instant', { distanceM: 500, durationSeconds: 0 }),
+    ];
+    const records = activityRecords(odd, 'run');
+    expect(records.highestSpeed).toBeNull();
+    expect(records.averageSpeedKmh).toBeCloseTo(3, 10);
+  });
+
+  test('an activity with no sessions has no records, only nulls', () => {
+    expect(activityRecords([], 'run')).toEqual({
+      sessions: 0,
+      totalDistanceM: 0,
+      totalDurationSeconds: 0,
+      longestDistance: null,
+      longestDuration: null,
+      highestSpeed: null,
+      averageSpeedKmh: null,
+      firstSessionDate: null,
+    });
   });
 });

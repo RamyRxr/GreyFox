@@ -195,3 +195,93 @@ export function distanceByMonth(
       .reduce((total, session) => total + session.distanceM, 0);
   });
 }
+
+/** One session that holds a record, with what the record card shows beside it. */
+export interface SessionRecord {
+  sessionId: string;
+  sessionDate: DateKey;
+  distanceM: number;
+  durationSeconds: number;
+  /** That session's average moving speed. */
+  speedKmh: number;
+}
+
+export interface ActivityRecords {
+  sessions: number;
+  totalDistanceM: number;
+  totalDurationSeconds: number;
+  longestDistance: SessionRecord | null;
+  longestDuration: SessionRecord | null;
+  /**
+   * The fastest session's **average** speed. Not a peak: a GPS peak is one
+   * noisy step between two fixes, and would be a record nobody ran.
+   */
+  highestSpeed: SessionRecord | null;
+  /** Total distance over total moving time — never an average of the sessions' speeds. */
+  averageSpeedKmh: number | null;
+  /** When the activity was first recorded, for "12 sessions since March". */
+  firstSessionDate: DateKey | null;
+}
+
+const speedOf = (distanceM: number, seconds: number): number =>
+  seconds > 0 ? (distanceM / seconds) * 3.6 : 0;
+
+/**
+ * An activity's records and totals, for the activity window's header and its
+ * record cards. Derived, never stored.
+ *
+ * Sessions are walked oldest first and a record changes hands only when it is
+ * **beaten**, so of two equal bests the earlier keeps it — the record was set
+ * then. A session with no time or no distance has no average speed and cannot
+ * be the fastest; it still counts toward the totals. No sessions: zeros for
+ * the counts and null for everything that would otherwise have to be made up.
+ */
+export function activityRecords<T extends SessionLike & { id: string }>(
+  sessions: readonly T[],
+  typeId: string,
+): ActivityRecords {
+  const own = sessions
+    .filter((session) => session.cardioTypeId === typeId)
+    .sort((a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0));
+
+  const record = (session: T): SessionRecord => ({
+    sessionId: session.id,
+    sessionDate: session.sessionDate,
+    distanceM: session.distanceM,
+    durationSeconds: session.durationSeconds,
+    speedKmh: speedOf(session.distanceM, session.durationSeconds),
+  });
+
+  let totalDistanceM = 0;
+  let totalDurationSeconds = 0;
+  let longestDistance: SessionRecord | null = null;
+  let longestDuration: SessionRecord | null = null;
+  let highestSpeed: SessionRecord | null = null;
+
+  for (const session of own) {
+    totalDistanceM += session.distanceM;
+    totalDurationSeconds += session.durationSeconds;
+
+    if (longestDistance === null || session.distanceM > longestDistance.distanceM) {
+      longestDistance = record(session);
+    }
+    if (longestDuration === null || session.durationSeconds > longestDuration.durationSeconds) {
+      longestDuration = record(session);
+    }
+    if (session.distanceM > 0 && session.durationSeconds > 0) {
+      const candidate = record(session);
+      if (highestSpeed === null || candidate.speedKmh > highestSpeed.speedKmh) highestSpeed = candidate;
+    }
+  }
+
+  return {
+    sessions: own.length,
+    totalDistanceM,
+    totalDurationSeconds,
+    longestDistance,
+    longestDuration,
+    highestSpeed,
+    averageSpeedKmh: totalDurationSeconds > 0 ? speedOf(totalDistanceM, totalDurationSeconds) : null,
+    firstSessionDate: own.length > 0 ? own[0].sessionDate : null,
+  };
+}
