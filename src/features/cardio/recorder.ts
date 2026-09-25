@@ -389,6 +389,18 @@ export function startRecording({ type, target }: StartInput): string {
   const open = read();
   if (open) return open.sessionId;
 
+  /*
+    A session can be open in the database with nothing in memory: the app
+    was killed mid-run and recovery has not put it back yet, or could not.
+    Starting beside it would leave two open rows, and only one would ever be
+    recovered. The open one is put back instead, and Start opens it.
+  */
+  if (repo.activeRecording() !== null) {
+    recoverRecording();
+    const recovered = read();
+    if (recovered) return recovered.sessionId;
+  }
+
   const now = Date.now();
   const date = todayKey();
   const weight = sessionWeight(date);
@@ -525,7 +537,17 @@ export function recoverRecording(): void {
   if (read() !== null) return;
 
   const row = repo.activeRecording();
-  if (row === null) return;
+  if (row === null) {
+    /*
+      No session, but the location task can still be registered: Android
+      keeps a task's registration across a crash and restarts it with the
+      app, so a run killed mid-recording would go on delivering fixes to a
+      session that is no longer open. Unregister it; a no-op when there is
+      nothing to stop.
+    */
+    void stopUpdates();
+    return;
+  }
 
   const type = repo.allTypesQuery().all().find((candidate) => candidate.id === row.cardioTypeId);
   const saved = repo.trackPointsQuery(row.id).all();
