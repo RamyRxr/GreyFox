@@ -33,6 +33,24 @@ const TARGET_ID = 'cardio-duration-target';
 /** A short double buzz: noticeable in a pocket, over before it is annoying. */
 const VIBRATION = [0, 250, 150, 250];
 
+/*
+  The scheduled target's operations, one after another. Every schedule and
+  every cancel addresses the same identifier and none is instant, so a quick
+  Resume then Pause could otherwise have the resume's schedule land after the
+  pause's cancel — re-arming "Target reached" for a session that is paused.
+  In a queue, what was asked for last is what happens last.
+*/
+let targetQueue: Promise<unknown> = Promise.resolve();
+
+function serialTarget<T>(operation: () => Promise<T>): Promise<T> {
+  const next = targetQueue.then(operation, operation);
+  targetQueue = next.catch(() => undefined);
+  return next;
+}
+
+/** Whether the channel and the permission have been settled in this run of the app. */
+let prepared = false;
+
 /**
  * Whether a scheduled duration-target alert still means anything: a session
  * is running, and its target is a duration.
@@ -95,6 +113,7 @@ export async function prepareAlerts(): Promise<boolean> {
       });
     }
     const current = await Notifications.getPermissionsAsync();
+    prepared = true;
     if (current.granted) return true;
     if (!current.canAskAgain) return false;
     const asked = await Notifications.requestPermissionsAsync();
@@ -102,6 +121,15 @@ export async function prepareAlerts(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * True once `prepareAlerts` has run in this run of the app — so a Resume
+ * after a Start does not ask again, and a Resume of a session put back after
+ * a crash (which never passed through Start) still does.
+ */
+export function alertsPrepared(): boolean {
+  return prepared;
 }
 
 function content(title: string, alert: CardioAlert): Notifications.NotificationContentInput {
@@ -137,30 +165,40 @@ export function speak(alert: CardioAlert): void {
 }
 
 /**
- * Schedules the duration target's alert for `seconds` from now, replacing any
- * scheduled before. Resolves false when it could not be scheduled.
+ * Schedules the duration target's alert, replacing any scheduled before.
+ * Resolves false when it could not be scheduled.
+ *
+ * `secondsFromNow` is asked **inside the queue**, at the moment of
+ * scheduling, and returns null when the alert is no longer wanted — the
+ * session paused, finished, or reached the target while this waited its
+ * turn. A wait in the queue therefore never schedules a stale alert, nor one
+ * timed from a moment that has passed.
  */
-export async function scheduleTargetAlert(
+export function scheduleTargetAlert(
   title: string,
   alert: CardioAlert,
-  seconds: number,
+  secondsFromNow: () => number | null,
 ): Promise<boolean> {
-  try {
-    await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
-    await Notifications.scheduleNotificationAsync({
-      identifier: TARGET_ID,
-      content: content(title, alert),
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        // The OS counts whole seconds, and refuses zero.
-        seconds: Math.max(1, Math.round(seconds)),
-        channelId: CHANNEL_ID,
-      },
-    });
-    return true;
-  } catch {
-    return false;
-  }
+  return serialTarget(async () => {
+    const seconds = secondsFromNow();
+    if (seconds === null) return true;
+    try {
+      await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
+      await Notifications.scheduleNotificationAsync({
+        identifier: TARGET_ID,
+        content: content(title, alert),
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          // The OS counts whole seconds, and refuses zero.
+          seconds: Math.max(1, Math.round(seconds)),
+          channelId: CHANNEL_ID,
+        },
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 /**
@@ -171,16 +209,18 @@ export async function scheduleTargetAlert(
  * means the cancel itself failed: it is tried once more before giving up, and
  * the handler above still refuses to sound an alert that is no longer due.
  */
-export async function cancelTargetAlert(): Promise<boolean> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
-      return true;
-    } catch {
-      // Tried again below; reported to the caller if the retry fails too.
+export function cancelTargetAlert(): Promise<boolean> {
+  return serialTarget(async () => {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
+        return true;
+      } catch {
+        // Tried again below; reported to the caller if the retry fails too.
+      }
     }
-  }
-  return false;
+    return false;
+  });
 }
 
 /**

@@ -1,5 +1,5 @@
 import {
-  cancelTargetAlert, clearAlerts, notify, prepareAlerts, scheduleTargetAlert, speak,
+  alertsPrepared, cancelTargetAlert, clearAlerts, notify, prepareAlerts, scheduleTargetAlert, speak,
 } from './announcer';
 import {
   alertsForStep, alertText, kmMarks, ledgerForRestore, movingSecondsAt, timelineCalories,
@@ -114,19 +114,32 @@ function clearDurationTimer(): void {
  * does. Nothing when there is no duration target, it is already announced, or
  * the session is paused.
  */
+/**
+ * Seconds until a session's duration target, or null when there is nothing
+ * to wait for: another session, paused, no duration target, or announced.
+ */
+function secondsToTarget(sessionId: string): number | null {
+  const active = read();
+  if (!active || active.sessionId !== sessionId) return null;
+  if (active.target.kind !== 'duration' || active.ledger.targetAnnounced) return null;
+  if (active.clock.runningSince === null) return null;
+  const remaining = active.target.seconds - movingSecondsAt(active.clock, Date.now());
+  return remaining > 0 ? remaining : null;
+}
+
 async function armDurationTarget(): Promise<void> {
   clearDurationTimer();
   const active = read();
-  if (!active || active.target.kind !== 'duration' || active.ledger.targetAnnounced) return;
-  if (active.clock.runningSince === null) return;
-
-  const remaining = active.target.seconds - movingSecondsAt(active.clock, Date.now());
-  if (remaining <= 0) return;
+  if (!active || active.target.kind !== 'duration') return;
+  const { sessionId } = active;
+  const remaining = secondsToTarget(sessionId);
+  if (remaining === null) return;
 
   durationTimer = setTimeout(onDurationReached, remaining * 1000);
   if (!active.alertsOnlyInApp) {
     const alert: CardioAlert = { kind: 'target', target: active.target, atSeconds: active.target.seconds };
-    const scheduled = await scheduleTargetAlert(active.typeName, alert, remaining);
+    // The wait is measured again when the schedule's turn in the queue comes.
+    const scheduled = await scheduleTargetAlert(active.typeName, alert, () => secondsToTarget(sessionId));
     if (!scheduled) update({ alertsOnlyInApp: true });
   }
 }
@@ -153,8 +166,11 @@ export function resetAlerts(): void {
  * once is one too many — the channel, the notification permission, and the
  * duration target if there is one.
  */
-export async function beginAlerts(): Promise<void> {
+export async function beginAlerts(sessionId: string): Promise<void> {
+  // Finished or discarded before the location prompt was answered: no prompt for a run that is over.
+  if (read()?.sessionId !== sessionId) return;
   const allowed = await prepareAlerts();
+  if (read()?.sessionId !== sessionId) return;
   update({ alertsOnlyInApp: !allowed });
   await armDurationTarget();
 }
@@ -166,12 +182,14 @@ export async function beginAlerts(): Promise<void> {
  * Checked again because a session put back after a crash never passed
  * through Start in this run of the app — it may have been started on a build
  * that had no alert channel at all, and a notification posted to a channel
- * that does not exist is dropped without a word. Making the channel twice is
- * harmless; Android keeps the first.
+ * that does not exist is dropped without a word. Only once per run of the
+ * app, though: a Resume after a Start has nothing new to ask.
  */
 export async function resumeAlerts(): Promise<void> {
-  const allowed = await prepareAlerts();
-  update({ alertsOnlyInApp: !allowed });
+  if (!alertsPrepared()) {
+    const allowed = await prepareAlerts();
+    update({ alertsOnlyInApp: !allowed });
+  }
   await armDurationTarget();
 }
 

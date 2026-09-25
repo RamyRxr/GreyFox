@@ -476,7 +476,7 @@ export function startRecording({ type, target }: StartInput): string {
     once is one too many — and whatever happened to the first.
   */
   void startLocation(type.name).finally(() => {
-    void beginAlerts();
+    void beginAlerts(sessionId);
   });
   return sessionId;
 }
