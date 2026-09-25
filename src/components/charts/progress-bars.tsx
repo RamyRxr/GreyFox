@@ -1,9 +1,12 @@
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle, useSharedValue, withDelay, withSpring,
+} from 'react-native-reanimated';
 import { ChartBarIcon } from 'phosphor-react-native';
 
-import { ProgressBar } from '../ui/progress-bar';
 import { formatNumber } from '@/lib';
-import { colors, makeStyles, spacing, typography } from '@/theme';
+import { colors, makeStyles, spacing, springs, typography } from '@/theme';
 
 /**
  * One target being worked towards.
@@ -24,12 +27,26 @@ export interface Ring {
   unit: string;
 }
 
+/**
+ * How many ticks one bar is cut into.
+ *
+ * A round number you can read a fraction off without counting: a bar half full
+ * is plainly eight of sixteen. Finer than this and the ticks stop being
+ * countable and become a solid bar with gaps in it; coarser and a small amount
+ * of progress cannot show at all.
+ *
+ * The bar's margin is a separate matter and lives on `row` — it was briefly
+ * paid for out of this number instead, which shortened the track by making it
+ * say something different.
+ */
+const TICKS = 16;
+
+/** Delay between one tick lighting up and the next. See `Tick`. */
+const STAGGER_MS = 22;
+
 /** Head, gap and track — the height of one bar and its label. */
 const ROW_HEIGHT = 30;
 const ROW_GAP = spacing.md;
-
-/** The track's thickness. Thin enough to read as a line, thick enough to see a sliver on. */
-const BAR_HEIGHT = 8;
 
 /**
  * Room kept for the chart whether or not there is a chart.
@@ -60,16 +77,11 @@ interface Props {
  * the same length and starts at the same place, so the comparison is a glance
  * rather than an inference.
  *
- * **One continuous bar, not sixteen ticks** (Ramy's call, 2026-09-25). The
- * ticks drew each reached segment as a coloured layer inside a grey outline
- * and sprang it in with an overshoot, so for part of every fill the colour
- * pushed past the outline it sat in, and at rest a coloured pill sat in a grey
- * frame that did not match it. It read as colour spilling out of the bar.
- *
- * Each target is now the app's plain `ProgressBar`: one rounded track that
- * clips its fill, and a fill that eases into place without overshooting. There
- * is nothing drawn outside the track for any value, including past the target
- * — the fill clamps at full and the figures above say by how much.
+ * **Ticks rather than a solid fill.** An empty bar and a bar at three percent
+ * look identical when the fill is continuous. Cut into ticks, the track reads
+ * as a thing with a length even when nothing has been done yet — so it says
+ * "sixteen to go" rather than "nothing here", which is the more useful thing
+ * for a bar you are meant to fill.
  */
 export function ProgressBars({ rings, title, empty }: Props) {
   const styles = useStyles();
@@ -91,6 +103,9 @@ export function ProgressBars({ rings, title, empty }: Props) {
         ) : (
           rings.map((ring) => {
             const fraction = ring.target > 0 ? ring.current / ring.target : 0;
+            // Capped for the drawing, not for the reading: going over target
+            // fills the bar and the numbers above still say by how much.
+            const filled = Math.round(Math.min(Math.max(fraction, 0), 1) * TICKS);
             const met = fraction >= 1;
 
             return (
@@ -106,28 +121,63 @@ export function ProgressBars({ rings, title, empty }: Props) {
                 </View>
 
                 <View
+                  style={styles.track}
                   accessibilityRole="progressbar"
                   accessibilityLabel={
                     `${ring.label}, ${formatNumber(ring.current)} of ${formatNumber(ring.target)} ${ring.unit}`
                   }
-                  accessibilityValue={{
-                    min: 0,
-                    max: 100,
-                    now: Math.round(Math.min(Math.max(fraction, 0), 1) * 100),
-                  }}
                 >
-                  {/*
-                    Clamped inside `ProgressBar`, for the drawing only: over
-                    target fills the bar, and the numbers above still say by
-                    how much.
-                  */}
-                  <ProgressBar progress={fraction} color={ring.color} height={BAR_HEIGHT} />
+                  {Array.from({ length: TICKS }, (unused, index) => (
+                    <Tick
+                      key={index}
+                      index={index}
+                      on={index < filled}
+                      color={ring.color}
+                    />
+                  ))}
                 </View>
               </View>
             );
           })
         )}
       </View>
+    </View>
+  );
+}
+
+/**
+ * One tick, springing in when it is reached.
+ *
+ * Staggered left to right so a bar fills rather than appearing filled. The
+ * stagger is capped: at sixteen ticks an even delay per tick would take most
+ * of a second to cross one bar, and there are several bars.
+ *
+ * It springs on the way in and eases on the way out. Earning a tick is worth a
+ * little overshoot; losing one — correcting a number down — is not, and a bar
+ * that bounced backwards would read as a mistake being celebrated.
+ */
+function Tick({ index, on, color }: { index: number; on: boolean; color: string }) {
+  const styles = useStyles();
+
+  const filled = useSharedValue(0);
+
+  useEffect(() => {
+    filled.value = on
+      ? withDelay(index * STAGGER_MS, withSpring(1, springs.lively))
+      : withSpring(0, springs.crisp);
+  }, [filled, on, index]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: filled.value,
+    // Grows out of the track rather than fading over it.
+    transform: [{ scaleY: 0.6 + filled.value * 0.4 }],
+  }));
+
+  return (
+    <View style={[styles.tick, styles.tickEmpty]}>
+      <Animated.View
+        style={[styles.tickFill, { backgroundColor: color }, style]}
+      />
     </View>
   );
 }
@@ -142,7 +192,7 @@ const useStyles = makeStyles((t) => ({
     paddingTop: 2,
   },
   /*
-    The space the chart occupies whether or not it has anything in it.
+    The space the t.chart occupies whether or not it has anything in it.
 
     Centred, so one bar sits in the middle of the room rather than at the top
     of it and two sit as a pair. Past three the height is the bars' own and
@@ -157,7 +207,7 @@ const useStyles = makeStyles((t) => ({
     purpose: a name that starts where its track starts reads as belonging to
     it, and it used to start at the panel's edge instead.
   */
-  row: { gap: 6, paddingHorizontal: 32 },
+  row: { gap: 5, paddingHorizontal: 32 },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.sm },
   name: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.textSecondary },
   value: {
@@ -169,6 +219,25 @@ const useStyles = makeStyles((t) => ({
   },
   /* The reference, not the reading — see the same pairing on the grid cells. */
   target: { ...typography.caption, fontSize: 12, fontWeight: '400', color: t.colors.textFaint },
+  track: { flexDirection: 'row', gap: 3 },
+  tick: {
+    flex: 1,
+    height: 9,
+    borderRadius: t.radius.pill,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  /* Sits inside the outline, so an unfilled tick keeps its own shape. */
+  tickFill: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    borderRadius: t.radius.pill,
+  },
+  /*
+    An outline, not a fill. An unfilled tick has to read as "something that has
+    not happened yet" rather than as a dimmer version of one that has.
+  */
+  tickEmpty: { backgroundColor: 'transparent', borderColor: t.colors.divider },
   empty: { alignItems: 'center', gap: 7, paddingHorizontal: t.spacing.xxl },
   emptyIcon: {
     width: 38,
