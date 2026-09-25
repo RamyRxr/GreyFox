@@ -87,7 +87,7 @@ const useStyles = makeStyles((t) => ({
   },
   track: { flexDirection: 'row', gap: 2, padding: 2 },
   segment: {
-    minHeight: 36,
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 6,
