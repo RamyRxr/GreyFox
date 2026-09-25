@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -137,9 +137,16 @@ export function GridCell({
 
   const [inputValue, setInputValue] = useState(value);
 
-  useEffect(() => {
+  /*
+    A new value from outside — another day, an undo — replaces what the field
+    shows. Adjusted while rendering when the prop changes, not in an effect,
+    which would draw the stale number for a frame first.
+  */
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
     setInputValue(value);
-  }, [value]);
+  }
 
   const editingTarget = !!editing && onChangeTarget !== undefined;
   /*

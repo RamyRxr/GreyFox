@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button } from './button';
@@ -36,14 +36,21 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
   const [color, setColor] = useState<string>(categoryColors[0]);
   const [target, setTarget] = useState('');
 
-  useEffect(() => {
+  /*
+    Cleared on the render that opens the window, not in an effect after it:
+    an effect paints the last entry for one frame first, and resets only
+    after the window is already showing it.
+  */
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setName('');
       setUnit('g');
       setColor(categoryColors[0]);
       setTarget('');
     }
-  }, [visible]);
+  }
 
   const canSubmit = name.trim().length > 0;
   /* The shared rule — see `parseSubmittedNumber`. Zero stays a goal of zero. */

@@ -123,7 +123,12 @@ export default function WorkoutScreen() {
             <Text style={styles.sessionLabel}>
               {workout.pausedAt ? 'Paused' : 'Session running'}
             </Text>
+            {/*
+              Keyed on the pause, so a resume mounts a fresh clock whose first
+              `now` is the moment of resuming. See the note inside it.
+            */}
             <ElapsedClock
+              key={workout.pausedAt ?? 'running'}
               startedAt={workout.startedAt}
               pausedAt={workout.pausedAt}
               pausedMs={workout.pausedMs}
@@ -446,12 +451,15 @@ function ElapsedClock({
     // No point ticking while paused — the number cannot change.
     if (pausedAt) return;
 
-    // Catch up immediately on resume. `now` is still the timestamp from before
-    // the pause, while `pausedMs` has already grown by the length of it — so
-    // for one tick the elapsed calculation went negative and clamped to zero,
-    // which read as the clock restarting from 00:00:00.
-    setNow(Date.now());
-
+    /*
+      No catch-up here. On resume `now` would still be the timestamp from
+      before the pause while `pausedMs` had already grown by the length of it,
+      so for one tick the elapsed time went negative and clamped to zero —
+      the clock restarting from 00:00:00. It used to be corrected by setting
+      `now` in this effect, one frame late; the parent now keys this component
+      on the pause instead, so a resume mounts it with a `now` that is already
+      the moment of resuming.
+    */
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [pausedAt]);

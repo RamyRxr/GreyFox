@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CaretRightIcon, CheckIcon } from 'phosphor-react-native';
 
@@ -50,12 +50,19 @@ export function ExercisePicker({
   const [query, setQuery] = useState('');
 
   // Clear on open, so a cancelled selection does not reappear next time.
-  useEffect(() => {
+  /*
+    Cleared on the render that opens the window, not in an effect after it:
+    an effect paints the last entry for one frame first, and resets only
+    after the window is already showing it.
+  */
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setSelected([]);
       setQuery('');
     }
-  }, [visible]);
+  }
 
   const available = useMemo(() => {
     const taken = new Set(excludeIds);

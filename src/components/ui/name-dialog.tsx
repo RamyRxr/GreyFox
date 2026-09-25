@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { Button } from './button';
@@ -36,12 +36,19 @@ export function NameDialog({
   const [second, setSecond] = useState('');
 
   // Clear on open so a cancelled entry does not reappear next time.
-  useEffect(() => {
+  /*
+    Cleared on the render that opens the window, not in an effect after it:
+    an effect paints the last entry for one frame first, and resets only
+    after the window is already showing it.
+  */
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setValue('');
       setSecond('');
     }
-  }, [visible]);
+  }
 
   const canSubmit = value.trim().length > 0;
 

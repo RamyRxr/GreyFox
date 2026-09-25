@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { unsignedText } from '@/lib';
 import { makeStyles } from '@/theme';
 import { TextInput, type TextInputProps } from 'react-native';
@@ -64,10 +64,17 @@ export function TextField({ value, onChangeText, style, ...rest }: Props) {
 
   const [text, setText] = useState(value);
 
-  useEffect(() => {
-    // Guarded so the echo of our own keystroke is not a state update.
-    setText((current) => (current === value ? current : value));
-  }, [value]);
+  /*
+    A value changed from outside replaces the text. Adjusted while rendering
+    when the prop changes rather than in an effect; the echo of our own
+    keystroke arrives as a value equal to the text already shown, so setting
+    it again changes nothing.
+  */
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
+    setText(value);
+  }
 
   return (
     <TextInput

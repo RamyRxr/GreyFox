@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from './button';
@@ -31,13 +31,20 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
   const [color, setColor] = useState<string>(categoryColors[0]);
   const [targetHours, setTargetHours] = useState('');
 
-  useEffect(() => {
+  /*
+    Cleared on the render that opens the window, not in an effect after it:
+    an effect paints the last entry for one frame first, and resets only
+    after the window is already showing it.
+  */
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) {
       setName('');
       setColor(categoryColors[0]);
       setTargetHours('');
     }
-  }, [visible]);
+  }
 
   /*
     The shared rule for a submitted number, so "7,5" and "7.5" mean the same
