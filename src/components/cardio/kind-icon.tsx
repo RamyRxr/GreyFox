@@ -1,5 +1,5 @@
 import {
-  BicycleIcon, MountainsIcon, PersonSimpleRunIcon, PersonSimpleWalkIcon, type Icon,
+  BicycleIcon, MountainsIcon, SneakerIcon, SneakerMoveIcon, type Icon,
 } from 'phosphor-react-native';
 
 import type { CardioKind } from '@/types';
@@ -11,10 +11,13 @@ import type { CardioKind } from '@/types';
  * the app knows about it. Keying the icon on the kind means a custom activity
  * gets the right picture the moment it is given a kind, with nothing to match
  * by spelling.
+ *
+ * Shoes for the two on foot: a plain one for walking, the same shoe with
+ * speed lines for running — one family, told apart at a glance by the lines.
  */
 const ICONS: Record<CardioKind, Icon> = {
-  walking: PersonSimpleWalkIcon,
-  running: PersonSimpleRunIcon,
+  walking: SneakerIcon,
+  running: SneakerMoveIcon,
   trail: MountainsIcon,
   cycling: BicycleIcon,
 };
@@ -43,6 +46,6 @@ interface Props {
 }
 
 export function KindIcon({ kind, size, color, weight = 'regular' }: Props) {
-  const Glyph = ICONS[kind] ?? PersonSimpleWalkIcon;
+  const Glyph = ICONS[kind] ?? SneakerIcon;
   return <Glyph size={size} color={color} weight={weight} />;
 }
