@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
-  MapPinIcon, PauseIcon, PlayIcon, StopIcon, TrashIcon, WarningIcon,
+  BellRingingIcon, MapPinIcon, PauseIcon, PlayIcon, StopIcon, TrashIcon, WarningIcon,
 } from 'phosphor-react-native';
 
 import { WindowFrame } from '../layout/window-frame';
@@ -16,7 +17,10 @@ import {
 } from '@/features/cardio';
 import { formatClock, formatKcal, formatKm, formatSpeed, MAX_ACCURACY_M } from '@/lib';
 import type { ActiveRecording } from '@/stores/cardio-recording';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, makeStyles, motion, typography } from '@/theme';
+
+/** How long an alert's banner stays on the live window. */
+const BANNER_MS = 5000;
 
 interface Props {
   visible: boolean;
@@ -110,6 +114,23 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
         )
       }
     >
+      {/*
+        The alert just heard, on screen as well — the same words as the
+        notification, for when the window is open and the phone in a hand.
+      */}
+      {active.lastAlert && now - active.lastAlert.at < BANNER_MS ? (
+        <Animated.View
+          key={active.lastAlert.at}
+          entering={FadeIn.duration(motion.normal)}
+          exiting={FadeOut.duration(motion.normal)}
+          style={styles.banner}
+          accessibilityLiveRegion="polite"
+        >
+          <BellRingingIcon size={15} color={colors.accent} weight="fill" />
+          <Text style={styles.bannerText}>{active.lastAlert.text}</Text>
+        </Animated.View>
+      ) : null}
+
       {active.points.length > 1 ? (
         <CardioRouteMap points={active.points} mode="follow" height={Math.round(height * 0.36)} />
       ) : (
@@ -139,6 +160,12 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
         <Text style={[styles.note, styles.warn]}>
           Your route is not being saved: the phone refused the last write. It is
           kept in memory and saved on Finish — finish soon if this stays.
+        </Text>
+      ) : null}
+      {active.alertsOnlyInApp ? (
+        <Text style={styles.note}>
+          Alerts show and speak in the app only: GreyFox cannot post notifications on this
+          phone. Allow them in the phone&apos;s settings to hear them with the screen off.
         </Text>
       ) : null}
       {active.foregroundOnly ? (
@@ -257,6 +284,24 @@ const useStyles = makeStyles((t) => ({
     textAlign: 'center',
   },
   warn: { color: t.colors.warm },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.spacing.sm,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.accentMuted,
+    borderWidth: 1,
+    borderColor: t.colors.accent + '66',
+  },
+  bannerText: {
+    ...typography.row,
+    fontWeight: '600',
+    color: t.colors.text,
+    fontVariant: ['tabular-nums'],
+  },
   discard: {
     flexDirection: 'row',
     alignItems: 'center',

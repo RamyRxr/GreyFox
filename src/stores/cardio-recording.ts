@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { RecordedPoint } from '@/db/repositories/cardio';
-import type { CardioTarget, RecordingClock, Rejection, TrackState } from '@/lib';
+import type { AlertLedger, CardioTarget, RecordingClock, Rejection, TrackState } from '@/lib';
 import type { CardioKind } from '@/types';
 
 /**
@@ -45,6 +45,18 @@ export interface ActiveRecording {
   foregroundOnly: boolean;
   /** The last write of the route or totals failed. Cleared by the next one that works. */
   saveFailing: boolean;
+  /**
+   * The km and target alerts already announced — so nothing is announced
+   * twice. Rebuilt from the saved route when a killed session is put back.
+   */
+  ledger: AlertLedger;
+  /** The latest alert, for the live window's banner. */
+  lastAlert: { text: string; at: number } | null;
+  /**
+   * Notifications cannot be posted — refused, or failed — so alerts are shown
+   * and spoken in the app only. Said on the live window.
+   */
+  alertsOnlyInApp: boolean;
   /** Accuracy of the most recent fix, accepted or not. Null before the first. */
   accuracyM: number | null;
   lastRejection: Rejection | null;

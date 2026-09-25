@@ -4,11 +4,14 @@ import * as bodyRepo from '@/db/repositories/body';
 import * as repo from '@/db/repositories/cardio';
 import type { RecordedPoint } from '@/db/repositories/cardio';
 import {
-  acceptFix, buildTimeline, DEFAULT_BODY_WEIGHT_KG, EMPTY_TRACK, fixMovingSeconds,
+  acceptFix, buildTimeline, DEFAULT_BODY_WEIGHT_KG, EMPTY_LEDGER, EMPTY_TRACK, fixMovingSeconds,
   movingSecondsAt, pauseClock, resumeClock, startClock, targetColumns,
   targetFromColumns, timelineCalories, todayKey, weightAt, type CardioTarget,
   type RecordingClock, type TrackState,
 } from '@/lib';
+import {
+  alertsAtFix, beginAlerts, endAlerts, pauseAlerts, resetAlerts, restoreAlerts, resumeAlerts,
+} from './run-alerts';
 import { useCardioRecording, type ActiveRecording, type GpsState } from '@/stores/cardio-recording';
 import type { CardioType, DateKey } from '@/types';
 
@@ -318,6 +321,8 @@ export function ingestLocations(locations: readonly Location.LocationObject[]): 
   let points = active.points;
   let accuracyM = active.accuracyM;
   let lastRejection = active.lastRejection;
+  let ledger = active.ledger;
+  let lastAlert = active.lastAlert;
   let tracked = false;
 
   const ordered = [...locations].sort((a, b) => a.timestamp - b.timestamp);
@@ -345,6 +350,11 @@ export function ingestLocations(locations: readonly Location.LocationObject[]): 
     points = [...points, point];
     pending = [...pending, point];
     tracked = true;
+
+    // Here, after each accepted fix, so the alerts work with the screen off.
+    const alerting = alertsAtFix({ ...active, ledger, lastAlert }, track, movingSeconds, now);
+    ledger = alerting.ledger;
+    lastAlert = alerting.lastAlert;
   }
 
   const next: ActiveRecording = {
@@ -353,6 +363,8 @@ export function ingestLocations(locations: readonly Location.LocationObject[]): 
     points,
     accuracyM,
     lastRejection,
+    ledger,
+    lastAlert,
     gps: tracked || active.gps === 'tracking' ? 'tracking' : active.gps,
   };
   useCardioRecording.setState({ active: next });
@@ -415,6 +427,7 @@ export function startRecording({ type, target }: StartInput): string {
   pending = [];
   lastFlushAt = now;
   lastCheckpointAt = now;
+  resetAlerts();
   useCardioRecording.setState({
     active: {
       sessionId,
@@ -431,12 +444,15 @@ export function startRecording({ type, target }: StartInput): string {
       gps: 'requesting',
       foregroundOnly: false,
       saveFailing: false,
+      ledger: EMPTY_LEDGER,
+      lastAlert: null,
+      alertsOnlyInApp: false,
       accuracyM: null,
       lastRejection: null,
     },
   });
 
-  void startLocation(type.name);
+  void startLocation(type.name).then(beginAlerts);
   return sessionId;
 }
 
@@ -447,6 +463,7 @@ export function pauseRecording(): void {
 
   const now = Date.now();
   stopLocation();
+  pauseAlerts();
   const paused: ActiveRecording = { ...active, clock: pauseClock(active.clock, now), gps: 'paused' };
   useCardioRecording.setState({ active: paused });
   flush(paused.sessionId);
@@ -467,6 +484,7 @@ export function resumeRecording(): void {
   useCardioRecording.setState({ active: resumed });
   checkpoint(resumed, now);
   void startLocation(resumed.typeName);
+  void resumeAlerts();
 }
 
 /**
@@ -498,6 +516,7 @@ export function finishRecording(): string | null {
   }, pending);
 
   stopLocation();
+  endAlerts();
   pending = [];
   useCardioRecording.setState({ active: null });
   return active.sessionId;
@@ -515,6 +534,7 @@ export function discardRecording(): void {
   */
   repo.discardRecording(active.sessionId);
   stopLocation();
+  endAlerts();
   pending = [];
   useCardioRecording.setState({ active: null });
 }
@@ -597,10 +617,18 @@ export function recoverRecording(): void {
     gps: 'paused',
     foregroundOnly: false,
     saveFailing: false,
+    ledger: EMPTY_LEDGER,
+    lastAlert: null,
+    alertsOnlyInApp: false,
     accuracyM: null,
     lastRejection: null,
   };
-  useCardioRecording.setState({ active: recovered });
+  /*
+    What it had already announced, rebuilt from the route it saved — so a
+    session put back after a crash does not announce 1 km, 2 km... again.
+  */
+  const ledger = restoreAlerts(recovered, clock.movingBaseSeconds);
+  useCardioRecording.setState({ active: { ...recovered, ledger } });
   checkpoint(recovered, now);
   stopLocation();
 }

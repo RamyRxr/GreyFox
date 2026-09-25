@@ -1,0 +1,195 @@
+import {
+  cancelTargetAlert, clearAlerts, notify, prepareAlerts, scheduleTargetAlert, speak,
+} from './announcer';
+import {
+  alertsForStep, alertText, kmMarks, ledgerForRestore, movingSecondsAt, timelineCalories,
+  type AlertLedger, type AlertProgress, type CardioAlert, type TrackState,
+} from '@/lib';
+import { useCardioRecording, type ActiveRecording } from '@/stores/cardio-recording';
+
+/**
+ * When the run alerts fire, for the session being recorded.
+ *
+ * The recorder calls in at each accepted fix and at each control; this decides
+ * what that step announces (`alertsForStep`, pure) and hands it to the
+ * announcer. It never decides *what* is said, and it never delivers anything
+ * itself — the two ends are tested and native respectively, and this is the
+ * wiring between them.
+ *
+ * ## Where the numbers come from
+ *
+ * Distance is the accepted distance from `acceptFix`, moving time is the
+ * clock's, and calories are `timelineCalories` over the same samples — the
+ * three things the live window shows, computed the same way, so an alert can
+ * never announce a number the screen does not.
+ */
+
+/** A duration target heard more than this late is not spoken: it is old news by then. */
+const LATE_SECONDS = 5;
+
+/** Where the session stood at the last accepted fix — the "before" of the next step. */
+let lastProgress: AlertProgress = { distanceM: 0, movingSeconds: 0, kcal: 0 };
+/** Fires at the moment a duration target is reached, when JavaScript is running to hear it. */
+let durationTimer: ReturnType<typeof setTimeout> | null = null;
+
+const read = (): ActiveRecording | null => useCardioRecording.getState().active;
+
+function update(change: Partial<ActiveRecording>): void {
+  const active = read();
+  if (active) useCardioRecording.setState({ active: { ...active, ...change } });
+}
+
+/** Where a session stands at a moving time, from its accepted samples. */
+export function progressAt(active: ActiveRecording, track: TrackState, movingSeconds: number): AlertProgress {
+  return {
+    distanceM: track.distanceM,
+    movingSeconds,
+    kcal: timelineCalories(
+      { samples: track.samples, durationSeconds: movingSeconds, distanceM: track.distanceM },
+      active.kind,
+      active.weightKg,
+    ),
+  };
+}
+
+/**
+ * Sends each alert on its way: a notification, the words aloud, the banner.
+ *
+ * The duration target is not posted here: it was scheduled for this moment
+ * and the OS is posting it already. It is spoken only when heard on time.
+ */
+function deliver(active: ActiveRecording, alerts: readonly CardioAlert[], movingNow: number): string | null {
+  let banner: string | null = null;
+  for (const alert of alerts) {
+    const scheduled = alert.kind === 'target' && alert.target.kind === 'duration';
+    const late = movingNow - (alert.kind === 'km' ? alert.totalSeconds : alert.atSeconds) > LATE_SECONDS;
+
+    if (!scheduled && !active.alertsOnlyInApp) {
+      void notify(active.typeName, alert).then((posted) => {
+        if (!posted) update({ alertsOnlyInApp: true });
+      });
+    }
+    if (!(scheduled && late)) speak(alert);
+    banner = alertText(alert);
+  }
+  return banner;
+}
+
+/**
+ * The alerts crossed between the last accepted fix and this one, delivered,
+ * and the fields the recorder should write back.
+ */
+export function alertsAtFix(
+  active: ActiveRecording,
+  track: TrackState,
+  movingSeconds: number,
+  now: number,
+): Pick<ActiveRecording, 'ledger' | 'lastAlert'> {
+  const after = progressAt(active, track, movingSeconds);
+  const { alerts, ledger } = alertsForStep({
+    before: lastProgress,
+    after,
+    target: active.target,
+    ledger: active.ledger,
+    paused: active.clock.runningSince === null,
+  });
+  lastProgress = after;
+
+  if (alerts.length === 0) return { ledger, lastAlert: active.lastAlert };
+  const banner = deliver(active, alerts, movingSeconds);
+  return { ledger, lastAlert: banner === null ? active.lastAlert : { text: banner, at: now } };
+}
+
+/* ------------------------------------------------------------ duration */
+
+function clearDurationTimer(): void {
+  if (durationTimer !== null) clearTimeout(durationTimer);
+  durationTimer = null;
+}
+
+/**
+ * Schedules the duration target for the moment moving time will reach it —
+ * as an OS notification, which arrives whether or not any JavaScript runs,
+ * and as a timer, which marks it announced and shows the banner when some
+ * does. Nothing when there is no duration target, it is already announced, or
+ * the session is paused.
+ */
+async function armDurationTarget(): Promise<void> {
+  clearDurationTimer();
+  const active = read();
+  if (!active || active.target.kind !== 'duration' || active.ledger.targetAnnounced) return;
+  if (active.clock.runningSince === null) return;
+
+  const remaining = active.target.seconds - movingSecondsAt(active.clock, Date.now());
+  if (remaining <= 0) return;
+
+  durationTimer = setTimeout(onDurationReached, remaining * 1000);
+  if (!active.alertsOnlyInApp) {
+    const alert: CardioAlert = { kind: 'target', target: active.target, atSeconds: active.target.seconds };
+    const scheduled = await scheduleTargetAlert(active.typeName, alert, remaining);
+    if (!scheduled) update({ alertsOnlyInApp: true });
+  }
+}
+
+function onDurationReached(): void {
+  durationTimer = null;
+  const active = read();
+  if (!active || active.clock.runningSince === null) return;
+  const now = Date.now();
+  // A step with no new fix: the distance is where it was, the time has moved on.
+  update(alertsAtFix(active, active.track, movingSecondsAt(active.clock, now), now));
+}
+
+/* ------------------------------------------------------------ lifecycle */
+
+/** At Start, before any fix can arrive: a new session starts from nothing. */
+export function resetAlerts(): void {
+  clearDurationTimer();
+  lastProgress = { distanceM: 0, movingSeconds: 0, kcal: 0 };
+}
+
+/**
+ * At Start, once the location prompt is answered — two permission prompts at
+ * once is one too many — the channel, the notification permission, and the
+ * duration target if there is one.
+ */
+export async function beginAlerts(): Promise<void> {
+  const allowed = await prepareAlerts();
+  update({ alertsOnlyInApp: !allowed });
+  await armDurationTarget();
+}
+
+/** At Resume: the duration target, scheduled again for the time that is left. */
+export async function resumeAlerts(): Promise<void> {
+  await armDurationTarget();
+}
+
+/** At Pause: a paused run is not told it reached a duration it is not moving through. */
+export function pauseAlerts(): void {
+  clearDurationTimer();
+  void cancelTargetAlert();
+}
+
+/** At Finish and Discard: every cardio alert cleared. */
+export function endAlerts(): void {
+  clearDurationTimer();
+  lastProgress = { distanceM: 0, movingSeconds: 0, kcal: 0 };
+  void clearAlerts();
+}
+
+/**
+ * For a session put back after the app was killed: what it had already
+ * announced, rebuilt from its own saved route, and any alert scheduled before
+ * the kill cancelled — it would fire over a session that is now paused.
+ */
+export function restoreAlerts(active: ActiveRecording, movingSeconds: number): AlertLedger {
+  clearDurationTimer();
+  void clearAlerts();
+  lastProgress = progressAt(active, active.track, movingSeconds);
+  const timeline = {
+    samples: active.track.samples,
+    durationSeconds: movingSeconds,
+    distanceM: active.track.distanceM,
+  };
+  return ledgerForRestore(lastProgress, active.target, kmMarks(timeline));
+}
