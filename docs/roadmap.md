@@ -33,12 +33,12 @@ mean one phase now blocks five.
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
 | 4 | Backup export / import | **done** — export and restore, not yet device-tested |
 | 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
-| 6 | Cardio | **data done** — SQLite · GPS deferred to **v2** |
+| 6 | Cardio | **built** — recorder, GPS, screens, calories (2026-09-25) · **awaiting the device check** |
 | 7 | Gym | **done** — SQLite · media stored permanently |
 | 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
 
-**34 screens · 78 components · 8 repositories · 0 lines of mock store · 86 tests · 10 of 10 domains persisted · lint 8.**
+**25 screens · 118 components · 9 repositories · 0 lines of mock store · 433 tests · 10 of 10 domains persisted · lint 0.**
 
 ---
 
@@ -167,34 +167,43 @@ trap #5 in `docs/principles.md` and it is unsolved.
 
 ---
 
-## 4 · GPS cardio — **deferred to v2** (2026-09-17)
+## 4 · GPS cardio — **built, awaiting the device check** (2026-09-25)
 
-**Held back deliberately so a first release is reachable.** Cardio ships as a
-data screen — types, sessions, distances and durations all persist and chart.
-What it will not do in v1 is record a run.
+The deferral of 2026-09-17 ended on 2026-09-23 ("i need the cardio to be fully
+done before release version 1"). Recording landed then; on 2026-09-25 cardio
+was rebuilt around it.
 
-**What it needs when it comes back.** `expo-location`, a maps library,
-background tracking with an Android foreground-service notification, and a
-Google Maps key injected as an EAS secret — never committed, restricted by
-package name and SHA-1.
+**What exists.**
+- A recorder that outlives its window. The session is in a store, and moving
+  time is read from timestamps.
+- Location as a foreground service through a TaskManager task, so fixes keep
+  arriving with the screen off. It needs only the "while using the app"
+  permission.
+- The session row is written at Start and the route is appended as it comes
+  in, so a killed app loses seconds, not the run.
+- A MET calorie model per kind of activity, and the week strip.
+- The Today and Cardio screens, the live, summary, details, activity and
+  All Sessions windows, and the route carousel.
 
-**Why it changes how the app is developed.** It is the only feature needing
-background execution and runtime permissions, and those modules are not in Expo
-Go. The day this starts is the day `npx expo start --go` stops working and a
-**custom development build** becomes the daily loop.
+MapLibre on OpenFreeMap tiles, so still **no key and no secret**. The route
+question is settled: rows (`cardio_track_points`), with `moving_seconds` and
+`segment` added in `0010`.
 
-**Why it needs the phone.** Two things cannot be done in an emulator: tuning
-the accuracy filter against real coordinate drift, and confirming a recording
-survives Samsung's background-process killing. The emulator can replay a GPX
-route, which covers everything else.
+**No new build needed.** `expo-location`, `expo-task-manager`, MapLibre and
+`react-native-pager-view` are all in the development build made from `aca56f7`.
+A new EAS build is needed only when a native module is added.
 
-**Still undecided:** whether a route is `cardio_track_points` rows or an encoded
-polyline on the session. Rows are queryable and easy to append live; a polyline
-is far smaller and simpler to back up. Settle it while writing the schema in
-step 1, not here.
+**Why it still needs the phone.** Three things cannot be proven in Node:
+- whether Samsung keeps the foreground service alive through ten locked
+  minutes;
+- how the accuracy filter behaves on real drift;
+- whether a MapLibre view inside a native Modal, and inside the pager, draws
+  and clips correctly.
 
-**Done when** a run recorded with the screen off produces a route that is still
-there afterwards.
+**Done when** a real walk records a route with the screen locked part-way,
+survives the window being closed and reopened, pauses and resumes without a
+line across the pause, and its summary, charts and carousel read right in
+light and dark mode.
 
 ---
 

@@ -30,6 +30,7 @@ worse than no document:
 | `todos` table | The day's task list, with its Eisenhower quadrant. Null quadrant means the simple list; the two lists are separate, so null is a real value rather than "unsorted". |
 | `minutes` on `workouts` | Banked when a session finishes, excluding time paused. |
 | `todo_mode`, `show_hour_targets` on `settings` | Preferences that reached the UI after this was written. |
+| `kind` on `cardio_types`; `moving_seconds`, `segment` on `cardio_track_points` (`0010`) | Each activity names the calorie model it follows, and each fix records the moving time it was taken at and the stretch of the recording it belongs to. See [Cardio](#cardio). |
 | `hour_category_targets`, `nutrition_field_targets` (`0009`) | Goals became a **history**. `target_hours_per_day` and `daily_target` were single columns, so saving a new goal overwrote the old one and every past day was re-judged against it. Each goal change is now a row, and the goal for a day is the latest change on or before it. The two columns were dropped after their values were copied in. See [Goals are a history](#goals-are-a-history). |
 
 **Settled here, not deferred:** the open question about route storage.
@@ -459,12 +460,26 @@ Called "sections" in the prototype (`cardio-types`, `cardio-type-new`).
 ```
 name                       TEXT      NOT NULL   -- 'Running'
 description                TEXT                 -- new; 1l has a field for it
+kind                       TEXT      NOT NULL   -- 'walking' | 'running' | 'trail' | 'cycling' (0010)
 is_default                 INTEGER   NOT NULL   -- 0/1
 weekly_distance_goal_m     INTEGER              -- nullable
 weekly_session_goal        INTEGER              -- nullable
 sort_order                 INTEGER   NOT NULL
 archived_at                TEXT
 ```
+
+**`kind` is the calorie model, and the name cannot carry it.** The user names
+an activity — "Ride Bike", "Sand Beach Running" — and the kind says what it is:
+walking, running, running on rough ground, or cycling. Added in `0010`. Every
+activity that existed before it was given a kind from its name (cycling first,
+so "Mountain bike" is a ride; then trail, hike, sand, beach, mountain; then run
+and jog), and anything unclear became `walking`, the lowest estimate. Settings
+→ Cardio → an activity is where a wrong guess is corrected.
+
+`0010` also adds the four defaults — Walking, Running, Trail running, Cycling —
+to an install seeded before it, skipping any kind the user already has. On a
+fresh install it adds nothing: migrations run before the first-run seed, which
+creates the same four itself.
 
 ### `cardio_sessions`
 
@@ -488,11 +503,15 @@ target_pace_s_per_km        INTEGER
 
 Three things worth calling out:
 
-**`status` exists so a run survives the app being killed.** A 45-minute recording that lives only in memory is lost the moment Android decides to reclaim the process — which Samsung does aggressively. The row is written on "Start" and updated as it goes, so the app can reopen and find a session still `recording`.
+**`status` exists so a run survives the app being killed — and is now used for it.** The row is written as `recording` the moment Start is pressed, the route is appended every few seconds, and the totals and the `recording` / `paused` status are checkpointed on pause, on resume and every fifteen seconds. Finish sets `completed`. A killed app loses at most the unflushed tail; the next launch finds the open row and puts the session back **paused**, because whether you kept moving while the app was dead is not something it can know.
+
+**Only `completed` rows are history.** `sessionsQuery` filters on it, once, for every reader — Graphs, the streak, the day view, Today, the Cardio tab — so a run still in progress never appears in a total.
+
+**`calories` is stored, and equals the model.** Finish computes it with `timelineCalories` from the saved points and the whole seconds the row stores — exactly what the details window recomputes — so the calorie curve ends on the stored number. See [Calories](#calories-a-met-model-per-kind) below. Sessions saved before the model keep the number they were saved with; their curve is scaled to it.
 
 **Pace is not stored.** It is `duration ÷ distance`, computed on read. A stored pace column goes stale the first time a session's distance is edited, and nothing reports it.
 
-**The four `target_*` columns** come from `record-setup`, which sets optional targets before starting. `record-live` renders progress against them (`3.2 / 5.0 km`). These are per-record targets and are unrelated to the weekly goals on `cardio_types`.
+**The `target_*` columns** hold the one target chosen before Start — calories, distance or duration; never two. `lib/cardio-target.ts` reads and writes them as a single union so nothing above the repository can hold two at once. `target_pace_s_per_km` is no longer written: the UI speaks speed, not pace. These are per-session targets and are unrelated to the weekly goals on `cardio_types`.
 
 ### `cardio_track_points`
 
@@ -506,7 +525,24 @@ longitude      REAL   NOT NULL
 altitude_m     REAL
 accuracy_m     REAL              -- used to reject bad fixes
 speed_mps      REAL              -- as reported by the OS
+moving_seconds REAL              -- moving time at this fix, pauses excluded (0010)
+segment        INTEGER NOT NULL  -- 0, then +1 after every resume (0010)
 ```
+
+**`moving_seconds`, because a gap between fixes is not a pause.** With a 5 m
+distance filter, standing still produces no fixes either, so the charts' time
+axis cannot be recovered from `recorded_at`. Null on points saved before
+`0010`, which fall back to their wall-clock offset.
+
+**`segment`, so a pause is never a distance.** The first fix after a resume
+starts from zero rather than from the last fix before the pause — the walk to
+the café and back is not part of the run — and the map draws one line per
+segment instead of a straight line across the break. The same rule
+(`acceptFix` in `lib/cardio-series.ts`) accumulates the distance live and
+rebuilds it from the saved points, so the two can never disagree.
+
+Only accepted fixes are saved, and a coordinate that is not a finite number is
+rejected as inaccurate before anything measures from it.
 
 > **Decision — a table of points, rather than an encoded polyline on the session row.**
 >
@@ -516,6 +552,25 @@ speed_mps      REAL              -- as reported by the OS
 >
 > `deleted_at` is carried for consistency but points are never individually deleted; they go when their session does.
 
+### Calories: a MET model per kind
+
+`kcal = MET × body weight (kg) × hours`, summed over one-minute buckets of
+moving time, in `lib/cardio-energy.ts`. The values are cited in the file:
+
+- **Walking, running, cycling** — MET by speed band from the 2024 Adult
+  Compendium of Physical Activities, interpolated between band midpoints.
+  Every curve starts at standing still (1.3 MET), so a stop at a crossing
+  never scores as running.
+- **Uphill** — the ACSM metabolic equations' grade term, walking or running
+  gait. Not applied yet: phone GPS altitude is too noisy at a five-metre step
+  to give a grade worth trusting, so the recorder passes flat.
+- **Trail** — the running model with Soule & Goldman's terrain coefficient
+  (1.2, between dirt road and heavy brush) on the movement part only, as
+  Pandolf applies it.
+
+Body weight is the latest logged on or before the session's date, or 70 kg
+when none is — said on the live window, with a hint to log one on Today.
+
 ---
 
 ## Nothing derived is ever stored
@@ -524,13 +579,15 @@ Every value below is computed on read. None of them gets a column.
 
 | Value | Screen | Computed from |
 |---|---|---|
-| Pace (`6:16 /km`) | `cardio-type-detail`, `stats-cardio` | `duration_seconds ÷ distance_m` |
+| Pace (`6:16 /km`) | Graphs | `duration_seconds ÷ distance_m` |
+| Average speed (`9.1 km/h`) | cardio summary, details, week | total distance ÷ total **moving** time — never an average of speeds |
+| Speed per minute, calorie curve, per-km splits | session details | Rebuilt from the saved points (`lib/cardio-series.ts`) |
+| Week totals, average per cardio day | Cardio tab | `lib/cardio-stats.ts`; the per-day average divides by distinct days, not sessions |
 | Gym volume (`12.4 t`) | `home`, `stats-gym` | `Σ reps × weight_kg` |
 | Times done / best weight / avg reps | `exercise-detail` | Aggregates over that exercise's sets |
 | "Last: 3×8 · 40 kg" | `workout-active`, `set-logger` | Most recent prior session for that exercise |
 | "3/6 done" | `today`, `workout-active` | Exercises with ≥1 set, over total |
-| Monthly totals (`9 sessions · 31.4 km`) | `cardio-types` | Aggregates over `cardio_sessions` |
-| Live speed / pace | `record-live` | Smoothed window over recent track points |
+| Live speed | live window | Distance over the last 30 s of moving time |
 | Streak (🔥 12) | every root screen | See below |
 
 ### Two of these need a rule, not just a formula
