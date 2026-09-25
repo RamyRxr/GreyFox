@@ -8,18 +8,12 @@ import { axisScale } from './chart-kit';
 import type { ActivityView } from './window-stack';
 import { useSettings } from '@/features/settings';
 import {
-  formatDayLabel, formatDuration, formatKm, periodDates, periodLabel, totalsByDay,
-  totalsByMonth, type PeriodSlot, type SessionLike,
+  dayOfWeek, formatDayLabel, formatDuration, formatKm, MONTH_LONG, MONTH_SHORT, periodDates,
+  periodLabel, totalsByDay, totalsByMonth, WEEKDAY_SHORT, type PeriodSlot, type SessionLike,
 } from '@/lib';
 import { chart, colors, makeStyles, typography } from '@/theme';
 
 const VIEWS = ['week', 'month', 'year'] as const;
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_FULL = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
 /* The Graphs chart's measurements, so the two read as one family. */
 const AXIS_W = 34;
@@ -104,13 +98,13 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
   const baseY = yAt(0);
 
   const labelFor = (index: number): string => {
-    if (view.period === 'year') return MONTHS[index];
-    if (view.period === 'week') return WEEKDAYS[new Date(`${dates[index]}T00:00:00Z`).getUTCDay()];
+    if (view.period === 'year') return MONTH_SHORT[index];
+    if (view.period === 'week') return WEEKDAY_SHORT[dayOfWeek(dates[index])];
     const day = index + 1;
     return day === 1 || day % 5 === 0 ? String(day) : '';
   };
   const nameFor = (index: number): string => (view.period === 'year'
-    ? `${MONTHS_FULL[index]} ${year}`
+    ? `${MONTH_LONG[index]} ${year}`
     : formatDayLabel(dates[index]));
 
   const indexFor = (locationX: number): number | null => {

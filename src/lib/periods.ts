@@ -1,6 +1,6 @@
 import type { DateKey, GraphView } from '@/types';
 
-import { addDays, dayNumber, formatWeekRange, monthName, startOfWeek } from './dates';
+import { addDays, dayNumber, formatWeekRange, fullMonthName, monthName, startOfWeek } from './dates';
 import { todayKey } from './streak';
 
 /**
@@ -66,21 +66,12 @@ export function periodDates(
   return Array.from({ length: 12 }, (_, index) => monthDates(year, index + 1)).flat();
 }
 
-const FULL_MONTHS: Record<string, string> = {
-  Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April',
-  May: 'May', Jun: 'June', Jul: 'July', Aug: 'August',
-  Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December',
-};
-
 /** The heading over a period — "Aug 14", "Aug 12 – 18", "August 2026", "2026". */
 export function periodLabel(period: GraphView, dates: DateKey[]): string {
   if (dates.length === 0) return '';
   const first = dates[0];
   if (period === 'day') return `${monthName(first)} ${dayNumber(first)}`;
   if (period === 'week') return formatWeekRange(dates);
-  if (period === 'month') {
-    const short = monthName(first);
-    return `${FULL_MONTHS[short] ?? short} ${first.slice(0, 4)}`;
-  }
+  if (period === 'month') return `${fullMonthName(first)} ${first.slice(0, 4)}`;
   return first.slice(0, 4);
 }

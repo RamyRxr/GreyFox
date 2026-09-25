@@ -1,6 +1,6 @@
 import {
-  addDays, dayOfWeek, daysBetween, formatWeekRange, relativeDay, startOfWeek, weekDates,
-  weekdayInitials,
+  addDays, dayOfWeek, daysBetween, formatDayLabel, formatFullDate, formatWeekRange, monthName,
+  relativeDay, startOfWeek, weekDates, weekdayInitials,
 } from '../dates';
 
 /**
@@ -125,5 +125,27 @@ describe('relativeDay', () => {
     expect(relativeDay('2026-08-16', '2026-08-19')).toBe('3 days ago');
     expect(relativeDay('2026-08-10', '2026-08-19')).toBe('last week');
     expect(relativeDay('2026-07-19', '2026-08-19')).toBe('Jul 19');
+  });
+});
+
+/**
+ * The names a date is read out with. Pinned because they come from lookup
+ * tables, and an index off by one reads as the right kind of word — "Mar"
+ * for a February day — rather than as an error.
+ */
+describe('date names', () => {
+  it('names the month, short', () => {
+    expect(monthName('2026-01-31')).toBe('Jan');
+    expect(monthName('2026-12-01')).toBe('Dec');
+  });
+
+  it('labels a day compactly, weekday first', () => {
+    expect(formatDayLabel('2026-08-19')).toBe('Wed, Aug 19');
+    expect(formatDayLabel('2026-03-01')).toBe('Sun, Mar 1');
+  });
+
+  it('spells a day out in full', () => {
+    expect(formatFullDate('2026-08-14')).toBe('Friday, August 14');
+    expect(formatFullDate('2026-02-28')).toBe('Saturday, February 28');
   });
 });

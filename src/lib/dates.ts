@@ -16,6 +16,21 @@ import { todayKey, toDateKey } from './streak';
 
 const MS_PER_DAY = 86_400_000;
 
+/** Month names, January first. One table, so no screen keeps its own copy to drift. */
+export const MONTH_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+] as const;
+export const MONTH_LONG = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+
+/** Weekday names, Sunday first — the order `dayOfWeek` counts in. */
+export const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const WEEKDAY_LONG = [
+  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+] as const;
+
 export function addDays(date: DateKey, days: number): DateKey {
   const [year, month, day] = date.split('-').map(Number);
   return toDateKey(new Date(Date.UTC(year, month - 1, day + days)));
@@ -41,8 +56,7 @@ export function weekDates(date: DateKey, weekStartsOn: 0 | 1): DateKey[] {
 
 /** Single-letter labels aligned to the week start: M T W T F S S, or S M T W T F S. */
 export function weekdayInitials(weekStartsOn: 0 | 1): string[] {
-  const initials = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  return Array.from({ length: 7 }, (_, index) => initials[(index + weekStartsOn) % 7]);
+  return Array.from({ length: 7 }, (_, index) => WEEKDAY_SHORT[(index + weekStartsOn) % 7][0]);
 }
 
 export function dayNumber(date: DateKey): number {
@@ -67,32 +81,22 @@ export function formatWeekRange(dates: DateKey[]): string {
 
 /** "Thursday, August 14" — spelled out, for the date stepper. */
 export function formatFullDate(date: DateKey): string {
-  const [year, month, day] = date.split('-').map(Number);
-  const d = new Date(Date.UTC(year, month - 1, day));
-  const weekday = [
-    'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
-  ][d.getUTCDay()];
-  const monthFull = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ][month - 1];
-  return `${weekday}, ${monthFull} ${day}`;
+  return `${WEEKDAY_LONG[dayOfWeek(date)]}, ${fullMonthName(date)} ${dayNumber(date)}`;
 }
 
 /** "Tue, Aug 19" — the compact form, for list rows. */
 export function formatDayLabel(date: DateKey): string {
-  const [year, month, day] = date.split('-').map(Number);
-  const d = new Date(Date.UTC(year, month - 1, day));
-  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()];
-  return `${weekday}, ${monthName(date)} ${day}`;
+  return `${WEEKDAY_SHORT[dayOfWeek(date)]}, ${monthName(date)} ${dayNumber(date)}`;
 }
 
+/** "Aug". */
 export function monthName(date: DateKey): string {
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  return months[Number(date.split('-')[1]) - 1];
+  return MONTH_SHORT[Number(date.split('-')[1]) - 1];
+}
+
+/** "August". */
+export function fullMonthName(date: DateKey): string {
+  return MONTH_LONG[Number(date.split('-')[1]) - 1];
 }
 
 export function daysBetween(from: DateKey, to: DateKey): number {

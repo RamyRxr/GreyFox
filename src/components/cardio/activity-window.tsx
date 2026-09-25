@@ -10,7 +10,7 @@ import { RouteCarousel } from './route-carousel';
 import { SessionCard } from './session-card';
 import type { ActivityView } from './window-stack';
 import {
-  activityRecords, formatDuration, formatSpeed, todayKey, type ActivityRecords,
+  activityRecords, formatDuration, formatSpeed, MONTH_LONG, todayKey, type ActivityRecords,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioSession, CardioType } from '@/types';
@@ -30,11 +30,6 @@ interface Props {
   onSeeAll: () => void;
 }
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
 /**
  * The line under the name: the activity's own description, or failing that
  * how long it has been recorded — "12 sessions since March".
@@ -43,7 +38,7 @@ function describe(type: CardioType, records: ActivityRecords): string {
   if (type.description) return type.description;
   if (records.firstSessionDate === null) return 'No sessions yet';
   const [year, month] = records.firstSessionDate.split('-').map(Number);
-  const since = year === Number(todayKey().slice(0, 4)) ? MONTHS[month - 1] : `${MONTHS[month - 1]} ${year}`;
+  const since = year === Number(todayKey().slice(0, 4)) ? MONTH_LONG[month - 1] : `${MONTH_LONG[month - 1]} ${year}`;
   return `${records.sessions} session${records.sessions === 1 ? '' : 's'} since ${since}`;
 }
 
