@@ -34,6 +34,8 @@ const MEDIA_FOLDERS: readonly string[] = ['exercise-media'];
 const TABLE = 'backup_media';
 /** Where a restore writes a folder before it replaces the live one. */
 const STAGING_SUFFIX = '.restore';
+/** Where a restore keeps the live folder until the whole restore has worked. */
+const PREVIOUS_SUFFIX = '.previous';
 
 function folder(name: string): Directory {
   return new Directory(Paths.document, name);
@@ -118,44 +120,82 @@ export function unpackMedia(backup: SQLiteDatabase): boolean {
     for (const name of MEDIA_FOLDERS) folder(name + STAGING_SUFFIX).create({ intermediates: true });
 
     let current = '';
-    const parts = backup.getEachSync<{ folder: string; name: string; bytes: Uint8Array }>(
-      `SELECT folder, name, bytes FROM ${TABLE} ORDER BY folder, name, part`,
+    let expected = 0;
+    const rows = backup.getEachSync<{ folder: string; name: string; part: number; bytes: Uint8Array }>(
+      `SELECT folder, name, part, bytes FROM ${TABLE} ORDER BY folder, name, part`,
     );
-    for (const part of parts) {
-      const key = `${part.folder}/${part.name}`;
+    for (const row of rows) {
+      const key = `${row.folder}/${row.name}`;
       if (key !== current) {
         current = key;
+        expected = 0;
         handle?.close();
         handle = null;
         // Untrusted: a name from a backup file is checked before it becomes a path.
-        if (!MEDIA_FOLDERS.includes(part.folder) || !isSafeMediaName(part.name)) continue;
-        const file = new File(folder(part.folder + STAGING_SUFFIX), part.name);
-        file.create();
-        handle = file.open(FileMode.WriteOnly);
+        if (MEDIA_FOLDERS.includes(row.folder) && isSafeMediaName(row.name)) {
+          const file = new File(folder(row.folder + STAGING_SUFFIX), row.name);
+          file.create();
+          handle = file.open(FileMode.WriteOnly);
+        }
       }
-      handle?.writeBytes(part.bytes);
+      // A missing part is a clip with a hole in it. Refused, rather than
+      // restored as a file that is quietly corrupt.
+      if (row.part !== expected) {
+        throw new Error('This backup is damaged — one of its photos or clips is incomplete.');
+      }
+      expected += 1;
+      handle?.writeBytes(row.bytes);
     }
+    handle?.close();
+    handle = null;
+
+    backup.execSync(`DROP TABLE ${TABLE}`);
+    // Gives the space back: the restored database should be the size of the data.
+    backup.execSync('VACUUM');
   } catch (cause) {
     handle?.close();
     discardStagedMedia();
     throw cause;
   }
-  handle?.close();
-
-  backup.execSync(`DROP TABLE ${TABLE}`);
-  // Gives the space back: the restored database should be the size of the data.
-  backup.execSync('VACUUM');
   return true;
 }
 
-/** Puts the staged folders in place of the live ones. After the database is swapped. */
+/**
+ * Puts the staged folders in place of the live ones, after the database.
+ *
+ * **Set aside, not deleted.** Each live folder is renamed out of the way
+ * first, so a failure part-way can put back exactly what was there — and does,
+ * before rethrowing. `dropPreviousMedia` removes them once the whole restore
+ * has worked. Only folders the backup carried are touched.
+ */
 export function swapInMedia(): void {
+  try {
+    for (const name of MEDIA_FOLDERS) {
+      if (!folder(name + STAGING_SUFFIX).exists) continue;
+      if (folder(name + PREVIOUS_SUFFIX).exists) folder(name + PREVIOUS_SUFFIX).delete();
+      if (folder(name).exists) folder(name).rename(name + PREVIOUS_SUFFIX);
+      folder(name + STAGING_SUFFIX).rename(name);
+    }
+  } catch (cause) {
+    putBackMedia();
+    throw cause;
+  }
+}
+
+/** Undoes `swapInMedia`: every folder set aside goes back where it was. */
+export function putBackMedia(): void {
   for (const name of MEDIA_FOLDERS) {
-    const staged = folder(name + STAGING_SUFFIX);
-    if (!staged.exists) continue;
-    const live = folder(name);
-    if (live.exists) live.delete();
-    staged.rename(name);
+    if (!folder(name + PREVIOUS_SUFFIX).exists) continue;
+    if (folder(name).exists) folder(name).delete();
+    folder(name + PREVIOUS_SUFFIX).rename(name);
+  }
+}
+
+/** The restore worked: the folders it set aside are no longer wanted. */
+export function dropPreviousMedia(): void {
+  for (const name of MEDIA_FOLDERS) {
+    const previous = folder(name + PREVIOUS_SUFFIX);
+    if (previous.exists) previous.delete();
   }
 }
 

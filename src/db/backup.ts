@@ -1,12 +1,15 @@
-import { Directory, File, Paths } from 'expo-file-system';
-import { defaultDatabaseDirectory, openDatabaseSync } from 'expo-sqlite';
+import { File, Paths } from 'expo-file-system';
+import { openDatabaseSync } from 'expo-sqlite';
 import * as Sharing from 'expo-sharing';
 
 import { todayKey } from '@/lib';
 import {
-  countPackedMedia, discardStagedMedia, packMedia, swapInMedia, unpackMedia,
+  countPackedMedia, discardStagedMedia, packMedia, putBackMedia, swapInMedia, unpackMedia,
 } from './backup-media';
 import { sqlite } from './client';
+import {
+  databaseFile, dropPrevious, putBackDatabase, RESTORE_NAME, swapInDatabase,
+} from './database-file';
 import { stamp } from './entity';
 import { updateSettings } from './repositories/settings';
 
@@ -44,11 +47,8 @@ import { updateSettings } from './repositories/settings';
  * `backup-media.ts`.
  */
 
-const DATABASE_NAME = 'greyfox.db';
 /** The copy being built for an export, before it is handed to the share sheet. */
 const EXPORT_NAME = 'greyfox-export.db';
-/** A picked backup, staged for inspection and then restored. */
-const RESTORE_NAME = 'greyfox-restore.db';
 
 /** Tables whose absence means this is not a GreyFox database. */
 const REQUIRED_TABLES = [
@@ -61,10 +61,6 @@ const REQUIRED_TABLES = [
   'workouts',
   'cardio_sessions',
 ];
-
-function databaseFile(name: string): File {
-  return new File(new Directory(defaultDatabaseDirectory), name);
-}
 
 /**
  * Writes a consistent copy of the database, with every photo and clip inside
@@ -185,13 +181,15 @@ export function inspectBackup(uri: string): BackupSummary {
  * it. Reopening without a restart would leave half the app reading the old
  * database and half the new one — which is worse than asking.
  *
- * The staging copy is moved into place rather than copied, so there is never a
- * moment where both exist and the wrong one could be opened next launch.
- *
  * **Media first, while nothing live has been touched.** The backup's photos
  * and clips are written out to staging folders before the database is closed,
  * so a failure there — a full disk — leaves the app exactly as it was. Only
  * once they are all out does anything get replaced.
+ *
+ * **Then nothing live is deleted until everything has worked.** The database
+ * and each media folder are set aside rather than removed, and a failure
+ * puts them back; see `database-file.ts`, which also finishes or undoes a
+ * restore the app was killed in the middle of, at the next launch.
  */
 export function applyBackup(): void {
   const staging = databaseFile(RESTORE_NAME);
@@ -209,10 +207,23 @@ export function applyBackup(): void {
 
   sqlite.closeSync();
 
-  const live = databaseFile(DATABASE_NAME);
-  if (live.exists) live.delete();
-  staging.moveSync(live);
-  if (carriedMedia) swapInMedia();
+  try {
+    swapInDatabase();
+    if (carriedMedia) swapInMedia();
+  } catch (cause) {
+    putBackMedia();
+    putBackDatabase();
+    discardStagedMedia();
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    // The connection is closed either way, so the app has to be reopened.
+    throw new Error(`${reason} Nothing was replaced. Close and reopen GreyFox before trying again.`);
+  }
+
+  try {
+    dropPrevious();
+  } catch {
+    // Only tidying. What was set aside is dropped at the next launch instead.
+  }
 }
 
 /** Drops the staged copy — for a restore the user thought better of. */

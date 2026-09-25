@@ -36,3 +36,24 @@ export function chunkLengths(size: number, chunk: number = BACKUP_CHUNK_BYTES): 
 export function isSafeMediaName(name: string): boolean {
   return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes('..');
 }
+
+/**
+ * What the launch does about a restore it may have been killed in the middle
+ * of, from which database files are on disk.
+ *
+ * - `putBack` — the old database was set aside and nothing replaced it: the
+ *   restore stopped between the two moves, so the old one goes back.
+ * - `finish` — both are there: the restored database is in, and it was
+ *   confirmed, so the restore is completed rather than reversed.
+ * - `tidy` — no restore was left half-done; only leftovers are cleared.
+ *
+ * Never `putBack` while a live database exists: that would undo a restore
+ * that had already worked.
+ */
+export function restoreRecovery(
+  previousExists: boolean,
+  liveExists: boolean,
+): 'putBack' | 'finish' | 'tidy' {
+  if (!previousExists) return 'tidy';
+  return liveExists ? 'finish' : 'putBack';
+}

@@ -1,4 +1,4 @@
-import { chunkLengths, isSafeMediaName } from '../backup-files';
+import { chunkLengths, isSafeMediaName, restoreRecovery } from '../backup-files';
 
 describe('chunkLengths', () => {
   test('a file smaller than a chunk is one part', () => {
@@ -37,5 +37,20 @@ describe('isSafeMediaName', () => {
     expect(isSafeMediaName('a\\b.jpg')).toBe(false);
     expect(isSafeMediaName('.hidden')).toBe(false);
     expect(isSafeMediaName('')).toBe(false);
+  });
+});
+
+describe('restoreRecovery', () => {
+  test('an ordinary launch only tidies', () => {
+    expect(restoreRecovery(false, true)).toBe('tidy');
+    expect(restoreRecovery(false, false)).toBe('tidy');
+  });
+
+  test('stopped between the moves, with no database in place: the old one goes back', () => {
+    expect(restoreRecovery(true, false)).toBe('putBack');
+  });
+
+  test('the restored database is in: the restore is finished, not undone', () => {
+    expect(restoreRecovery(true, true)).toBe('finish');
   });
 });

@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { openDatabaseSync } from 'expo-sqlite';
 
+import { DATABASE_NAME, recoverInterruptedRestore } from './database-file';
 import * as schema from './schema';
 
 /**
@@ -21,7 +22,14 @@ import * as schema from './schema';
  * hooks that genuinely have nothing to wait for — the file is local and the
  * open is microseconds.
  */
-export const sqlite = openDatabaseSync('greyfox.db', { enableChangeListener: true });
+/*
+  Before the open, not after: a restore the app was killed in the middle of
+  can leave the database set aside rather than in place, and opening first
+  would create an empty one on top of it. See `database-file.ts`.
+*/
+recoverInterruptedRestore();
+
+export const sqlite = openDatabaseSync(DATABASE_NAME, { enableChangeListener: true });
 
 /**
  * Handing `schema` to `drizzle()` is what gives queries their types and makes
