@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { CaretRightIcon } from 'phosphor-react-native';
 
+import { KindIcon } from './kind-icon';
 import { formatDayLabel, formatDuration, formatKm, type ActivityStats } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioType } from '@/types';
@@ -12,8 +13,8 @@ interface Props {
 }
 
 /**
- * One activity on the Cardio tab: its average distance in the circle, when it
- * was last done, and its bests.
+ * One activity on the Cardio tab: its icon, its average distance beside the
+ * name, when it was last done, and its bests.
  *
  * An activity never done says so and shows "—" in every figure. A zero would
  * be a measurement — "your best run was 0 km" — of something that has not
@@ -31,14 +32,18 @@ export function ActivityCard({ type, stats, onOpen }: Props) {
       accessibilityLabel={`${type.name}. ${none ? 'No sessions yet' : `${stats.sessions} sessions`}. Open the activity.`}
     >
       <View style={styles.circle}>
-        <Text style={styles.circleValue} numberOfLines={1} adjustsFontSizeToFit>
-          {stats.averageDistanceM === null ? '—' : (stats.averageDistanceM / 1000).toFixed(1)}
-        </Text>
-        <Text style={styles.circleUnit}>avg km</Text>
+        <KindIcon kind={type.kind} size={24} color={colors.accent} />
       </View>
 
       <View style={styles.text}>
-        <Text style={styles.name} numberOfLines={1}>{type.name}</Text>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>{type.name}</Text>
+          {stats.averageDistanceM === null ? null : (
+            <Text style={styles.average} numberOfLines={1}>
+              avg {(stats.averageDistanceM / 1000).toFixed(1)} km
+            </Text>
+          )}
+        </View>
         {none ? (
           <Text style={styles.line}>No sessions yet</Text>
         ) : (
@@ -90,16 +95,16 @@ const useStyles = makeStyles((t) => ({
     borderWidth: 1.5,
     borderColor: t.colors.accent,
   },
-  circleValue: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: t.colors.text,
-    fontVariant: ['tabular-nums'],
-    letterSpacing: -0.4,
-  },
-  circleUnit: { ...typography.caption, fontSize: 9, color: t.colors.textMuted, marginTop: -2 },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  name: { ...typography.row, fontSize: 15, fontWeight: '600', color: t.colors.text, marginBottom: 2 },
+  /* Baseline-aligned, so the small average reads as a note on the name. */
+  nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.sm, marginBottom: 2 },
+  name: { ...typography.row, fontSize: 15, fontWeight: '600', color: t.colors.text, flexShrink: 1 },
+  average: {
+    ...typography.caption,
+    fontSize: 12,
+    color: t.colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
   line: { ...typography.caption, fontSize: 12, color: t.colors.textMuted },
   lineValue: { color: t.colors.textSecondary, fontVariant: ['tabular-nums'] },
 }));
