@@ -15,6 +15,7 @@ export * from './split-bar';
 export * from './streak';
 export * from './targets';
 export * from './target-history';
+export * from './backup-files';
 export * from './body';
 export * from './meals';
 export * from './templates';

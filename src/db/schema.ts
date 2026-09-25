@@ -115,6 +115,16 @@ export const settings = sqliteTable('settings', {
   heightM: real('height_m'),
   /** Non-null once the first-run seed has run. Guards it from running twice. */
   seededAt: text('seeded_at'),
+  /**
+   * When a backup was last exported, as an ISO timestamp. Null until the first.
+   *
+   * Kept here rather than in the backup screen's state, which forgot it the
+   * moment the screen closed — and the Settings hub had nothing to read at
+   * all, so it said "Never" whatever had happened. The phone is the only copy
+   * of this data, and how long ago it was last copied off is the one figure on
+   * Settings that must never be made up.
+   */
+  lastBackupAt: text('last_backup_at'),
 });
 
 /* ------------------------------------------------------------------- hours */

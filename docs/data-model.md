@@ -109,7 +109,12 @@ start_of_week         INTEGER   -- 0 = Sunday, 1 = Monday
 default_graph_view    TEXT      -- 'week' | 'month' | 'year'
 rest_timer_seconds    INTEGER   -- default 90
 seeded_at             TEXT      -- nullable; guards the first-run seed
+last_backup_at        TEXT      -- nullable; ISO timestamp of the last export (0011)
 ```
+
+`last_backup_at` is written by the export, into the live row **and into the
+copy being exported**, so a phone restored from a backup says when the data it
+holds was backed up. It is the only column here the user never sets.
 
 **The app is metric-only.** Kilograms, grams, meters, kilometres, hours, min/km. No pounds, no miles, no imperial anything — so there are no unit-preference columns here, and the "Unit preferences" row on `settings-general`, "Default weight unit" on `settings-gym`, and "Distance unit" / "Pace format" on `settings-cardio` all come out of Settings.
 
@@ -698,6 +703,6 @@ Known gaps, recorded so they are not rediscovered as surprises:
 
 1. **Logging a past day.** Every entry table supports any `entry_date`, so the data side is fine — but no screen offers it. `today` is always today and `day-details` is read-only. This will be wanted.
 2. **Nutrition configuration.** No Settings screen; `daily_target`, `unit` and ordering have nowhere to be edited.
-3. **Backup and restore.** `settings-general` has a row with nothing behind it. The export is the SQLite file plus the media directory; `cardio_track_points` is the part that will dominate its size.
+3. **Backup and restore.** ~~A row with nothing behind it.~~ Done: the export is one SQLite file with every media file inside it, in a `backup_media` table that exists only in the copy — see `db/backup-media.ts`. `cardio_track_points` and exercise clips are the parts that dominate its size.
 4. **Empty states.** On day one the library is empty, the charts have no data, and `muscle-groups` shows seven groups with zero exercises each. Undesigned.
 5. **Map tiles.** `cardio_track_points` stores the route; drawing it needs a maps library and a Google Maps Android API key, which is a build-time concern rather than a schema one.

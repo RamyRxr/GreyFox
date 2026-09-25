@@ -1,5 +1,5 @@
 import {
-  addDays, dayOfWeek, daysBetween, formatDayLabel, formatFullDate, formatWeekRange, monthName,
+  addDays, backupAge, dayOfWeek, daysBetween, formatDayLabel, formatFullDate, formatWeekRange, monthName,
   relativeDay, startOfWeek, weekDates, weekdayInitials,
 } from '../dates';
 
@@ -147,5 +147,27 @@ describe('date names', () => {
   it('spells a day out in full', () => {
     expect(formatFullDate('2026-08-14')).toBe('Friday, August 14');
     expect(formatFullDate('2026-02-28')).toBe('Saturday, February 28');
+  });
+});
+
+/**
+ * The "Last backup" row. The timestamps are built from local noon, so the
+ * calendar day they fall on is the same in every timezone the suite runs in.
+ */
+describe('backupAge', () => {
+  const noon = (month: number, day: number) => new Date(2026, month - 1, day, 12).toISOString();
+
+  it('says never when there has been no export', () => {
+    expect(backupAge(null, '2026-09-26')).toBe('Never');
+  });
+
+  it('reads a recent export as a relative day, capitalised', () => {
+    expect(backupAge(noon(9, 26), '2026-09-26')).toBe('Today');
+    expect(backupAge(noon(9, 25), '2026-09-26')).toBe('Yesterday');
+    expect(backupAge(noon(9, 22), '2026-09-26')).toBe('4 days ago');
+  });
+
+  it('names the date once it is weeks old', () => {
+    expect(backupAge(noon(8, 14), '2026-09-26')).toBe('Aug 14');
   });
 });

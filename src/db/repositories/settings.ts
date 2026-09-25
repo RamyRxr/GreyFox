@@ -22,8 +22,9 @@ import { settings } from '../schema';
  * the narrowing is asserted here once, at the boundary, rather than defended at
  * every read.
  *
- * The one genuinely untrusted path is an imported backup, and that is where
- * `zod` belongs when backup lands. It is not this function's job.
+ * The one genuinely untrusted path is an imported backup, and `db/backup.ts`
+ * checks that one by opening it — see the note there on why not with `zod`.
+ * It is not this function's job.
  */
 export function settingsQuery() {
   return db.select().from(settings).where(isNull(settings.deletedAt)).limit(1);
@@ -42,6 +43,7 @@ export function assembleSettings(row: SettingsRow): Settings {
     showHourTargets: row.showHourTargets,
     restTimerSeconds: row.restTimerSeconds,
     seededAt: row.seededAt,
+    lastBackupAt: row.lastBackupAt,
   };
 }
 

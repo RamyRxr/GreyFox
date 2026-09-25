@@ -1,6 +1,6 @@
 import type { DateKey } from '@/types';
 
-import { todayKey, toDateKey } from './streak';
+import { localDateKey, todayKey, toDateKey } from './streak';
 
 /**
  * Week/month bucketing.
@@ -108,6 +108,16 @@ export function daysBetween(from: DateKey, to: DateKey): number {
 }
 
 /** "3 days ago", "yesterday", "today" — for last-performed lines. */
+/**
+ * How long ago a backup was exported, for a settings row: "Never", "Today",
+ * "3 days ago", "Aug 14". Capitalised, because a row's value starts a line.
+ */
+export function backupAge(exportedAt: string | null, today: DateKey = todayKey()): string {
+  if (exportedAt === null) return 'Never';
+  const said = relativeDay(localDateKey(new Date(exportedAt)), today);
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 export function relativeDay(date: DateKey, today: DateKey = todayKey()): string {
   const diff = daysBetween(date, today);
   if (diff === 0) return 'today';

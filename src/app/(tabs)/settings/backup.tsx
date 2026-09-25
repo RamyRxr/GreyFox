@@ -8,6 +8,8 @@ import {
 import {
   applyBackup, discardStagedBackup, exportBackup, inspectBackup, pickBackupFile,
 } from '@/db/backup';
+import { useSettings } from '@/features/settings';
+import { backupAge } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -21,7 +23,9 @@ import { colors, makeStyles, typography } from '@/theme';
 export default function BackupSettingsScreen() {
   const styles = useStyles();
 
-  const [lastExport, setLastExport] = useState<string | null>(null);
+  // Read from the settings row, which the export writes — screen state forgot
+  // it the moment this screen closed.
+  const { lastBackupAt } = useSettings();
   const [busy, setBusy] = useState(false);
 
   const fail = (what: string, cause: unknown) =>
@@ -34,9 +38,7 @@ export default function BackupSettingsScreen() {
       const name = await exportBackup();
       if (name === null) {
         Alert.alert('No share sheet', 'This device cannot share files.');
-        return;
       }
-      setLastExport(name);
     } catch (cause) {
       fail('Export failed', cause);
     } finally {
@@ -60,10 +62,17 @@ export default function BackupSettingsScreen() {
       if (uri === null) return;
 
       const summary = inspectBackup(uri);
+      const holds = [
+        `${summary.hourEntries} logged hours`,
+        `${summary.meals} meals`,
+        `${summary.workouts} workouts`,
+        `${summary.cardioSessions} cardio sessions`,
+        // Only when there are any: a backup from before media was carried has none to count.
+        ...(summary.mediaFiles > 0 ? [`${summary.mediaFiles} photos and clips`] : []),
+      ];
       Alert.alert(
         'Replace everything on this device?',
-        `That backup holds ${summary.hourEntries} logged hours, ${summary.meals} meals, `
-        + `${summary.workouts} workouts and ${summary.cardioSessions} cardio sessions.
+        `That backup holds ${holds.slice(0, -1).join(', ')} and ${holds[holds.length - 1]}.
 
 `
         + 'Everything currently in the app is deleted and replaced. This cannot be undone.',
@@ -119,11 +128,11 @@ export default function BackupSettingsScreen() {
       <Card>
         <Row
           label="Export backup"
-          sub="Database and media as a single zip, sent to the share sheet"
+          sub="Everything, photos and clips included, as one file for the share sheet"
           icon={<DownloadSimpleIcon size={17} color={colors.accent} />}
           onPress={runExport}
         />
-        <Row label="Last export" value={lastExport ?? 'Never'} />
+        <Row label="Last export" value={backupAge(lastBackupAt)} />
       </Card>
 
       <SectionDivider

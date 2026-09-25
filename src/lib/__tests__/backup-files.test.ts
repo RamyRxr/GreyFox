@@ -1,0 +1,41 @@
+import { chunkLengths, isSafeMediaName } from '../backup-files';
+
+describe('chunkLengths', () => {
+  test('a file smaller than a chunk is one part', () => {
+    expect(chunkLengths(700, 1000)).toEqual([700]);
+  });
+
+  test('full chunks, then whatever is left', () => {
+    expect(chunkLengths(2500, 1000)).toEqual([1000, 1000, 500]);
+  });
+
+  test('an exact multiple ends on a full chunk, with no empty part after it', () => {
+    expect(chunkLengths(2000, 1000)).toEqual([1000, 1000]);
+  });
+
+  test('an empty file is still one part, so it is restored rather than dropped', () => {
+    expect(chunkLengths(0, 1000)).toEqual([0]);
+  });
+
+  test('the parts always add back up to the file', () => {
+    for (const size of [1, 999, 1000, 1001, 123_456]) {
+      expect(chunkLengths(size, 1000).reduce((sum, length) => sum + length, 0)).toBe(size);
+    }
+  });
+});
+
+describe('isSafeMediaName', () => {
+  test('accepts the names the app writes: an id and an extension', () => {
+    expect(isSafeMediaName('3f9c2a1e-8b7d-4c6e-9f0a-1b2c3d4e5f60.jpg')).toBe(true);
+    expect(isSafeMediaName('3f9c2a1e-8b7d-4c6e-9f0a-1b2c3d4e5f60.MP4')).toBe(true);
+  });
+
+  test('refuses anything that could leave the media folder', () => {
+    expect(isSafeMediaName('../SQLite/greyfox.db')).toBe(false);
+    expect(isSafeMediaName('..')).toBe(false);
+    expect(isSafeMediaName('a/b.jpg')).toBe(false);
+    expect(isSafeMediaName('a\\b.jpg')).toBe(false);
+    expect(isSafeMediaName('.hidden')).toBe(false);
+    expect(isSafeMediaName('')).toBe(false);
+  });
+});

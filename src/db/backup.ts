@@ -3,7 +3,12 @@ import { defaultDatabaseDirectory, openDatabaseSync } from 'expo-sqlite';
 import * as Sharing from 'expo-sharing';
 
 import { todayKey } from '@/lib';
+import {
+  countPackedMedia, discardStagedMedia, packMedia, swapInMedia, unpackMedia,
+} from './backup-media';
 import { sqlite } from './client';
+import { stamp } from './entity';
+import { updateSettings } from './repositories/settings';
 
 /**
  * Export and restore — the only reason the data survives a broken phone.
@@ -30,9 +35,20 @@ import { sqlite } from './client';
  * opening it as a database and asking it — which is what `inspectBackup` below
  * does, and which also catches the case `zod` never could: a file that is
  * valid SQLite but is somebody else's app.
+ *
+ * ## Photos and clips travel inside it
+ *
+ * The database names media files and the files live beside it, so a copy of
+ * the database alone restores rows pointing at nothing. The export writes the
+ * files into the copy and the restore writes them back out — see
+ * `backup-media.ts`.
  */
 
 const DATABASE_NAME = 'greyfox.db';
+/** The copy being built for an export, before it is handed to the share sheet. */
+const EXPORT_NAME = 'greyfox-export.db';
+/** A picked backup, staged for inspection and then restored. */
+const RESTORE_NAME = 'greyfox-restore.db';
 
 /** Tables whose absence means this is not a GreyFox database. */
 const REQUIRED_TABLES = [
@@ -51,11 +67,17 @@ function databaseFile(name: string): File {
 }
 
 /**
- * Writes a consistent copy of the database and hands it to the share sheet.
+ * Writes a consistent copy of the database, with every photo and clip inside
+ * it, and hands it to the share sheet.
  *
- * The copy goes to the cache directory rather than documents: once it has been
- * shared it is the OS's problem, and leaving a second full database inside the
- * app would quietly double its storage for no benefit.
+ * The copy is built beside the database — where it can be opened to add the
+ * media — and then moved to the cache directory: once shared it is the OS's
+ * problem, and leaving a second full database inside the app would quietly
+ * double its storage for no benefit.
+ *
+ * **The copy records its own date.** Both it and the live settings row get
+ * the same `last_backup_at`, so a phone restored from this file says when the
+ * data it holds was backed up, rather than whatever the export before it was.
  *
  * Returns the filename so the screen can say what was written, or `null` if the
  * platform has no share sheet at all.
@@ -67,17 +89,36 @@ export async function exportBackup(): Promise<string | null> {
   const target = new File(Paths.cache, name);
   if (target.exists) target.delete();
 
+  const draft = databaseFile(EXPORT_NAME);
+  if (draft.exists) draft.delete();
+
   // Single-quoted and with any quote in the path doubled — the path is built
   // here rather than taken from the user, but `VACUUM INTO` takes a string
   // literal and there is no bind parameter for it.
-  const path = target.uri.replace('file://', '');
+  const path = draft.uri.replace('file://', '');
   sqlite.execSync(`VACUUM INTO '${path.replace(/'/g, "''")}'`);
+
+  const exportedAt = stamp();
+  const copy = openDatabaseSync(EXPORT_NAME);
+  try {
+    // One file with no journal beside it: this one is about to leave the app.
+    copy.execSync('PRAGMA journal_mode = DELETE');
+    packMedia(copy);
+    copy.runSync('UPDATE settings SET last_backup_at = ?', [exportedAt]);
+  } catch (cause) {
+    copy.closeSync();
+    draft.delete();
+    throw cause;
+  }
+  copy.closeSync();
+  draft.moveSync(target);
 
   await Sharing.shareAsync(target.uri, {
     mimeType: 'application/x-sqlite3',
     dialogTitle: 'GreyFox backup',
   });
 
+  updateSettings({ lastBackupAt: exportedAt });
   return name;
 }
 
@@ -86,6 +127,8 @@ export interface BackupSummary {
   meals: number;
   workouts: number;
   cardioSessions: number;
+  /** Photos and clips inside it. 0 for a backup made before they were carried. */
+  mediaFiles: number;
 }
 
 /**
@@ -97,11 +140,11 @@ export interface BackupSummary {
  * than a filename.
  */
 export function inspectBackup(uri: string): BackupSummary {
-  const staging = databaseFile('greyfox-restore.db');
+  const staging = databaseFile(RESTORE_NAME);
   if (staging.exists) staging.delete();
   new File(uri).copySync(staging);
 
-  const candidate = openDatabaseSync('greyfox-restore.db');
+  const candidate = openDatabaseSync(RESTORE_NAME);
   try {
     const tables = candidate
       .getAllSync<{ name: string }>(
@@ -126,6 +169,7 @@ export function inspectBackup(uri: string): BackupSummary {
       meals: count('meals'),
       workouts: count('workouts'),
       cardioSessions: count('cardio_sessions'),
+      mediaFiles: countPackedMedia(candidate),
     };
   } finally {
     candidate.closeSync();
@@ -143,11 +187,24 @@ export function inspectBackup(uri: string): BackupSummary {
  *
  * The staging copy is moved into place rather than copied, so there is never a
  * moment where both exist and the wrong one could be opened next launch.
+ *
+ * **Media first, while nothing live has been touched.** The backup's photos
+ * and clips are written out to staging folders before the database is closed,
+ * so a failure there — a full disk — leaves the app exactly as it was. Only
+ * once they are all out does anything get replaced.
  */
 export function applyBackup(): void {
-  const staging = databaseFile('greyfox-restore.db');
+  const staging = databaseFile(RESTORE_NAME);
   if (!staging.exists) {
     throw new Error('Nothing to restore — inspect a backup first.');
+  }
+
+  const candidate = openDatabaseSync(RESTORE_NAME);
+  let carriedMedia: boolean;
+  try {
+    carriedMedia = unpackMedia(candidate);
+  } finally {
+    candidate.closeSync();
   }
 
   sqlite.closeSync();
@@ -155,12 +212,14 @@ export function applyBackup(): void {
   const live = databaseFile(DATABASE_NAME);
   if (live.exists) live.delete();
   staging.moveSync(live);
+  if (carriedMedia) swapInMedia();
 }
 
 /** Drops the staged copy — for a restore the user thought better of. */
 export function discardStagedBackup(): void {
-  const staging = databaseFile('greyfox-restore.db');
+  const staging = databaseFile(RESTORE_NAME);
   if (staging.exists) staging.delete();
+  discardStagedMedia();
 }
 
 /**

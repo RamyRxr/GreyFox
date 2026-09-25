@@ -113,8 +113,12 @@ it read-only to prove it really is a GreyFox database, reports what is in it,
 and only then replaces the live one.
 
 **No zip, and no `zod`.** Both were planned and both were wrong once the work
-was in front of it. There is nothing to zip yet: media files are not on disk
-until the gym-media step lands, so a backup is the database alone. And a
+was in front of it. There was nothing to zip at first: media files were not on
+disk until the gym-media step landed, so a backup was the database alone.
+**Media ride along since 2026-09-26** — not in a zip but inside the exported
+copy itself, in a `backup_media` table written a megabyte at a time and
+unpacked on restore (`db/backup-media.ts`), so the share sheet still carries
+one file. The export also records its date, which Settings shows. And a
 backup is a *binary SQLite file*, which a JSON schema validator cannot read —
 what actually establishes a file is a GreyFox backup is opening it as a
 database and asking, which also catches the case `zod` never could: a file that

@@ -413,6 +413,8 @@ export interface Settings {
   /** How tall you are, in metres. Null until entered. See the schema. */
   heightM: number | null;
   seededAt: Timestamp | null;
+  /** When a backup was last exported. Null until the first. See the schema. */
+  lastBackupAt: Timestamp | null;
 }
 
 /* ------------------------------------------------------------------ todos */

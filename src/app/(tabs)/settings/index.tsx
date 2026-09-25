@@ -5,7 +5,8 @@ import {
 } from 'phosphor-react-native';
 
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
-import { useStreak } from '@/features/settings';
+import { useSettings, useStreak } from '@/features/settings';
+import { backupAge } from '@/lib';
 import { useTheme } from '@/theme';
 
 /**
@@ -30,6 +31,7 @@ import { useTheme } from '@/theme';
 export default function SettingsScreen() {
   const router = useRouter();
   const streak = useStreak();
+  const { lastBackupAt } = useSettings();
   const { colors } = useTheme();
 
   return (
@@ -48,7 +50,13 @@ export default function SettingsScreen() {
       <Card>
         <Row label="Version" value="1.0.0" />
         <Row label="Current streak" value={`${streak} day${streak === 1 ? '' : 's'}`} />
-        <Row label="Last backup" value="Never" sub="Nothing is stored on disk yet" />
+        <Row
+          label="Last backup"
+          value={backupAge(lastBackupAt)}
+          sub={lastBackupAt === null
+            ? 'Nothing has been exported yet'
+            : 'Anything logged since is only on this phone'}
+        />
       </Card>
 
       <SectionDivider

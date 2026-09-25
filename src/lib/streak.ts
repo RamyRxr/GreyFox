@@ -48,10 +48,20 @@ export function toDateKey(date: Date): DateKey {
 
 /** Today as a local calendar date, not an instant. */
 export function todayKey(): DateKey {
-  const now = new Date();
+  return localDateKey(new Date());
+}
+
+/**
+ * The local calendar date an instant fell on.
+ *
+ * For timestamps the app wrote itself — when a backup was made — never for a
+ * stored day, which is already a `DateKey` and must not pass through an
+ * instant at all (trap 1 in `docs/principles.md`).
+ */
+export function localDateKey(instant: Date): DateKey {
   return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0'),
+    instant.getFullYear(),
+    String(instant.getMonth() + 1).padStart(2, '0'),
+    String(instant.getDate()).padStart(2, '0'),
   ].join('-');
 }
