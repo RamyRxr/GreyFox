@@ -17,6 +17,8 @@ interface Props {
   /** Jump back to the current period. Hidden when already there. */
   onNow: () => void;
   atNow: boolean;
+  /** Which periods the switch offers. All four by default; an activity's distance has no single-day view. */
+  views?: readonly GraphView[];
 }
 
 /**
@@ -28,13 +30,13 @@ interface Props {
  * is what makes the control mean something.
  */
 export function PeriodNav({
-  period, onPeriodChange, label, onStep, canGoForward, onNow, atNow,
+  period, onPeriodChange, label, onStep, canGoForward, onNow, atNow, views = VIEWS,
 }: Props) {
   const styles = useStyles();
 
   return (
     <View style={styles.wrap}>
-      <Segmented options={VIEWS} value={period} onChange={onPeriodChange} full />
+      <Segmented options={views} value={period} onChange={onPeriodChange} full />
 
       <View style={styles.nav}>
         <Step direction={-1} onPress={() => onStep(-1)} label={`Previous ${period}`} />

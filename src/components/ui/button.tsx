@@ -9,21 +9,26 @@ interface Props {
   variant?: 'primary' | 'secondary' | 'danger';
   icon?: React.ReactNode;
   style?: ViewStyle | ViewStyle[] | (ViewStyle | false | undefined)[];
+  /** Shown, dimmed and inert — for an action that is not ready yet, like Start before a target is typed. */
+  disabled?: boolean;
 }
 
-export function Button({ label, onPress, variant = 'primary', icon, style }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon, style, disabled }: Props) {
   const styles = useStyles();
 
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [
         styles.base,
         variant === 'primary' && styles.primary,
         variant === 'secondary' && styles.secondary,
         variant === 'danger' && styles.danger,
-        pressed && styles.pressed,
+        pressed && !disabled && styles.pressed,
+        disabled && styles.disabled,
         style,
       ]}
     >
@@ -69,6 +74,7 @@ const useStyles = makeStyles((t) => ({
   /* The destructive colour at outline strength, not a hand-mixed maroon. */
   danger: { backgroundColor: t.colors.inset, borderWidth: 1, borderColor: t.colors.warm + '44' },
   pressed: { opacity: 0.75 },
+  disabled: { opacity: 0.4 },
   label: { fontSize: 13.5, fontWeight: '600' },
   add: {
     flexDirection: 'row',

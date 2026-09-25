@@ -45,6 +45,13 @@ interface Props {
   header?: ReactNode;
   /** Pinned below the body — Save and Cancel, which must not scroll away. */
   footer?: ReactNode;
+  /**
+   * False when the body brings its own scrolling — a `FlatList` of every
+   * session ever recorded. Nested inside this window's ScrollView, a list
+   * would be given unlimited height and render every row at once, which is
+   * the one thing a virtualised list exists not to do.
+   */
+  scroll?: boolean;
   children: ReactNode;
 }
 
@@ -65,7 +72,7 @@ interface Props {
  * these, and a mistimed tap should not throw it away. The X does that.
  */
 export function WindowFrame({
-  visible, title, subtitle, onClose, size = 'fit', actions, header, footer, children,
+  visible, title, subtitle, onClose, size = 'fit', actions, header, footer, scroll = true, children,
 }: Props) {
   const styles = useStyles();
 
@@ -157,6 +164,7 @@ export function WindowFrame({
 
           {header ? <View style={styles.header}>{header}</View> : null}
 
+          {scroll ? (
           <ScrollView
             style={[styles.body, size !== 'fit' && styles.bodyFilled]}
             /*
@@ -181,6 +189,9 @@ export function WindowFrame({
           >
             {children}
           </ScrollView>
+          ) : (
+            <View style={[styles.bodyStatic, size !== 'fit' && styles.bodyFilled]}>{children}</View>
+          )}
 
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
@@ -259,6 +270,8 @@ const useStyles = makeStyles((t) => ({
   */
   bodyFilled: { flex: 1, flexGrow: 1 },
   bodyContent: { padding: t.spacing.lg, gap: t.spacing.md },
+  /* A body that scrolls itself: shrinks to the window's cap and lets the list inside do the rest. */
+  bodyStatic: { flexShrink: 1 },
   footer: {
     flexDirection: 'row',
     gap: t.spacing.sm,
