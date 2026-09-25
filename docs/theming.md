@@ -198,8 +198,14 @@ That holds, so the new dark palette is a swap of the values in that one file. Al
    `#9184d9→#3987e5`, `#7ab8b0→#199e70`, `#7a9fd9→#3987e5`, `#d98fa8→#d55181`,
    `#d9b784→#c98500`, for `hour_categories` and `nutrition_fields`. **Never edit a
    shipped migration — add a new one.**
-6. Update `ui/color-honeycomb.tsx` so the picker offers the eight slots plus a
-   neutral row, rather than the old ramp.
+6. ~~Update `ui/color-honeycomb.tsx` so the picker offers the eight slots plus a
+   neutral row, rather than the old ramp.~~ **Reversed 2026-09-25, Ramy's
+   call.** The picker offers the full wheel again: eight hues round the wheel
+   in four rows of lightness, plus a grey row computed from pure white to pure
+   black. The eight data slots stay the *defaults* — a new category or field is
+   still assigned one from `categoryColors` — but the picker is a picker. The
+   greys are computed rather than written as hex, so they cannot freeze to a
+   scheme and `check:theme` stays clean.
 
 **Done when:** the app builds, the emulator shows the new dark theme on every
 tab, a category created before the change and one created after are the same two

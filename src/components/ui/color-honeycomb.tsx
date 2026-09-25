@@ -7,64 +7,92 @@ import { colors, dataPalette, makeStyles, typography } from '@/theme';
 /* ---------------------------------------------------------------- palette */
 
 /**
- * What the picker offers: the eight data slots, then neutrals.
+ * What the picker offers: the whole wheel in four shades, then greys from
+ * white to black.
  *
- * **It used to generate its own ramp** — four rows of eight hues stepped
- * round the wheel by HSL, plus a neutral row. That was a colour picker, and
- * this is not one. A category's colour is a *series* colour: it lands on the
- * Home charts beside four others, and the eight in `dataPalette` are eight
- * because that set was validated adjacent-pair by adjacent-pair for
- * colourblind separation and for 3:1 against a card. A generated wheel
- * offers 32 colours, most of which fail one of those and none of which were
- * checked against the others.
+ * **The full spectrum is back** (Ramy's call, 2026-09-25). On 2026-09-20 the
+ * picker was cut to the eight `dataPalette` slots and two rows of the app's
+ * own greys, on the argument that a category colour is a chart series and only
+ * those eight were validated for colourblind separation. That argument is
+ * still true of the *defaults* — a new category is assigned a slot from
+ * `categoryColors`, never a colour from here — but it made the picker a list
+ * of eight rather than a picker, and choosing is the point of opening one.
  *
- * So the choice is the eight, and the honeycomb now says which eight rather
- * than implying the whole spectrum is available.
- *
- * The neutral row stays. "This category should not shout" is a real thing to
- * want — a catch-all bucket you log against daily but do not want dominating
- * a chart — and a grey is the honest way to say it. They are steps of the
- * app's own ramp rather than invented greys.
+ * So this is the pre-2026-09-20 wheel again: eight hues stepped evenly round
+ * the wheel, in four rows of lightness, with saturation held below full so
+ * that five or six of them on Today read as one palette rather than a row of
+ * warning lights. The eight validated slots are still one tap away as the
+ * defaults, and the hex field matches anything else.
  */
-function neutrals(): string[] {
-  return [
-    colors.neutral200,
-    colors.neutral300,
-    colors.neutral400,
-    colors.neutral500,
-    colors.neutral600,
-    colors.neutral700,
-    colors.neutral800,
-    colors.surface,
-  ];
+
+/** Hues per row, evenly spaced round the wheel. */
+const COLUMNS = 8;
+
+/** Lightness and saturation for each hue row, lightest first. */
+const HUE_ROWS = [
+  { lightness: 74, saturation: 46 },
+  { lightness: 64, saturation: 52 },
+  { lightness: 54, saturation: 50 },
+  { lightness: 44, saturation: 44 },
+];
+
+/** Hex, because every colour the app stores is written that way. */
+function hslToHex(hue: number, saturation: number, lightness: number): string {
+  const s = saturation / 100;
+  const l = lightness / 100;
+  const chroma = (1 - Math.abs(2 * l - 1)) * s;
+  const secondary = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const offset = l - chroma / 2;
+
+  const [r, g, b] = (() => {
+    if (hue < 60) return [chroma, secondary, 0];
+    if (hue < 120) return [secondary, chroma, 0];
+    if (hue < 180) return [0, chroma, secondary];
+    if (hue < 240) return [0, secondary, chroma];
+    if (hue < 300) return [secondary, 0, chroma];
+    return [chroma, 0, secondary];
+  })();
+
+  const channel = (value: number) =>
+    Math.round((value + offset) * 255).toString(16).padStart(2, '0');
+
+  return `#${channel(r)}${channel(g)}${channel(b)}`;
+}
+
+/**
+ * The grey row: pure white to pure black in even steps.
+ *
+ * Computed rather than written out. The old row was eight literal hexes that
+ * stopped short of both ends, and it has to run the whole way now; and a hex
+ * literal outside `src/theme/` is what `check:theme` exists to refuse.
+ *
+ * "This category should not shout" is a real thing to want — a catch-all
+ * bucket logged daily that should not dominate a chart — and a grey is the
+ * honest way to say it.
+ */
+function greys(): string[] {
+  return Array.from({ length: COLUMNS }, (_, step) =>
+    hslToHex(0, 0, 100 - (step * 100) / (COLUMNS - 1)),
+  );
 }
 
 /**
  * Every swatch, as rows — the honeycomb's shape comes from this grid.
  *
- * Four to a row so the eight read as two rows of related hues rather than
- * one long strip, and so the offset that makes a honeycomb has something to
- * offset against.
- *
- * **Built on call, not at module scope.** As a `const` the neutral row was
- * read while this file was being imported, when `colors` is still the dark
- * ramp — so the picker offered dark-mode greys to a user in light mode, and
- * stored whichever one they tapped. That is worse than looking wrong: the
- * chosen hex is written to the database, so a swatch picked from the frozen
- * row would have stayed dark on a light chart for good.
- *
- * The eight data slots are fixed in both schemes and could have stayed up
- * here; they are rebuilt alongside the neutrals so there is one rule for this
- * grid rather than two.
+ * **Built on call, not at module scope.** A `const` here is evaluated while
+ * the file is imported, and on 2026-09-20 that froze a grey row read from the
+ * theme to the dark ramp: a light-mode user picked a dark grey and it was
+ * written to the database for good. Nothing below reads the theme any more —
+ * the greys are computed — so there is nothing left to freeze, but the rule
+ * stays, so a later change that does read the theme cannot bring the bug back.
  */
 function buildPalette(): string[][] {
-  const grey = neutrals();
-  return [
-    [dataPalette[0], dataPalette[1], dataPalette[2], dataPalette[3]],
-    [dataPalette[4], dataPalette[5], dataPalette[6], dataPalette[7]],
-    grey.slice(0, 4),
-    grey.slice(4),
-  ];
+  const hueRows = HUE_ROWS.map(({ lightness, saturation }) =>
+    Array.from({ length: COLUMNS }, (_, column) =>
+      hslToHex((column * 360) / COLUMNS, saturation, lightness),
+    ),
+  );
+  return [...hueRows, greys()];
 }
 
 /* -------------------------------------------------------------- geometry */
@@ -128,7 +156,7 @@ export function ColorHoneycomb({ value, onChange }: Props) {
   const hexText = typed ?? value;
   const hexIsValid = HEX_PATTERN.test(hexText);
 
-  /* Rebuilt per render so the neutral row follows the scheme in force. */
+  /* Rebuilt per render — see `buildPalette` for why this is not a constant. */
   const palette = buildPalette();
 
   const rowCount = palette.length;
@@ -141,7 +169,14 @@ export function ColorHoneycomb({ value, onChange }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Svg width={width} height={height}>
+      {/*
+        Drawn at its natural size and scaled down to fit when it has to. Eight
+        cells across is about 280 pt, wider than a dialog on a 320 pt phone;
+        at a fixed width it ran off the sheet there. The viewBox keeps every
+        cell's shape and its tap target in proportion as it shrinks.
+      */}
+      <View style={[styles.comb, { maxWidth: width, aspectRatio: width / height }]}>
+      <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
         {palette.map((row, rowIndex) =>
           row.map((color, columnIndex) => {
             // Every other row steps half a cell sideways; that offset is the
@@ -170,6 +205,7 @@ export function ColorHoneycomb({ value, onChange }: Props) {
           }),
         )}
       </Svg>
+      </View>
 
       <View style={styles.hexRow}>
         <View
@@ -205,6 +241,7 @@ export function ColorHoneycomb({ value, onChange }: Props) {
 
 const useStyles = makeStyles((t) => ({
   wrap: { alignItems: 'center', gap: t.spacing.md },
+  comb: { width: '100%' },
   hexRow: {
     flexDirection: 'row',
     alignItems: 'center',
