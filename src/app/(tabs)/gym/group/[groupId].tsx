@@ -6,6 +6,7 @@ import { BarbellIcon, CaretRightIcon, PencilSimpleIcon, TrashIcon } from 'phosph
 import {
   AddButton, Button, DeleteGroupNotice, DetailHero, EmptyState, ExerciseFormHost, Field,
   PanelCard, PinButton, PinnedGroups, Screen, ScreenHeader, SectionDivider,
+  useSheet,
 } from '@/components';
 import {
   useBestSets, useDeleteMuscleGroup, useExerciseThumbnails, useExercisesByGroup,
@@ -49,14 +50,9 @@ export default function ExerciseListScreen() {
     that was itself only a full-screen wrapper around this same form.
 
     `opens` remounts it per open so a draft abandoned last time does not
-    reappear, and `exerciseId` is what decides create from edit.
+    reappear, and its subject — an exercise id, or null — decides edit from create.
   */
-  const [form, setForm] = useState<{
-    open: boolean; exerciseId: string | null; opens: number;
-  }>({ open: false, exerciseId: null, opens: 0 });
-
-  const openForm = (exerciseId: string | null) =>
-    setForm((current) => ({ open: true, exerciseId, opens: current.opens + 1 }));
+  const form = useSheet<string | null>();
 
   const group = useMuscleGroups().find((item) => item.id === groupId);
   const list = useExercisesByGroup(groupId ?? '');
@@ -222,7 +218,7 @@ export default function ExerciseListScreen() {
                     onPress={() => togglePin('exercise', exercise.id)}
                   />
                   <Pressable
-                    onPress={() => openForm(exercise.id)}
+                    onPress={() => form.show(exercise.id)}
                     hitSlop={10}
                     style={styles.action}
                     accessibilityRole="button"
@@ -287,14 +283,14 @@ export default function ExerciseListScreen() {
         )}
       </PanelCard>
 
-      <AddButton label="Add exercise" onPress={() => openForm(null)} />
+      <AddButton label="Add exercise" onPress={() => form.show(null)} />
 
       <ExerciseFormHost
         key={`exercise-form-${form.opens}`}
         visible={form.open}
-        exerciseId={form.exerciseId}
+        exerciseId={form.subject}
         initialGroupId={groupId}
-        onClose={() => setForm((current) => ({ ...current, open: false }))}
+        onClose={() => form.hide()}
       />
 
       {editing ? (

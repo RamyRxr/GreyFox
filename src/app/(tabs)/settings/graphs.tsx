@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ChartLineIcon, ClockIcon, ForkKnifeIcon, PencilSimpleIcon, PulseIcon,
@@ -9,6 +8,7 @@ import {
   Card, CardLabel, EditSeriesDialog, EmptyState, Screen, ScreenHeader, SectionDivider,
   StackedBar, Toggle, type Segment,
   ControlLegend,
+  useSheet,
 } from '@/components';
 import {
   useHourCategories, useHourTargets, useSetAllHourCategoriesOnGraph,
@@ -25,19 +25,13 @@ import {
 } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
-/** What the edit dialog is currently open on. `opens` keys its remount. */
+/** What the edit dialog is open on. */
 interface Editing {
-  id: string | null;
+  id: string;
   kind: 'Category' | 'Value';
   name: string;
   color: string;
-  open: boolean;
-  opens: number;
 }
-
-const CLOSED: Editing = {
-  id: null, kind: 'Category', name: '', color: categoryColors[0], open: false, opens: 0,
-};
 
 /**
  * What the Home charts draw.
@@ -81,19 +75,18 @@ export default function GraphsSettingsScreen() {
   const setAllFields = useSetAllNutritionFieldsOnGraph();
   const setAllFieldTargets = useSetAllNutritionTargetsOnGraph();
 
-  const [editing, setEditing] = useState<Editing>(CLOSED);
+  const editing = useSheet<Editing>();
 
   const openEdit = (
     kind: 'Category' | 'Value', id: string, name: string, color: string,
-  ) => setEditing((current) => ({
-    id, kind, name, color, open: true, opens: current.opens + 1,
-  }));
+  ) => editing.show({ id, kind, name, color });
 
   const saveEdit = (name: string, color: string) => {
-    if (editing.id === null) return;
-    if (editing.kind === 'Category') updateCategory(editing.id, { name, color });
-    else updateField(editing.id, { name, color });
-    setEditing((current) => ({ ...current, open: false }));
+    const subject = editing.subject;
+    if (subject === null) return;
+    if (subject.kind === 'Category') updateCategory(subject.id, { name, color });
+    else updateField(subject.id, { name, color });
+    editing.hide();
   };
 
   /*
@@ -309,10 +302,10 @@ export default function GraphsSettingsScreen() {
     <EditSeriesDialog
       key={`edit-${editing.opens}`}
       visible={editing.open}
-      kind={editing.kind}
-      initialName={editing.name}
-      initialColor={editing.color}
-      onCancel={() => setEditing((current) => ({ ...current, open: false }))}
+      kind={editing.subject?.kind ?? 'Category'}
+      initialName={editing.subject?.name ?? ''}
+      initialColor={editing.subject?.color ?? categoryColors[0]}
+      onCancel={() => editing.hide()}
       onSubmit={saveEdit}
     />
     </>

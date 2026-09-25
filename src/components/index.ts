@@ -94,3 +94,4 @@ export { WorkoutBuilderHost, type BuilderSurface } from './gym/workout-builder-h
 export { WorkoutStartScreen } from './gym/workout-start-screen';
 export { ExerciseFormFields } from './gym/exercise-form-fields';
 export { useExerciseForm, type ExerciseForm } from './gym/use-exercise-form';
+export { useSheet, type Sheet } from './layout/use-sheet';

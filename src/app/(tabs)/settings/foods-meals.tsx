@@ -7,6 +7,7 @@ import {
   AddButton, BrowseSheet, Card, EmptyState, FoodDetailSheet, FoodFormSheet,
   MealDetailSheet, MealFormSheet, PinButton, Screen, ScreenHeader, SectionDivider,
   UndoBar,
+  useSheet,
 } from '@/components';
 import {
   totalsForItems, useAddNutritionField, useFoodActions, useFoods, useNutritionFields,
@@ -25,21 +26,6 @@ import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
  * long lists you have to scroll past to reach anything else.
  */
 const PREVIEW = 5;
-
-/**
- * One window's state: what it is showing, whether it is up, and how many
- * times it has been opened.
- *
- * `subject` outlives `open` on purpose — it is what the sheet renders while
- * it slides away. `opens` is what its `key` is built from.
- */
-interface Sheet<T> {
-  subject: T | null;
-  open: boolean;
-  opens: number;
-}
-
-const CLOSED = { subject: null, open: false, opens: 0 };
 
 /**
  * How a card moves when it is pinned, unpinned or deleted.
@@ -106,17 +92,10 @@ export default function FoodsMealsSettingsScreen() {
     the key is stable while closing and new on each open.
   */
   const [browsing, setBrowsing] = useState<'foods' | 'meals' | null>(null);
-  const [foodView, setFoodView] = useState<Sheet<Food>>(CLOSED);
-  const [mealView, setMealView] = useState<Sheet<SavedMeal>>(CLOSED);
-  const [foodForm, setFoodForm] = useState<Sheet<Food | 'new'>>(CLOSED);
-  const [mealForm, setMealForm] = useState<Sheet<SavedMeal | 'new'>>(CLOSED);
-
-  const open = <T,>(
-    set: (next: (current: Sheet<T>) => Sheet<T>) => void,
-    subject: T,
-  ) => set((current) => ({ subject, open: true, opens: current.opens + 1 }));
-  const close = <T,>(set: (next: (current: Sheet<T>) => Sheet<T>) => void) =>
-    set((current) => ({ ...current, open: false }));
+  const foodView = useSheet<Food>();
+  const mealView = useSheet<SavedMeal>();
+  const foodForm = useSheet<Food | 'new'>();
+  const mealForm = useSheet<SavedMeal | 'new'>();
 
   /*
     React Native does not reliably support two mounted `Modal`s at once, so
@@ -166,14 +145,14 @@ export default function FoodsMealsSettingsScreen() {
     const target = foodForm.subject;
     if (target && target !== 'new') updateFood(target.id, name, per100g, imageUri, note);
     else addFood(name, per100g, imageUri, note);
-    close(setFoodForm);
+    foodForm.hide();
   };
 
   const saveMeal = (name: string, items: MealItem[]) => {
     const target = mealForm.subject;
     if (target && target !== 'new') updateSavedMeal(target.id, name, items);
     else addSavedMeal(name, items);
-    close(setMealForm);
+    mealForm.hide();
   };
 
   const renderFood = (food: Food) => (
@@ -182,9 +161,9 @@ export default function FoodsMealsSettingsScreen() {
       food={food}
       fields={fields}
       pinned={pinnedFoodIds.includes(food.id)}
-      onOpen={() => open(setFoodView, food)}
+      onOpen={() => foodView.show(food)}
       onTogglePin={() => togglePin('food', food.id)}
-      onEdit={() => open(setFoodForm, food)}
+      onEdit={() => foodForm.show(food)}
       onDelete={() => deleteFood(food)}
     />
   );
@@ -196,9 +175,9 @@ export default function FoodsMealsSettingsScreen() {
       foods={foods}
       fields={fields}
       pinned={pinnedMealIds.includes(meal.id)}
-      onOpen={() => open(setMealView, meal)}
+      onOpen={() => mealView.show(meal)}
       onTogglePin={() => togglePin('savedMeal', meal.id)}
-      onEdit={() => open(setMealForm, meal)}
+      onEdit={() => mealForm.show(meal)}
       onDelete={() => deleteMeal(meal)}
     />
   );
@@ -247,7 +226,7 @@ export default function FoodsMealsSettingsScreen() {
         />
       ) : null}
 
-      <AddButton label="Add food" onPress={() => open(setFoodForm, 'new')} />
+      <AddButton label="Add food" onPress={() => foodForm.show('new')} />
 
       {/* ------------------------------------------------------------ meals */}
 
@@ -285,7 +264,7 @@ export default function FoodsMealsSettingsScreen() {
         recipe editor can create a food from inside itself, so hiding this on an
         empty library only hid the way out of being empty.
       */}
-      <AddButton label="Add meal" onPress={() => open(setMealForm, 'new')} />
+      <AddButton label="Add meal" onPress={() => mealForm.show('new')} />
 
       <Text style={styles.note}>
         A meal stores its foods and weights, never its totals. Correcting a food
@@ -337,10 +316,10 @@ export default function FoodsMealsSettingsScreen() {
       visible={foodView.open}
       food={foodView.subject}
       fields={fields}
-      onClose={() => close(setFoodView)}
+      onClose={() => foodView.hide()}
       // Straight from reading it into changing it, without going back to
       // find the same row again and press its pencil.
-      onEdit={() => { if (foodView.subject) open(setFoodForm, foodView.subject); }}
+      onEdit={() => { if (foodView.subject) foodForm.show(foodView.subject); }}
     />
 
     <MealDetailSheet
@@ -348,8 +327,8 @@ export default function FoodsMealsSettingsScreen() {
       meal={mealView.subject}
       foods={foods}
       fields={fields}
-      onClose={() => close(setMealView)}
-      onEdit={() => { if (mealView.subject) open(setMealForm, mealView.subject); }}
+      onClose={() => mealView.hide()}
+      onEdit={() => { if (mealView.subject) mealForm.show(mealView.subject); }}
     />
 
     <FoodFormSheet
@@ -357,7 +336,7 @@ export default function FoodsMealsSettingsScreen() {
       visible={foodForm.open}
       food={foodForm.subject === 'new' ? null : foodForm.subject}
       fields={fields}
-      onClose={() => close(setFoodForm)}
+      onClose={() => foodForm.hide()}
       onSave={saveFood}
       onAddField={addField}
     />
@@ -368,7 +347,7 @@ export default function FoodsMealsSettingsScreen() {
       meal={mealForm.subject === 'new' ? null : mealForm.subject}
       foods={foods}
       fields={fields}
-      onClose={() => close(setMealForm)}
+      onClose={() => mealForm.hide()}
       onSave={saveMeal}
       onSaveFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
       onAddField={addField}

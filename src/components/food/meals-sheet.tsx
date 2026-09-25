@@ -10,6 +10,7 @@ import { FoodFormSheet } from './food-form-sheet';
 import { MealEntrySheet } from './meal-entry-sheet';
 import { SectionDivider } from '../layout/section-divider';
 import { ValueTable, useVisibleValues } from './value-table';
+import { useSheet } from '../layout/use-sheet';
 import { WindowFrame } from '../layout/window-frame';
 import { usePinFirst } from '@/features/pins';
 import { formatFieldValue, formatFullDate, todayKey } from '@/lib';
@@ -98,13 +99,9 @@ export function MealsSheet({
     to unfold inside this list, which pushed the meals it was about down the
     screen and left you typing in a form with no edges.
   */
-  const [composer, setComposer] = useState<{
-    subject: Meal | null; open: boolean; opens: number;
-  }>({ subject: null, open: false, opens: 0 });
+  const composer = useSheet<Meal | null>();
   /** The "one food, one weight" window. Keyed the same way, for the same reason. */
-  const [foodEntry, setFoodEntry] = useState<{ open: boolean; opens: number }>({
-    open: false, opens: 0,
-  });
+  const foodEntry = useSheet<void>();
   const [addingFood, setAddingFood] = useState(false);
   /** Bumped on each open, so the nested form remounts fresh. See its key. */
   const [foodFormOpens, setFoodFormOpens] = useState(0);
@@ -131,8 +128,7 @@ export function MealsSheet({
   */
   const summary = useVisibleValues(fields, totals);
 
-  const beginAdd = () =>
-    setComposer((current) => ({ subject: null, open: true, opens: current.opens + 1 }));
+  const beginAdd = () => composer.show(null);
 
   /*
     Reopens a logged meal for correction.
@@ -142,8 +138,7 @@ export function MealsSheet({
     meant fixing "a bit more rice" was impossible without redoing the sum by
     hand.
   */
-  const beginEdit = (meal: Meal) =>
-    setComposer((current) => ({ subject: meal, open: true, opens: current.opens + 1 }));
+  const beginEdit = (meal: Meal) => composer.show(meal);
 
   /*
     One window at a time.
@@ -195,9 +190,7 @@ export function MealsSheet({
 
           <Pressable
             style={styles.add}
-            onPress={() =>
-              setFoodEntry((current) => ({ open: true, opens: current.opens + 1 }))
-            }
+            onPress={() => foodEntry.show()}
             accessibilityRole="button"
           >
             <PlusIcon size={14} color={colors.accent} />
@@ -245,14 +238,14 @@ export function MealsSheet({
       fields={fields}
       foods={orderedFoods}
       savedMeals={orderedSavedMeals}
-      onClose={() => setComposer((current) => ({ ...current, open: false }))}
+      onClose={() => composer.hide()}
       onSave={(mealName, mealDescription, mealItems) => {
         if (composer.subject) {
           onUpdate(composer.subject.id, mealName, mealDescription, mealItems);
         } else {
           onAdd(mealName, mealDescription, mealItems);
         }
-        setComposer((current) => ({ ...current, open: false }));
+        composer.hide();
       }}
       onSaveRecipe={onSaveRecipe}
       onUnsaveRecipe={onUnsaveRecipe}
@@ -266,7 +259,7 @@ export function MealsSheet({
           ? () => {
               const { id } = composer.subject as Meal;
               onRemove(id);
-              setComposer((current) => ({ ...current, open: false }));
+              composer.hide();
             }
           : undefined
       }
@@ -278,7 +271,7 @@ export function MealsSheet({
       visible={foodEntry.open && !addingFood}
       fields={fields}
       foods={orderedFoods}
-      onClose={() => setFoodEntry((current) => ({ ...current, open: false }))}
+      onClose={() => foodEntry.hide()}
       /*
         A single food is logged as a meal of one, named after the food.
 
@@ -291,7 +284,7 @@ export function MealsSheet({
       onSave={(pickedFoodId, grams) => {
         const picked = foods.find((candidate) => candidate.id === pickedFoodId);
         onAdd(picked?.name ?? 'Food', '', [{ foodId: pickedFoodId, grams }]);
-        setFoodEntry((current) => ({ ...current, open: false }));
+        foodEntry.hide();
       }}
       onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
     />

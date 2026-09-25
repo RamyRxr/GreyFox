@@ -9,6 +9,7 @@ import {
 import {
   BrowseSheet, CategoryPicker, ExerciseCard, ExerciseDetailHost, ExerciseFormHost,
   NameDialog, Screen, ScreenHeader, SectionDivider, Sparkline, TemplateBrowseHost,
+  useSheet,
 } from '@/components';
 import {
   useAddMuscleGroup, useBestSets, useExerciseCounts, useExercises, useExerciseThumbnails, useTopSetSeries,
@@ -58,9 +59,7 @@ export default function MuscleGroupsScreen() {
     `opens` remounts the form each time it is opened, so a draft abandoned last
     time does not reappear — the same key trick the Settings sheets use.
   */
-  const [exerciseForm, setExerciseForm] = useState<{
-    open: boolean; groupId?: string; opens: number;
-  }>({ open: false, opens: 0 });
+  const exerciseForm = useSheet<string | undefined>();
   const [addingCategory, setAddingCategory] = useState(false);
   const [browsingTemplates, setBrowsingTemplates] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -272,7 +271,7 @@ export default function MuscleGroupsScreen() {
         onAddGroup={addMuscleGroup}
         onPick={(groupId) => {
           setPickingCategory(false);
-          setExerciseForm({ open: true, groupId, opens: exerciseForm.opens + 1 });
+          exerciseForm.show(groupId);
         }}
       />
 
@@ -280,8 +279,8 @@ export default function MuscleGroupsScreen() {
         key={`exercise-form-${exerciseForm.opens}`}
         visible={exerciseForm.open}
         exerciseId={null}
-        initialGroupId={exerciseForm.groupId}
-        onClose={() => setExerciseForm((current) => ({ ...current, open: false }))}
+        initialGroupId={exerciseForm.subject ?? undefined}
+        onClose={() => exerciseForm.hide()}
       />
 
       <TemplateBrowseHost

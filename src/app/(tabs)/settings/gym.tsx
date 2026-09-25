@@ -10,6 +10,7 @@ import {
   ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupGrid, NameDialog,
   Screen, ScreenHeader, SectionDivider, SessionDetailSheet, Stepper, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
+  useSheet,
 } from '@/components';
 import {
   measurementBasis, useAddMeasurementOption, useAddMuscleGroup, useBestSets, useExerciseThumbnails,
@@ -40,20 +41,6 @@ const REST_STEP_SECONDS = 5;
 /** Zero is no rest; longer than an hour is not a rest. */
 const REST_MIN_SECONDS = 0;
 const REST_MAX_SECONDS = 60 * 60;
-
-/**
- * One window's state: what it is showing, whether it is up, and how many
- * times it has been opened. `subject` outlives `open` so the sheet still has
- * something to render while it slides away; `opens` is what its `key` is built
- * from, so every open is a fresh mount.
- */
-interface Sheet<T> {
-  subject: T | null;
-  open: boolean;
-  opens: number;
-}
-
-const CLOSED = { subject: null, open: false, opens: 0 };
 
 /**
  * `settings-gym` — templates, the rest timer, and the exercise library.
@@ -112,7 +99,7 @@ export default function GymSettingsScreen() {
     And it outlives `open` because a sheet whose subject is cleared on dismiss
     blanks itself and then animates an empty screen away.
   */
-  const [groupSheet, setGroupSheet] = useState<Sheet<string>>(CLOSED);
+  const groupSheet = useSheet<string>();
   /*
     Which group's delete is waiting to be confirmed, by id.
 
@@ -124,8 +111,8 @@ export default function GymSettingsScreen() {
   const [confirmDeleteGroup, setConfirmDeleteGroup] = useState<string | null>(null);
   /* The "Add group" cell at the end of the grid, asking for a name. */
   const [addingGroup, setAddingGroup] = useState(false);
-  const [detail, setDetail] = useState<Sheet<string>>(CLOSED);
-  const [templateForm, setTemplateForm] = useState<Sheet<WorkoutTemplate | 'new'>>(CLOSED);
+  const detail = useSheet<string>();
+  const templateForm = useSheet<WorkoutTemplate | 'new'>();
   /*
     Exercises open here rather than pushing a route.
 
@@ -133,8 +120,8 @@ export default function GymSettingsScreen() {
     settings screen you were in the middle of and came back to the wrong tab.
     Everything reachable from this page is a window over it.
   */
-  const [exerciseSheet, setExerciseSheet] = useState<Sheet<string>>(CLOSED);
-  const [exerciseForm, setExerciseForm] = useState<Sheet<string | 'new'>>(CLOSED);
+  const exerciseSheet = useSheet<string>();
+  const exerciseForm = useSheet<string | 'new'>();
   const [sessionDate, setSessionDate] = useState<string | null>(null);
 
   const openGroup = groups.find((group) => group.id === groupSheet.subject) ?? null;
@@ -182,17 +169,6 @@ export default function GymSettingsScreen() {
   const sessionOpen = sessionDate !== null;
   /* Anything in the exercise stack covers every template and group surface. */
   const overExercise = exerciseOpen || exerciseFormOpen || sessionOpen;
-
-  const openDetail = (templateId: string) =>
-    setDetail((current) => ({ subject: templateId, open: true, opens: current.opens + 1 }));
-  const openGroupSheet = (groupId: string) =>
-    setGroupSheet((current) => ({ subject: groupId, open: true, opens: current.opens + 1 }));
-  const openExercise = (exerciseId: string) =>
-    setExerciseSheet((current) => ({ subject: exerciseId, open: true, opens: current.opens + 1 }));
-  const openExerciseForm = (subject: string | 'new') =>
-    setExerciseForm((current) => ({ subject, open: true, opens: current.opens + 1 }));
-  const shut = <T,>(set: (next: (current: Sheet<T>) => Sheet<T>) => void) =>
-    set((current) => ({ ...current, open: false }));
 
   /*
     Delete happens on the tap. No "are you sure?".
@@ -246,7 +222,7 @@ export default function GymSettingsScreen() {
       const id = addTemplate(fields);
       exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
     }
-    setTemplateForm((current) => ({ ...current, open: false }));
+    templateForm.hide();
   };
 
   const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
@@ -260,9 +236,9 @@ export default function GymSettingsScreen() {
       pinned={pinnedTemplateIds.includes(template.id)}
       // Reading and editing are different intentions: the body opens the
       // template to be read, the pencil opens the form that changes it.
-      onOpen={() => openDetail(template.id)}
+      onOpen={() => detail.show(template.id)}
       onTogglePin={() => togglePin('template', template.id)}
-      onEdit={() => setTemplateForm((c) => ({ subject: template, open: true, opens: c.opens + 1 }))}
+      onEdit={() => templateForm.show(template)}
       onDelete={() => removeTemplate(template)}
     />
   );
@@ -275,9 +251,9 @@ export default function GymSettingsScreen() {
       last={lastPerformed[exercise.id]}
       best={bestSets[exercise.id]}
       thumbUri={thumbnails[exercise.id]}
-      onOpen={() => openExercise(exercise.id)}
+      onOpen={() => exerciseSheet.show(exercise.id)}
       onTogglePin={() => togglePin('exercise', exercise.id)}
-      onEdit={() => openExerciseForm(exercise.id)}
+      onEdit={() => exerciseForm.show(exercise.id)}
       onDelete={() => deleteExercise(exercise)}
     />
   );
@@ -322,7 +298,7 @@ export default function GymSettingsScreen() {
 
         <AddButton
           label="Add template"
-          onPress={() => setTemplateForm((c) => ({ subject: 'new', open: true, opens: c.opens + 1 }))}
+          onPress={() => templateForm.show('new')}
         />
 
         {/* ------------------------------------------------------- rest timer */}
@@ -370,7 +346,7 @@ export default function GymSettingsScreen() {
         <MuscleGroupGrid
           groups={groups}
           counts={counts}
-          onSelect={openGroupSheet}
+          onSelect={groupSheet.show}
           onMove={moveGroup}
           onAdd={() => setAddingGroup(true)}
         />
@@ -426,7 +402,7 @@ export default function GymSettingsScreen() {
         visible={exercisesOpen && !overExercise}
         title={openGroup?.name ?? 'Exercises'}
         subtitle={`${groupExercises.length} exercise${groupExercises.length === 1 ? '' : 's'}`}
-        onClose={() => setGroupSheet((current) => ({ ...current, open: false }))}
+        onClose={() => groupSheet.hide()}
         items={orderedGroupExercises}
         keyOf={(exercise) => exercise.id}
         nameText={(exercise) => exercise.name}
@@ -444,7 +420,7 @@ export default function GymSettingsScreen() {
           `onNew` puts it. Under the list it was a full-width button you had
           to scroll past every result to reach.
         */
-        onNew={() => openExerciseForm('new')}
+        onNew={() => exerciseForm.show('new')}
         newLabel="Add an exercise to this group"
         headActions={
           <Pressable
@@ -475,14 +451,14 @@ export default function GymSettingsScreen() {
         pinnedExerciseIds={pinnedExerciseIds}
         lastPerformed={lastPerformed}
         bestSets={bestSets}
-        onClose={() => setDetail((current) => ({ ...current, open: false }))}
+        onClose={() => detail.hide()}
         onEditDetails={() => {
           if (openTemplate) {
-            setTemplateForm((c) => ({ subject: openTemplate, open: true, opens: c.opens + 1 }));
+            templateForm.show(openTemplate);
           }
         }}
-        onOpenExercise={openExercise}
-        onEditExercise={openExerciseForm}
+        onOpenExercise={exerciseSheet.show}
+        onEditExercise={exerciseForm.show}
         onTogglePinExercise={(exerciseId) => togglePin('exercise', exerciseId)}
         onRemoveExercise={(exerciseId) => {
           if (!openTemplate) return;
@@ -508,7 +484,7 @@ export default function GymSettingsScreen() {
           }
           setPickerOpen(false);
         }}
-        onOpenExercise={openExercise}
+        onOpenExercise={exerciseSheet.show}
       />
 
       <TemplateFormSheet
@@ -518,7 +494,7 @@ export default function GymSettingsScreen() {
         defaultRestSeconds={restSeconds}
         exercises={exercises}
         groups={groups}
-        onClose={() => shut(setTemplateForm)}
+        onClose={() => templateForm.hide()}
         onSave={saveTemplate}
       />
 
@@ -539,8 +515,8 @@ export default function GymSettingsScreen() {
         media={readMedia}
         history={readHistory}
         restSeconds={restSeconds}
-        onClose={() => shut(setExerciseSheet)}
-        onEdit={() => readExerciseId && openExerciseForm(readExerciseId)}
+        onClose={() => exerciseSheet.hide()}
+        onEdit={() => readExerciseId && exerciseForm.show(readExerciseId)}
         onAddMedia={(kind, uri) => readExerciseId && addExerciseMedia(readExerciseId, kind, uri)}
         onRemoveMedia={removeExerciseMedia}
         onOpenSession={setSessionDate}
@@ -558,7 +534,7 @@ export default function GymSettingsScreen() {
         media={formMedia}
         onAddMedia={(kind, uri) => formSubjectId && addExerciseMedia(formSubjectId, kind, uri)}
         onRemoveMedia={removeExerciseMedia}
-        onClose={() => shut(setExerciseForm)}
+        onClose={() => exerciseForm.hide()}
         onSave={(values, staged) => {
           if (formSubjectId) {
             updateExercise(formSubjectId, values);
@@ -568,7 +544,7 @@ export default function GymSettingsScreen() {
             const id = addExercise(values);
             staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
           }
-          shut(setExerciseForm);
+          exerciseForm.hide();
         }}
       />
 
@@ -606,7 +582,7 @@ export default function GymSettingsScreen() {
         onConfirm={() => {
           if (confirmDeleteGroup) deleteMuscleGroup(confirmDeleteGroup);
           setConfirmDeleteGroup(null);
-          setGroupSheet((current) => ({ ...current, open: false }));
+          groupSheet.hide();
         }}
         onDismiss={() => setConfirmDeleteGroup(null)}
       />
