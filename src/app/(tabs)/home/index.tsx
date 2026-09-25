@@ -15,7 +15,7 @@ import { useNutritionFields } from '@/features/nutrition';
 import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
 import { useSettings, useStreak } from '@/features/settings';
-import { formatKg, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
+import { formatKg, formatMinutes, formatPace, paceSecondsPerKm, todayKey } from '@/lib';
 import { chart, colors, makeStyles, typography } from '@/theme';
 import type { GraphView, HourCategory, NutritionField } from '@/types';
 
@@ -826,14 +826,6 @@ function CardioSection({
       </StatRow>
     </>
   );
-}
-
-/** 145 becomes "2h 25m" — nobody reads a training week in minutes. */
-function formatMinutes(total: number): string {
-  if (total < 60) return `${total}m`;
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
 function LegendSwatch({ color, label }: { color: string; label: string }) {

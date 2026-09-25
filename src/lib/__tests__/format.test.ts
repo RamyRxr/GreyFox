@@ -1,5 +1,5 @@
 import {
-  formatKcal, formatPace, formatSpeed, formatTimeOfDay, paceSecondsPerKm, parseNumber,
+  formatKcal, formatMinutes, formatPace, formatSpeed, formatTimeOfDay, paceSecondsPerKm, parseNumber,
   parseSubmittedNumber, shortName, unsignedText,
 } from '../format';
 
@@ -190,5 +190,20 @@ describe('shortName', () => {
 
   it('cuts a first word that is itself too long', () => {
     expect(shortName('Snowshoeing uphill')).toBe('Snowshoe…');
+  });
+});
+
+describe('formatMinutes', () => {
+  test('under an hour is minutes alone', () => {
+    expect(formatMinutes(0)).toBe('0m');
+    expect(formatMinutes(45)).toBe('45m');
+  });
+
+  test('a whole number of hours drops the minutes', () => {
+    expect(formatMinutes(120)).toBe('2h');
+  });
+
+  test('hours and minutes together', () => {
+    expect(formatMinutes(145)).toBe('2h 25m');
   });
 });

@@ -77,6 +77,18 @@ export function formatRestTight(totalSeconds: number): string {
 }
 
 /**
+ * Minutes -> `"45m"`, `"2h"`, `"2h 25m"` — time already spent, read at a
+ * glance: nobody reads a training week in minutes. Only the parts that say
+ * something are shown. A span still being dialled is `formatSpanHm`.
+ */
+export function formatMinutes(total: number): string {
+  if (total < 60) return `${total}m`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
+/**
  * Minutes -> `"0h0m"`, `"1h30m"` — a planned span, always both parts.
  *
  * Both halves always shown, including the zeros. A planned duration is a

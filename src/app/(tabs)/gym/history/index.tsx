@@ -8,7 +8,7 @@ import {
   Card, EmptyState, Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useSessionVolume, useWorkoutHistory } from '@/features/gym';
-import { countSets, formatKg, relativeDay } from '@/lib';
+import { countSets, formatKg, formatMinutes, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -66,7 +66,7 @@ export default function WorkoutHistoryScreen() {
 
           <StatRow>
             <StatTile value={String(history.length)} label="sessions" accent />
-            <StatTile value={formatHours(totalMinutes)} label="time trained" />
+            <StatTile value={formatMinutes(totalMinutes)} label="time trained" />
             <StatTile value={String(totalSets)} label="sets logged" />
           </StatRow>
 
@@ -126,13 +126,6 @@ function Meta({ value, label }: { value: string; label: string }) {
       <Text style={styles.metaLabel}>{label}</Text>
     </View>
   );
-}
-
-function formatHours(total: number): string {
-  if (total < 60) return `${total}m`;
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
 const useStyles = makeStyles((t) => ({
