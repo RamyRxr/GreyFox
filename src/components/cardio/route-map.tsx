@@ -81,23 +81,14 @@ export function CardioRouteMap({
           <Layer
             id="route-glow"
             type="line"
-            style={{
-              lineColor: colors.accent,
-              lineWidth: 9,
-              lineOpacity: 0.25,
-              lineCap: 'round',
-              lineJoin: 'round',
-            }}
+            layout={ROUND_LINE}
+            paint={{ 'line-color': colors.accent, 'line-width': 9, 'line-opacity': 0.25 }}
           />
           <Layer
             id="route-line"
             type="line"
-            style={{
-              lineColor: colors.accent,
-              lineWidth: 4,
-              lineCap: 'round',
-              lineJoin: 'round',
-            }}
+            layout={ROUND_LINE}
+            paint={{ 'line-color': colors.accent, 'line-width': 4 }}
           />
         </GeoJSONSource>
 
@@ -106,12 +97,12 @@ export function CardioRouteMap({
           <Layer
             id="route-end-fill"
             type="circle"
-            style={{
-              circleRadius: 6,
-              circleColor: colors.text,
-              circleOpacity: ['match', ['get', 'role'], 'start', 0, 1],
-              circleStrokeWidth: 2,
-              circleStrokeColor: colors.text,
+            paint={{
+              'circle-radius': 6,
+              'circle-color': colors.text,
+              'circle-opacity': ['match', ['get', 'role'], 'start', 0, 1],
+              'circle-stroke-width': 2,
+              'circle-stroke-color': colors.text,
             }}
           />
         </GeoJSONSource>
@@ -129,6 +120,11 @@ const OPEN_FREE_MAP_DARK = 'https://tiles.openfreemap.org/styles/dark';
 /** OpenFreeMap's light basemap, so the map follows the app into light mode. */
 const OPEN_FREE_MAP_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
 const FIT_PADDING = { top: 36, right: 36, bottom: 36, left: 36 };
+/*
+  Round caps and joins, in MapLibre's own style-spec names. Layout rather
+  than paint: they decide the line's geometry, not its colour.
+*/
+const ROUND_LINE = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 type Position = [number, number];
 
