@@ -7,7 +7,7 @@ import {
   AddButton, Card, Row, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import { useCardioTypes } from '@/features/cardio';
-import { formatKm } from '@/lib';
+import { formatKm, MAX_ACCURACY_M } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -54,8 +54,8 @@ export default function CardioSettingsScreen() {
       <Card>
         <Row
           label="GPS accuracy filter"
-          sub="Discards fixes worse than 25 m so distance is not inflated"
-          value="25 m"
+          sub={`Discards fixes worse than ${MAX_ACCURACY_M} m so distance is not inflated`}
+          value={`${MAX_ACCURACY_M} m`}
         />
         <Row
           label="Keep route data"
@@ -66,7 +66,7 @@ export default function CardioSettingsScreen() {
 
       <Text style={styles.note}>
         Distances are kilometres and pace is min/km throughout — the app is
-        metric only. The recording options take effect once GPS is wired up.
+        metric only.
       </Text>
     </Screen>
   );
