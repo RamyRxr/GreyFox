@@ -114,6 +114,15 @@ export interface Step {
  * `null` and it is accepted as the origin.
  */
 export function step(previous: Fix | null, next: Fix): Step {
+  /*
+    A coordinate that is not a finite number is the least accurate fix there
+    is. Some phones report NaN while the GPS is still cold, and one NaN step
+    added to the total makes every metre after it NaN — the rest of the run
+    lost, silently. Rejected here, before anything measures from it.
+  */
+  if (!Number.isFinite(next.latitude) || !Number.isFinite(next.longitude)) {
+    return { metres: 0, rejected: 'inaccurate' };
+  }
   if (next.accuracyM !== null && next.accuracyM > MAX_ACCURACY_M) {
     return { metres: 0, rejected: 'inaccurate' };
   }

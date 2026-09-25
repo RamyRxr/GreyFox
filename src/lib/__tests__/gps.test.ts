@@ -223,3 +223,28 @@ describe('trackDistanceM', () => {
     expect(MAX_SPEED_MPS).toBe(12);
   });
 });
+
+describe('step — a fix that is not a number', () => {
+  /*
+    Some Android devices report a NaN coordinate while the GPS is still cold.
+    Accepted, one such fix makes the step NaN, and NaN added to the running
+    total makes every metre after it NaN too — the rest of the run gone, with
+    nothing thrown. It is rejected as inaccurate instead.
+  */
+  it('rejects a NaN or infinite coordinate as inaccurate', () => {
+    const origin = fix(51.5, -0.12);
+    expect(step(origin, fix(Number.NaN, -0.12))).toEqual({ metres: 0, rejected: 'inaccurate' });
+    expect(step(origin, fix(51.5, Infinity))).toEqual({ metres: 0, rejected: 'inaccurate' });
+    expect(step(null, fix(Number.NaN, Number.NaN)).rejected).toBe('inaccurate');
+  });
+
+  it('keeps the total finite across a bad fix', () => {
+    const total = trackDistanceM([
+      fix(51.5, -0.12, { timestamp: 0 }),
+      fix(Number.NaN, -0.12, { timestamp: 5000 }),
+      fix(51.5 + metresNorth(20), -0.12, { timestamp: 10_000 }),
+    ]);
+    expect(Number.isFinite(total)).toBe(true);
+    expect(total).toBeCloseTo(20, 0);
+  });
+});
