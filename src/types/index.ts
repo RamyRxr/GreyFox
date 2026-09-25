@@ -322,9 +322,21 @@ export interface WorkoutSet extends Entity {
 
 /* ----------------------------------------------------------------- cardio */
 
+/**
+ * Which calorie model an activity follows — see `lib/cardio-energy.ts`.
+ *
+ * A type is named by the user ("Morning loop", "Ride Bike"), so its name
+ * cannot say how hard it is. The kind can: walking, running, running on rough
+ * ground, or cycling each burn energy at a different rate for the same
+ * distance, and a ride scored as a run is the error this exists to prevent.
+ */
+export type CardioKind = 'walking' | 'running' | 'trail' | 'cycling';
+
 export interface CardioType extends Entity {
   name: string;
   description: string | null;
+  /** Which calorie model this activity follows. Added in `0010`. */
+  kind: CardioKind;
   isDefault: boolean;
   weeklyDistanceGoalM: number | null;
   weeklySessionGoal: number | null;

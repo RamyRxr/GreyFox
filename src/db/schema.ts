@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { CardioKind } from '@/types';
 import {
   index, integer, real, sqliteTable, text, uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
@@ -519,6 +520,13 @@ export const cardioTypes = sqliteTable('cardio_types', {
   ...entity,
   name: text('name').notNull(),
   description: text('description'),
+  /**
+   * Which calorie model this activity follows: 'walking' | 'running' |
+   * 'trail' | 'cycling'. Added in `0010`; existing custom types were mapped by
+   * name and anything unclear became 'walking', the lowest estimate, which
+   * Settings can change.
+   */
+  kind: text('kind').$type<CardioKind>().notNull().default('walking'),
   isDefault: integer('is_default', { mode: 'boolean' }).notNull(),
   weeklyDistanceGoalM: integer('weekly_distance_goal_m'),
   weeklySessionGoal: integer('weekly_session_goal'),
@@ -579,6 +587,23 @@ export const cardioTrackPoints = sqliteTable('cardio_track_points', {
   /** As reported by the OS. Used to reject fixes that drifted. */
   accuracyM: real('accuracy_m'),
   speedMps: real('speed_mps'),
+  /**
+   * Moving time at this fix, in seconds from the start — pauses excluded.
+   *
+   * Added in `0010`. `recorded_at` is wall-clock time, and a gap between two
+   * fixes does not say whether it was a pause: the 5 m distance filter means
+   * standing still produces no fixes either. The charts' time axis needs
+   * moving time, so it is recorded as each fix arrives. Null on points saved
+   * before `0010`, which fall back to their wall-clock offset.
+   */
+  movingSeconds: real('moving_seconds'),
+  /**
+   * Which stretch of the recording this fix belongs to — 0, then +1 after
+   * every resume. The route is drawn as one line per segment so a pause is
+   * not a straight line across the map, and distance is never measured from
+   * the last fix before a pause to the first one after it.
+   */
+  segment: integer('segment').notNull().default(0),
 }, (t) => [
   index('ix_cardio_track_points_session').on(t.sessionId),
 ]);

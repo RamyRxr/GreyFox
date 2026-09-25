@@ -2,6 +2,7 @@ import { isNotNull } from 'drizzle-orm';
 import { useMemo } from 'react';
 
 import { db } from './client';
+import type { CardioKind } from '@/types';
 import { newEntity } from './entity';
 import { categoryColors } from '@/theme';
 import {
@@ -101,7 +102,19 @@ const MEASUREMENT_OPTIONS = [
   },
 ];
 
-const CARDIO_TYPES = ['Walking', 'Running'];
+/**
+ * The four activities a fresh install starts with, one per calorie model.
+ *
+ * `0010` adds the same four to an install that was seeded before it existed
+ * — skipping any kind the user already has — so a fresh install and an
+ * upgraded one end up with the same list. Keep the two in step.
+ */
+const CARDIO_TYPES: { name: string; kind: CardioKind; description: string }[] = [
+  { name: 'Walking', kind: 'walking', description: 'Easy pace on flat ground' },
+  { name: 'Running', kind: 'running', description: 'Road or track, flat ground' },
+  { name: 'Trail running', kind: 'trail', description: 'Rough ground: forest, rocks, sand, hills' },
+  { name: 'Cycling', kind: 'cycling', description: 'Bike rides, road or path' },
+];
 
 /**
  * Writes the starting rows, once, or returns immediately if it already has.
@@ -168,10 +181,11 @@ export function runFirstRunSeed(): void {
     ).run();
 
     tx.insert(cardioTypes).values(
-      CARDIO_TYPES.map((name, index) => ({
+      CARDIO_TYPES.map(({ name, kind, description }, index) => ({
         ...entity(),
         name,
-        description: null,
+        description,
+        kind,
         isDefault: true,
         weeklyDistanceGoalM: null,
         weeklySessionGoal: null,
