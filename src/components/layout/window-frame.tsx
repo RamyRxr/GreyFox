@@ -25,8 +25,11 @@ interface Props {
    * `tall` keeps a floor under that — a browser whose list is empty still
    * reads as a place you are searching in rather than as a message. `full`
    * takes everything, for a window you work in rather than glance at.
+   * `large` is nine tenths of that, sitting low with the page still showing
+   * above it — for a window that is big because it has a lot in it, not
+   * because it replaces the screen.
    */
-  size?: 'fit' | 'tall' | 'full';
+  size?: 'fit' | 'tall' | 'large' | 'full';
   /**
    * Controls in the head, before the close button.
    *
@@ -138,6 +141,7 @@ export function WindowFrame({
           style={[
             styles.window,
             size === 'tall' && styles.windowTall,
+            size === 'large' && styles.windowLarge,
             size === 'full' && styles.windowFull,
             lift > 0 && { transform: [{ translateY: -lift }] },
           ]}
@@ -233,6 +237,8 @@ const useStyles = makeStyles((t) => ({
   },
   /* A floor, not a height: it still grows past this to the cap above. */
   windowTall: { minHeight: '80%' },
+  /* Nine tenths of the height, pushed to the bottom so the page shows at the top. */
+  windowLarge: { height: '90%', marginTop: 'auto' },
   windowFull: { flex: 1 },
   head: {
     flexDirection: 'row',
