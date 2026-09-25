@@ -1,3 +1,4 @@
+export * from './cardio-alerts';
 export * from './cardio-clock';
 export * from './cardio-energy';
 export * from './cardio-series';

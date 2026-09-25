@@ -5,6 +5,7 @@ import {
   timelineCalories, calorieCurve, scaleCurve, averageSpeedKmh, liveSpeedKmh,
   kmSplits, LIVE_SPEED_WINDOW_SECONDS, MIN_PARTIAL_SPLIT_M,
   type SeriesPoint, type Timeline,
+  kmMarks,
 } from '../cardio-series';
 import { sessionCalories } from '../cardio-energy';
 
@@ -435,5 +436,36 @@ describe('kmSplits', () => {
 
   test('no distance means no splits', () => {
     expect(kmSplits({ samples: [], durationSeconds: 0, distanceM: 0 })).toEqual([]);
+  });
+});
+
+describe('kmMarks', () => {
+  /*
+    The moment each whole km was reached, so a session restored after the app
+    was killed measures its next km split from the right place.
+  */
+  it('marks each whole km at the moment the route first reached it', () => {
+    const timeline = {
+      samples: [
+        { seconds: 0, metres: 0, segment: 0 },
+        { seconds: 400, metres: 1200, segment: 0 },
+        { seconds: 800, metres: 2100, segment: 0 },
+      ],
+      durationSeconds: 900,
+      distanceM: 2100,
+    };
+    const marks = kmMarks(timeline);
+    expect(marks.map((mark) => mark.metres)).toEqual([1000, 2000]);
+    expect(marks[0].seconds).toBeCloseTo(333.33, 1);
+    expect(marks[1].seconds).toBeCloseTo(400 + (800 / 900) * 400, 5);
+  });
+
+  it('marks nothing short of a km, or on an empty route', () => {
+    expect(kmMarks({ samples: [], durationSeconds: 0, distanceM: 0 })).toEqual([]);
+    expect(kmMarks({
+      samples: [{ seconds: 0, metres: 0, segment: 0 }, { seconds: 100, metres: 400, segment: 0 }],
+      durationSeconds: 100,
+      distanceM: 400,
+    })).toEqual([]);
   });
 });

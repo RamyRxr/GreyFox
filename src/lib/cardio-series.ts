@@ -421,6 +421,23 @@ function secondsAtDistance(samples: readonly TimelineSample[], targetMetres: num
  * rather than time-based — a pace table answers "how long did each
  * kilometre take", which only makes sense sliced by distance.
  */
+/**
+ * The moving time at which the route first reached each whole kilometre.
+ *
+ * Where a restored session's next km split has to be measured from: the run
+ * alerts announce "last km 6:15", and after the app is killed and the session
+ * put back, the km before must be where it really was, not zero.
+ */
+export function kmMarks(timeline: Timeline): { metres: number; seconds: number }[] {
+  const { samples, distanceM } = timeline;
+  if (samples.length === 0 || !(distanceM > 0)) return [];
+  const whole = Math.floor(distanceM / METRES_PER_KM);
+  return Array.from({ length: whole }, (_, index) => {
+    const metres = (index + 1) * METRES_PER_KM;
+    return { metres, seconds: secondsAtDistance(samples, metres) };
+  });
+}
+
 export function kmSplits(timeline: Timeline): KmSplit[] {
   const { samples, distanceM } = timeline;
   if (samples.length === 0 || distanceM <= 0) return [];
