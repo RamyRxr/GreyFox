@@ -57,3 +57,15 @@ export function restoreRecovery(
   if (!previousExists) return 'tidy';
   return liveExists ? 'finish' : 'putBack';
 }
+
+/**
+ * A `file://` URI for an absolute path.
+ *
+ * `expo-sqlite` reports its folder, `defaultDatabaseDirectory`, as a plain
+ * path on both platforms, and the `expo-file-system` classes take only URIs.
+ * Handed the bare path, Android throws "URI is not absolute" — which, run at
+ * launch, stopped the app from opening at all.
+ */
+export function fileUriFromPath(path: string): string {
+  return path.startsWith('file://') ? path : `file://${encodeURI(path)}`;
+}

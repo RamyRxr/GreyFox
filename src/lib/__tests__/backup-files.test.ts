@@ -1,4 +1,6 @@
-import { chunkLengths, isSafeMediaName, restoreRecovery } from '../backup-files';
+import {
+  chunkLengths, fileUriFromPath, isSafeMediaName, restoreRecovery,
+} from '../backup-files';
 
 describe('chunkLengths', () => {
   test('a file smaller than a chunk is one part', () => {
@@ -52,5 +54,20 @@ describe('restoreRecovery', () => {
 
   test('the restored database is in: the restore is finished, not undone', () => {
     expect(restoreRecovery(true, true)).toBe('finish');
+  });
+});
+
+describe('fileUriFromPath', () => {
+  test('turns the path SQLite reports into a URI the file system takes', () => {
+    expect(fileUriFromPath('/data/user/0/com.ramyrxr.greyfox/files/SQLite'))
+      .toBe('file:///data/user/0/com.ramyrxr.greyfox/files/SQLite');
+  });
+
+  test('leaves a URI as it is', () => {
+    expect(fileUriFromPath('file:///data/files/SQLite')).toBe('file:///data/files/SQLite');
+  });
+
+  test('escapes what a URI cannot hold bare', () => {
+    expect(fileUriFromPath('/var/My Documents/SQLite')).toBe('file:///var/My%20Documents/SQLite');
   });
 });

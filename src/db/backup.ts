@@ -8,7 +8,7 @@ import {
 } from './backup-media';
 import { sqlite } from './client';
 import {
-  databaseFile, dropPrevious, putBackDatabase, RESTORE_NAME, swapInDatabase,
+  databaseFile, databasePath, dropPrevious, putBackDatabase, RESTORE_NAME, swapInDatabase,
 } from './database-file';
 import { stamp } from './entity';
 import { updateSettings } from './repositories/settings';
@@ -91,7 +91,7 @@ export async function exportBackup(): Promise<string | null> {
   // Single-quoted and with any quote in the path doubled — the path is built
   // here rather than taken from the user, but `VACUUM INTO` takes a string
   // literal and there is no bind parameter for it.
-  const path = draft.uri.replace('file://', '');
+  const path = databasePath(EXPORT_NAME);
   sqlite.execSync(`VACUUM INTO '${path.replace(/'/g, "''")}'`);
 
   const exportedAt = stamp();

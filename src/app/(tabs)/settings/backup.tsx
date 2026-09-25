@@ -68,7 +68,9 @@ export default function BackupSettingsScreen() {
         `${summary.workouts} workouts`,
         `${summary.cardioSessions} cardio sessions`,
         // Only when there are any: a backup from before media was carried has none to count.
-        ...(summary.mediaFiles > 0 ? [`${summary.mediaFiles} photos and clips`] : []),
+        ...(summary.mediaFiles > 0
+          ? [`${summary.mediaFiles} ${summary.mediaFiles === 1 ? 'photo or clip' : 'photos and clips'}`]
+          : []),
       ];
       Alert.alert(
         'Replace everything on this device?',
@@ -152,9 +154,8 @@ export default function BackupSettingsScreen() {
       <Button label={busy ? 'Working…' : 'Export now'} onPress={runExport} />
 
       <Text style={styles.note}>
-        The export is the database itself. Exercise photos and recorded GPS
-        routes are not in it yet — neither is stored on disk until those
-        features land.
+        One file holds everything: every entry, every recorded route, and the
+        photos and clips on each exercise. Keep it somewhere that is not this phone.
       </Text>
     </Screen>
   );

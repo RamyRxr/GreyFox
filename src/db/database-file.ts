@@ -1,10 +1,10 @@
-import { Directory, File } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { defaultDatabaseDirectory } from 'expo-sqlite';
 
 import {
   discardStagedMedia, dropPreviousMedia, putBackMedia, swapInMedia,
 } from './backup-media';
-import { restoreRecovery } from '@/lib';
+import { fileUriFromPath, restoreRecovery } from '@/lib';
 
 /**
  * The database's files, and replacing them without ever having none.
@@ -26,8 +26,16 @@ export const RESTORE_NAME = 'greyfox-restore.db';
 /** Where a restore keeps the live database until the restore has worked. */
 const PREVIOUS_NAME = 'greyfox-previous.db';
 
+/** SQLite's folder as the URI `expo-file-system` needs — see `fileUriFromPath`. */
+const DATABASE_DIRECTORY = fileUriFromPath(defaultDatabaseDirectory);
+
 export function databaseFile(name: string): File {
-  return new File(new Directory(defaultDatabaseDirectory), name);
+  return new File(DATABASE_DIRECTORY, name);
+}
+
+/** The same file as a plain path, for SQL that names a file itself (`VACUUM INTO`). */
+export function databasePath(name: string): string {
+  return `${defaultDatabaseDirectory}/${name}`;
 }
 
 /** Sets the live database aside and moves the restored one into its place. Connection closed first. */
@@ -62,9 +70,21 @@ export function dropPrevious(): void {
  * the restore and delete the real data. A launch that stops is recoverable;
  * that is not. Finishing and tidying are best effort: a clip left in staging
  * is worth less than an app that opens.
+ *
+ * **Not being able to look is not a reason to stop.** If the files cannot even
+ * be checked, nothing is moved on a guess and the app opens as it would have
+ * without this. The check failing is how this shipped once — every launch
+ * crashed on it — and a safety net must not be the thing that breaks the app.
  */
 export function recoverInterruptedRestore(): void {
-  switch (restoreRecovery(databaseFile(PREVIOUS_NAME).exists, databaseFile(DATABASE_NAME).exists)) {
+  let plan: ReturnType<typeof restoreRecovery>;
+  try {
+    plan = restoreRecovery(databaseFile(PREVIOUS_NAME).exists, databaseFile(DATABASE_NAME).exists);
+  } catch {
+    return;
+  }
+
+  switch (plan) {
     case 'putBack':
       putBackDatabase();
       bestEffort(putBackMedia);
