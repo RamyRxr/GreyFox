@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
@@ -118,17 +118,8 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
         The alert just heard, on screen as well — the same words as the
         notification, for when the window is open and the phone in a hand.
       */}
-      {active.lastAlert && now - active.lastAlert.at < BANNER_MS ? (
-        <Animated.View
-          key={active.lastAlert.at}
-          entering={FadeIn.duration(motion.normal)}
-          exiting={FadeOut.duration(motion.normal)}
-          style={styles.banner}
-          accessibilityLiveRegion="polite"
-        >
-          <BellRingingIcon size={15} color={colors.accent} weight="fill" />
-          <Text style={styles.bannerText}>{active.lastAlert.text}</Text>
-        </Animated.View>
+      {active.lastAlert ? (
+        <AlertBanner key={active.lastAlert.at} text={active.lastAlert.text} at={active.lastAlert.at} />
       ) : null}
 
       {active.points.length > 1 ? (
@@ -207,6 +198,38 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
         )
       ) : null}
     </WindowFrame>
+  );
+}
+
+/**
+ * One alert's banner, gone after `BANNER_MS`.
+ *
+ * On its own timer rather than the live clock's tick: that tick stops while
+ * the session is paused, and a banner timed by it would stay up for the whole
+ * pause — hear "1 km", press Pause, and it never leaves. Keyed on the alert,
+ * so each new one starts its own five seconds.
+ */
+function AlertBanner({ text, at }: { text: string; at: number }) {
+  const styles = useStyles();
+  const [expired, setExpired] = useState(() => Date.now() - at >= BANNER_MS);
+
+  useEffect(() => {
+    if (expired) return;
+    const id = setTimeout(() => setExpired(true), Math.max(0, BANNER_MS - (Date.now() - at)));
+    return () => clearTimeout(id);
+  }, [at, expired]);
+
+  if (expired) return null;
+  return (
+    <Animated.View
+      entering={FadeIn.duration(motion.normal)}
+      exiting={FadeOut.duration(motion.normal)}
+      style={styles.banner}
+      accessibilityLiveRegion="polite"
+    >
+      <BellRingingIcon size={15} color={colors.accent} weight="fill" />
+      <Text style={styles.bannerText}>{text}</Text>
+    </Animated.View>
   );
 }
 

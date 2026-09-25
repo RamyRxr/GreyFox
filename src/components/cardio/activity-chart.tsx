@@ -30,6 +30,12 @@ const HEIGHT = 150;
 const TOOLTIP_W = 150;
 /** Four steps up the axis at most — enough to read a value off, few enough to stay quiet. */
 const MAX_SECTIONS = 4;
+/**
+ * How far a tap may land from a bar and still read it. A month's bars are
+ * about nine points apart, a quarter of a fingertip; a tap on an empty day
+ * reads the nearest day that has something within reach instead of nothing.
+ */
+const TAP_REACH = 20;
 
 interface Props {
   sessions: readonly SessionLike[];
@@ -112,9 +118,22 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
     const index = Math.floor((locationX - AXIS_W) / slotW);
     return index >= 0 && index < count ? index : null;
   };
+  /** The slot a tap means: the one under it if it has something, else the nearest that does, within reach. */
+  const slotFor = (locationX: number): number | null => {
+    const under = indexFor(locationX);
+    if (under !== null && slots[under].sessions > 0) return under;
+    let best: number | null = null;
+    slots.forEach((slot, index) => {
+      if (slot.sessions === 0) return;
+      const distance = Math.abs(xCentre(index) - locationX);
+      if (distance > TAP_REACH) return;
+      if (best === null || distance < Math.abs(xCentre(best) - locationX)) best = index;
+    });
+    return best;
+  };
   const take = (locationX: number) => {
-    const index = indexFor(locationX);
-    if (index === null || slots[index].sessions === 0) {
+    const index = slotFor(locationX);
+    if (index === null) {
       chartFocus.release(chartId);
       return;
     }
