@@ -84,36 +84,6 @@ async function pickMedia(
 }
 
 /**
- * The "+" that belongs to the media section, for the rule above it.
- *
- * It used to be a third dashed tile sitting inside the row beside the Photo
- * and Video slots, which made three controls that look alike mean two
- * different things: two of them say *what is missing*, and the third is
- * simply the way to add anything. Moving it onto the section rule — where
- * every other section in this app keeps its control — leaves the row saying
- * only one thing.
- */
-export function MediaAddButton({ onAdd }: { onAdd: Props['onAdd'] }) {
-  const styles = useStyles();
-
-  const add = async () => {
-    for (const item of await pickMedia()) onAdd(item.kind, item.uri);
-  };
-
-  return (
-    <Pressable
-      style={styles.sectionAdd}
-      onPress={add}
-      hitSlop={10}
-      accessibilityRole="button"
-      accessibilityLabel="Add a photo or video"
-    >
-      <PlusIcon size={14} color={colors.accent} weight="bold" />
-    </Pressable>
-  );
-}
-
-/**
  * Photos and clips for an exercise, with slots for the ones not added yet.
  *
  * **Empty slots, not an empty box.** A section that renders nothing until it
@@ -308,15 +278,4 @@ const useStyles = makeStyles((t) => ({
   slotPressed: { opacity: 0.6 },
   slotLabel: { ...typography.caption, fontSize: 12, color: t.colors.accent },
   slotLabelMuted: { color: t.colors.textMuted },
-  /* On the section rule, so it sits level with the label beside it. */
-  sectionAdd: {
-    width: 26,
-    height: 26,
-    borderRadius: t.radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.accentMuted,
-    borderWidth: 1,
-    borderColor: t.colors.accent + '55',
-  },
 }));

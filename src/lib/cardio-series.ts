@@ -207,7 +207,7 @@ export function metresAt(timeline: Timeline, seconds: number): number {
  * resolution every chart this feeds (calorie curve, speed-per-minute) shows
  * data at.
  */
-export const BUCKET_SECONDS = 60;
+const BUCKET_SECONDS = 60;
 
 /** One minute-wide slice of the timeline: how long it lasted, and how far it covered. */
 export interface Bucket {

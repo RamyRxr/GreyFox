@@ -5,7 +5,7 @@ import { formatClock, formatKcal, formatKm, type CardioTarget, type TargetProgre
 import { makeStyles, typography } from '@/theme';
 
 /** A target in its own unit: "5.00 km", "300 kcal", "00:45:00". */
-export function formatTargetAmount(target: CardioTarget, amount: number): string {
+function formatTargetAmount(target: CardioTarget, amount: number): string {
   switch (target.kind) {
     case 'distance': return formatKm(amount);
     case 'calories': return formatKcal(amount);

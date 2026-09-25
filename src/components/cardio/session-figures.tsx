@@ -12,7 +12,7 @@ type Figures = Pick<
 >;
 
 /** "4.20 / 5.00 km" — done over target, in the target's own unit. */
-export function targetAgainst(target: CardioTarget, session: Figures): string {
+function targetAgainst(target: CardioTarget, session: Figures): string {
   switch (target.kind) {
     case 'distance':
       return `${(session.distanceM / 1000).toFixed(2)} / ${formatKm(target.metres)}`;

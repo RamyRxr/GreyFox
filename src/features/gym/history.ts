@@ -2,11 +2,9 @@ import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
 import * as repo from '@/db/repositories/gym';
-import { countSets, loadKg, todayKey, volumeKg } from '@/lib';
-import { useWeightOn, useWeightResolver } from '@/features/body';
-import { useWorkoutStore } from '@/stores/workout';
+import { countSets, loadKg, volumeKg } from '@/lib';
+import { useWeightResolver } from '@/features/body';
 import { measurementBasis, useAllExercises, useMeasurementOptions } from './library';
-import { toWorkoutSets } from './entry';
 import { useWorkoutTemplates } from './templates';
 import type {
   Exercise, ExerciseHistoryEntry, MeasurementKind, WorkoutSession, WorkoutTemplate,
@@ -83,11 +81,6 @@ export function useWorkoutHistory(): WorkoutSession[] {
     () => assembleHistoryOnce(rows, entries, sets, exercises, templates),
     [rows, entries, sets, exercises, templates],
   );
-}
-
-export function useWorkoutSession(date: string | undefined): WorkoutSession | undefined {
-  const history = useWorkoutHistory();
-  return useMemo(() => history.find((session) => session.date === date), [history, date]);
 }
 
 /**
@@ -321,11 +314,6 @@ export function useLastPerformedAll(): Record<string, LastPerformed> {
   });
 }
 
-export function useLastPerformed(exerciseId: string | undefined): LastPerformed | undefined {
-  const all = useLastPerformedAll();
-  return exerciseId ? all[exerciseId] : undefined;
-}
-
 /** The "Last: 3×8 · 40 kg" line under an exercise not yet logged today. */
 export function useLastSessionSummary(): Record<string, string> {
   const all = useLastPerformedAll();
@@ -336,26 +324,6 @@ export function useLastSessionSummary(): Record<string, string> {
     }
     return out;
   }, [all]);
-}
-
-const bestWeightsOnce = onceFrom<Record<string, number>>();
-
-/** The heaviest set ever logged, per exercise. */
-export function useBestWeights(): Record<string, number> {
-  const history = useWorkoutHistory();
-  const load = useLoadResolver();
-  return bestWeightsOnce([history, load], () => {
-    const out: Record<string, number> = {};
-    for (const session of history) {
-      for (const entry of session.entries) {
-        for (const set of entry.sets) {
-          const kg = load(entry.exerciseId, session.date, set);
-          out[entry.exerciseId] = Math.max(out[entry.exerciseId] ?? 0, kg);
-        }
-      }
-    }
-    return out;
-  });
 }
 
 const bestSetsOnce = onceFrom<Record<string, { reps: number; weightKg: number }>>();
@@ -433,46 +401,6 @@ export function useTopSetSeries(points: number = 6): Record<string, number[]> {
   });
 }
 
-export function useBestWeight(exerciseId: string | undefined): number {
-  const all = useBestWeights();
-  return exerciseId ? all[exerciseId] ?? 0 : 0;
-}
-
-/**
- * Volume per muscle group from today's workout.
- *
- * Surfacing it on the group tiles is what turns the Gym tab from a directory
- * into something that shows which groups are being neglected. It covers today
- * only — the label says so rather than implying a week of data.
- */
-export function useVolumeByGroup(): Record<string, number> {
-  const entries = useWorkoutStore((state) => state.entries);
-  const exercises = useAllExercises();
-  const options = useMeasurementOptions();
-  /*
-    Today's weight, because this counts today's workout. A set of pull-ups
-    moves you, and without this it moved nothing.
-  */
-  const bodyweight = useWeightOn(todayKey());
-
-  return useMemo(() => {
-    const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-    const totals: Record<string, number> = {};
-    for (const entry of entries) {
-      const exercise = byId.get(entry.exerciseId);
-      if (!exercise) continue;
-      const kg = volumeKg(
-        toWorkoutSets(entry),
-        measurementBasis(options, exercise.measurementKind),
-        bodyweight,
-      );
-      if (kg <= 0) continue;
-      totals[exercise.muscleGroupId] = (totals[exercise.muscleGroupId] ?? 0) + kg;
-    }
-    return totals;
-  }, [entries, exercises, options, bodyweight]);
-}
-
 /**
  * The sessions already finished on a given day.
  *
@@ -509,16 +437,6 @@ export function useAllGymMinutes(): Record<string, number> {
     return out;
   }, [history]);
 }
-
-export function useGymMinutes(date: string): number {
-  return useAllGymMinutes()[date] ?? 0;
-}
-
-/*
-  Re-exported so a screen reading a session's arithmetic imports it from the
-  same place as the rest of that arithmetic, rather than knowing that two of
-  the functions happen to be pure enough to live in `lib`.
-*/
 
 /**
  * What history says about one template: how often it has been run, and how

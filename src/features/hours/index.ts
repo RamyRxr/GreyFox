@@ -136,10 +136,6 @@ export function useSetAllHourTargetsOnGraph() {
   return guard(hours.setAllHourTargetsOnGraph);
 }
 
-export function useReorderHourCategories() {
-  return guard(hours.reorderHourCategories);
-}
-
 export function useRestoreAllHourCategories() {
   return guard(hours.restoreAllHourCategories);
 }

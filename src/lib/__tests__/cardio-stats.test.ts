@@ -1,6 +1,6 @@
 import type { DateKey } from '@/types';
 import {
-  weekSummary, activityStats, activityRecords, sessionsByDay, distanceByDay, distanceByMonth,
+  weekSummary, activityStats, activityRecords, sessionsByDay,
   totalsByDay, totalsByMonth,
   type SessionLike,
 } from '../cardio-stats';
@@ -196,64 +196,6 @@ describe('sessionsByDay', () => {
     sessionsByDay(sessions);
 
     expect(sessions).toEqual(copy);
-  });
-});
-
-describe('distanceByDay', () => {
-  test('metres per date, zero for days with nothing logged', () => {
-    const dates: DateKey[] = ['2026-01-01', '2026-01-02', '2026-01-03'];
-    const sessions = [session({ sessionDate: '2026-01-01', distanceM: 4000 })];
-
-    expect(distanceByDay(sessions, null, dates)).toEqual([4000, 0, 0]);
-  });
-
-  test('sums multiple sessions on the same day', () => {
-    const dates: DateKey[] = ['2026-01-01'];
-    const sessions = [
-      session({ sessionDate: '2026-01-01', distanceM: 4000 }),
-      session({ sessionDate: '2026-01-01', distanceM: 1000 }),
-    ];
-
-    expect(distanceByDay(sessions, null, dates)).toEqual([5000]);
-  });
-
-  test('filters by type', () => {
-    const dates: DateKey[] = ['2026-01-01'];
-    const sessions = [
-      session({ cardioTypeId: 'run', sessionDate: '2026-01-01', distanceM: 4000 }),
-      session({ cardioTypeId: 'bike', sessionDate: '2026-01-01', distanceM: 9000 }),
-    ];
-
-    expect(distanceByDay(sessions, 'run', dates)).toEqual([4000]);
-    expect(distanceByDay(sessions, null, dates)).toEqual([13_000]);
-  });
-});
-
-describe('distanceByMonth', () => {
-  test('twelve values, metres per month', () => {
-    const sessions = [
-      session({ sessionDate: '2026-01-15', distanceM: 4000 }),
-      session({ sessionDate: '2026-01-20', distanceM: 1000 }),
-      session({ sessionDate: '2026-03-01', distanceM: 2000 }),
-      session({ sessionDate: '2025-01-15', distanceM: 9999 }), // wrong year — excluded
-    ];
-
-    const totals = distanceByMonth(sessions, null, 2026);
-
-    expect(totals).toHaveLength(12);
-    expect(totals[0]).toBe(5000);
-    expect(totals[1]).toBe(0);
-    expect(totals[2]).toBe(2000);
-  });
-
-  test('filters by type', () => {
-    const sessions = [
-      session({ cardioTypeId: 'run', sessionDate: '2026-06-01', distanceM: 5000 }),
-      session({ cardioTypeId: 'bike', sessionDate: '2026-06-01', distanceM: 20_000 }),
-    ];
-
-    expect(distanceByMonth(sessions, 'run', 2026)[5]).toBe(5000);
-    expect(distanceByMonth(sessions, null, 2026)[5]).toBe(25_000);
   });
 });
 

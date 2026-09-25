@@ -95,25 +95,3 @@ export function moveTodo(date: DateKey, id: string, direction: -1 | 1): void {
       .run();
   });
 }
-
-/**
- * Commits a whole new order — what a finished drag produces.
- *
- * Anything the caller did not mention keeps its place at the end rather than
- * being dropped: a reorder must never be able to lose a task.
- */
-export function reorderTodos(date: DateKey, ids: string[]): void {
-  const all = todosForDateQuery(date).all();
-  const mentioned = new Set(ids);
-  const ordered = [...ids, ...all.filter((todo) => !mentioned.has(todo.id)).map((t) => t.id)];
-
-  const now = stamp();
-  db.transaction((tx) => {
-    ordered.forEach((todoId, index) => {
-      tx.update(todos)
-        .set({ sortOrder: index, updatedAt: now })
-        .where(eq(todos.id, todoId))
-        .run();
-    });
-  });
-}

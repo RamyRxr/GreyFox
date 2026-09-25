@@ -34,8 +34,3 @@ export function useRemoveTodo() {
 export function useMoveTodo() {
   return guard(repo.moveTodo);
 }
-
-/** Commit a whole new order — what a finished drag produces. */
-export function useReorderTodos() {
-  return guard(repo.reorderTodos);
-}

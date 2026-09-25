@@ -6,19 +6,6 @@
  * metric-only, so there is no unit branching.
  */
 
-/** `7.5` -> `"7.5 h"`. Null means nothing logged, which reads as an em dash. */
-export function formatHours(hours: number | null | undefined): string | null {
-  if (hours === null || hours === undefined) return null;
-  return `${hours.toFixed(1)} h`;
-}
-
-/**
- * Weight, always kilograms.
- *
- * Large totals get thousands separators rather than being converted to tonnes:
- * sets are logged in kg, so reporting volume in anything else forces the reader
- * to do arithmetic to relate the total back to what they lifted.
- */
 /**
  * A number with its decimal only when it has one — `7`, not `7.0`.
  *
@@ -30,6 +17,13 @@ export function formatNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
+/**
+ * Weight, always kilograms.
+ *
+ * Large totals get thousands separators rather than being converted to tonnes:
+ * sets are logged in kg, so reporting volume in anything else forces the reader
+ * to do arithmetic to relate the total back to what they lifted.
+ */
 export function formatKg(kg: number): string {
   const rounded = Math.round(kg * 10) / 10;
   const decimals = Number.isInteger(rounded) ? 0 : 1;

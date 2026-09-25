@@ -154,17 +154,6 @@ export function entriesForDateQuery(date: DateKey) {
     .where(and(isNull(nutritionEntries.deletedAt), eq(nutritionEntries.entryDate, date)));
 }
 
-export function allEntriesQuery() {
-  return db
-    .select({
-      entryDate: nutritionEntries.entryDate,
-      fieldId: nutritionEntries.fieldId,
-      value: nutritionEntries.value,
-    })
-    .from(nutritionEntries)
-    .where(isNull(nutritionEntries.deletedAt));
-}
-
 /* -------------------------------------------------------------- assembly */
 
 type PerFoodRow = { foodId: string; fieldId: string; per100g: number };
@@ -638,48 +627,6 @@ function writeMealChildren(
     grams: item.grams,
   }));
   if (itemRows.length > 0) tx.insert(mealItems).values(itemRows).run();
-}
-
-/**
- * Logs a value against the day itself.
- *
- * **Adds to what is already there** rather than replacing it. The button says
- * "add a value", and two drinks logged separately are two drinks — the unique
- * index keeps one row per field per day, so the row accumulates.
- */
-export function addNutritionEntry(fieldId: string, date: DateKey, value: number): void {
-  const now = stamp();
-  const existing = db
-    .select({ id: nutritionEntries.id, value: nutritionEntries.value })
-    .from(nutritionEntries)
-    .where(and(eq(nutritionEntries.fieldId, fieldId), eq(nutritionEntries.entryDate, date)))
-    .limit(1)
-    .all();
-
-  if (existing.length > 0) {
-    db.update(nutritionEntries)
-      .set({ value: existing[0].value + value, deletedAt: null, updatedAt: now })
-      .where(eq(nutritionEntries.id, existing[0].id))
-      .run();
-    return;
-  }
-
-  db.insert(nutritionEntries)
-    .values({ ...newEntity(now), fieldId, entryDate: date, value })
-    .run();
-}
-
-/** Clears a directly-logged value for one field on one day. */
-export function clearNutritionEntry(fieldId: string, date: DateKey): void {
-  const now = stamp();
-  db.update(nutritionEntries)
-    .set({ deletedAt: now, updatedAt: now })
-    .where(and(
-      eq(nutritionEntries.fieldId, fieldId),
-      eq(nutritionEntries.entryDate, date),
-      isNull(nutritionEntries.deletedAt),
-    ))
-    .run();
 }
 
 /**

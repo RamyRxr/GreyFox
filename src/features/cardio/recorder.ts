@@ -108,7 +108,7 @@ function setGps(gps: GpsState): void {
  * which would make every run cost 0 kcal and look like a bug in the model
  * rather than a missing weigh-in.
  */
-export function sessionWeight(date: DateKey): { kg: number; isDefault: boolean } {
+function sessionWeight(date: DateKey): { kg: number; isDefault: boolean } {
   const logged = weightAt(bodyRepo.bodyWeightsQuery().all(), date);
   return logged !== null && logged > 0
     ? { kg: logged, isDefault: false }

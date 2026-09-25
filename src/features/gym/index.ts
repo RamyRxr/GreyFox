@@ -30,20 +30,18 @@ export {
   useAddMuscleGroup, useRenameMuscleGroup, useMoveMuscleGroup, useDeleteMuscleGroup,
 } from './library';
 
-export { useWorkoutTemplates, useUpdateTemplate, useTemplateActions } from './templates';
+export { useWorkoutTemplates, useTemplateActions } from './templates';
 
 export { useWorkout, useWorkoutEntry, useGymActions } from './session';
 
 export {
-  toWorkoutSets, isEntryComplete, isDraftSetEmpty, summariseEntry,
-  emptyDraftSet, emptyPart, volumeKg, topSetKg, countSets, groupSets,
+  toWorkoutSets, isEntryComplete, summariseEntry, emptyDraftSet, emptyPart, volumeKg,
 } from './entry';
 
 export {
-  useWorkoutHistory, useWorkoutSession, useSessionsOn, useTemplateHistory,
-  useAllGymMinutes, useGymMinutes,
-  useExerciseHistory, useLastPerformedAll, useLastPerformed, useLastSessionSummary,
-  useBestWeights, useBestWeight, useBestSets, useTopSetSeries, useVolumeByGroup,
+  useWorkoutHistory, useSessionsOn, useTemplateHistory, useAllGymMinutes,
+  useExerciseHistory, useLastPerformedAll, useLastSessionSummary,
+  useBestSets, useTopSetSeries,
   /*
     The load rule, as screens should reach it.
 

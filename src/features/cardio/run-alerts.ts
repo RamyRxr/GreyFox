@@ -40,7 +40,7 @@ function update(change: Partial<ActiveRecording>): void {
 }
 
 /** Where a session stands at a moving time, from its accepted samples. */
-export function progressAt(active: ActiveRecording, track: TrackState, movingSeconds: number): AlertProgress {
+function progressAt(active: ActiveRecording, track: TrackState, movingSeconds: number): AlertProgress {
   return {
     distanceM: track.distanceM,
     movingSeconds,

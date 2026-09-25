@@ -320,18 +320,6 @@ export function setAllHourTargetsOnGraph(showTargetOnGraph: boolean): void {
     .run();
 }
 
-export function reorderHourCategories(categoryIds: string[]): void {
-  const now = stamp();
-  db.transaction((tx) => {
-    categoryIds.forEach((id, index) => {
-      tx.update(hourCategories)
-        .set({ sortOrder: index, updatedAt: now })
-        .where(eq(hourCategories.id, id))
-        .run();
-    });
-  });
-}
-
 /**
  * Archive, never delete.
  *

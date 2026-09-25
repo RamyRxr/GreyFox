@@ -169,33 +169,6 @@ export function sessionsByDay<T extends Pick<SessionLike, 'sessionDate' | 'start
   return sorted;
 }
 
-/** Metres logged per date, in `dates` order — the Home-tab-style bar chart's data. */
-export function distanceByDay(
-  sessions: readonly SessionLike[],
-  typeId: string | null,
-  dates: readonly DateKey[],
-): number[] {
-  return dates.map((date) => sessions
-    .filter((session) => (typeId === null || session.cardioTypeId === typeId)
-      && session.sessionDate === date)
-    .reduce((total, session) => total + session.distanceM, 0));
-}
-
-/** Metres logged per month of `year`, January first — twelve values, always. */
-export function distanceByMonth(
-  sessions: readonly SessionLike[],
-  typeId: string | null,
-  year: number,
-): number[] {
-  return Array.from({ length: 12 }, (_, monthIndex) => {
-    const monthPrefix = `${year}-${String(monthIndex + 1).padStart(2, '0')}-`;
-    return sessions
-      .filter((session) => (typeId === null || session.cardioTypeId === typeId)
-        && session.sessionDate.startsWith(monthPrefix))
-      .reduce((total, session) => total + session.distanceM, 0);
-  });
-}
-
 /** One session that holds a record, with what the record card shows beside it. */
 export interface SessionRecord {
   sessionId: string;

@@ -156,14 +156,6 @@ function useNutritionEntries(date: DateKey = todayKey()): Record<string, number>
   }, [rows]);
 }
 
-export function useAddNutritionEntry() {
-  return guard(nutrition.addNutritionEntry);
-}
-
-export function useClearNutritionEntry() {
-  return guard(nutrition.clearNutritionEntry);
-}
-
 export function useMeals(date: DateKey = todayKey()): Meal[] {
   const byDate = useAllMeals();
   return useMemo(() => byDate[date] ?? [], [byDate, date]);

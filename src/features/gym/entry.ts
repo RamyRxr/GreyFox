@@ -1,4 +1,4 @@
-import { countSets, groupSets, parseNumber, topSetKg, volumeKg } from '@/lib';
+import { groupSets, parseNumber, topSetKg, volumeKg } from '@/lib';
 import type {
   DraftPart, DraftSet, MeasurementKind, WorkoutEntry, WorkoutSet,
 } from '@/types';
@@ -57,11 +57,6 @@ export function toWorkoutSets(entry: WorkoutEntry | undefined): WorkoutSet[] {
   return out;
 }
 
-/** A set with nothing typed into any of its parts. */
-export function isDraftSetEmpty(draft: DraftSet): boolean {
-  return draft.parts.every((part) => part.reps === '' && part.weightKg === '');
-}
-
 /** One empty part — what a new set, and a new drop, both start as. */
 export function emptyPart(): DraftPart {
   return { reps: '', weightKg: '' };
@@ -108,8 +103,7 @@ export function summariseEntry(
 /* ---------------------------------------------------------------- minutes */
 
 /*
-  Re-exported so a caller reading a session's arithmetic finds all of it in
-  one place, rather than knowing that two of the functions happen to be pure
-  enough to live in `lib`.
+  Re-exported so the workout screen reads a session's volume from the same
+  place as the rest of its arithmetic.
 */
-export { volumeKg, topSetKg, countSets, groupSets };
+export { volumeKg };

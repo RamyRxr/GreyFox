@@ -431,13 +431,3 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
     workoutHistory, volumeOf, sessions, weekStartsOn, period, offset,
   ]);
 }
-
-/**
- * This week's cardio distance per day.
- *
- * A thin wrapper the Cardio tab uses for its sparkline — it wants the current
- * week and nothing else, so it should not have to know about periods.
- */
-export function useWeekCardioKm(): number[] {
-  return usePeriodData('week', 0).cardioKm;
-}
