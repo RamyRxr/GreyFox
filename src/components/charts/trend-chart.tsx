@@ -5,6 +5,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import { chartFocus, useChartFocus } from './chart-focus';
+import { AXIS_W, ChartReading, LABEL_H, PAD_RIGHT, PAD_TOP, ReadingRow, YAxis } from './chart-parts';
 import { chart, colors, makeStyles, typography } from '@/theme';
 
 /** One line on the chart. */
@@ -51,14 +52,6 @@ interface Props {
   height?: number;
 }
 
-/** Width of the left gutter the y-axis labels sit in. */
-const AXIS_W = 34;
-/** Air on the right, so the last dot is not cut in half by the edge. */
-const PAD_RIGHT = 8;
-/** Air above the tallest point, so its dot is not clipped by the top rule. */
-const PAD_TOP = 12;
-/** Height of the strip under the plot that carries the x-axis labels. */
-const LABEL_H = 20;
 /** Horizontal rules, including the baseline. */
 const GRID_LINES = 5;
 const TOOLTIP_W = 158;
@@ -199,10 +192,6 @@ export function TrendChart({
     return Math.min(count - 1, Math.max(0, Math.round(ratio * (count - 1))));
   };
 
-  const tooltipLeft = active === null
-    ? 0
-    : Math.min(Math.max(xAt(active) - TOOLTIP_W / 2, 0), Math.max(0, width - TOOLTIP_W));
-
   return (
     <View style={styles.wrap}>
       <View
@@ -231,44 +220,7 @@ export function TrendChart({
               ) : null}
             </Defs>
 
-            {/* Horizontal rules, and the number each one stands for. */}
-            {ticks.map((tick, index) => {
-              const y = yAt(tick);
-              const isBase = index === ticks.length - 1;
-              return (
-                <Path
-                  key={`grid-${tick}`}
-                  d={`M ${AXIS_W} ${y} L ${width - PAD_RIGHT} ${y}`}
-                  stroke={isBase ? colors.divider : chart.grid}
-                  strokeWidth={isBase ? 1 : 1}
-                  opacity={isBase ? 1 : 0.6}
-                />
-              );
-            })}
-
-            {ticks.map((tick) => (
-              <SvgText
-                key={`tick-${tick}`}
-                x={AXIS_W - 7}
-                y={yAt(tick) + 3.5}
-                fill={colors.textFaint}
-                fontSize={12}
-                textAnchor="end"
-              >
-                {formatTick(tick)}
-              </SvgText>
-            ))}
-
-            {/*
-              The y axis itself. The library drew no vertical rule at all, so
-              the numbers in the gutter floated beside the plot rather than
-              measuring it.
-            */}
-            <Path
-              d={`M ${AXIS_W} ${PAD_TOP - 5} L ${AXIS_W} ${baseY}`}
-              stroke={colors.divider}
-              strokeWidth={1}
-            />
+            <YAxis ticks={ticks} yAt={yAt} width={width} />
 
             {/*
               Goals under the lines: a target is context, not a reading.
@@ -382,20 +334,21 @@ export function TrendChart({
         ) : null}
 
         {active !== null && width > 0 ? (
-          <View style={[styles.tooltip, { left: tooltipLeft }]} pointerEvents="none">
-            <Text style={styles.tooltipHead}>
-              {tooltipLabels?.[active] || labels[active] || `#${active + 1}`}
-            </Text>
+          <ChartReading
+            title={tooltipLabels?.[active] || labels[active] || `#${active + 1}`}
+            x={xAt(active)}
+            chartWidth={width}
+            width={TOOLTIP_W}
+          >
             {series.map((line) => (
-              <View key={line.id} style={styles.tooltipRow}>
-                <View style={[styles.dot, { backgroundColor: line.color }]} />
-                <Text style={styles.tooltipName} numberOfLines={1}>{line.name}</Text>
-                <Text style={styles.tooltipValue}>
-                  {format(line.values[active] ?? 0, decimals)}{unit ? ` ${unit}` : ''}
-                </Text>
-              </View>
+              <ReadingRow
+                key={line.id}
+                label={line.name}
+                value={`${format(line.values[active] ?? 0, decimals)}${unit ? ` ${unit}` : ''}`}
+                color={line.color}
+              />
             ))}
-          </View>
+          </ChartReading>
         ) : null}
       </View>
 
@@ -511,12 +464,6 @@ function niceCeiling(peak: number, divisions: number): number {
   return step * divisions;
 }
 
-/** Axis figures carry no unit — it is named once, in the section heading. */
-function formatTick(value: number): string {
-  if (value >= 1000) return `${Math.round(value / 100) / 10}k`;
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
 function format(value: number, decimals: number): string {
   return value.toFixed(decimals);
 }
@@ -528,37 +475,6 @@ function average(values: number[]): number {
 
 const useStyles = makeStyles((t) => ({
   wrap: { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.md, gap: t.spacing.md },
-
-  tooltip: {
-    position: 'absolute',
-    top: 0,
-    width: TOOLTIP_W,
-    gap: 3,
-    paddingVertical: t.spacing.sm,
-    paddingHorizontal: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-    borderTopColor: t.colors.edgeHighlight,
-  },
-  tooltipHead: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    color: t.colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  tooltipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tooltipName: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.textMuted },
-  tooltipValue: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: '600',
-    color: t.colors.text,
-    fontVariant: ['tabular-nums'],
-  },
 
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },

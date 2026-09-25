@@ -3,6 +3,9 @@ import { type LayoutChangeEvent, Text, View } from 'react-native';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 
 import { chartFocus, useChartFocus } from '../charts/chart-focus';
+import {
+  AXIS_W, ChartReading, LABEL_H, PAD_RIGHT, PAD_TOP, ReadingRow, YAxis,
+} from '../charts/chart-parts';
 import { PeriodNav } from '../layout/period-nav';
 import { axisScale } from './chart-kit';
 import type { ActivityView } from './window-stack';
@@ -11,15 +14,10 @@ import {
   dayOfWeek, formatDayLabel, formatDuration, formatKm, MONTH_LONG, MONTH_SHORT, periodDates,
   periodLabel, totalsByDay, totalsByMonth, WEEKDAY_SHORT, type PeriodSlot, type SessionLike,
 } from '@/lib';
-import { chart, colors, makeStyles, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
 
 const VIEWS = ['week', 'month', 'year'] as const;
 
-/* The Graphs chart's measurements, so the two read as one family. */
-const AXIS_W = 34;
-const PAD_RIGHT = 8;
-const PAD_TOP = 12;
-const LABEL_H = 20;
 const HEIGHT = 150;
 const TOOLTIP_W = 150;
 /** Four steps up the axis at most — enough to read a value off, few enough to stay quiet. */
@@ -136,9 +134,6 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
   };
 
   const total = km.reduce((sum, value) => sum + value, 0);
-  const tooltipLeft = active === null
-    ? 0
-    : Math.min(Math.max(xCentre(active) - TOOLTIP_W / 2, 0), Math.max(0, width - TOOLTIP_W));
 
   return (
     <View style={styles.wrap}>
@@ -164,37 +159,7 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
         >
           {width > 0 ? (
             <Svg width={width} height={HEIGHT + LABEL_H}>
-              {/* Rules, and the number each stands for. */}
-              {ticks.map((tick, index) => {
-                const y = yAt(tick);
-                const isBase = index === ticks.length - 1;
-                return (
-                  <Path
-                    key={`grid-${tick}`}
-                    d={`M ${AXIS_W} ${y} L ${width - PAD_RIGHT} ${y}`}
-                    stroke={isBase ? colors.divider : chart.grid}
-                    strokeWidth={1}
-                    opacity={isBase ? 1 : 0.6}
-                  />
-                );
-              })}
-              {ticks.map((tick) => (
-                <SvgText
-                  key={`tick-${tick}`}
-                  x={AXIS_W - 7}
-                  y={yAt(tick) + 3.5}
-                  fill={colors.textFaint}
-                  fontSize={12}
-                  textAnchor="end"
-                >
-                  {Number.isInteger(tick) ? String(tick) : tick.toFixed(1)}
-                </SvgText>
-              ))}
-              <Path
-                d={`M ${AXIS_W} ${PAD_TOP - 5} L ${AXIS_W} ${baseY}`}
-                stroke={colors.divider}
-                strokeWidth={1}
-              />
+              <YAxis ticks={ticks} yAt={yAt} width={width} />
 
               {/* One bar per slot, rounded where it ends and square on the baseline. */}
               {km.map((value, index) => {
@@ -235,14 +200,13 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
           ) : null}
 
           {active !== null && width > 0 ? (
-            <View style={[styles.tooltip, { left: tooltipLeft }]} pointerEvents="none">
-              <Text style={styles.tooltipHead}>{nameFor(active)}</Text>
-              <Reading label="Distance" value={formatKm(slots[active].distanceM)} />
-              <Reading label="Duration" value={formatDuration(slots[active].durationSeconds)} />
+            <ChartReading title={nameFor(active)} x={xCentre(active)} chartWidth={width} width={TOOLTIP_W}>
+              <ReadingRow label="Distance" value={formatKm(slots[active].distanceM)} />
+              <ReadingRow label="Duration" value={formatDuration(slots[active].durationSeconds)} />
               {slots[active].sessions > 1 ? (
-                <Reading label="Sessions" value={String(slots[active].sessions)} />
+                <ReadingRow label="Sessions" value={String(slots[active].sessions)} />
               ) : null}
-            </View>
+            </ChartReading>
           ) : null}
         </View>
 
@@ -250,16 +214,6 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
           {total > 0 ? 'km per ' + (view.period === 'year' ? 'month' : 'day') + ' · tap a bar for its day' : 'Nothing recorded in this period.'}
         </Text>
       </View>
-    </View>
-  );
-}
-
-function Reading({ label, value }: { label: string; value: string }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.tooltipRow}>
-      <Text style={styles.tooltipName}>{label}</Text>
-      <Text style={styles.tooltipValue}>{value}</Text>
     </View>
   );
 }
@@ -281,36 +235,5 @@ const useStyles = makeStyles((t) => ({
     fontSize: 12,
     color: t.colors.textFaint,
     paddingLeft: AXIS_W,
-  },
-  /* The Graphs chart's reading card. */
-  tooltip: {
-    position: 'absolute',
-    top: 0,
-    width: TOOLTIP_W,
-    gap: 3,
-    paddingVertical: t.spacing.sm,
-    paddingHorizontal: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-    borderTopColor: t.colors.edgeHighlight,
-  },
-  tooltipHead: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    color: t.colors.textSecondary,
-    textTransform: 'uppercase',
-  },
-  tooltipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tooltipName: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.textMuted },
-  tooltipValue: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: '600',
-    color: t.colors.text,
-    fontVariant: ['tabular-nums'],
   },
 }));
