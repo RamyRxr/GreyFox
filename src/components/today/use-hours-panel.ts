@@ -11,7 +11,8 @@ import {
   targetsOn, todayKey,
 } from '@/lib';
 import type { DateKey } from '@/types';
-import type { ActivityRing, Segment } from '@/components';
+import type { Ring as ActivityRing } from '../charts/progress-bars';
+import type { Segment } from '../charts/stacked-bar';
 
 /**
  * Everything the Today screen's hours panel runs on.

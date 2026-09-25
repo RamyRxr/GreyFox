@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { useSessionTrack } from './index';
+import { useSessionTrack } from './track';
 import { useBodyWeights } from '@/features/body';
 import {
   averageSpeedKmh, buildTimeline, calorieCurve, DEFAULT_BODY_WEIGHT_KG, kmSplits,

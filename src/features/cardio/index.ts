@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/cardio';
-import type { SeriesPoint } from '@/lib';
 import type { CardioKind, CardioSession, CardioType, DateKey } from '@/types';
 
 /** See the note in `features/hours` on why selectors never build anything. */
@@ -53,29 +52,6 @@ export function useUpdateCardioType() {
 }
 
 /**
- * The route of a saved session, oldest fix first, with the moving time and
- * segment each fix was recorded in.
- *
- * `SeriesPoint` is a `Fix` with two more fields, so the map, `buildTimeline`
- * and `trackDistanceM` all take it as it is. Points saved before `0010` have
- * no moving time; the series falls back to their wall-clock offsets.
- */
-export function useSessionTrack(sessionId: string | undefined): SeriesPoint[] {
-  const rows = useRows(repo.trackPointsQuery(sessionId ?? ''), [sessionId]);
-  return useMemo(
-    () => rows.map((row) => ({
-      latitude: row.latitude,
-      longitude: row.longitude,
-      accuracyM: row.accuracyM,
-      timestamp: Date.parse(row.recordedAt),
-      movingSeconds: row.movingSeconds,
-      segment: row.segment,
-    })),
-    [rows],
-  );
-}
-
-/**
  * Suggested activities offered when creating a type, each with the kind it
  * follows — picking "Ride Bike" should not leave it priced as a walk.
  *
@@ -108,3 +84,4 @@ export {
 } from './recorder';
 export { useActiveRecording, useLiveFigures, useNow, type LiveFigures } from './live';
 export { useSessionSeries, type SessionSeries } from './series';
+export { useSessionTrack } from './track';
