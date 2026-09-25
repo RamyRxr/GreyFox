@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 
+import { splitParts } from '@/lib';
 import { makeStyles, motion, typography } from '@/theme';
 
 export interface Segment {
@@ -27,6 +28,15 @@ interface Props {
  * is for writing, and they are genuinely different jobs.
  *
  * Widths ease outward on mount so the bar arrives rather than appearing.
+ *
+ * **Nothing here draws outside the track, whether or not the track clips.**
+ * The widths come from `splitParts`, which never lets them add up past the
+ * total — a day of targets over 24 h fills the bar and stops. And the outer
+ * ends are rounded by the parts themselves: the first part carries the left
+ * end, and the last carries the right end when it reaches it. They used to be
+ * square and rely on the track's rounded clip, which Android does not
+ * reliably apply to animated children, so square corners of colour showed
+ * past the rounded ends.
  */
 export function StackedBar({ segments, total, caption }: Props) {
   const styles = useStyles();
@@ -44,27 +54,35 @@ export function StackedBar({ segments, total, caption }: Props) {
     }).start();
   }, [grow]);
 
-  if (denominator <= 0) {
+  if (!(denominator > 0)) {
     return <View style={styles.track} />;
   }
+
+  const split = splitParts(segments.map((segment) => segment.value), denominator);
+  const lastIndex = split.parts.length - 1;
 
   return (
     <View style={styles.wrap}>
       <View style={styles.track}>
-        {segments
-          .filter((segment) => segment.value > 0)
-          .map((segment) => (
+        {split.parts.map((part, position) => {
+          const segment = segments[part.index];
+          return (
             <Animated.View
               key={segment.id}
-              style={{
-                backgroundColor: segment.color,
-                width: grow.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ['0%', `${(segment.value / denominator) * 100}%`],
-                }),
-              }}
+              style={[
+                position === 0 && styles.startEnd,
+                position === lastIndex && split.full && styles.finishEnd,
+                {
+                  backgroundColor: segment.color,
+                  width: grow.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0%', `${part.fraction * 100}%`],
+                  }),
+                },
+              ]}
             />
-          ))}
+          );
+        })}
       </View>
 
       <View style={styles.legend}>
@@ -88,9 +106,12 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     height: 10,
     borderRadius: t.radius.pill,
-    backgroundColor: t.colors.inset,
+    backgroundColor: t.colors.barTrack,
     overflow: 'hidden',
   },
+  /* The bar's rounded ends, carried by the parts at the ends — see above. */
+  startEnd: { borderTopLeftRadius: t.radius.pill, borderBottomLeftRadius: t.radius.pill },
+  finishEnd: { borderTopRightRadius: t.radius.pill, borderBottomRightRadius: t.radius.pill },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },

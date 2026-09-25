@@ -41,6 +41,7 @@ means one of four things; colour in a chart means identity and nothing else.**
 | `inset` | `#070911` | inputs and cells pressed back into a card |
 | `surface` | `#181d29` | cards, panels, the tab bar |
 | `raised` | `#252c3e` | sheets, windows and menus over a card |
+| `barTrack` | `#121722` | the empty part of the 24-hour split bar: a soft groove a few steps below the card, as the bar looked before the swap |
 | `divider` | `#2b3242` | dividers, outlines, input rings, empty tracks |
 | `edgeHighlight` | `rgba(255,255,255,0.05)` | the lit top edge of a raised surface |
 | `text` | `#e8ebf2` | headings and figures |
@@ -69,6 +70,7 @@ as a box; a shadow reads as lift.
 | `surface` | `#e7fcff` | cards — lighter than the ground, so a card lifts |
 | `inset` | `#cbdae6` | recessed cells — a step *below* the ground, so it reads on the page as well as on a card |
 | `raised` | `#f4feff` + shadow | sheets and windows; near white already, so it lifts by going whiter |
+| `barTrack` | `#cbdae6` | the split bar's empty track — the same as `inset` |
 | `divider` | `#94b8d2` | every line, and the full outline on a card |
 | `text` | `#000031` | headings and figures |
 | `textSecondary` | `rgba(0,0,49,0.72)` | body |

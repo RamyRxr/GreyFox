@@ -10,6 +10,7 @@ export * from './gps';
 export * from './periods';
 export * from './records';
 export * from './sets';
+export * from './split-bar';
 export * from './streak';
 export * from './targets';
 export * from './target-history';

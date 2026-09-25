@@ -32,6 +32,18 @@ const darkPalette = {
   surface: '#181d29',
   raised: '#252c3e',
 
+  /**
+   * The empty part of the 24-hour split bar — a soft groove, a few steps below
+   * the card it sits on.
+   *
+   * Its own token because it is the one track that has to stay quiet. It
+   * borrowed `inset` until the dark swap made `inset` near-black: the bar then
+   * read as a hole with colour sitting in it, rather than as one bar. This
+   * keeps the step the bar had before the swap — six or seven below the card
+   * — measured against the card it sits on now.
+   */
+  barTrack: '#121722',
+
   /*
     Neutral ramp — higher number is darker, matching the prototype's usage.
     The semantic names below are what components should use; these are here
@@ -191,6 +203,8 @@ export const lightColors: Colors = Object.freeze({
   bg: '#dee8ef',
   surface: '#e7fcff',
   inset: '#cbdae6',
+  /* Light mode's split-bar track is what it has always been: the inset. */
+  barTrack: '#cbdae6',
   /* A window over a card. Near-white already, so it lifts by going whiter. */
   raised: '#f4feff',
 
