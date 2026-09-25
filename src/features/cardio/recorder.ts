@@ -169,6 +169,19 @@ function noteSaved(ok: boolean): void {
   if (active && active.saveFailing === ok) update({ saveFailing: !ok });
 }
 
+/**
+ * Makes the location service match the session, whenever the app comes to
+ * the front: nothing running unless a session is.
+ *
+ * Every other stop is tied to an action — Pause, Finish, Discard — and if one
+ * of those failed to stop the service, nothing else would notice until a fix
+ * happened to arrive. This does not wait for one.
+ */
+export function reconcileLocation(): void {
+  const active = read();
+  if (active === null || active.clock.runningSince === null) void stopUpdates();
+}
+
 /** Writes whatever is pending now — for the app going to the background. */
 export function flushRecording(): void {
   const active = read();
@@ -267,7 +280,13 @@ async function startLocation(typeName: string): Promise<void> {
 async function stopUpdates(): Promise<void> {
   try {
     await serial(async () => {
-      if (await Location.hasStartedLocationUpdatesAsync(CARDIO_LOCATION_TASK)) {
+      /*
+        Checked again after stopping, and stopped once more if it is still
+        running: a service left behind keeps its "in progress" notification
+        up and the GPS on, for a session that has ended.
+      */
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (!(await Location.hasStartedLocationUpdatesAsync(CARDIO_LOCATION_TASK))) return;
         await Location.stopLocationUpdatesAsync(CARDIO_LOCATION_TASK);
       }
     });
@@ -452,7 +471,13 @@ export function startRecording({ type, target }: StartInput): string {
     },
   });
 
-  void startLocation(type.name).then(beginAlerts);
+  /*
+    The alerts' permission prompt after the location one — two prompts at
+    once is one too many — and whatever happened to the first.
+  */
+  void startLocation(type.name).finally(() => {
+    void beginAlerts();
+  });
   return sessionId;
 }
 

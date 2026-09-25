@@ -159,8 +159,19 @@ export async function beginAlerts(): Promise<void> {
   await armDurationTarget();
 }
 
-/** At Resume: the duration target, scheduled again for the time that is left. */
+/**
+ * At Resume: the channel and permission checked again, then the duration
+ * target scheduled for the time that is left.
+ *
+ * Checked again because a session put back after a crash never passed
+ * through Start in this run of the app — it may have been started on a build
+ * that had no alert channel at all, and a notification posted to a channel
+ * that does not exist is dropped without a word. Making the channel twice is
+ * harmless; Android keeps the first.
+ */
 export async function resumeAlerts(): Promise<void> {
+  const allowed = await prepareAlerts();
+  update({ alertsOnlyInApp: !allowed });
   await armDurationTarget();
 }
 

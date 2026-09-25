@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
-import { flushRecording, recoverRecording } from '@/features/cardio/recorder';
+import { flushRecording, reconcileLocation, recoverRecording } from '@/features/cardio/recorder';
 /*
   For its side effect: defines the background location task before anything
   renders. See the file for why that has to be module scope.
@@ -248,6 +248,7 @@ function useCardioRecovery(ready: boolean) {
 
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'background') flushRecording();
+      if (state === 'active') reconcileLocation();
     });
     return () => subscription.remove();
   }, [ready]);

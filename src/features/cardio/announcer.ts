@@ -3,6 +3,7 @@ import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 
 import { alertSpeech, alertText, type CardioAlert } from '@/lib';
+import { useCardioRecording } from '@/stores/cardio-recording';
 
 /**
  * How a run alert reaches someone with the phone in a pocket: a notification
@@ -32,17 +33,42 @@ const TARGET_ID = 'cardio-duration-target';
 /** A short double buzz: noticeable in a pocket, over before it is annoying. */
 const VIBRATION = [0, 250, 150, 250];
 
+/**
+ * Whether a scheduled duration-target alert still means anything: a session
+ * is running, and its target is a duration.
+ *
+ * Not "and not announced yet": in the foreground the app's own timer marks
+ * the target announced at the same moment the OS delivers this, and whichever
+ * lands first must not silence the other.
+ *
+ * A second line of defence behind cancelling. If a cancel at Pause, Finish or
+ * recovery ever failed, the alert would still arrive — and this is what keeps
+ * it from sounding "Target reached" over a session that is paused, finished
+ * or gone. (It can only decide while the app is open; see `cancelTargetAlert`
+ * for the retry that covers the rest.)
+ */
+function targetAlertStillDue(): boolean {
+  const active = useCardioRecording.getState().active;
+  return active !== null
+    && active.clock.runningSince !== null
+    && active.target.kind === 'duration';
+}
+
 /*
   Without a handler, a notification that arrives while the app is open is
-  delivered silently. Alerts should sound whether the screen is on or off.
+  delivered silently. Alerts should sound whether the screen is on or off —
+  except a duration alert that is no longer due, which is dropped whole.
 */
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const show = notification.request.identifier !== TARGET_ID || targetAlertStillDue();
+    return {
+      shouldShowBanner: show,
+      shouldShowList: show,
+      shouldPlaySound: show,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 /**
@@ -137,13 +163,24 @@ export async function scheduleTargetAlert(
   }
 }
 
-/** Cancels the scheduled duration alert — at Pause, so a paused run is not told it finished. */
-export async function cancelTargetAlert(): Promise<void> {
-  try {
-    await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
-  } catch {
-    // Nothing was scheduled. Cancelling nothing is not a failure.
+/**
+ * Cancels the scheduled duration alert — at Pause, so a paused run is not
+ * told it finished. Resolves false if it could not, even after a retry.
+ *
+ * Cancelling an id that was never scheduled is not an error here, so a throw
+ * means the cancel itself failed: it is tried once more before giving up, and
+ * the handler above still refuses to sound an alert that is no longer due.
+ */
+export async function cancelTargetAlert(): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
+      return true;
+    } catch {
+      // Tried again below; reported to the caller if the retry fails too.
+    }
   }
+  return false;
 }
 
 /**
