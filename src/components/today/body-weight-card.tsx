@@ -5,7 +5,7 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { TextField } from '../ui/text-field';
 import {
-  formatDayLabel, unsignedText, weightMood, type BodyWeightLog, type WeightTrend,
+  formatDayLabel, parseNumber, weightMood, type BodyWeightLog, type WeightTrend,
 } from '@/lib';
 import { colors, dataPalette, makeStyles, typography } from '@/theme';
 
@@ -337,8 +337,10 @@ function Measure({
           keyboardType="decimal-pad"
           onChangeText={(next) => {
             setText(next);
-            const parsed = parseMeasure(next);
-            if (parsed !== null) onCommit(parsed);
+            // A body measurement is never zero, so an empty or zeroed box is
+            // still being typed — `parseNumber` settles the rest, a trailing dot included.
+            const parsed = parseNumber(next);
+            if (parsed !== null && parsed > 0) onCommit(parsed);
           }}
           /*
             Clearing the field is allowed to mean "remove this", but only once
@@ -351,22 +353,6 @@ function Measure({
       <Text style={styles.unit}>{unit}</Text>
     </View>
   );
-}
-
-/**
- * A typed measurement, or null while it is not one yet.
- *
- * A half-typed `1.` is not a number and neither is an empty box — both have to
- * be *typeable* without the store hearing about them, which is the whole point
- * of the draft above.
- */
-function parseMeasure(text: string): number | null {
-  // A minus is dropped rather than refusing the number — see `unsignedText`.
-  const trimmed = unsignedText(text).trim();
-  if (trimmed.length === 0) return null;
-  const parsed = Number(trimmed.replace(',', '.'));
-  if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return parsed;
 }
 
 const useStyles = makeStyles((t) => ({
