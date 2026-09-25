@@ -1,101 +1,83 @@
+import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
 
-import { formatDuration, formatKm, type Fix } from '@/lib';
+import type { SeriesPoint } from '@/lib';
 import { makeStyles, typography, useTheme } from '@/theme';
 
 interface Props {
-  /** The accepted fixes, oldest first. Fewer than two draws nothing. */
-  track: Fix[];
-  /** Seconds elapsed, for the overlay. */
-  seconds: number;
-  /** Metres covered, for the overlay. */
-  distanceM: number;
+  points: readonly SeriesPoint[];
+  /**
+   * `follow` keeps the newest fix centred, for the live window: a fitted
+   * camera zooms out as the run grows, so what you are doing right now gets
+   * smaller the longer you do it. `fit` frames the whole route, for a
+   * finished session, where the shape is the point.
+   */
+  mode: 'follow' | 'fit';
+  /**
+   * False inside the route carousel. A map that pans and zooms captures the
+   * horizontal swipe the pager needs, and the carousel stops being swipeable
+   * exactly where most of its surface is.
+   */
+  interactive?: boolean;
+  height?: number;
+  /** Laid over the map — the carousel's corner cards. */
+  children?: ReactNode;
 }
 
 /**
- * A basemap with no API key, and the route drawn on it.
+ * A recorded route on MapLibre, over OpenFreeMap tiles: no account, no key,
+ * no billing, which is what keeps "no secrets in v1" true.
  *
- * ## Why MapLibre and OpenFreeMap rather than Google
+ * **One line per segment.** A pause starts a new segment (see
+ * `lib/cardio-clock.ts`), and drawing the route as one line would join the
+ * last fix before a break to the first one after it — a straight line across
+ * the map that nobody ran. A MultiLineString has a gap there instead.
  *
- * Google's Android SDK is free to *use*, but it requires a Cloud project with
- * billing attached and a key restricted by package name and SHA-1 — an
- * account, a card and a secret to manage, for a personal tracker. OpenFreeMap
- * needs none of those: no registration, no key, no request limit, and
- * commercial use is explicitly allowed. Attribution is the price, and
- * MapLibre renders it itself.
+ * **A TextureView on Android.** The default GLSurfaceView draws in its own
+ * layer behind the window, and inside a Modal or a pager that layer does not
+ * clip, fade or move with the view around it. A TextureView is an ordinary
+ * view and does all three, at a small cost in battery that a map on screen
+ * for a minute does not notice.
  *
- * It also keeps `docs/principles.md`'s "no secrets in v1" true. A Maps key was the only
- * secret this app was ever going to need.
- *
- * **Tiles still need a network.** The recording does not — distance, pace and
- * the route are all computed and stored on the phone — so a run in a dead
- * spot records correctly and simply draws without streets behind it. That is
- * the one place this departs from the app's offline promise, and it is the
- * map only, never the data.
- *
- * ## The route is one colour
- *
- * A single hue, separated by weight rather than by a second colour: a wide
- * soft line under a narrow bright one reads as a route with a glow, where two
- * hues would read as two routes. The start is a hollow ring and the end a
- * filled dot, which is the one place a second shape is worth more than a
- * second colour.
+ * Renders nothing with fewer than two points: the caller shows why instead
+ * (location refused, still searching), which says more than an empty map.
  */
-export function CardioRouteMap({ track, seconds, distanceM }: Props) {
+export function CardioRouteMap({
+  points, mode, interactive = true, height = 260, children,
+}: Props) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
 
-  if (track.length < 2) return null;
+  const geometry = useMemo(() => routeGeometry(points), [points]);
+  if (geometry === null) return null;
 
-  const coordinates = track.map((fix) => [fix.longitude, fix.latitude]);
-  const latest = track[track.length - 1];
-
-  const line = {
-    type: 'Feature' as const,
-    properties: {},
-    geometry: { type: 'LineString' as const, coordinates },
-  };
-
-  const ends = {
-    type: 'FeatureCollection' as const,
-    features: [
-      {
-        type: 'Feature' as const,
-        properties: { role: 'start' },
-        geometry: { type: 'Point' as const, coordinates: coordinates[0] },
-      },
-      {
-        type: 'Feature' as const,
-        properties: { role: 'end' },
-        geometry: {
-          type: 'Point' as const,
-          coordinates: coordinates[coordinates.length - 1],
-        },
-      },
-    ],
-  };
+  const latest = points[points.length - 1];
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, { height }]}>
       <Map
         style={StyleSheet.absoluteFill}
-        mapStyle={OPEN_FREE_MAP_DARK}
+        mapStyle={scheme === 'light' ? OPEN_FREE_MAP_LIGHT : OPEN_FREE_MAP_DARK}
+        androidView="texture"
         logo={false}
-        attribution
+        attribution={false}
         compass={false}
+        dragPan={interactive}
+        touchZoom={interactive}
+        doubleTapZoom={interactive}
+        doubleTapHoldZoom={interactive}
+        touchRotate={interactive}
+        touchPitch={interactive}
       >
-        {/*
-          The camera follows the newest fix rather than fitting the whole
-          route. A fitted camera zooms out as the run grows, so the thing you
-          are doing right now gets smaller the longer you do it — backwards
-          for a screen glanced at mid-stride.
-        */}
-        <Camera center={[latest.longitude, latest.latitude]} zoom={15} />
+        {mode === 'follow' ? (
+          <Camera center={[latest.longitude, latest.latitude]} zoom={15} />
+        ) : (
+          <Camera bounds={geometry.bounds} padding={FIT_PADDING} />
+        )}
 
-        <GeoJSONSource id="route" data={line}>
-          {/* Wide and soft underneath — the glow that lifts the line off the
-              basemap without introducing a second colour. */}
+        <GeoJSONSource id="route" data={geometry.line}>
+          {/* Wide and soft underneath: lifts the line off the basemap without a second colour. */}
           <Layer
             id="route-glow"
             type="line"
@@ -119,11 +101,8 @@ export function CardioRouteMap({ track, seconds, distanceM }: Props) {
           />
         </GeoJSONSource>
 
-        {/*
-          Hollow where you started, filled where you are — shape rather than
-          hue, so the pair reads at a glance without spending a colour.
-        */}
-        <GeoJSONSource id="route-ends" data={ends}>
+        {/* Hollow where you started, filled where you are or finished: shape, not hue. */}
+        <GeoJSONSource id="route-ends" data={geometry.ends}>
           <Layer
             id="route-end-fill"
             type="circle"
@@ -138,78 +117,89 @@ export function CardioRouteMap({ track, seconds, distanceM }: Props) {
         </GeoJSONSource>
       </Map>
 
-      {/*
-        The overlay, top-left: elapsed and distance, tabular so neither
-        jitters as it counts. A bar in the route's own colour ties the figures
-        to the line they describe.
-      */}
-      <View style={styles.overlay} pointerEvents="none">
-        <View style={styles.overlayRow}>
-          <View style={styles.swatch} />
-          <Text style={styles.overlayTime}>{formatDuration(seconds)}</Text>
-          <Text style={styles.overlayDistance}>{formatKm(distanceM, 1)}</Text>
-        </View>
-      </View>
+      {children}
 
-      <Text style={styles.credit}>© OpenMapTiles · OpenStreetMap</Text>
+      {/* Required by OpenFreeMap, and small enough not to compete with the route. */}
+      <Text style={styles.credit} pointerEvents="none">© OpenMapTiles · OpenStreetMap</Text>
     </View>
   );
 }
 
-/**
- * OpenFreeMap's "Dark" style.
- *
- * A URL rather than an inlined style document: the style is theirs to update,
- * and pinning a copy here would freeze the basemap at whatever it looked like
- * the day it was pasted.
- */
 const OPEN_FREE_MAP_DARK = 'https://tiles.openfreemap.org/styles/dark';
+/** OpenFreeMap's light basemap, so the map follows the app into light mode. */
+const OPEN_FREE_MAP_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
+const FIT_PADDING = { top: 36, right: 36, bottom: 36, left: 36 };
+
+type Position = [number, number];
+
+/**
+ * The route as GeoJSON: one line per segment of two or more points, the two
+ * ends, and the bounds to frame them. Null when there is nothing to draw.
+ */
+function routeGeometry(points: readonly SeriesPoint[]) {
+  if (points.length < 2) return null;
+
+  const segments: Position[][] = [];
+  let current: Position[] = [];
+  let segment = points[0].segment;
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+
+  for (const point of points) {
+    if (point.segment !== segment) {
+      segments.push(current);
+      current = [];
+      segment = point.segment;
+    }
+    current.push([point.longitude, point.latitude]);
+    west = Math.min(west, point.longitude);
+    east = Math.max(east, point.longitude);
+    south = Math.min(south, point.latitude);
+    north = Math.max(north, point.latitude);
+  }
+  segments.push(current);
+
+  const drawn = segments.filter((line) => line.length > 1);
+  if (drawn.length === 0) return null;
+
+  const first = points[0];
+  const last = points[points.length - 1];
+
+  return {
+    bounds: [west, south, east, north] as [number, number, number, number],
+    line: {
+      type: 'Feature' as const,
+      properties: {},
+      geometry: { type: 'MultiLineString' as const, coordinates: drawn },
+    },
+    ends: {
+      type: 'FeatureCollection' as const,
+      features: [
+        {
+          type: 'Feature' as const,
+          properties: { role: 'start' },
+          geometry: { type: 'Point' as const, coordinates: [first.longitude, first.latitude] },
+        },
+        {
+          type: 'Feature' as const,
+          properties: { role: 'end' },
+          geometry: { type: 'Point' as const, coordinates: [last.longitude, last.latitude] },
+        },
+      ],
+    },
+  };
+}
 
 const useStyles = makeStyles((t) => ({
   wrap: {
-    height: 260,
     borderRadius: t.radius.lg,
     overflow: 'hidden',
     backgroundColor: t.colors.inset,
     borderWidth: 1,
     borderColor: t.colors.divider,
   },
-  /*
-    Floating over the map, not docked to it — the translucent panel is what
-    says "this belongs to the map" rather than "this is a row under it".
-  */
-  overlay: {
-    position: 'absolute',
-    top: t.spacing.md,
-    left: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.surface + 'f0',
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-    paddingHorizontal: t.spacing.md,
-    paddingVertical: t.spacing.sm,
-  },
-  overlayRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  /* The route's colour, as a bar — a swatch that matches the line. */
-  swatch: {
-    width: 3,
-    height: 16,
-    borderRadius: 2,
-    backgroundColor: t.colors.accent,
-  },
-  overlayTime: {
-    ...typography.row,
-    fontWeight: '600',
-    color: t.colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  overlayDistance: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-  /* Required by OpenFreeMap, and small enough not to compete with the route. */
   credit: {
     position: 'absolute',
     right: 6,

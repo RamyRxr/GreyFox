@@ -1,0 +1,584 @@
+import * as Location from 'expo-location';
+
+import * as bodyRepo from '@/db/repositories/body';
+import * as repo from '@/db/repositories/cardio';
+import type { RecordedPoint } from '@/db/repositories/cardio';
+import {
+  acceptFix, buildTimeline, DEFAULT_BODY_WEIGHT_KG, EMPTY_TRACK, fixMovingSeconds,
+  movingSecondsAt, pauseClock, resumeClock, startClock, targetColumns,
+  targetFromColumns, timelineCalories, todayKey, weightAt, type CardioTarget,
+  type RecordingClock, type TrackState,
+} from '@/lib';
+import { useCardioRecording, type ActiveRecording, type GpsState } from '@/stores/cardio-recording';
+import type { CardioType, DateKey } from '@/types';
+
+/**
+ * The cardio recorder: location in, database out, one session at a time.
+ *
+ * **The arithmetic is not here.** Every metre comes from `acceptFix` over
+ * `lib/gps.ts`, every second from `lib/cardio-clock.ts`, every calorie from
+ * `lib/cardio-energy.ts` — all pure and tested. This file is the part that
+ * needs a phone: permissions, the location service, and when to write. It is
+ * kept to wiring for exactly that reason.
+ *
+ * ## Why a foreground service, and no background permission
+ *
+ * `watchPositionAsync` is a foreground subscription: lock the screen and the
+ * fixes stop, and a run becomes a straight line from where the screen went off
+ * to where it came back on. `startLocationUpdatesAsync` with a
+ * `foregroundService` runs under a notification that keeps the app alive with
+ * the screen off — and, per the installed `expo-location`, it needs **only the
+ * foreground ("while using the app") grant**, because the service is started
+ * by the user while the app is open. So the app never asks for "Allow all the
+ * time", which on Android 11+ means sending the user to the system settings.
+ *
+ * If the service will not start, a foreground watcher stands in and the live
+ * window says the screen has to stay on (`foregroundOnly`).
+ *
+ * ## What survives the app being killed
+ *
+ * The session row is written at Start and the route is appended as it comes
+ * in, flushed every few seconds. A killed app loses at most the unflushed
+ * tail; the next launch finds the row (`recoverRecording`) and puts the
+ * session back **paused** — whether you kept moving while it was dead is not
+ * something the app can know, so it does not guess.
+ */
+
+export const CARDIO_LOCATION_TASK = 'greyfox-cardio-location';
+
+/**
+ * How often to ask for a fix: every two seconds or five metres.
+ *
+ * More often costs battery for points a runner cannot tell apart; less often
+ * starts cutting corners off the route, which shortens the distance on a bendy
+ * path — an error that always points the same way, and so accumulates.
+ */
+const LOCATION_OPTIONS: Location.LocationOptions = {
+  accuracy: Location.Accuracy.BestForNavigation,
+  timeInterval: 2000,
+  distanceInterval: 5,
+};
+
+/** Unflushed points are written once there are this many… */
+const FLUSH_POINTS = 10;
+/** …or once this long has passed, whichever comes first. The most a killed app can lose. */
+const FLUSH_MS = 15_000;
+/** How often the row's totals are brought up to date while running. */
+const CHECKPOINT_MS = 15_000;
+
+/* -------------------------------------------------------- module state */
+
+/*
+  Not in the store, because nothing renders from it: the foreground watcher,
+  the points accepted but not yet written, and when the last writes happened.
+*/
+let watcher: Location.LocationSubscription | null = null;
+let pending: RecordedPoint[] = [];
+let lastFlushAt = 0;
+let lastCheckpointAt = 0;
+/*
+  Bumped by every start and stop of the location stream. Starting awaits a
+  permission prompt, and the user can press Pause, or Finish, while it is up;
+  an await that comes back to a different generation stops what it started
+  instead of leaving a service running for a session that has ended.
+*/
+let generation = 0;
+
+const read = (): ActiveRecording | null => useCardioRecording.getState().active;
+
+function update(change: Partial<ActiveRecording>): void {
+  const active = read();
+  if (active) useCardioRecording.setState({ active: { ...active, ...change } });
+}
+
+function setGps(gps: GpsState): void {
+  update({ gps });
+}
+
+/* ------------------------------------------------------------ weight */
+
+/**
+ * The weight a session's calories are computed with: the latest logged on or
+ * before its date, or the 70 kg default.
+ *
+ * `weightAt`, not `weightOn`. `weightOn` returns **0** when nothing is logged,
+ * which would make every run cost 0 kcal and look like a bug in the model
+ * rather than a missing weigh-in.
+ */
+export function sessionWeight(date: DateKey): { kg: number; isDefault: boolean } {
+  const logged = weightAt(bodyRepo.bodyWeightsQuery().all(), date);
+  return logged !== null && logged > 0
+    ? { kg: logged, isDefault: false }
+    : { kg: DEFAULT_BODY_WEIGHT_KG, isDefault: true };
+}
+
+/* ------------------------------------------------------------ writes */
+
+/**
+ * Writes the unflushed points. On failure they stay pending and go with the
+ * next flush, or with Finish, rather than being dropped: a write that fails
+ * mid-run is almost always the database busy for a moment, and the points are
+ * still in memory.
+ */
+function flush(sessionId: string): void {
+  if (pending.length === 0) return;
+  const batch = pending;
+  try {
+    repo.appendTrackPoints(sessionId, batch);
+    pending = pending.slice(batch.length);
+    lastFlushAt = Date.now();
+    noteSaved(true);
+  } catch {
+    // Kept in `pending`; see above. Finish writes them in its transaction.
+    noteSaved(false);
+  }
+}
+
+function checkpoint(active: ActiveRecording, now: number): void {
+  try {
+    repo.checkpointRecording(active.sessionId, {
+      status: active.clock.runningSince === null ? 'paused' : 'recording',
+      durationSeconds: movingSecondsAt(active.clock, now),
+      distanceM: active.track.distanceM,
+    });
+    lastCheckpointAt = now;
+    noteSaved(true);
+  } catch {
+    /*
+      The row is behind, not wrong: the next checkpoint or Finish brings it
+      up to date, and recovery takes the larger of the row's time and the
+      last saved point's.
+    */
+    noteSaved(false);
+  }
+}
+
+/**
+ * Says on screen when writes are failing, and stops saying it when they work.
+ *
+ * Kept quiet, a write that keeps failing leaves the route in memory only —
+ * lost with the app if Android reclaims it — while the screen looks exactly
+ * like a run being recorded. The live window shows `saveFailing`, so the one
+ * person who can do something about it (finish now, free some space) knows.
+ */
+function noteSaved(ok: boolean): void {
+  const active = read();
+  if (active && active.saveFailing === ok) update({ saveFailing: !ok });
+}
+
+/** Writes whatever is pending now — for the app going to the background. */
+export function flushRecording(): void {
+  const active = read();
+  if (!active) return;
+  flush(active.sessionId);
+  checkpoint(active, Date.now());
+}
+
+/* ----------------------------------------------------------- location */
+
+/**
+ * Runs native location operations one after another, never overlapping.
+ *
+ * Every start and stop addresses the same task name, and none of them is
+ * instant. Unserialised, a quick Pause then Resume can have the pause's
+ * `stopLocationUpdatesAsync` land *after* the resume's
+ * `startLocationUpdatesAsync` — stopping the service that was just started,
+ * while the screen says "searching" for fixes that will never come. In a
+ * queue, a stop issued first always finishes first.
+ */
+let nativeQueue: Promise<unknown> = Promise.resolve();
+
+function serial<T>(operation: () => Promise<T>): Promise<T> {
+  const next = nativeQueue.then(operation, operation);
+  nativeQueue = next.catch(() => undefined);
+  return next;
+}
+
+async function startLocation(typeName: string): Promise<void> {
+  const mine = ++generation;
+  const stale = () => mine !== generation || read() === null;
+
+  setGps('requesting');
+  let granted = false;
+  try {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    granted = status === Location.PermissionStatus.GRANTED;
+  } catch {
+    if (!stale()) setGps('unavailable');
+    return;
+  }
+  if (stale()) return;
+  if (!granted) {
+    setGps('denied');
+    return;
+  }
+
+  setGps('searching');
+  try {
+    const started = await serial(async () => {
+      // Checked inside the queue: a Pause queued ahead of this has already run.
+      if (stale()) return false;
+      await Location.startLocationUpdatesAsync(CARDIO_LOCATION_TASK, {
+        ...LOCATION_OPTIONS,
+        activityType: Location.ActivityType.Fitness,
+        pausesUpdatesAutomatically: false,
+        showsBackgroundLocationIndicator: true,
+        foregroundService: {
+          notificationTitle: `${typeName} in progress`,
+          notificationBody: 'GreyFox is recording your route.',
+          /*
+            Swiping the app away ends the service with it. The session is not
+            lost — the row and the route so far are on disk, and the next launch
+            puts it back paused — but a service outliving its app would keep
+            collecting fixes nothing is there to use.
+          */
+          killServiceOnDestroy: true,
+        },
+      });
+      return true;
+    });
+    if (!started) return;
+    if (stale()) void stopUpdates();
+    else update({ foregroundOnly: false });
+    return;
+  } catch {
+    // The service would not start. Fall through to the foreground watcher.
+  }
+
+  try {
+    const subscription = await Location.watchPositionAsync(
+      LOCATION_OPTIONS,
+      (location) => ingestLocations([location]),
+    );
+    if (stale()) {
+      subscription.remove();
+      return;
+    }
+    watcher = subscription;
+    update({ foregroundOnly: true });
+  } catch {
+    if (!stale()) setGps('unavailable');
+  }
+}
+
+async function stopUpdates(): Promise<void> {
+  try {
+    await serial(async () => {
+      if (await Location.hasStartedLocationUpdatesAsync(CARDIO_LOCATION_TASK)) {
+        await Location.stopLocationUpdatesAsync(CARDIO_LOCATION_TASK);
+      }
+    });
+  } catch {
+    /*
+      Nothing to stop, or the service already went with the app. If one is
+      somehow still running, its next delivery finds no active session and
+      stops it — see `ingestLocations`.
+    */
+  }
+}
+
+function stopLocation(): void {
+  generation += 1;
+  watcher?.remove();
+  watcher = null;
+  void stopUpdates();
+}
+
+/**
+ * Fixes from the location service or the watcher, into the session.
+ *
+ * Called from the background task, so it may run with no screen mounted — and
+ * after a relaunch, before anything has recovered the session. It recovers it
+ * first; if there is still none, a service is running for a session that no
+ * longer exists, and it is stopped.
+ */
+export function ingestLocations(locations: readonly Location.LocationObject[]): void {
+  if (read() === null) {
+    try {
+      recoverRecording();
+    } catch {
+      /*
+        The session cannot be read back — and this runs in a native callback,
+        where a throw goes nowhere and repeats on every delivery. Stop the
+        service instead; the row is still on disk, and the next launch tries
+        to recover it again and says so if it cannot (see the root layout).
+      */
+      void stopUpdates();
+      return;
+    }
+  }
+  const active = read();
+  if (active === null) {
+    void stopUpdates();
+    return;
+  }
+
+  const now = Date.now();
+  let track: TrackState = active.track;
+  let points = active.points;
+  let accuracyM = active.accuracyM;
+  let lastRejection = active.lastRejection;
+  let tracked = false;
+
+  const ordered = [...locations].sort((a, b) => a.timestamp - b.timestamp);
+  for (const location of ordered) {
+    const movingSeconds = fixMovingSeconds(active.clock, location.timestamp, now);
+    if (movingSeconds === null) continue;
+
+    const point: RecordedPoint = {
+      latitude: location.coords.latitude,
+      longitude: location.coords.longitude,
+      accuracyM: location.coords.accuracy ?? null,
+      altitudeM: location.coords.altitude ?? null,
+      speedMps: location.coords.speed ?? null,
+      timestamp: location.timestamp,
+      movingSeconds,
+      segment: active.clock.segment,
+    };
+
+    const result = acceptFix(track, point);
+    accuracyM = point.accuracyM;
+    lastRejection = result.rejected;
+    if (!result.accepted) continue;
+
+    track = result.state;
+    points = [...points, point];
+    pending = [...pending, point];
+    tracked = true;
+  }
+
+  const next: ActiveRecording = {
+    ...active,
+    track,
+    points,
+    accuracyM,
+    lastRejection,
+    gps: tracked || active.gps === 'tracking' ? 'tracking' : active.gps,
+  };
+  useCardioRecording.setState({ active: next });
+
+  if (pending.length >= FLUSH_POINTS || now - lastFlushAt >= FLUSH_MS) flush(next.sessionId);
+  if (now - lastCheckpointAt >= CHECKPOINT_MS) checkpoint(next, now);
+}
+
+/**
+ * The location service reported an error rather than a fix — location
+ * switched off, or permission taken away mid-run. Said as "unavailable", not
+ * left on "searching", which would promise fixes that are not coming.
+ */
+export function reportLocationError(): void {
+  const active = read();
+  if (active && active.clock.runningSince !== null) setGps('unavailable');
+}
+
+/* ------------------------------------------------------------ controls */
+
+export interface StartInput {
+  type: Pick<CardioType, 'id' | 'name' | 'kind'>;
+  target: CardioTarget;
+}
+
+/**
+ * Starts a session. Refuses — returning the one already open — if there is
+ * one, so no entry point can start a second.
+ *
+ * Throws if the row cannot be written: better that the Start button says so
+ * than that a run is recorded into nothing.
+ */
+export function startRecording({ type, target }: StartInput): string {
+  const open = read();
+  if (open) return open.sessionId;
+
+  const now = Date.now();
+  const date = todayKey();
+  const weight = sessionWeight(date);
+  const sessionId = repo.startRecording({
+    cardioTypeId: type.id,
+    sessionDate: date,
+    startedAt: new Date(now).toISOString(),
+    title: `${type.name} session`,
+    ...targetColumns(target),
+  });
+
+  pending = [];
+  lastFlushAt = now;
+  lastCheckpointAt = now;
+  useCardioRecording.setState({
+    active: {
+      sessionId,
+      typeId: type.id,
+      typeName: type.name,
+      kind: type.kind,
+      target,
+      weightKg: weight.kg,
+      weightIsDefault: weight.isDefault,
+      startedAt: now,
+      clock: startClock(now),
+      track: EMPTY_TRACK,
+      points: [],
+      gps: 'requesting',
+      foregroundOnly: false,
+      saveFailing: false,
+      accuracyM: null,
+      lastRejection: null,
+    },
+  });
+
+  void startLocation(type.name);
+  return sessionId;
+}
+
+/** Paused means paused: the location stream is stopped, not ignored. */
+export function pauseRecording(): void {
+  const active = read();
+  if (!active || active.clock.runningSince === null) return;
+
+  const now = Date.now();
+  stopLocation();
+  const paused: ActiveRecording = { ...active, clock: pauseClock(active.clock, now), gps: 'paused' };
+  useCardioRecording.setState({ active: paused });
+  flush(paused.sessionId);
+  checkpoint(paused, now);
+}
+
+/** A new stretch, a new segment, and the location stream back on. */
+export function resumeRecording(): void {
+  const active = read();
+  if (!active || active.clock.runningSince !== null) return;
+
+  const now = Date.now();
+  const resumed: ActiveRecording = {
+    ...active,
+    clock: resumeClock(active.clock, now),
+    lastRejection: null,
+  };
+  useCardioRecording.setState({ active: resumed });
+  checkpoint(resumed, now);
+  void startLocation(resumed.typeName);
+}
+
+/**
+ * Finishes the session and returns its id, for the summary.
+ *
+ * **The stored calories are computed exactly as a reader will recompute
+ * them**: from the saved points, rebuilt into a timeline against the whole
+ * seconds the row stores. The details window's calorie curve is built the
+ * same way from the same rows, so its last point is this number — not a
+ * number that agrees with it to within rounding.
+ *
+ * Throws if the write fails, leaving the session open so Finish can be
+ * pressed again; the caller says so.
+ */
+export function finishRecording(): string | null {
+  const active = read();
+  if (!active) return null;
+
+  const now = Date.now();
+  const clock: RecordingClock = pauseClock(active.clock, now);
+  const durationSeconds = Math.round(movingSecondsAt(clock, now));
+  const timeline = buildTimeline(active.points, durationSeconds);
+
+  repo.finishRecording(active.sessionId, {
+    endedAt: new Date(now).toISOString(),
+    durationSeconds,
+    distanceM: timeline.distanceM,
+    calories: timelineCalories(timeline, active.kind, active.weightKg),
+  }, pending);
+
+  stopLocation();
+  pending = [];
+  useCardioRecording.setState({ active: null });
+  return active.sessionId;
+}
+
+/** Throws the session away, row and route. Throws if the write fails. */
+export function discardRecording(): void {
+  const active = read();
+  if (!active) return;
+
+  /*
+    The write first. If it fails the session is still whole — still recording,
+    still tracked — and the caller says so; tearing the GPS down first would
+    leave a session that looks alive and records nothing.
+  */
+  repo.discardRecording(active.sessionId);
+  stopLocation();
+  pending = [];
+  useCardioRecording.setState({ active: null });
+}
+
+/* ------------------------------------------------------------ recovery */
+
+/**
+ * Puts back a session the app was killed in the middle of, **paused**.
+ *
+ * Run once at launch, below the migration gate, and by `ingestLocations` if a
+ * fix arrives before that. Moving time resumes from the larger of the row's
+ * last checkpoint and the last saved point's, so neither a missed checkpoint
+ * nor a missed flush can make it go backwards.
+ *
+ * A read failure here is not swallowed: it is thrown to the root layout's
+ * gate, like the workout draft's, because an open session the app cannot read
+ * is a state it does not understand.
+ */
+export function recoverRecording(): void {
+  if (read() !== null) return;
+
+  const row = repo.activeRecording();
+  if (row === null) return;
+
+  const type = repo.allTypesQuery().all().find((candidate) => candidate.id === row.cardioTypeId);
+  const saved = repo.trackPointsQuery(row.id).all();
+
+  let track: TrackState = EMPTY_TRACK;
+  const points: RecordedPoint[] = [];
+  for (const savedPoint of saved) {
+    const point: RecordedPoint = {
+      latitude: savedPoint.latitude,
+      longitude: savedPoint.longitude,
+      accuracyM: savedPoint.accuracyM,
+      altitudeM: savedPoint.altitudeM,
+      speedMps: savedPoint.speedMps,
+      timestamp: Date.parse(savedPoint.recordedAt),
+      movingSeconds: savedPoint.movingSeconds ?? 0,
+      segment: savedPoint.segment,
+    };
+    const result = acceptFix(track, point);
+    if (!result.accepted) continue;
+    track = result.state;
+    points.push(point);
+  }
+
+  const last = points[points.length - 1];
+  const clock: RecordingClock = {
+    movingBaseSeconds: Math.max(row.durationSeconds, last?.movingSeconds ?? 0),
+    runningSince: null,
+    segment: last?.segment ?? 0,
+  };
+  const weight = sessionWeight(row.sessionDate);
+  const now = Date.now();
+
+  pending = [];
+  lastFlushAt = now;
+  const recovered: ActiveRecording = {
+    sessionId: row.id,
+    typeId: row.cardioTypeId,
+    typeName: type?.name ?? 'Cardio',
+    kind: type?.kind ?? 'walking',
+    target: targetFromColumns(row),
+    weightKg: weight.kg,
+    weightIsDefault: weight.isDefault,
+    startedAt: Date.parse(row.startedAt),
+    clock,
+    track,
+    points,
+    gps: 'paused',
+    foregroundOnly: false,
+    saveFailing: false,
+    accuracyM: null,
+    lastRejection: null,
+  };
+  useCardioRecording.setState({ active: recovered });
+  checkpoint(recovered, now);
+  stopLocation();
+}

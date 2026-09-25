@@ -2,12 +2,18 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack, ThemeProvider as NavigationThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
+import { flushRecording, recoverRecording } from '@/features/cardio/recorder';
+/*
+  For its side effect: defines the background location task before anything
+  renders. See the file for why that has to be module scope.
+*/
+import '@/features/cardio/location-task';
 import { useRestTimer } from '@/stores/rest-timer';
 import { hydrateWorkoutDraft, useWorkoutStore } from '@/stores/workout';
 import { navigationTheme, useStackScreenOptions } from '@/components/layout/stack-options';
@@ -56,6 +62,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (seed.done) hydrateWorkoutDraft();
   }, [seed.done]);
+  useCardioRecovery(seed.done);
 
   if (error) return <Gate title="The database could not be opened" detail={error.message} />;
   if (seed.error) {
@@ -215,4 +222,33 @@ function useRestTimerTick() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [running, tick]);
+}
+
+/**
+ * A cardio session the app was killed in the middle of, put back paused —
+ * and, while one runs, the unflushed route written the moment the app leaves
+ * the foreground, which is when Android is most likely to reclaim it.
+ *
+ * Recovery failing does **not** close the gate. The row stays in the
+ * database, where a later launch can try again; locking the whole app out
+ * over one unreadable run would be the larger loss. It is said, though, not
+ * swallowed.
+ */
+function useCardioRecovery(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      recoverRecording();
+    } catch (error) {
+      Alert.alert(
+        'An unfinished cardio session could not be restored',
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') flushRecording();
+    });
+    return () => subscription.remove();
+  }, [ready]);
 }

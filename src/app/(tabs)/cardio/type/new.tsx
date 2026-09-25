@@ -1,21 +1,30 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { PencilSimpleIcon, SparkleIcon, TargetIcon } from 'phosphor-react-native';
+import { SparkleIcon } from 'phosphor-react-native';
 
 import {
-  Button, Card, CardLabel, Chip, ChipRow, Field, Screen, ScreenHeader, SectionDivider,
+  Button, Card, CardLabel, Chip, ChipRow, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
+import { CardioTypeForm, type CardioTypeDraft } from '@/components/cardio/cardio-type-form';
 import { useAddCardioType, useCardioPresets } from '@/features/cardio';
 import { parseNumber } from '@/lib';
 import { colors, makeStyles } from '@/theme';
 
+const EMPTY: CardioTypeDraft = {
+  name: '', description: '', kind: 'walking', distanceGoal: '', sessionGoal: '',
+};
+
 /**
  * `cardio-type-new` — add an activity, from a preset or from scratch.
  *
+ * A preset fills the name **and the kind**: picking "Ride Bike" and leaving
+ * it priced as a walk would be the one error the kind exists to prevent. The
+ * kind stays editable below it, for the preset that is close but not quite.
+ *
  * Weekly goals live here rather than on the session, because "15 km a week" is
- * a property of the activity. Per-session targets are a separate idea, set in
- * `record-setup`.
+ * a property of the activity. Per-session targets are chosen when a session
+ * starts.
  */
 export default function NewCardioTypeScreen() {
   const styles = useStyles();
@@ -24,92 +33,54 @@ export default function NewCardioTypeScreen() {
   const addCardioType = useAddCardioType();
   const cardioPresets = useCardioPresets();
 
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [distanceGoal, setDistanceGoal] = useState('');
-  const [sessionGoal, setSessionGoal] = useState('');
+  const [draft, setDraft] = useState<CardioTypeDraft>(EMPTY);
 
   const save = () => {
-    if (name.trim().length === 0) {
+    if (draft.name.trim().length === 0) {
       Alert.alert('Name required', 'Give the activity a name before saving.');
       return;
     }
-    const km = parseNumber(distanceGoal);
-    addCardioType({
-      name: name.trim(),
-      description: description.trim(),
+    const km = parseNumber(draft.distanceGoal);
+    const id = addCardioType({
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      kind: draft.kind,
       // Goals are stored in metres — the canonical unit — not kilometres.
       weeklyDistanceGoalM: km === null ? null : Math.round(km * 1000),
-      weeklySessionGoal: parseNumber(sessionGoal),
+      weeklySessionGoal: parseNumber(draft.sessionGoal),
     });
-    router.back();
+    // `guard` has already said why if the write failed; stay on the form so nothing typed is lost.
+    if (id !== undefined) router.back();
   };
 
   return (
     <Screen>
       <ScreenHeader variant="modal" subtitle="Cardio" title="Add activity" />
 
-      <SectionDivider
-        label="Presets"
-        icon={<SparkleIcon size={13} color={colors.textSecondary} />}
-      />
-
+      <SectionDivider label="Presets" icon={<SparkleIcon size={13} color={colors.textSecondary} />} />
       <Card>
         <CardLabel>Start from one of these</CardLabel>
         <View style={styles.pad}>
           <ChipRow>
             {cardioPresets.map((preset) => (
               <Chip
-                key={preset}
-                label={preset}
-                selected={name === preset}
-                onPress={() => setName(preset)}
+                key={preset.name}
+                label={preset.name}
+                selected={draft.name === preset.name}
+                onPress={() => setDraft({ ...draft, name: preset.name, kind: preset.kind })}
               />
             ))}
           </ChipRow>
         </View>
       </Card>
 
-      <SectionDivider
-        label="Details"
-        icon={<PencilSimpleIcon size={13} color={colors.textSecondary} />}
-      />
-
-      <Card>
-        <View style={[styles.pad, styles.fields]}>
-          <Field label="Name" value={name} onChangeText={setName} placeholder="Running" />
-          <Field
-            label="Description" multiline value={description} onChangeText={setDescription}
-            placeholder="Easy pace, usually evenings."
-          />
-        </View>
-      </Card>
-
-      <SectionDivider
-        label="Weekly goals"
-        icon={<TargetIcon size={13} color={colors.textSecondary} />}
-      />
-
-      <Card>
-        <CardLabel>Optional</CardLabel>
-        <View style={[styles.pad, styles.fields]}>
-          <Field
-            label="Distance" suffix="km" keyboardType="decimal-pad"
-            value={distanceGoal} onChangeText={setDistanceGoal} placeholder="15"
-          />
-          <Field
-            label="Sessions" suffix="per week" keyboardType="numeric"
-            value={sessionGoal} onChangeText={setSessionGoal} placeholder="4"
-          />
-        </View>
-      </Card>
+      <CardioTypeForm draft={draft} onChange={setDraft} />
 
       <Button label="Save activity" onPress={save} />
     </Screen>
   );
 }
 
-const useStyles = makeStyles((t) => ({
+const useStyles = makeStyles(() => ({
   pad: { paddingHorizontal: 12, paddingBottom: 12 },
-  fields: { gap: t.spacing.md },
 }));

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { CardioKind } from '@/types';
+import type { CardioKind, CardioStatus } from '@/types';
 import {
   index, integer, real, sqliteTable, text, uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
@@ -540,7 +540,7 @@ export const cardioSessions = sqliteTable('cardio_sessions', {
   /** The local calendar day the session started on. */
   sessionDate: text('session_date').notNull(),
   /** 'recording' | 'paused' | 'completed'. */
-  status: text('status').notNull(),
+  status: text('status').$type<CardioStatus>().notNull(),
   startedAt: text('started_at').notNull(),
   endedAt: text('ended_at'),
   /**

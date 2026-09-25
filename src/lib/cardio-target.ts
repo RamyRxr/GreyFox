@@ -1,3 +1,5 @@
+import { parseNumber } from './format';
+
 /**
  * A session's target, as one value rather than three columns.
  *
@@ -15,6 +17,57 @@ export type CardioTarget =
   | { kind: 'distance'; metres: number }
   | { kind: 'duration'; seconds: number }
   | { kind: 'calories'; kcal: number };
+
+/** Which of the four the target step has selected. */
+export type TargetKind = CardioTarget['kind'];
+
+/** The target step's input boxes, exactly as typed. */
+export interface TargetInput {
+  kcal: string;
+  km: string;
+  hours: string;
+  minutes: string;
+}
+
+const MINUTES_PER_HOUR = 60;
+
+/**
+ * What the target step's boxes add up to, or null while they are not a
+ * target yet — which is what keeps Start disabled.
+ *
+ * **Zero or empty is not a target.** A bar measured against zero is full
+ * before the run starts, and a target of 0.4 kcal rounds to one of zero in
+ * its integer column. Minutes run 0–59 and must be whole, because the hours
+ * box beside them is where more time goes; an empty box beside a filled one
+ * reads as zero, so "45 min" needs no hours typed.
+ */
+export function targetFromInput(kind: TargetKind, input: TargetInput): CardioTarget | null {
+  switch (kind) {
+    case 'none':
+      return { kind: 'none' };
+
+    case 'calories': {
+      const kcal = parseNumber(input.kcal);
+      return kcal !== null && Math.round(kcal) >= 1 ? { kind: 'calories', kcal: Math.round(kcal) } : null;
+    }
+
+    case 'distance': {
+      const km = parseNumber(input.km);
+      const metres = km === null ? 0 : Math.round(km * 1000);
+      return metres >= 1 ? { kind: 'distance', metres } : null;
+    }
+
+    case 'duration': {
+      const hours = input.hours.trim() === '' ? 0 : parseNumber(input.hours);
+      const minutes = input.minutes.trim() === '' ? 0 : parseNumber(input.minutes);
+      if (hours === null || minutes === null) return null;
+      if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
+      if (minutes < 0 || minutes >= MINUTES_PER_HOUR) return null;
+      const seconds = (hours * MINUTES_PER_HOUR + minutes) * 60;
+      return seconds > 0 ? { kind: 'duration', seconds } : null;
+    }
+  }
+}
 
 export interface TargetColumns {
   targetDistanceM: number | null;

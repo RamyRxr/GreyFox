@@ -149,19 +149,6 @@ export function formatPace(secondsPerKm: number | null, suffix = ''): string {
 }
 
 /**
- * Rough energy estimate while a session is recording.
- *
- * Deliberately crude and deliberately derived rather than stored: without a
- * heart rate strap there is no honest way to do better, and a made-up number
- * that persists is worse than one that visibly tracks effort.
- */
-export function estimateCalories(durationSeconds: number, distanceM: number): number {
-  const km = distanceM / 1000;
-  const minutes = durationSeconds / 60;
-  return Math.round(km * 62 + minutes * 1.4);
-}
-
-/**
  * Typed number text with every minus sign taken out.
  *
  * **Nothing typed into this app can be negative.** Hours, kcal, grams, kg,

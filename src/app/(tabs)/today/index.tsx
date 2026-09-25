@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, CheckIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon,
@@ -20,7 +20,7 @@ import {
   useAddTodo, useMoveTodo, useRemoveTodo, useTodos, useToggleTodo,
 } from '@/features/todos';
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
-import { useCardioOn } from '@/features/cardio';
+import { useActiveRecording, useCardioOn } from '@/features/cardio';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
 import { HOURS_IN_DAY, formatFullDate, formatKm, parseNumber, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
@@ -53,11 +53,21 @@ export default function TodayScreen() {
   const setBodyWeight = useSetBodyWeight();
   /* What was actually run today, so the cardio card can stop guessing. */
   const cardioToday = useCardioOn(date);
+  /* A session left running, which the Cardio card below says rather than hides. */
+  const recording = useActiveRecording();
 
-  // Arriving from another tab with a date carries that date in.
-  useEffect(() => {
+  /*
+    Arriving from another tab with a date carries that date in.
+
+    Adjusted while rendering, when the parameter changes, rather than in an
+    effect: an effect would paint the old day first and then the new one, a
+    frame of the wrong date on every arrival.
+  */
+  const [carriedDate, setCarriedDate] = useState(params.date);
+  if (params.date !== carriedDate) {
+    setCarriedDate(params.date);
     if (params.date) setDate(params.date);
-  }, [params.date]);
+  }
 
   const isToday = date === todayKey();
   const isFuture = date > todayKey();
@@ -498,12 +508,18 @@ export default function TodayScreen() {
               icon={<SneakerMoveIcon size={20} color={colors.accent} />}
               title="Cardio"
               sub={
-                cardioToday.length === 0
-                  ? 'Nothing yet. Get out the door?'
-                  : `${cardioToday.length} session${cardioToday.length === 1 ? '' : 's'}`
-                    + ` · ${formatKm(cardioToday.reduce((sum, s) => sum + s.distanceM, 0), 1)}`
+                recording
+                  ? `${recording.typeName} · ${recording.clock.runningSince === null ? 'paused' : 'in progress'}`
+                  : cardioToday.length === 0
+                    ? 'Nothing yet. Get out the door?'
+                    : `${cardioToday.length} session${cardioToday.length === 1 ? '' : 's'}`
+                      + ` · ${formatKm(cardioToday.reduce((sum, s) => sum + s.distanceM, 0), 1)}`
               }
-              onPress={() => router.push('/today/record/new')}
+              /*
+                A running session opens straight into its live window: the card
+                said "in progress", so the tap means "take me to it".
+              */
+              onPress={() => router.push(recording ? '/today/cardio?live=1' : '/today/cardio')}
             />
           </View>
         </>

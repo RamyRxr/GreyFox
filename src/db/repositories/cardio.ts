@@ -1,6 +1,6 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
-import type { CardioSession, CardioStatus, Entity } from '@/types';
+import type { CardioKind, CardioSession, CardioStatus, DateKey, Timestamp } from '@/types';
 import { db } from '../client';
 import { newEntity, stamp } from '../entity';
 import { cardioSessions, cardioTrackPoints, cardioTypes } from '../schema';
@@ -8,13 +8,17 @@ import { cardioSessions, cardioTrackPoints, cardioTypes } from '../schema';
 /**
  * Cardio types, the sessions logged against them, and their routes.
  *
- * `cardio_track_points` is written now. The note that used to sit here said
- * nothing wrote to it yet — that was true while recording was simulated. A
- * route is one row per accepted fix, which is the shape the schema was
- * designed for and the reason no migration was needed to start using it.
+ * A route is one row per accepted fix, which is the shape the schema was
+ * designed for: rows can be appended while a run is still going, and an
+ * encoded polyline could not without rewriting the whole string every fix.
  *
- * (Historic note, kept because it explains the shape: a recorded route needs a
- * development build rather than a repository function.
+ * ## A session's life
+ *
+ * `startRecording` writes the row as `'recording'` → `appendTrackPoints` adds
+ * the route in batches → `checkpointRecording` keeps the totals and the
+ * `'recording'` / `'paused'` status current → `finishRecording` completes it,
+ * or `discardRecording` throws it away. `activeRecording` is how a relaunch
+ * finds one left open. Only completed rows are history — see `sessionsQuery`.
  */
 
 export function liveTypesQuery() {
@@ -33,12 +37,23 @@ export function allTypesQuery() {
     .orderBy(cardioTypes.sortOrder);
 }
 
-/** Newest first — a session list is read from the most recent backwards. */
+/**
+ * Every **finished** session, oldest first (`assembleSessions` reverses it).
+ *
+ * `status = 'completed'` is the filter that matters. Since a recording writes
+ * its row the moment Start is pressed — so a run survives the app being killed
+ * — the table also holds the one session still in progress. Every reader of
+ * this query is a history: the Graphs periods, the day view, the streak,
+ * Today's card, the Cardio tab. A half-run appearing in any of them, its
+ * distance still climbing, is a total that changes on its own. Filtering here,
+ * once, is what makes that impossible for every one of them at the same time,
+ * including readers not written yet.
+ */
 export function sessionsQuery() {
   return db
     .select()
     .from(cardioSessions)
-    .where(isNull(cardioSessions.deletedAt))
+    .where(and(isNull(cardioSessions.deletedAt), eq(cardioSessions.status, 'completed')))
     .orderBy(cardioSessions.startedAt);
 }
 
@@ -48,14 +63,13 @@ export function assembleSessions(rows: SessionRow[]): CardioSession[] {
   // Newest first. Done here rather than in SQL because the list is small and
   // `orderBy` descending would then disagree with every other repository's
   // ascending default for no benefit.
-  return [...rows]
-    .reverse()
-    .map((row) => ({ ...row, status: row.status as CardioStatus }));
+  return [...rows].reverse();
 }
 
 export function addCardioType(input: {
   name: string;
   description: string;
+  kind: CardioKind;
   weeklyDistanceGoalM: number | null;
   weeklySessionGoal: number | null;
 }): string {
@@ -69,7 +83,8 @@ export function addCardioType(input: {
       ...entity,
       name: input.name,
       description: input.description || null,
-      // Only the seeded two are `is_default`; it marks "shipped with the app",
+      kind: input.kind,
+      // Only the seeded four are `is_default`; it marks "shipped with the app",
       // not "preferred".
       isDefault: false,
       weeklyDistanceGoalM: input.weeklyDistanceGoalM,
@@ -83,80 +98,229 @@ export function addCardioType(input: {
 }
 
 /**
- * A finished recording, as the screen has it.
+ * Renames an activity, rewrites its description, or changes its kind.
  *
- * Everything about the run and nothing about the row. The recording screen has
- * been holding the elapsed time, distance and targets in memory for the length
- * of the session, and this is the first moment any of it is written down — but
- * the `id` and the three timestamps are not its business, for the same reason
- * they are not `TrackFix`'s below.
- *
- * **It used to take the whole `CardioSession`, and the screen minted
- * `cs-${Date.now()}`.** That is the one non-UUID primary key in the database:
- * `entity.ts` exists precisely so no caller has to remember this, and it was
- * bypassed here. Nothing breaks today — the row saves, the app reads it back —
- * which is exactly the problem. It surfaces the day two devices are reconciled
- * and a key that was never universally unique has to behave as if it were.
- * Narrowing the parameter is what makes it impossible to get wrong again,
- * rather than a comment asking the next caller to be careful.
+ * The kind is editable because `0010` had to guess it for every activity
+ * that existed before it, from the name alone — "Swimming" became walking,
+ * the lowest estimate, and this is where that gets corrected. Changing it
+ * re-prices sessions recorded from then on; a finished session's stored
+ * calories are what they were when it was saved.
  */
-export type NewCardioSession = Omit<CardioSession, keyof Entity>;
+export function updateCardioType(
+  id: string,
+  patch: {
+    name: string;
+    description: string;
+    kind: CardioKind;
+    weeklyDistanceGoalM: number | null;
+    weeklySessionGoal: number | null;
+  },
+): void {
+  db.update(cardioTypes)
+    .set({
+      name: patch.name,
+      description: patch.description || null,
+      kind: patch.kind,
+      weeklyDistanceGoalM: patch.weeklyDistanceGoalM,
+      weeklySessionGoal: patch.weeklySessionGoal,
+      updatedAt: stamp(),
+    })
+    .where(eq(cardioTypes.id, id))
+    .run();
+}
+
+/* ------------------------------------------------------------- recording */
 
 /**
- * One accepted GPS fix, as the recording screen hands it over.
+ * One accepted GPS fix, as the recorder hands it over.
  *
- * Narrower than the table: `id` and the timestamps are this function's to
- * mint, and a caller that had to invent them could get two points sharing an
- * id and silently lose half a route.
+ * Narrower than the table: `id` and the timestamps are this module's to mint,
+ * and a caller that had to invent them could get two points sharing an id and
+ * silently lose half a route.
  */
-export interface TrackFix {
+export interface RecordedPoint {
   latitude: number;
   longitude: number;
   accuracyM: number | null;
+  altitudeM: number | null;
+  speedMps: number | null;
   /** Milliseconds since the epoch, as `expo-location` reports it. */
   timestamp: number;
+  /** Moving time at this fix, pauses excluded. See the column in the schema. */
+  movingSeconds: number;
+  /** 0, then +1 after every resume. */
+  segment: number;
+}
+
+/** What Start knows: the activity, the day, and the target if there is one. */
+export interface NewRecording {
+  cardioTypeId: string;
+  sessionDate: DateKey;
+  startedAt: Timestamp;
+  title: string | null;
+  targetDistanceM: number | null;
+  targetDurationSeconds: number | null;
+  targetCalories: number | null;
 }
 
 /**
- * Saves a finished session and, if there is one, the route it took.
+ * Writes the session row the moment Start is pressed, as `'recording'`.
  *
- * **Both or neither.** A session row without its points is a run whose
- * distance survived and whose shape did not; points without their session are
- * orphans nothing will ever read. One transaction means a failure halfway
- * leaves the database as it was rather than half a run.
+ * **The row exists before the run does, on purpose.** A recording that lives
+ * only in memory is lost the moment Android reclaims the app — which it does
+ * to a backgrounded app with the screen off, which is exactly where a run is
+ * spent. With the row written first and points appended as they arrive, a
+ * killed app loses the last few seconds rather than the whole run, and the
+ * next launch finds it and puts it back (see `activeRecording`).
  *
- * Points are inserted in one statement rather than in a loop. A 40-minute run
- * at a fix every two seconds is about 1,200 rows, and 1,200 round trips
- * through the bridge at the moment the user presses Finish is a visible
- * freeze on the one action that must feel instant.
+ * `status` is what the column was always for; this is the first code to use
+ * the two values other than `'completed'`. Distance, time and calories start
+ * at zero and are brought up to date by `checkpointRecording`.
  */
-export function saveCardioSession(
-  session: NewCardioSession,
-  track: TrackFix[] = [],
-): string {
+export function startRecording(input: NewRecording): string {
   const now = stamp();
   const entity = newEntity(now);
 
-  db.transaction((tx) => {
-    tx.insert(cardioSessions).values({ ...entity, ...session }).run();
-
-    if (track.length === 0) return;
-
-    tx.insert(cardioTrackPoints).values(
-      track.map((fix) => ({
-        ...newEntity(now),
-        sessionId: entity.id,
-        recordedAt: new Date(fix.timestamp).toISOString(),
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-        altitudeM: null,
-        accuracyM: fix.accuracyM,
-        speedMps: null,
-      })),
-    ).run();
-  });
+  db.insert(cardioSessions)
+    .values({
+      ...entity,
+      ...input,
+      status: 'recording',
+      endedAt: null,
+      durationSeconds: 0,
+      distanceM: 0,
+      calories: null,
+      notes: null,
+      targetPaceSPerKm: null,
+    })
+    .run();
 
   return entity.id;
+}
+
+/**
+ * Appends fixes to a recording's route, in one statement.
+ *
+ * One statement rather than a loop: a batch is a handful of rows, but a loop
+ * is a round trip each through the bridge, on a path that runs every few
+ * seconds for the length of a run.
+ */
+export function appendTrackPoints(sessionId: string, points: readonly RecordedPoint[]): void {
+  if (points.length === 0) return;
+  const now = stamp();
+
+  db.insert(cardioTrackPoints)
+    .values(points.map((point) => ({
+      ...newEntity(now),
+      sessionId,
+      recordedAt: new Date(point.timestamp).toISOString(),
+      latitude: point.latitude,
+      longitude: point.longitude,
+      altitudeM: point.altitudeM,
+      accuracyM: point.accuracyM,
+      speedMps: point.speedMps,
+      movingSeconds: point.movingSeconds,
+      segment: point.segment,
+    })))
+    .run();
+}
+
+export interface RecordingProgress {
+  status: Extract<CardioStatus, 'recording' | 'paused'>;
+  durationSeconds: number;
+  distanceM: number;
+}
+
+/**
+ * Brings the in-progress row up to date: status, moving time and distance.
+ *
+ * Called on pause, on resume, and every so often while running — not on every
+ * fix. Each write to `cardio_sessions` re-runs every live query on it, and
+ * all five tabs are mounted at once.
+ */
+export function checkpointRecording(sessionId: string, progress: RecordingProgress): void {
+  db.update(cardioSessions)
+    .set({
+      status: progress.status,
+      durationSeconds: Math.round(progress.durationSeconds),
+      distanceM: progress.distanceM,
+      updatedAt: stamp(),
+    })
+    .where(eq(cardioSessions.id, sessionId))
+    .run();
+}
+
+export interface FinishedRecording {
+  endedAt: Timestamp;
+  /** Whole seconds — the column is an integer, and the charts are rebuilt from it. */
+  durationSeconds: number;
+  distanceM: number;
+  calories: number;
+}
+
+/**
+ * Closes a recording: the last points and the final figures, **both or
+ * neither**.
+ *
+ * Most of the route is already on disk by now — it was appended as it came
+ * in. What is left is the tail since the last flush and the row itself, and
+ * one transaction means a failure halfway leaves a recording that can still
+ * be finished rather than a completed run missing its last minute.
+ */
+export function finishRecording(
+  sessionId: string,
+  result: FinishedRecording,
+  tail: readonly RecordedPoint[] = [],
+): void {
+  db.transaction(() => {
+    appendTrackPoints(sessionId, tail);
+    db.update(cardioSessions)
+      .set({ ...result, status: 'completed', updatedAt: stamp() })
+      .where(eq(cardioSessions.id, sessionId))
+      .run();
+  });
+}
+
+/**
+ * Throws a recording away: the row and every point, together.
+ *
+ * Soft, like every delete in this schema — `deleted_at` rather than `DELETE`,
+ * so the day a second device is reconciled it learns the run was discarded
+ * rather than never hearing of it.
+ */
+export function discardRecording(sessionId: string): void {
+  const now = stamp();
+  db.transaction(() => {
+    db.update(cardioTrackPoints)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(cardioTrackPoints.sessionId, sessionId))
+      .run();
+    db.update(cardioSessions)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(cardioSessions.id, sessionId))
+      .run();
+  });
+}
+
+/**
+ * The recording left in progress, if there is one — read once, at launch.
+ *
+ * Newest first, and only one: the recorder refuses to start a second session
+ * while one is open, so more than one here would mean a bug, and the newest
+ * is the one the user was last doing.
+ */
+export function activeRecording(): CardioSession | null {
+  const rows = db
+    .select()
+    .from(cardioSessions)
+    .where(and(
+      isNull(cardioSessions.deletedAt),
+      inArray(cardioSessions.status, ['recording', 'paused']),
+    ))
+    .orderBy(desc(cardioSessions.startedAt))
+    .limit(1)
+    .all();
+  return rows.length > 0 ? rows[0] : null;
 }
 
 /**
@@ -172,7 +336,11 @@ export function trackPointsQuery(sessionId: string) {
       latitude: cardioTrackPoints.latitude,
       longitude: cardioTrackPoints.longitude,
       accuracyM: cardioTrackPoints.accuracyM,
+      altitudeM: cardioTrackPoints.altitudeM,
+      speedMps: cardioTrackPoints.speedMps,
       recordedAt: cardioTrackPoints.recordedAt,
+      movingSeconds: cardioTrackPoints.movingSeconds,
+      segment: cardioTrackPoints.segment,
     })
     .from(cardioTrackPoints)
     .where(and(

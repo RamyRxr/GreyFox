@@ -1,5 +1,5 @@
 import {
-  targetColumns, targetFromColumns, targetProgress, type CardioTarget,
+  targetColumns, targetFromColumns, targetFromInput, targetProgress, type CardioTarget,
 } from '../cardio-target';
 
 /**
@@ -83,5 +83,46 @@ describe('target columns', () => {
     expect(targetFromColumns({
       targetDistanceM: 0, targetDurationSeconds: null, targetCalories: null,
     })).toEqual({ kind: 'none' });
+  });
+});
+
+describe('targetFromInput', () => {
+  const blank = { kcal: '', km: '', hours: '', minutes: '' };
+
+  it('reads each kind in its own field and stores canonical units', () => {
+    expect(targetFromInput('calories', { ...blank, kcal: '300' })).toEqual({ kind: 'calories', kcal: 300 });
+    expect(targetFromInput('distance', { ...blank, km: '5.25' })).toEqual({ kind: 'distance', metres: 5250 });
+    expect(targetFromInput('duration', { ...blank, hours: '1', minutes: '15' }))
+      .toEqual({ kind: 'duration', seconds: 4500 });
+  });
+
+  it('takes a comma as the decimal point, as a phone keyboard may type it', () => {
+    expect(targetFromInput('distance', { ...blank, km: '4,5' })).toEqual({ kind: 'distance', metres: 4500 });
+  });
+
+  it('needs no input for no target', () => {
+    expect(targetFromInput('none', blank)).toEqual({ kind: 'none' });
+  });
+
+  it('treats zero or empty as no target yet, so Start stays disabled', () => {
+    expect(targetFromInput('calories', blank)).toBeNull();
+    expect(targetFromInput('calories', { ...blank, kcal: '0' })).toBeNull();
+    expect(targetFromInput('distance', { ...blank, km: '0.000' })).toBeNull();
+    expect(targetFromInput('duration', { ...blank, hours: '0', minutes: '0' })).toBeNull();
+    expect(targetFromInput('duration', blank)).toBeNull();
+  });
+
+  it('allows an empty hours box beside real minutes, and the reverse', () => {
+    expect(targetFromInput('duration', { ...blank, minutes: '45' })).toEqual({ kind: 'duration', seconds: 2700 });
+    expect(targetFromInput('duration', { ...blank, hours: '2' })).toEqual({ kind: 'duration', seconds: 7200 });
+  });
+
+  it('refuses minutes past 59 and fractions of a minute', () => {
+    expect(targetFromInput('duration', { ...blank, minutes: '60' })).toBeNull();
+    expect(targetFromInput('duration', { ...blank, minutes: '7.5' })).toBeNull();
+  });
+
+  it('refuses half a calorie rounded down to nothing', () => {
+    expect(targetFromInput('calories', { ...blank, kcal: '0.4' })).toBeNull();
   });
 });

@@ -1,312 +1,222 @@
-import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  CaretRightIcon, ClockCounterClockwiseIcon, GearSixIcon, PlusIcon,
-  SneakerMoveIcon, TrendUpIcon,
+  CalendarBlankIcon, CaretRightIcon, ClockCounterClockwiseIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
-import {
-  Card, CardioSessionRow, CardioWeekBars, DeltaChip, EmptyState, Ring, Row,
-  Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
-} from '@/components';
-import {
-  useCardioSessions, useCardioTotals, useCardioTypes, useCardioWeek,
-} from '@/features/cardio';
+import { Chip, ChipRow, Screen, ScreenHeader, SectionDivider } from '@/components';
+import { ActivityCard } from '@/components/cardio/activity-card';
+import { CardioWeekStrip } from '@/components/cardio/cardio-week-strip';
+import { CardioWindows } from '@/components/cardio/cardio-windows';
+import { FigureCard, FigureGrid } from '@/components/cardio/figure-card';
+import { SessionCard } from '@/components/cardio/session-card';
+import { useCloseWindowsOnBlur, useWindowStack } from '@/components/cardio/window-stack';
+import { useCardioSessions, useCardioTypes, useCardioTypesById } from '@/features/cardio';
 import { useSettings, useStreak } from '@/features/settings';
 import {
-  formatDuration, formatKm, formatPace, monthName, paceSecondsPerKm, todayKey,
+  activityStats, formatDuration, formatKcal, formatKm, formatSpeed, periodDates,
+  sessionsByDay, weekSummary,
 } from '@/lib';
-import { colors, innerEdge, makeStyles, typography } from '@/theme';
+import { colors, makeStyles, typography } from '@/theme';
+import type { DateKey } from '@/types';
 
-/** How many finished sessions the tab lists before it stops. */
+/** How many finished sessions Recent lists before "See more". */
 const RECENT_SHOWN = 5;
 
 /**
- * `cardio` — the week you are having, then the activities, then what you did.
+ * `cardio` — a week, the activities, and what you did.
  *
- * **It used to open on a single all-time number.** The hero summed every
- * session ever recorded under a rule that said "This month", the arrow beside
- * it compared the week against the literal `17.4`, and the tab carried no
- * history at all — so the one question you open it to ask, *what have I
- * actually been doing*, was the one it could not answer.
+ * 1. **The week strip.** Gold rings on the days with a session; the arrows
+ *    move a week at a time; a lit day opens its session.
+ * 2. **That week, in figures** — distance, time, calories, average speed and
+ *    time per cardio day — for every activity or just one. The figures follow
+ *    the strip, so stepping back a week is how you read last week.
+ * 3. **Activities**, one card each, opening the activity's own window.
+ * 4. **Recent** — the sessions themselves, newest first.
  *
- * The order here is that question, answered three ways and narrowing:
- *
- * 1. **This week** — the shape of the last seven days, because cardio is a
- *    habit and a habit is a pattern rather than a total.
- * 2. **Activities** — each one against its own weekly goal, so a week that
- *    was all cycling and no running says so.
- * 3. **Recent** — the sessions themselves, newest first. The specifics the
- *    two summaries above are made of.
- *
- * Recording still lives in Today. This tab is where you look; that tab is
- * where you write — the same split every other domain in the app follows.
+ * Recording lives in Today. This tab is where you look; that tab is where
+ * you write — the split every other domain in the app follows.
  */
 export default function CardioScreen() {
   const styles = useStyles();
 
-  const router = useRouter();
   const settings = useSettings();
-  const types = useCardioTypes();
-  const sessions = useCardioSessions();
   const streak = useStreak();
+  const types = useCardioTypes();
+  const typesById = useCardioTypesById();
+  const sessions = useCardioSessions();
+  const windows = useWindowStack();
+  useCloseWindowsOnBlur(windows);
 
-  const week = useCardioWeek(settings.startOfWeek);
-  /* The month is still worth having, as a second horizon under the week. */
-  const month = todayKey().slice(0, 7);
-  const totals = useCardioTotals(month);
+  const [weekOffset, setWeekOffset] = useState(0);
+  /** Null is "All", and the default. */
+  const [filter, setFilter] = useState<string | null>(null);
 
-  const monthM = Object.values(totals).reduce((sum, total) => sum + total.distanceM, 0);
-  const monthSessions = Object.values(totals).reduce((sum, total) => sum + total.sessions, 0);
+  const byDay = useMemo(() => sessionsByDay(sessions), [sessions]);
+  const counts = useMemo(
+    () => new Map([...byDay].map(([date, list]) => [date, list.length])),
+    [byDay],
+  );
 
-  const weekPace = paceSecondsPerKm(week.durationSeconds, week.distanceM);
-  const namesById = new Map(types.map((type) => [type.id, type.name]));
-  const recent = sessions.slice(0, RECENT_SHOWN);
+  /* The header counts this week, whatever week the strip is showing. */
+  const thisWeek = weekSummary(sessions, periodDates('week', 0, settings.startOfWeek), null);
+  const shownWeek = weekSummary(
+    sessions,
+    periodDates('week', weekOffset, settings.startOfWeek),
+    filter,
+  );
+
+  const openDay = (date: DateKey) => {
+    const onDay = byDay.get(date) ?? [];
+    if (onDay.length === 1) windows.open({ kind: 'details', sessionId: onDay[0].id });
+    else if (onDay.length > 1) windows.open({ kind: 'day', date });
+  };
 
   return (
-    <Screen>
-      <ScreenHeader
-        variant="root"
-        title="Cardio"
-        subtitle={
-          week.sessions === 0
-            ? 'Nothing logged this week'
-            : `${week.sessions} session${week.sessions === 1 ? '' : 's'} this week`
-        }
-        streak={streak}
-      />
+    <>
+      <Screen>
+        <ScreenHeader
+          variant="root"
+          title="Cardio"
+          subtitle={
+            thisWeek.sessions === 0
+              ? 'Nothing logged this week'
+              : `${thisWeek.sessions} session${thisWeek.sessions === 1 ? '' : 's'} this week`
+          }
+          streak={streak}
+        />
 
-      {/* ------------------------------------------------------- this week */}
+        <CardioWeekStrip
+          offset={weekOffset}
+          weekStartsOn={settings.startOfWeek}
+          sessionsOn={counts}
+          onChangeOffset={setWeekOffset}
+          onPressDay={openDay}
+        />
 
-      <SectionDivider
-        label="This week"
-        icon={<TrendUpIcon size={13} color={colors.textSecondary} />}
-        value={week.distanceM > 0 ? formatKm(week.distanceM, 1) : undefined}
-      />
+        {/* ------------------------------------------------------ the week */}
 
-      <Card>
-        <View style={styles.hero}>
-          <View style={styles.heroHead}>
-            <View style={styles.heroNumberRow}>
-              <Text style={styles.heroNumber}>{(week.distanceM / 1000).toFixed(1)}</Text>
-              <Text style={styles.heroUnit}>km</Text>
-            </View>
-
-            {/*
-              Only once there is a week to compare against. "Up 100%" on your
-              first week is arithmetic, not information.
-            */}
-            {week.previousM > 0 ? (
-              <DeltaChip
-                current={week.distanceM / 1000}
-                previous={week.previousM / 1000}
-                unit="km"
-              />
-            ) : null}
-          </View>
-
-          <CardioWeekBars
-            dates={week.dates}
-            byDay={week.byDay}
-            weekStartsOn={settings.startOfWeek}
-          />
-        </View>
-
-        {/*
-          Three figures that are not the distance, because distance is already
-          the headline above. Time is what it cost you and pace is whether it
-          was any good — together they are the session, and neither can be
-          read off the kilometres alone.
-        */}
-        <StatRow>
-          <StatTile value={String(week.sessions)} label="sessions" />
-          <StatTile value={formatDuration(week.durationSeconds)} label="moving" />
-          <StatTile value={formatPace(weekPace)} label="avg pace" accent />
-        </StatRow>
-      </Card>
-
-      {/* ------------------------------------------------------ activities */}
-
-      <SectionDivider
-        label="Activities"
-        icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
-        value={types.length > 0 ? String(types.length) : undefined}
-        caption="Rings show this week against each activity's weekly goal."
-      />
-
-      {types.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<SneakerMoveIcon size={28} color={colors.textFaint} />}
-            title="No activities yet"
-            hint="An activity is a kind of session — a run, a ride, a swim. Add the ones you actually do."
-          />
-        </Card>
-      ) : null}
-
-      <View style={styles.list}>
-        {types.map((type) => {
-          /*
-            Weekly goals measured against the week, and against *this
-            activity's* week.
-
-            The ring used to read a month's distance against a weekly goal, so
-            every activity showed several hundred percent by the third week
-            and the ring stopped meaning anything. A weekly goal wants a
-            weekly number — and it has to be this activity's, or a ride would
-            fill the running ring.
-          */
-          const doneM = week.byType[type.id] ?? 0;
-          const goalM = type.weeklyDistanceGoalM;
-          const total = totals[type.id];
-          const latest = sessions.find((session) => session.cardioTypeId === type.id);
-          const pace = latest
-            ? paceSecondsPerKm(latest.durationSeconds, latest.distanceM)
-            : null;
-
-          return (
-            <Pressable
-              key={type.id}
-              style={styles.activity}
-              onPress={() => router.push(`/cardio/type/${type.id}`)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                `${type.name}, ${total ? `${total.sessions} this month` : 'no sessions'}`
-              }
-            >
-              <Ring
-                progress={goalM ? doneM / goalM : 0}
-                label={goalM ? `${Math.round((doneM / goalM) * 100)}%` : '—'}
-                sub={goalM ? 'of goal' : 'no goal'}
-              />
-
-              <View style={styles.activityText}>
-                <Text style={styles.activityName} numberOfLines={1}>{type.name}</Text>
-                <Text style={styles.activityStat} numberOfLines={1}>
-                  {total
-                    ? `${total.sessions} in ${monthName(todayKey())} · ${formatKm(total.distanceM, 1)}`
-                    : 'No sessions yet'}
-                </Text>
-                {latest ? (
-                  <Text style={styles.activityLast} numberOfLines={1}>
-                    Last {formatKm(latest.distanceM)} at {formatPace(pace, ' /km')}
-                  </Text>
-                ) : null}
-              </View>
-
-              <CaretRightIcon size={15} color={colors.textFaint} />
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* ---------------------------------------------------------- recent */}
-
-      <SectionDivider
-        label="Recent"
-        icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
-        value={sessions.length > 0 ? String(sessions.length) : undefined}
-      />
-
-      <Card>
-        {recent.length === 0 ? (
-          <EmptyState
-            icon={<ClockCounterClockwiseIcon size={28} color={colors.textFaint} />}
-            title="Nothing recorded yet"
-            hint="Sessions you finish in the Today tab land here, newest first."
-          />
-        ) : (
-          <View style={styles.sessions}>
-            {recent.map((session) => (
-              <CardioSessionRow
-                key={session.id}
-                session={session}
-                typeName={namesById.get(session.cardioTypeId) ?? 'Activity'}
+        <View style={styles.week}>
+          <ChipRow>
+            <Chip label="All" selected={filter === null} onPress={() => setFilter(null)} />
+            {types.map((type) => (
+              <Chip
+                key={type.id}
+                label={type.name}
+                selected={filter === type.id}
+                onPress={() => setFilter(type.id)}
               />
             ))}
-          </View>
-        )}
-      </Card>
+          </ChipRow>
 
-      {sessions.length > RECENT_SHOWN ? (
-        <Text style={styles.more}>
-          and {sessions.length - RECENT_SHOWN} older — open an activity to see its history
-        </Text>
-      ) : null}
+          <FigureGrid>
+            <FigureCard label="Distance" value={formatKm(shownWeek.distanceM, 1)} />
+            <FigureCard label="Duration" value={formatDuration(shownWeek.durationSeconds)} />
+            <FigureCard label="Calories burned" value={formatKcal(shownWeek.calories)} />
+            <FigureCard
+              label="Average speed"
+              value={shownWeek.averageSpeedKmh === null ? '—' : formatSpeed(shownWeek.averageSpeedKmh)}
+            />
+            <FigureCard
+              label="Average per cardio day"
+              value={
+                shownWeek.averageDurationPerDaySeconds === null
+                  ? '—'
+                  : formatDuration(shownWeek.averageDurationPerDaySeconds)
+              }
+              full
+            />
+          </FigureGrid>
+        </View>
 
-      {/* ---------------------------------------------------------- manage */}
+        {/* -------------------------------------------------- activities */}
 
-      <SectionDivider
-        label="Manage"
-        icon={<GearSixIcon size={13} color={colors.textSecondary} />}
-      />
-
-      <Card>
-        <Row
-          label="Add activity"
-          accent
-          icon={<PlusIcon size={16} color={colors.accent} />}
-          onPress={() => router.push('/cardio/type/new')}
+        <SectionDivider
+          label="Activities"
+          icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
+          value={types.length > 0 ? String(types.length) : undefined}
         />
-      </Card>
+        <View style={styles.list}>
+          {types.map((type) => (
+            <ActivityCard
+              key={type.id}
+              type={type}
+              stats={activityStats(sessions, type.id)}
+              onOpen={() => windows.open({
+                kind: 'activity',
+                typeId: type.id,
+                view: { period: 'week', offset: 0, page: 0 },
+              })}
+            />
+          ))}
+        </View>
 
-      <Text style={styles.note}>
-        {monthSessions === 0
-          ? `Nothing in ${monthName(todayKey())} yet. Recording a session happens in the Today tab.`
-          : `${monthSessions} session${monthSessions === 1 ? '' : 's'} and `
-            + `${formatKm(monthM, 1)} in ${monthName(todayKey())}. `
-            + 'Recording a session happens in the Today tab.'}
-      </Text>
-    </Screen>
+        {/* ------------------------------------------------------ recent */}
+
+        <SectionDivider
+          label="Recent"
+          icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
+        />
+        {sessions.length === 0 ? (
+          <View style={styles.empty}>
+            <CalendarBlankIcon size={20} color={colors.textFaint} />
+            <Text style={styles.emptyText}>
+              No sessions yet. Start one from Today, and it shows up here.
+            </Text>
+          </View>
+        ) : (
+          <>
+            <View style={styles.list}>
+              {sessions.slice(0, RECENT_SHOWN).map((session) => {
+                const type = typesById.get(session.cardioTypeId);
+                return (
+                  <SessionCard
+                    key={session.id}
+                    session={session}
+                    typeName={type?.name ?? 'Cardio'}
+                    kind={type?.kind ?? 'walking'}
+                    lead="icon"
+                    onDetails={() => windows.open({ kind: 'details', sessionId: session.id })}
+                  />
+                );
+              })}
+            </View>
+            <Pressable
+              onPress={() => windows.open({ kind: 'all', typeId: null })}
+              style={({ pressed }) => [styles.more, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="See all cardio sessions"
+            >
+              <Text style={styles.moreLabel}>See more</Text>
+              <CaretRightIcon size={13} color={colors.accent} weight="bold" />
+            </Pressable>
+          </>
+        )}
+      </Screen>
+
+      <CardioWindows stack={windows} />
+    </>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  hero: { padding: t.spacing.lg, gap: t.spacing.lg },
-  heroHead: { flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing.md },
-  heroNumberRow: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  heroNumber: {
-    fontSize: 38,
-    fontWeight: '700',
-    letterSpacing: -1.4,
-    color: t.colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  heroUnit: { ...typography.row, color: t.colors.textMuted },
-
+  week: { gap: t.spacing.md },
   list: { gap: t.spacing.sm },
-  activity: {
+  empty: { alignItems: 'center', gap: t.spacing.sm, paddingVertical: t.spacing.lg },
+  emptyText: {
+    ...typography.caption,
+    fontSize: 12.5,
+    color: t.colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 17,
+  },
+  more: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: t.spacing.lg,
-    padding: t.spacing.lg,
-    borderRadius: t.radius.lg,
-    backgroundColor: t.colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: t.colors.edgeHighlight,
-    boxShadow: innerEdge(t.colors),
+    justifyContent: 'center',
+    gap: 4,
+    minHeight: 44,
   },
-  activityText: { flex: 1, minWidth: 0, gap: 3 },
-  activityName: { fontSize: 15, fontWeight: '500', color: t.colors.text },
-  activityStat: {
-    ...typography.caption,
-    color: t.colors.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-  activityLast: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
-
-  /* Hairlines between sessions, drawn by the rows' own top borders. */
-  sessions: { paddingVertical: t.spacing.xs },
-  more: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-  },
-  note: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
+  pressed: { opacity: 0.6 },
+  moreLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
 }));
