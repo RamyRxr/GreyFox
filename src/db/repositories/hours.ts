@@ -1,10 +1,9 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
-import { canChangeTargetOn, isRedundantChange } from '@/lib/target-history';
 import { todayKey } from '@/lib/streak';
 import type { DateKey, HourCategory } from '@/types';
 import { db } from '../client';
-import { datedWrite } from '../dated-write';
+import { datedWrite, targetWrite } from '../dated-write';
 import { newEntity, stamp } from '../entity';
 import { hourCategories, hourCategoryTargets, hourEntries } from '../schema';
 
@@ -210,36 +209,16 @@ export function updateHourCategory(
 }
 
 /**
- * Sets a category's goal from `from` onward.
+ * Sets a category's goal from `from` onward. Refuses a past day.
  *
- * **A past day keeps the goal it had.** This refuses any `from` before today
- * rather than trusting every screen to remember: the rule lives where it
- * cannot be forgotten, and `guard` turns the refusal into an alert instead of
- * a silent no-op. Today and later days are fine, and a change applies from
- * that day until this category's next change, if one is scheduled — a later
- * change keeps its own value.
- *
- * The four outcomes are `datedWrite`'s, with "has a value" meaning "says
- * something new":
- *
- * - a goal equal to the one already in effect the day before is **redundant**
- *   — typing the old goal back removes the change instead of storing a row
- *   that restates it;
- * - otherwise the change is written, reviving its tombstone if one sits on
- *   that day, so the partial unique index is never tripped.
- *
- * The lookup prefers a live row over a tombstone, so a day that has both
- * edits the one that is actually in effect.
+ * What to write is `targetWrite`'s decision, and the reason for each outcome
+ * is written out there — nutrition goals follow the same rule.
  *
  * The budget is not checked here. It depends on which categories are live and
  * on what the screen is showing while you type, so the caller checks it with
  * `fitsFrom` before calling this — see `use-hours-panel`.
  */
 export function setHourTarget(categoryId: string, from: DateKey, value: number | null): void {
-  if (!canChangeTargetOn(from)) {
-    throw new Error('A past day keeps the goal it had. Goals can be changed from today on.');
-  }
-
   const now = stamp();
   db.transaction((tx) => {
     const rows = tx
@@ -253,27 +232,20 @@ export function setHourTarget(categoryId: string, from: DateKey, value: number |
       .where(eq(hourCategoryTargets.categoryId, categoryId))
       .all();
 
-    const live = rows.filter((row) => row.deletedAt === null);
-    // This day's row, live one first.
-    const existing = [
-      ...live.filter((row) => row.effectiveFrom === from),
-      ...rows.filter((row) => row.effectiveFrom === from && row.deletedAt !== null),
-    ];
-    const redundant = isRedundantChange(live, from, value);
-
-    switch (datedWrite(existing.length > 0, !redundant)) {
+    const write = targetWrite(rows, from, value);
+    switch (write.action) {
       case 'ignore':
         return;
       case 'clear':
         tx.update(hourCategoryTargets)
           .set({ deletedAt: now, updatedAt: now })
-          .where(eq(hourCategoryTargets.id, existing[0].id))
+          .where(eq(hourCategoryTargets.id, write.rowId))
           .run();
         return;
       case 'revive':
         tx.update(hourCategoryTargets)
           .set({ value, deletedAt: null, updatedAt: now })
-          .where(eq(hourCategoryTargets.id, existing[0].id))
+          .where(eq(hourCategoryTargets.id, write.rowId))
           .run();
         return;
       case 'insert':

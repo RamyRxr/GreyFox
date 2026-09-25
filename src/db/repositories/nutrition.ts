@@ -1,10 +1,9 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
-import { canChangeTargetOn, isRedundantChange } from '@/lib/target-history';
 import { todayKey } from '@/lib/streak';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 import { db } from '../client';
-import { datedWrite } from '../dated-write';
+import { targetWrite } from '../dated-write';
 import { newEntity, stamp } from '../entity';
 import {
   foodNutrition, foods, mealItems, meals, nutritionEntries, nutritionFieldTargets,
@@ -282,15 +281,11 @@ export function updateNutritionField(
 /**
  * Sets a field's goal from `from` onward. Refuses a past day.
  *
- * The same rule and the same four outcomes as `setHourTarget` in `hours.ts`,
- * which explains both. There is no budget to check: grams in a day have no
+ * The same rule as `setHourTarget` in `hours.ts`: `targetWrite` decides, and
+ * says why. There is no budget to check: grams in a day have no
  * ceiling the way the 24 hours in one do.
  */
 export function setNutritionTarget(fieldId: string, from: DateKey, value: number | null): void {
-  if (!canChangeTargetOn(from)) {
-    throw new Error('A past day keeps the goal it had. Goals can be changed from today on.');
-  }
-
   const now = stamp();
   db.transaction((tx) => {
     const rows = tx
@@ -304,27 +299,20 @@ export function setNutritionTarget(fieldId: string, from: DateKey, value: number
       .where(eq(nutritionFieldTargets.fieldId, fieldId))
       .all();
 
-    const live = rows.filter((row) => row.deletedAt === null);
-    // This day's row, live one first.
-    const existing = [
-      ...live.filter((row) => row.effectiveFrom === from),
-      ...rows.filter((row) => row.effectiveFrom === from && row.deletedAt !== null),
-    ];
-    const redundant = isRedundantChange(live, from, value);
-
-    switch (datedWrite(existing.length > 0, !redundant)) {
+    const write = targetWrite(rows, from, value);
+    switch (write.action) {
       case 'ignore':
         return;
       case 'clear':
         tx.update(nutritionFieldTargets)
           .set({ deletedAt: now, updatedAt: now })
-          .where(eq(nutritionFieldTargets.id, existing[0].id))
+          .where(eq(nutritionFieldTargets.id, write.rowId))
           .run();
         return;
       case 'revive':
         tx.update(nutritionFieldTargets)
           .set({ value, deletedAt: null, updatedAt: now })
-          .where(eq(nutritionFieldTargets.id, existing[0].id))
+          .where(eq(nutritionFieldTargets.id, write.rowId))
           .run();
         return;
       case 'insert':
