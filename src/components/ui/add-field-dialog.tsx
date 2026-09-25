@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { WindowFrame } from '../layout/window-frame';
 import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
@@ -69,154 +70,107 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-        >
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.header}>
-              <Text style={styles.title}>New nutrition field</Text>
-              <Text style={styles.subtitle}>Give it a name, a unit and a color</Text>
-            </View>
+    <WindowFrame
+      visible={visible}
+      title="New nutrition field"
+      subtitle="Give it a name, a unit and a color"
+      onClose={onCancel}
+      footer={
+        <>
+          <Button variant="secondary" label="Cancel" onPress={onCancel} style={styles.action} />
+          <Button
+            label="Create"
+            onPress={handleSubmit}
+            style={[styles.action, !canSubmit && styles.disabled]}
+          />
+        </>
+      }
+    >
+      {/*
+        Name and target on one line.
 
-            {/*
-              Name and target on one line.
-
-              Full-width apart they were two long, shallow boxes stacked up —
-              a name field wide enough for a sentence to hold one word, and a
-              target field wide enough for a sentence to hold three digits.
-              Side by side each one is the width of what goes in it.
-            */}
-            <View style={styles.section}>
-              <View style={styles.pairRow}>
-                <View style={styles.grow}>
-                  <Text style={styles.sectionLabel}>Field name</Text>
-                  <View style={styles.inputBox}>
-                    <TextField
-                      style={styles.input}
-                      value={name}
-                      onChangeText={setName}
-                      placeholder="Fibre, Sugar…"
-                      placeholderTextColor={colors.textFaint}
-                      returnKeyType="next"
-                      accessibilityLabel="Field name"
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.targetColumn}>
-                  <View style={styles.labelRow}>
-                    <Text style={styles.sectionLabel}>Target</Text>
-                  </View>
-                  <View style={styles.inputBox}>
-                    <TextField
-                      style={[styles.input, styles.targetInput]}
-                      value={target}
-                      onChangeText={setTarget}
-                      placeholder="—"
-                      placeholderTextColor={colors.textFaint}
-                      keyboardType="decimal-pad"
-                      returnKeyType="done"
-                      accessibilityLabel="Daily target"
-                    />
-                    <Text style={styles.inputUnit}>{unit}</Text>
-                  </View>
-                </View>
-              </View>
-              <Text style={styles.optional}>A target is optional</Text>
-            </View>
-
-            {/* Unit */}
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Unit</Text>
-              <View style={styles.units}>
-                {NUTRITION_UNITS.map((option) => {
-                  const selected = option === unit;
-                  return (
-                    <Pressable
-                      key={option}
-                      style={[styles.unitChip, selected && styles.unitChipOn]}
-                      onPress={() => setUnit(option)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      accessibilityLabel={`Measure in ${option}`}
-                    >
-                      <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
-                        {option}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Color */}
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Color</Text>
-              <View style={styles.colorPreview}>
-                <View style={[styles.colorDot, { backgroundColor: color }]} />
-                <Text style={styles.colorName}>{color.toUpperCase()}</Text>
-              </View>
-              <ColorHoneycomb value={color} onChange={setColor} />
-            </View>
-
-            <View style={styles.actions}>
-              <Button
-                variant="secondary"
-                label="Cancel"
-                onPress={onCancel}
-                style={styles.action}
-              />
-              <Button
-                label="Create"
-                onPress={handleSubmit}
-                style={[styles.action, !canSubmit && styles.disabled]}
+        Full-width apart they were two long, shallow boxes stacked up —
+        a name field wide enough for a sentence to hold one word, and a
+        target field wide enough for a sentence to hold three digits.
+        Side by side each one is the width of what goes in it.
+      */}
+      <View style={styles.section}>
+        <View style={styles.pairRow}>
+          <View style={styles.grow}>
+            <Text style={styles.sectionLabel}>Field name</Text>
+            <View style={styles.inputBox}>
+              <TextField
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder="Fibre, Sugar…"
+                placeholderTextColor={colors.textFaint}
+                returnKeyType="next"
+                accessibilityLabel="Field name"
               />
             </View>
-          </Pressable>
-        </ScrollView>
-      </Pressable>
-    </Modal>
+          </View>
+
+          <View style={styles.targetColumn}>
+            <View style={styles.labelRow}>
+              <Text style={styles.sectionLabel}>Target</Text>
+            </View>
+            <View style={styles.inputBox}>
+              <TextField
+                style={[styles.input, styles.targetInput]}
+                value={target}
+                onChangeText={setTarget}
+                placeholder="—"
+                placeholderTextColor={colors.textFaint}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                accessibilityLabel="Daily target"
+              />
+              <Text style={styles.inputUnit}>{unit}</Text>
+            </View>
+          </View>
+        </View>
+        <Text style={styles.optional}>A target is optional</Text>
+      </View>
+
+      {/* Unit */}
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Unit</Text>
+        <View style={styles.units}>
+          {NUTRITION_UNITS.map((option) => {
+            const selected = option === unit;
+            return (
+              <Pressable
+                key={option}
+                style={[styles.unitChip, selected && styles.unitChipOn]}
+                onPress={() => setUnit(option)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`Measure in ${option}`}
+              >
+                <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
+                  {option}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Color */}
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Color</Text>
+        <View style={styles.colorPreview}>
+          <View style={[styles.colorDot, { backgroundColor: color }]} />
+          <Text style={styles.colorName}>{color.toUpperCase()}</Text>
+        </View>
+        <ColorHoneycomb value={color} onChange={setColor} />
+      </View>
+    </WindowFrame>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    paddingHorizontal: t.spacing.md,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
-  sheet: {
-    maxWidth: 460,
-    width: '100%',
-    alignSelf: 'center',
-    backgroundColor: t.colors.surface,
-    borderRadius: t.radius.xl,
-    padding: t.spacing.xl,
-    gap: t.spacing.lg,
-  },
-  header: {
-    gap: t.spacing.xs,
-    marginBottom: t.spacing.md,
-  },
-  title: {
-    ...typography.title,
-    fontSize: 18,
-    fontWeight: '700',
-    color: t.colors.text,
-  },
-  subtitle: {
-    ...typography.caption,
-    color: t.colors.textMuted,
-  },
   section: { gap: t.spacing.sm },
   sectionLabel: {
     fontSize: 13,
@@ -306,11 +260,6 @@ const useStyles = makeStyles((t) => ({
     ...typography.caption,
     fontWeight: '600',
     color: t.colors.textSecondary,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: t.spacing.sm,
-    marginTop: t.spacing.md,
   },
   action: { flex: 1 },
   disabled: { opacity: 0.4 },

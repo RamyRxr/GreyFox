@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
 
+import { WindowFrame } from '../layout/window-frame';
 import { Button } from './button';
 import { Field } from './field';
-import { makeStyles, typography } from '@/theme';
+import { makeStyles } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -26,6 +26,9 @@ interface Props {
  *
  * Submit stays disabled on an empty name, so the dialog cannot create a
  * nameless row.
+ *
+ * In a `WindowFrame` like every other window, so it closes from its X and
+ * not from a stray tap beside it — the frame's rule for anything you type in.
  */
 export function NameDialog({
   visible, title, label, placeholder, secondLabel, secondPlaceholder, onCancel, onSubmit,
@@ -53,61 +56,40 @@ export function NameDialog({
   const canSubmit = value.trim().length > 0;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel}>
-        {/* Stops a tap inside the sheet from closing it. */}
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <Text style={styles.title}>{title}</Text>
-
-          <Field
-            label={label}
-            value={value}
-            onChangeText={setValue}
-            placeholder={placeholder}
+    <WindowFrame
+      visible={visible}
+      title={title}
+      onClose={onCancel}
+      footer={
+        <>
+          <Button variant="secondary" label="Cancel" onPress={onCancel} style={styles.action} />
+          <Button
+            label="Add"
+            onPress={() => canSubmit && onSubmit(value.trim(), second.trim())}
+            style={[styles.action, !canSubmit && styles.disabled]}
           />
-          {secondLabel ? (
-            <Field
-              label={secondLabel}
-              value={second}
-              onChangeText={setSecond}
-              placeholder={secondPlaceholder}
-            />
-          ) : null}
-
-          <View style={styles.actions}>
-            <Button
-              variant="secondary"
-              label="Cancel"
-              onPress={onCancel}
-              style={styles.action}
-            />
-            <Button
-              label="Add"
-              onPress={() => canSubmit && onSubmit(value.trim(), second.trim())}
-              style={[styles.action, !canSubmit && styles.disabled]}
-            />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </>
+      }
+    >
+      <Field
+        label={label}
+        value={value}
+        onChangeText={setValue}
+        placeholder={placeholder}
+      />
+      {secondLabel ? (
+        <Field
+          label={secondLabel}
+          value={second}
+          onChangeText={setSecond}
+          placeholder={secondPlaceholder}
+        />
+      ) : null}
+    </WindowFrame>
   );
 }
 
-const useStyles = makeStyles((t) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    paddingHorizontal: t.spacing.xxl,
-  },
-  sheet: {
-    backgroundColor: t.colors.surface,
-    borderRadius: t.radius.lg,
-    padding: t.spacing.xl,
-    gap: t.spacing.md,
-  },
-  title: { ...typography.title, fontSize: 17, color: t.colors.text },
-  actions: { flexDirection: 'row', gap: t.spacing.sm, marginTop: t.spacing.xs },
+const useStyles = makeStyles(() => ({
   action: { flex: 1 },
   disabled: { opacity: 0.4 },
 }));
