@@ -21,7 +21,11 @@ interface Props {
 export function ProgressBar({ progress, color = colors.accent, height = 8 }: Props) {
   const styles = useStyles();
 
-  const clamped = Math.max(0, Math.min(1, progress));
+  /*
+    Clamped so a bar can never draw past its track: over 100% is full, and a
+    non-number — a 0 / 0 from a caller — is empty rather than a NaN width.
+  */
+  const clamped = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
   const width = useState(() => new Animated.Value(clamped))[0];
 
   useEffect(() => {
