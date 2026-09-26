@@ -38,7 +38,7 @@ mean one phase now blocks five.
 | 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
 
-**25 screens · 118 components · 9 repositories · 0 lines of mock store · 433 tests · 10 of 10 domains persisted · lint 0.**
+**24 screens · 31 tables · 12 migrations · 0 lines of mock store · 503 tests in 29 suites · 10 of 10 domains persisted · lint 0.** (Counted 2026-09-26.)
 
 ---
 
@@ -259,9 +259,13 @@ Do not chase coverage on form components.
 
 ## 6 · Ship
 
-**What.** An app icon and splash screen — assets a web app never forces — then
-`eas build -p android --profile preview`, which produces a URL to send people.
-`eas.json` already carries that profile.
+**What.** `eas build -p android --profile preview`, which produces a URL to
+send people. `eas.json` already carries that profile.
+
+The app icon and splash screen — assets a web app never forces — are **done**
+(2026-09-26): drawn from the header's fox by `scripts/make-icons.mjs`, so the
+mark has one source. They are native assets, so they appear with the next
+build.
 
 **Why Android first, and why it is sequencing rather than a fork.** Installing
 your own Android build is free. iOS requires an Apple Developer account at
