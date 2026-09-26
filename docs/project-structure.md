@@ -207,8 +207,9 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0009_goal_history.sql` | Turns each goal from one number into a **history** of changes, so a past day keeps the goal it had. Copies the old goals across before dropping the old columns. |
 | `0010_cardio_kinds.sql` | Gives each cardio activity a *kind* (walking, running, trail, cycling) for the calorie model, and gives each GPS point its moving time and segment. |
 | `0011_last_backup_at.sql` | Adds `settings.last_backup_at`, the date of the last export. |
+| `0012_readable_names.sql` | Adds a copy of the name beside every id that points at a named row (`hour_entries.category_name`, `meal_items.food_name`, …) so an exported backup is readable in any SQLite viewer, plus the 44 **triggers** that keep those copies right: the database fills a copy when a row is written and rewrites every copy on a rename, so the app never has to. See `docs/data-model.md` → "Names copied for reading". |
 | `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
-| `meta/0000_snapshot.json` … `0011_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
+| `meta/0000_snapshot.json` … `0012_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
 | `migrations.js` | Imports every `.sql` file and the journal into one object. `src/app/_layout.tsx` hands it to `useMigrations`, which applies them on the phone. Written by `drizzle-kit`, never by hand. |
 
 **How you make a new one:** edit `src/db/schema.ts`, then run
@@ -782,12 +783,12 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **29 test files, 503 tests.**
+not the look of the screens. Today: **30 test files, 604 tests.**
 
 | Folder | What is tested |
 |---|---|
 | `src/lib/__tests__/` (20 files) | One test file per `lib/` module: dates, periods, streak, format, targets, goal history, sets, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
-| `src/db/__tests__/` (7 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration` each test one migration; `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
+| `src/db/__tests__/` (8 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `readable-names-migration` each test one migration (the last also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |
 

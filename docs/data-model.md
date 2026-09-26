@@ -31,6 +31,7 @@ worse than no document:
 | `minutes` on `workouts` | Banked when a session finishes, excluding time paused. |
 | `todo_mode`, `show_hour_targets` on `settings` | Preferences that reached the UI after this was written. |
 | `kind` on `cardio_types`; `moving_seconds`, `segment` on `cardio_track_points` (`0010`) | Each activity names the calorie model it follows, and each fix records the moving time it was taken at and the stretch of the recording it belongs to. See [Cardio](#cardio). |
+| A `…_name` copy beside every id that points at a named row (`0012`) | So an exported backup reads as "Dev, 3 h" in a SQLite viewer instead of a column of UUIDs. Kept by triggers, never by the app. See [Names copied for reading](#names-copied-for-reading--added-in-0012). |
 | `hour_category_targets`, `nutrition_field_targets` (`0009`) | Goals became a **history**. `target_hours_per_day` and `daily_target` were single columns, so saving a new goal overwrote the old one and every past day was re-judged against it. Each goal change is now a row, and the goal for a day is the latest change on or before it. The two columns were dropped after their values were copied in. See [Goals are a history](#goals-are-a-history). |
 
 **Settled here, not deferred:** the open question about route storage.
@@ -591,9 +592,67 @@ when none is — said on the live window, with a hint to log one on Today.
 
 ---
 
+## Names copied for reading — added in `0012`
+
+Decided 2026-09-26: the exported `.db` should be readable on its own. Open a
+backup in any SQLite viewer and `hour_entries` used to show a `category_id`
+UUID beside each number; it now shows `category_name` too.
+
+| Table | Copied names | From |
+|---|---|---|
+| `hour_entries`, `hour_category_targets` | `category_name` | `hour_categories` |
+| `nutrition_entries`, `nutrition_field_targets` | `field_name` | `nutrition_fields` |
+| `food_nutrition` | `food_name`, `field_name` | `foods`, `nutrition_fields` |
+| `saved_meal_items` | `saved_meal_name`, `food_name` | `saved_meals`, `foods` |
+| `meal_items` | `meal_name`, `food_name` | `meals`, `foods` |
+| `meal_values` | `meal_name`, `field_name` | `meals`, `nutrition_fields` |
+| `exercises` | `muscle_group_name`, `measurement_name` | `muscle_groups`, `measurement_options` |
+| `exercise_links`, `exercise_media`, `workout_exercises` | `exercise_name` | `exercises` |
+| `workout_template_exercises` | `template_name`, `exercise_name` | `workout_templates`, `exercises` |
+| `workouts` | `template_name` (null for an unplanned session) | `workout_templates` |
+| `workout_sets` | `exercise_name` | `exercises`, through `workout_exercises` |
+| `cardio_sessions` | `cardio_type_name` | `cardio_types` |
+| `pins` | `item_name` | whichever table `kind` names |
+
+Not copied: `cardio_track_points` — a row per GPS fix, thousands per run, whose
+session is one lookup away — and tables that point at nothing.
+
+**Why this does not break the rule below.** A copied value is normally refused
+because it goes stale on the first rename and nothing says so. These are kept
+by the **database**, not the app: `0012` adds three kinds of trigger —
+
+- `trg_<table>_names_insert` fills the copy the moment a row is written;
+- `trg_<table>_names_move` refreshes it when a row is pointed at a different
+  parent (only when an id actually changed);
+- `trg_<parent>_rename` rewrites every copy when the original is renamed (only
+  on a real rename — saving a colour leaves them alone).
+
+The app never writes these columns and never reads them. Every screen still
+reads a name from the row it belongs to, which stays the one source of truth;
+the copies exist for people reading the file. So no code path — today's or one
+written later — can forget to keep them in step.
+
+**Two things a later migration must never break**, both enforced by
+[`readable-names-migration.test.ts`](../src/db/__tests__/readable-names-migration.test.ts):
+
+1. **The triggers must survive.** When drizzle-kit changes a column's type it
+   rebuilds the table — create, copy, drop, rename — and dropping a table drops
+   its triggers. The copies would then stop updating with no error. The test
+   checks all 44 triggers exist after whichever migration is last, so that
+   rebuild fails the suite instead; the fix is to recreate the triggers in the
+   same migration.
+2. **One statement per breakpoint.** On the phone each chunk between
+   `--> statement-breakpoint` markers goes through `prepareSync`, which runs
+   the first statement and silently drops the rest. The test applies
+   migrations the same way, so a merged chunk fails there too.
+
+---
+
 ## Nothing derived is ever stored
 
-Every value below is computed on read. None of them gets a column.
+Every value below is computed on read. None of them gets a column. (The
+`…_name` copies above are the one deliberate exception, and the triggers are
+why they are safe.)
 
 | Value | Screen | Computed from |
 |---|---|---|

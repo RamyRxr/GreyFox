@@ -85,6 +85,13 @@
       "when": 1790377416006,
       "tag": "0011_last_backup_at",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1790428596821,
+      "tag": "0012_readable_names",
+      "breakpoints": true
     }
   ]
 }

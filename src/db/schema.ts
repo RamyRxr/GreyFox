@@ -79,6 +79,24 @@ const entity = {
 /** Live rows only. See the note on partial indexes at the first use. */
 const live = sql`deleted_at IS NULL`;
 
+/**
+ * A copy of the name a row points at — `hour_entries.category_name` beside
+ * `category_id` — so an exported backup reads as "Dev, 3 h" in any SQLite
+ * viewer instead of a UUID.
+ *
+ * **The database keeps these, not the app.** Triggers added in `0012` fill the
+ * copy when a row is written and rewrite every copy when the original is
+ * renamed, so no code path can forget to — the reason a copied value would
+ * normally be refused here (it goes stale on the first rename, and nothing
+ * says so). The app never writes them and never reads them: every screen
+ * still reads the name from the row it belongs to, which stays the one source
+ * of truth.
+ *
+ * Nullable because the trigger runs *after* the insert, and because a row
+ * whose parent is missing has no name to copy.
+ */
+const nameCopy = (column: string) => text(column);
+
 /* ------------------------------------------------------------------ config */
 
 /**
@@ -144,6 +162,7 @@ export const hourEntries = sqliteTable('hour_entries', {
   categoryId: text('category_id').notNull().references(() => hourCategories.id),
   entryDate: text('entry_date').notNull(),
   hours: real('hours').notNull(),
+  categoryName: nameCopy('category_name'),
 }, (t) => [
   /*
     A **partial** unique index, and this is the one to understand.
@@ -183,6 +202,7 @@ export const hourCategoryTargets = sqliteTable('hour_category_targets', {
   categoryId: text('category_id').notNull().references(() => hourCategories.id),
   effectiveFrom: text('effective_from').notNull(),
   value: real('value'),
+  categoryName: nameCopy('category_name'),
 }, (t) => [
   /*
     One live change per category per day. Partial, like every unique index in
@@ -229,6 +249,7 @@ export const nutritionFieldTargets = sqliteTable('nutrition_field_targets', {
   fieldId: text('field_id').notNull().references(() => nutritionFields.id),
   effectiveFrom: text('effective_from').notNull(),
   value: real('value'),
+  fieldName: nameCopy('field_name'),
 }, (t) => [
   uniqueIndex('ux_nutrition_field_targets_field_from').on(t.fieldId, t.effectiveFrom).where(live),
 ]);
@@ -246,6 +267,7 @@ export const nutritionEntries = sqliteTable('nutrition_entries', {
   fieldId: text('field_id').notNull().references(() => nutritionFields.id),
   entryDate: text('entry_date').notNull(),
   value: real('value').notNull(),
+  fieldName: nameCopy('field_name'),
 }, (t) => [
   uniqueIndex('ux_nutrition_entries_field_date').on(t.fieldId, t.entryDate).where(live),
   index('ix_nutrition_entries_date').on(t.entryDate),
@@ -284,6 +306,8 @@ export const foodNutrition = sqliteTable('food_nutrition', {
   foodId: text('food_id').notNull().references(() => foods.id),
   fieldId: text('field_id').notNull().references(() => nutritionFields.id),
   per100g: real('per_100g').notNull(),
+  foodName: nameCopy('food_name'),
+  fieldName: nameCopy('field_name'),
 }, (t) => [
   uniqueIndex('ux_food_nutrition_food_field').on(t.foodId, t.fieldId).where(live),
 ]);
@@ -300,6 +324,8 @@ export const savedMealItems = sqliteTable('saved_meal_items', {
   foodId: text('food_id').notNull().references(() => foods.id),
   grams: real('grams').notNull(),
   sortOrder: integer('sort_order').notNull(),
+  savedMealName: nameCopy('saved_meal_name'),
+  foodName: nameCopy('food_name'),
 });
 
 /**
@@ -328,6 +354,8 @@ export const mealItems = sqliteTable('meal_items', {
   mealId: text('meal_id').notNull().references(() => meals.id),
   foodId: text('food_id').notNull().references(() => foods.id),
   grams: real('grams').notNull(),
+  mealName: nameCopy('meal_name'),
+  foodName: nameCopy('food_name'),
 });
 
 /**
@@ -361,6 +389,8 @@ export const mealValues = sqliteTable('meal_values', {
   mealId: text('meal_id').notNull().references(() => meals.id),
   fieldId: text('field_id').notNull().references(() => nutritionFields.id),
   value: real('value').notNull(),
+  mealName: nameCopy('meal_name'),
+  fieldName: nameCopy('field_name'),
 }, (t) => [
   uniqueIndex('ux_meal_values_meal_field').on(t.mealId, t.fieldId).where(live),
 ]);
@@ -397,6 +427,8 @@ export const exercises = sqliteTable('exercises', {
   equipment: text('equipment'),
   measurementKind: text('measurement_kind').notNull(),
   archivedAt: text('archived_at'),
+  muscleGroupName: nameCopy('muscle_group_name'),
+  measurementName: nameCopy('measurement_name'),
 }, (t) => [
   index('ix_exercises_muscle_group').on(t.muscleGroupId),
 ]);
@@ -412,6 +444,7 @@ export const exerciseLinks = sqliteTable('exercise_links', {
   exerciseId: text('exercise_id').notNull().references(() => exercises.id),
   url: text('url').notNull(),
   sortOrder: integer('sort_order').notNull(),
+  exerciseName: nameCopy('exercise_name'),
 });
 
 export const exerciseMedia = sqliteTable('exercise_media', {
@@ -422,6 +455,7 @@ export const exerciseMedia = sqliteTable('exercise_media', {
   /** Relative, for the reason given on `foods.imageUri`. */
   filename: text('filename').notNull(),
   sortOrder: integer('sort_order').notNull(),
+  exerciseName: nameCopy('exercise_name'),
 });
 
 export const workoutTemplates = sqliteTable('workout_templates', {
@@ -440,6 +474,8 @@ export const workoutTemplateExercises = sqliteTable('workout_template_exercises'
   templateId: text('template_id').notNull().references(() => workoutTemplates.id),
   exerciseId: text('exercise_id').notNull().references(() => exercises.id),
   sortOrder: integer('sort_order').notNull(),
+  templateName: nameCopy('template_name'),
+  exerciseName: nameCopy('exercise_name'),
 });
 
 /**
@@ -458,6 +494,8 @@ export const workouts = sqliteTable('workouts', {
   finishedAt: text('finished_at'),
   /** Banked when the session finishes, excluding time spent paused. */
   minutes: integer('minutes'),
+  /** Null for a session assembled on the spot, like `template_id`. */
+  templateName: nameCopy('template_name'),
 }, (t) => [
   index('ix_workouts_date').on(t.workoutDate),
 ]);
@@ -468,6 +506,7 @@ export const workoutExercises = sqliteTable('workout_exercises', {
   exerciseId: text('exercise_id').notNull().references(() => exercises.id),
   sortOrder: integer('sort_order').notNull(),
   note: text('note'),
+  exerciseName: nameCopy('exercise_name'),
 }, (t) => [
   uniqueIndex('ux_workout_exercises_workout_exercise')
     .on(t.workoutId, t.exerciseId).where(live),
@@ -494,6 +533,8 @@ export const workoutSets = sqliteTable('workout_sets', {
   reps: integer('reps').notNull(),
   /** Meaning depends on the exercise's `measurement_kind`. Always kilograms. */
   weightKg: real('weight_kg').notNull(),
+  /** Two steps away — through `workout_exercises` — and kept all the same. */
+  exerciseName: nameCopy('exercise_name'),
 }, (t) => [
   index('ix_workout_sets_entry').on(t.workoutExerciseId, t.setNumber, t.partNumber),
 ]);
@@ -571,6 +612,7 @@ export const cardioSessions = sqliteTable('cardio_sessions', {
   targetDurationSeconds: integer('target_duration_seconds'),
   targetCalories: integer('target_calories'),
   targetPaceSPerKm: integer('target_pace_s_per_km'),
+  cardioTypeName: nameCopy('cardio_type_name'),
 }, (t) => [
   index('ix_cardio_sessions_date').on(t.sessionDate),
 ]);
@@ -664,6 +706,8 @@ export const pins = sqliteTable('pins', {
   kind: text('kind').notNull(),
   itemId: text('item_id').notNull(),
   sortOrder: integer('sort_order').notNull(),
+  /** Whichever table `kind` names — the same four the pin can point at. */
+  itemName: nameCopy('item_name'),
 }, (t) => [
   uniqueIndex('ux_pins_kind_item').on(t.kind, t.itemId).where(live),
 ]);

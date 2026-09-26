@@ -16,8 +16,8 @@ and write SQLite; nothing is mocked.
 | | |
 |---|---|
 | Screens | 24 |
-| Database | 31 tables, 12 migrations |
-| Tests | 503 tests in 29 suites, over the pure logic and the migrations |
+| Database | 31 tables, 13 migrations |
+| Tests | 604 tests in 30 suites, over the pure logic and the migrations |
 | Persisted | 10 of 10 domains |
 | Not yet done | GPS recording checked on a real phone, iOS pass, store release |
 
@@ -136,7 +136,7 @@ gitignored `.env` or an EAS secret — never in `app.json`, never committed.
 
 The SQLite database and all exercise media live in the app's private storage on your device.
 
-- **Backup:** Settings → Backup → Export writes a consistent copy of the database, with every photo and clip packed inside it, and hands that one file to the share sheet — save it to Google Drive, iCloud Drive, or anywhere else. The screen shows when you last exported.
+- **Backup:** Settings → Backup → Export writes a consistent copy of the database, with every photo and clip packed inside it, and hands that one file to the share sheet — save it to Google Drive, iCloud Drive, or anywhere else. The screen shows when you last exported. The file is an ordinary SQLite database, readable in any viewer such as DB Browser for SQLite, and every row that points at something carries its name beside the id — `Dev · 3 h`, `Oats · 80 g`, `Bench press · 8 × 60 kg`.
 - **Restore / move phones:** Import picks a file, opens it read-only to confirm it really is a GreyFox backup, tells you how many entries, meals, workouts, sessions and photos are in it, and only then replaces the live database. If anything fails part-way, the old database is put back. **The app must be closed and reopened afterwards** — every open screen is holding queries against a file that has just been swapped.
 - **Uninstalling the app deletes everything.** Export first.
 
