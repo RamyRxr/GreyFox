@@ -6,7 +6,7 @@ import {
 /**
  * GPS distance accumulation.
  *
- * `docs/principles.md` lists this among the five places where being wrong is silent,
+ * `docs/principles.md` lists this among the places where being wrong is silent,
  * and it is the worst of them: a run is 5.0 km or 6.3 km, nothing throws
  * either way, and the wrong number is saved, charted, and compared against
  * for the rest of the history. The filters below cannot be checked by looking

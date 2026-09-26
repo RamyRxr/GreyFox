@@ -72,7 +72,7 @@ export function BodyWeightCard({
   /*
     Metres in the column, centimetres in the field.
 
-    One canonical unit stored and converted only for display — the rule in
+    One canonical unit stored and converted only for display — trap 2 in
     docs/principles.md, and the reason this is a display concern rather than a
     migration. Nobody says "one point seven five metres" about themselves.
   */

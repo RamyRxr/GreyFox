@@ -41,6 +41,7 @@ Every file gets one of these labels:
 | **Generated** | Made by a tool. Never edit it by hand. | Yes, any time — the tool makes it again. |
 | **Reference** | Notes, plans and designs written while building. | Yes, once the app is finished — git history keeps a copy. |
 | **Delete** | Leftovers that should not be in the project at all. | Yes, now. |
+| **Local** | Yours, on this computer only; never committed. | Your call — nothing in the app or the repository depends on it. |
 
 Two words used everywhere below:
 
@@ -133,7 +134,6 @@ without a phone.
 | `eslint.config.js` | **Project** | Settings for ESLint (`npm run lint`), which warns about mistakes such as unused variables or broken hook rules. Uses Expo's standard rules. |
 | `README.md` | **Project** | The front page on GitHub: what the app is, how to run it, where the docs are. Part of the HQP standard. |
 | `LICENSE` | **Project** | Proprietary license: all rights reserved, the code may be read but not reused. |
-| `docs/principles.md` | **Project** | The project's working rules and decision log: the LEARN/AUTO modes, every locked decision and why, the stack, the five traps, the build order. Read at the start of every working session. |
 | `idea.md` | **Reference** | The original product brief — the tabs, features and data relationships before any code existed. Still right about *what* the app does, out of date about the stack. |
 | `.gitignore` | **Project** | The list of files git must never save: `node_modules/`, `android/`, build files (`*.apk`), signing keys, `.env` files, local databases (`*.db`), coverage reports, editor settings, your personal working notes (`prompt*.md`, `tools-explanation.md`) and the bundled design pages. Each block has a comment saying why. It only affects files git is not already tracking — a file committed before its rule was added has to be untracked with `git rm --cached` as well. |
 | `.gitattributes` | **Project** | Tells GitHub that `design/` is documentation (so the repo is not reported as "70% HTML") and that `.png`/`.jpg` are binary (never merged as text). |
@@ -155,6 +155,7 @@ the tool that made them makes them again.
 | `coverage/` | **Generated** | A test-coverage report left by `jest --coverage` (which lines the tests ran). Gitignored. |
 | `.git/` | **Project** | Git's own database: every commit ever made. Never touch it by hand — deleting it deletes the whole history. |
 | `.vscode/` | **Project** | Editor settings. `extensions.json` (committed) recommends the Expo extension to anyone who opens the project; `settings.json` (not committed) is your personal "fix and sort imports on save". |
+| Personal working files | **Local** | Session notes and tool settings kept on this computer only. They are listed in `.git/info/exclude` — git's own per-computer ignore list, which is never committed — so they stay out of the repository without any committed file naming them. The app never reads them. |
 
 ---
 
@@ -229,6 +230,7 @@ building it.
 | File | Label | What it is |
 |---|---|---|
 | `project-structure.md` | **Project** | This document. |
+| `principles.md` | **Project** | The rules the code follows and why: the costs of being local-first, the **five traps** (local dates, one unit, nothing derived stored, archive not delete, relative media paths), what the tests must cover, and what "done" means. Code comments that say "trap 2" point here. |
 | `explanation.md` | **Project** | The start-here explanation: what the app does, how it is built, how a value travels from a keystroke to a chart. |
 | `architecture.md` | **Project** | The layers and the reasoning behind them, route by route. |
 | `data-model.md` | **Project** | **The** source of truth for the database: every table, every column, and which screen needed it. Update it whenever the schema changes. |

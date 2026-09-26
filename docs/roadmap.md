@@ -1,6 +1,6 @@
 # Roadmap — what is left, and why each piece comes when it does
 
-The build order in [`docs/principles.md`](../docs/principles.md) says what to build. This says
+The original build order said what to build. This says
 where the work actually stands against it, and what each remaining step is
 *for* — because the order is not arbitrary and the reasons are the part that
 gets forgotten first.
@@ -165,7 +165,7 @@ before it can be relied on.
 Then: store **only the filename**, never the absolute path. iOS changes the
 app's container path between updates, so an absolute path silently breaks every
 image the first time the app updates — months later, with no error. This is
-trap #5 in `docs/principles.md` and it is unsolved.
+trap 5 in [`principles.md`](principles.md).
 
 **Done when** a photo attached to an exercise survives an app update.
 
@@ -274,7 +274,7 @@ build expires after seven days. Expo builds both from the same source, so
 nothing is lost by waiting until there is something worth the fee.
 
 **Done when** it is installed on the Galaxy S25 and in daily use. That is the
-bar `docs/principles.md` sets, and it is the right one.
+bar [`principles.md`](principles.md#done-means) sets, and it is the right one.
 
 ---
 
@@ -282,9 +282,9 @@ bar `docs/principles.md` sets, and it is the right one.
 
 | Question | Where it stands |
 |---|---|
-| **TanStack Query** | **Settled 2026-09-16 — not used.** The hooks are written on `useLiveQuery` alone. `docs/principles.md` is updated with the reasoning. Never installed, so there is nothing to remove. |
-| **`date-fns`** | Not installed. `lib/dates.ts` and `lib/periods.ts` are hand-rolled, which `docs/principles.md` explicitly warns against for exactly the silent-failure reason above. Verified against 24 assertions by hand. Ratify or reverse. |
-| **Route storage shape** | Rows vs. encoded polyline. Settle while writing the schema. |
+| **TanStack Query** | **Settled 2026-09-16 — not used.** The hooks are written on `useLiveQuery` alone. The reasoning is in [`architecture.md`](architecture.md). Never installed, so there is nothing to remove. |
+| **`date-fns`** | Not installed. `lib/dates.ts` and `lib/periods.ts` are hand-rolled, which the stack plan explicitly warned against for exactly the silent-failure reason above. Verified against 24 assertions by hand. Ratify or reverse. |
+| **Route storage shape** | **Settled — rows**, one per accepted fix (`cardio_track_points`), appendable while a run goes. See [GPS cardio](#4--gps-cardio--built-awaiting-the-device-check-2026-09-25). |
 | **Video capture scope** | Record in-app, or pick from library only. Library-only is much less work and probably enough. |
 | **Forms** | `react-hook-form` was planned for ~10 forms; they are hand-rolled with `useState` and working. Probably leave them — but `zod` is still needed for step 2 regardless. |
 

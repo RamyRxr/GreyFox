@@ -15,7 +15,7 @@ import { targetProgress, type CardioTarget } from './cardio-target';
  * and a session restored after the app was killed gets it back from its own
  * saved route (`ledgerForRestore`) rather than from a stored copy: every km
  * the saved route has passed was announced when it was passed. Deriving it is
- * what `docs/principles.md`'s "never store a derived value" asks for, and it cannot
+ * what trap 3 in `docs/principles.md` — never store a derived value — asks for, and it cannot
  * disagree with the route it describes.
  */
 

@@ -145,7 +145,7 @@ These were in the UI pass and never landed. None blocks daily use.
 - [x] Splash and adaptive-icon backgrounds corrected to `#161826`
 - [ ] App icon and splash art — a design decision
 - [ ] `eas build -p android --profile preview` — the first real installable APK
-- [ ] Install on the Galaxy S25 and use it daily. **That is the bar `docs/principles.md` sets**
+- [ ] Install on the Galaxy S25 and use it daily. **That is the bar [`principles.md`](principles.md#done-means) sets**
 - [ ] README with screenshots and a demo video *(the HQP standard, native version)*
 - [ ] iOS pass
 - [ ] Apple Developer account — **$99/year**, not before there is something worth installing

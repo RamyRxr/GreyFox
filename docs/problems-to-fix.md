@@ -298,7 +298,7 @@ invisible and expensive.
 updating `data` once it errors, so it fails **closed and quiet**. The file's own
 comment notes that a screen cannot tell "still loading" from "nothing logged",
 and then makes the error unreadable as well. This is precisely the
-silent-failure class `docs/principles.md` names as the thing never to allow — and it is
+silent-failure class [`principles.md`](principles.md) names as the thing never to allow — and it is
 in code written three commits ago.
 
 **Fix.** Surface the error: return it from the hooks, or at minimum fail loudly
@@ -322,7 +322,7 @@ copy, a write that fails invisibly is the worst failure mode available.
 ### H3 — Zero tests, on a codebase that just moved its first domain to permanent storage · ~~**High**~~ **FIXED `0511e02`**
 
 **Why it matters.** The upsert, the clear/re-log cycle, and the week/month/year
-bucketing — the exact areas `docs/principles.md` lists as "wrong silently" — have nothing
+bucketing — the exact areas [`principles.md`](principles.md) lists as "wrong silently" — have nothing
 asserting them. `docs/roadmap.md` already records a shipped bug of this kind:
 period goals computed as `dailyTarget × bucket count`, where a bucket is a
 category in the day view and a month in the year view, so an 8 h goal read as
@@ -357,7 +357,7 @@ produces hundreds of hits inside `design/canvas/greyfox-screen-redesign.html`, a
 10,394-line minified React bundle. Those are false positives. Exclude the design
 exports and `package-lock.json` when scanning.
 
-The Google Maps key that `docs/principles.md` anticipates for GPS **has not been
+The Google Maps key the stack plan anticipated for GPS **has not been
 introduced yet**. When it is: EAS secret injected at build time, never
 `app.json`, and restricted by package name + SHA-1 in Google Cloud.
 

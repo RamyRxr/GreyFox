@@ -56,7 +56,7 @@ A design decision, so it is yours. It is the last thing blocking a build.
 
 - [ ] Track with it for a week as your actual app
 
-**This is the bar `docs/principles.md` sets** — *"installed and in daily use on his own
+**This is the bar [`principles.md`](principles.md#done-means) sets** — *"installed and in daily use on his own
 phone."* Everything before it is preparation.
 
 ---

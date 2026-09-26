@@ -9,7 +9,7 @@ Use this as context for the project we're about to build. This describes the ful
 A personal, single-user mobile-first app for tracking daily hours across custom life categories (Dev, Design, Gym, French, English, Drawing, Gaming, Sleep, etc.), nutrition (kcal, protein, carbs, fat), gym/strength workouts, and cardio activities (running, walking, and custom types). Everything is logged daily and rolled up into weekly/monthly/yearly stats.
 
 > **Note:** this file is the source of truth for *what the app does*. The stack was later
-> changed to a native, local-first app — see [`docs/principles.md`](docs/principles.md), which overrides this
+> changed to a native, local-first app — see [`README.md`](README.md) and [`docs/architecture.md`](docs/architecture.md), which override this
 > file on anything technical.
 
 **Stack:** React Native + Expo + TypeScript, with on-device SQLite (Drizzle ORM). No server, no accounts — all data lives on the phone.

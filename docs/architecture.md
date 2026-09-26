@@ -61,7 +61,7 @@ Which tab, which screen, which record id. Never copy this into Zustand. The rout
 
 ## On TanStack Query
 
-`docs/principles.md` records TanStack Query as your call, with the overlap already flagged as a known risk. Having now designed the read path, here is the honest assessment, and then it stays your decision.
+The stack plan recorded TanStack Query as your call, with the overlap already flagged as a known risk. Having now designed the read path, here is the honest assessment, and then it stays your decision.
 
 **Recommendation: leave it out of v1.**
 

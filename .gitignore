@@ -66,8 +66,6 @@ coverage/
 Thumbs.db
 desktop.ini
 
-# Personal tool settings — specific to one machine, never shared
-
 # Working notes that are not part of the project: task briefs written for
 # individual work sessions, and notes about the tools installed on this
 # computer. Kept on disk, never committed.

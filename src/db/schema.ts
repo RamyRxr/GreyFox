@@ -620,14 +620,15 @@ export const cardioSessions = sqliteTable('cardio_sessions', {
 /**
  * One GPS fix.
  *
- * Rows rather than an encoded polyline on the session — the open question in
- * `docs/principles.md`, settled here. Rows are appendable while a recording is running,
- * which a polyline is not without rewriting the whole string on every fix, and
- * they keep `accuracy_m` per point so a bad fix can be rejected after the
- * fact rather than only as it arrives.
+ * Rows rather than an encoded polyline on the session — an open question
+ * until the schema settled it. Rows are appendable while a recording is
+ * running, which a polyline is not without rewriting the whole string on every
+ * fix, and they keep `accuracy_m` per point so a bad fix can be rejected after
+ * the fact rather than only as it arrives.
  *
- * Nothing writes to this table yet. It is created now because adding a table
- * later is a migration and this one's shape is already known.
+ * The recorder appends the accepted fixes as a run goes
+ * (`features/cardio/recorder.ts`), which is what lets a killed app come back
+ * with its route.
  */
 export const cardioTrackPoints = sqliteTable('cardio_track_points', {
   ...entity,

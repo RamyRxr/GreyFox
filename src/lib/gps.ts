@@ -4,8 +4,8 @@
  * **This is the single place in the cardio feature where being wrong is
  * silent.** A run is 5.0 km or 6.3 km and nothing throws either way; the
  * number is simply wrong, it is saved, it is charted, and it becomes part of
- * a history you compare future runs against. `docs/principles.md` names GPS distance
- * accumulation as one of the five places to test for exactly that reason, so
+ * a history you compare future runs against. `docs/principles.md` names GPS
+ * distance accumulation as one of the places to test for exactly that reason, so
  * everything here is pure and every rule below has a test.
  *
  * ## Why a raw sum of fixes is always too long
