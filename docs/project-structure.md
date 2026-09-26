@@ -1,0 +1,863 @@
+# GreyFox — the project folder, file by file
+
+Every file in this repository, what it does, why it exists, and whether the app
+needs it. Written to be read top to bottom once, then used as a reference.
+
+[`architecture.md`](architecture.md) explains the *ideas* behind the layers and
+[`data-model.md`](data-model.md) explains every table. This document is the map:
+it answers "what is this file, and can I delete it?"
+
+---
+
+## Contents
+
+1. [How to read this document](#1--how-to-read-this-document)
+2. [The big picture — how the app is put together](#2--the-big-picture)
+3. [The root folder](#3--the-root-folder)
+4. [Generated and hidden folders](#4--generated-and-hidden-folders)
+5. [`assets/` — icons and splash](#5--assets)
+6. [`drizzle/` — the database migrations](#6--drizzle--the-database-migrations)
+7. [`docs/`, `design/`, `images/` — reference material](#7--docs-design-images)
+8. [`scripts/`](#8--scripts)
+9. [`src/app/` — the screens (routes)](#9--srcapp--the-screens)
+10. [`src/components/` — the building blocks of the UI](#10--srccomponents)
+11. [`src/features/` — hooks that connect screens to data](#11--srcfeatures)
+12. [`src/db/` — the database layer](#12--srcdb)
+13. [`src/lib/` — pure logic](#13--srclib)
+14. [`src/stores/`, `src/theme/`, `src/types/`](#14--srcstores-srctheme-srctypes)
+15. [The tests](#15--the-tests)
+16. [What you can delete when the app is finished](#16--what-you-can-delete)
+
+---
+
+## 1 · How to read this document
+
+Every file gets one of these labels:
+
+| Label | Means | Can I delete it? |
+|---|---|---|
+| **App** | Built into the app on the phone, or needed to build it. | **No.** The app breaks without it. |
+| **Project** | Not inside the app, but needed to develop, test, rebuild or understand it. | Not while you still work on the project. |
+| **Generated** | Made by a tool. Never edit it by hand. | Yes, any time — the tool makes it again. |
+| **Reference** | Notes, plans and designs written while building. | Yes, once the app is finished — git history keeps a copy. |
+| **Delete** | Leftovers that should not be in the project at all. | Yes, now. |
+
+Two words used everywhere below:
+
+- **Route** — a screen you can navigate to. With `expo-router`, a file inside
+  `src/app/` *is* a screen: `src/app/(tabs)/gym/index.tsx` is the screen at
+  `/gym`. This is the same idea as the Next.js app router.
+- **Hook** — a function whose name starts with `use` (`useSettings`,
+  `useHourEntries`). React calls it while drawing a component. Most hooks in
+  this app read from the database and redraw the screen when the data changes.
+
+---
+
+## 2 · The big picture
+
+### How the app starts
+
+1. **`package.json`** says `"main": "expo-router/entry"`. That is the first
+   code that runs. It hands control to `expo-router`.
+2. `expo-router` reads **`src/app/`** and builds the navigation from the files
+   in it. The outermost file is **`src/app/_layout.tsx`**.
+3. `_layout.tsx` does four things **before any screen appears**:
+   - runs the database **migrations** (creates or updates the tables);
+   - runs the **first-run seed** (default categories, fields, muscle groups…);
+   - puts back a **workout** or a **cardio session** that was running when the
+     app was last closed;
+   - wraps everything in the **theme** (dark or light colours).
+4. Then **`src/app/index.tsx`** sends you to **`/today`**, and the five tabs
+   in **`src/app/(tabs)/_layout.tsx`** appear at the bottom.
+
+Before any of that, when `src/db/client.ts` is first loaded, it checks whether
+a backup restore was interrupted and repairs it, then opens the SQLite file.
+
+### How data travels — the layers
+
+Every feature follows the same path. Using "log 2 hours of Dev" as the example:
+
+```
+Screen (src/app/(tabs)/today/index.tsx)            what you see and tap
+   │ uses
+   ▼
+Component (src/components/today/grid-cell.tsx)     a reusable piece of UI
+   │ calls a hook from
+   ▼
+Feature hook (src/features/hours/index.ts)         useSetHourEntry()
+   │ calls
+   ▼
+Repository (src/db/repositories/hours.ts)          setHourEntry() → SQL
+   │ writes to
+   ▼
+SQLite file on the phone (greyfox.db)
+   │ SQLite reports "hour_entries changed"
+   ▼
+Every useLiveQuery reading hour_entries re-runs    Today, Graphs, Day details
+                                                   all redraw on their own
+```
+
+Beside that main path:
+
+| Folder | Job | Knows about React? | Knows about the database? |
+|---|---|---|---|
+| `src/app/` | Screens. Put components together. | Yes | No (only through hooks) |
+| `src/components/` | Reusable UI pieces. | Yes | Mostly no |
+| `src/features/` | Hooks: read and write one domain. | Yes | Yes (through repositories) |
+| `src/db/` | Tables, SQL, migrations, backup. | Barely | Yes — it *is* the database layer |
+| `src/lib/` | Pure calculations: dates, units, GPS, calories, targets. | **No** | **No** |
+| `src/stores/` | Memory-only state that must outlive a screen (rest timer, a run being recorded). | Yes | Partly |
+| `src/theme/` | Colours, spacing, fonts, the dark/light switch. | Yes | No |
+| `src/types/` | TypeScript shapes shared by everything. | No | No |
+
+**Why `lib/` knows nothing about React or the database:** it is where the
+arithmetic lives — week boundaries, GPS distance, calorie models, goal history.
+Being wrong there is *silent* (a number is just slightly off), so that code is
+kept pure and every file in it has tests. Pure code can be tested in Node
+without a phone.
+
+---
+
+## 3 · The root folder
+
+| File | Label | What it is |
+|---|---|---|
+| `package.json` | **App** | The project's identity card. Lists every library the app uses (`dependencies`) and the ones only used while developing (`devDependencies`), the shortcut commands (`npm start`, `npm test`, `npm run lint`, `npm run check:theme`), and the Jest test settings. `"main": "expo-router/entry"` is the app's starting point. The `//devDependencies` note explains why two odd packages (`@emnapi/*`) must stay: without them the cloud build fails on install. |
+| `package-lock.json` | **App** | The exact version of every library *and every library's library*, so every install — yours and the cloud build's — gets identical code. Written by `npm install`. Never edit by hand, always commit it. |
+| `app.json` | **App** | The app's configuration for Expo: name ("GreyFox"), package id (`com.ramyrxr.greyfox`), icons, splash screen, Android **permissions** (location, background location, notifications, `RECEIVE_BOOT_COMPLETED`), and **plugins** — setup steps that native modules (location, notifications, maps, SQLite…) apply when the native project is generated. Change native settings here, never in `android/`. |
+| `eas.json` | **App** | Settings for **EAS Build**, Expo's cloud build service. Three profiles: `development` (the dev-client APK you install to work with Metro), `preview` (a normal APK to share) and `production` (the Play Store bundle). |
+| `tsconfig.json` | **App** | TypeScript settings: `strict` mode, and the **`@/` alias** — `@/lib` means `src/lib`. Metro also reads this alias to find files, so the app does not bundle without it. |
+| `babel.config.js` | **App** | Babel turns modern TypeScript/JSX into code the phone runs. This file exists for one reason: the `inline-import` plugin, which turns each migration `.sql` file into a text string inside the app. A phone has no project folder to read files from, so without this the migrations would silently never run. |
+| `metro.config.js` | **App** | Metro is the bundler (it packs all code into one file for the phone). This file tells it that `.sql` files are source code, so the migrations above can be imported at all. |
+| `drizzle.config.ts` | **Project** | Settings for `drizzle-kit`, the tool that **writes new migrations**: where the schema is (`src/db/schema.ts`), where migrations go (`drizzle/`), and `driver: 'expo'` so it also writes `migrations.js`. Needed every time you change a table. |
+| `eslint.config.js` | **Project** | Settings for ESLint (`npm run lint`), which warns about mistakes such as unused variables or broken hook rules. Uses Expo's standard rules. |
+| `README.md` | **Project** | The front page on GitHub: what the app is, how to run it, where the docs are. Part of the HQP standard. |
+| `LICENSE` | **Project** | Proprietary license: all rights reserved, the code may be read but not reused. |
+| `docs/principles.md` | **Project** | The project's working rules and decision log: the LEARN/AUTO modes, every locked decision and why, the stack, the five traps, the build order. Read at the start of every working session. |
+| `idea.md` | **Reference** | The original product brief — the tabs, features and data relationships before any code existed. Still right about *what* the app does, out of date about the stack. |
+| `.gitignore` | **Project** | The list of files git must never save: `node_modules/`, `android/`, build files (`*.apk`), signing keys, `.env` files, local databases (`*.db`), coverage reports, editor settings, your personal working notes (`prompt*.md`, `tools-explanation.md`) and the bundled design pages. Each block has a comment saying why. It only affects files git is not already tracking — a file committed before its rule was added has to be untracked with `git rm --cached` as well. |
+| `.gitattributes` | **Project** | Tells GitHub that `design/` is documentation (so the repo is not reported as "70% HTML") and that `.png`/`.jpg` are binary (never merged as text). |
+| `tools-explanation.md` | **Delete** | Personal notes about the development tools installed on this computer. Nothing to do with the app. Gitignored and untracked since 2026-09-26, so it stays on your disk but is no longer in the repository; delete it whenever you like. |
+| `prompt 2.md`, `prompt-3.md` | **Delete** | Task briefs written for earlier work sessions (the cardio rebuild, the run alerts). Gitignored, never committed; the work they describe is done. |
+
+---
+
+## 4 · Generated and hidden folders
+
+These are created by tools. You never edit them, and all are safe to delete —
+the tool that made them makes them again.
+
+| Folder | Label | What it is |
+|---|---|---|
+| `node_modules/` | **Generated** | Every library from `package.json`, downloaded by `npm install`. Hundreds of MB. Delete it and run `npm install` to get it back. Never committed. |
+| `android/` | **Generated** | The native Android project (Gradle, Java/Kotlin files), created by `npx expo prebuild` or `npm run android`. Gitignored. The cloud builds (EAS) do not use your copy — they generate their own from `app.json`. That is why native settings are changed in `app.json`, never here. |
+| `.expo/` | **Generated** | Expo's local cache: connected devices, generated route types. |
+| `coverage/` | **Generated** | A test-coverage report left by `jest --coverage` (which lines the tests ran). Gitignored. |
+| `.git/` | **Project** | Git's own database: every commit ever made. Never touch it by hand — deleting it deletes the whole history. |
+| `.vscode/` | **Project** | Editor settings. `extensions.json` (committed) recommends the Expo extension to anyone who opens the project; `settings.json` (not committed) is your personal "fix and sort imports on save". |
+
+---
+
+## 5 · `assets/`
+
+Images the **app itself** uses. All **App** — `app.json` points at them, and
+the build fails if one is missing.
+
+| File | What it is |
+|---|---|
+| `images/icon.png` | The app icon (1024×1024): the fox on the app's dark surface, square — iOS and Android round the corners themselves. Also the iOS icon. |
+| `images/android-icon-foreground.png` | Android "adaptive icon" front layer — the fox alone on transparency. Android cuts the icon into circles, squircles or squares depending on the phone, so the fox is kept inside the middle circle that survives every cut. |
+| `images/android-icon-background.png` | The adaptive icon's back layer: flat, the same colour as `backgroundColor` in `app.json`. |
+| `images/android-icon-monochrome.png` | A white version on transparency, used for Android 13+ themed icons **and** as the small icon on run-alert notifications (`app.json` → `expo-notifications`). It has to be one colour: Android tints it itself, and a coloured image shows as a white square. |
+| `images/splash-icon.png` | The fox on the splash screen while the app loads. |
+| `images/favicon.png` | The browser-tab icon if the app is ever run on the web. |
+
+All six are **drawn by `scripts/make-icons.mjs`** from the same fox the header
+shows (`src/components/layout/logo.tsx`), so the icon and the logo are one
+shape. Change the logo, run the script, and every icon follows. They are
+native assets: a phone shows a new icon only after a new build, not after a
+reload.
+
+---
+
+## 6 · `drizzle/` — the database migrations
+
+**Label: App. Never delete, never edit an old file.**
+
+A **migration** is a small SQL script that changes the database's shape —
+"create these tables", "add this column". Your phone keeps a list of the ones
+it has already run, and at launch it runs only the new ones. That is how
+version 1.2 of the app can open a database that version 1.0 created, **with
+your real data in it**, without losing anything.
+
+Because a phone with your data may be on any older version, **a migration that
+has shipped must never change** — a fix is always a *new* migration.
+
+| File | What it does |
+|---|---|
+| `0000_special_ultron.sql` | Creates every table the app started with. (drizzle-kit gives generated files a random second name; the number is what matters.) |
+| `0001_cultured_mentallo.sql` | Adds `meal_values` — the nutrition totals stored on each logged meal. |
+| `0002_conscious_tana_nile.sql` | Adds `pins` (favourite exercises, foods, recipes, templates) and a title on cardio sessions. |
+| `0003_uneven_killraven.sql` | Adds `workout_draft` — where a workout in progress is parked, so killing the app does not lose it. |
+| `0004_calm_krista_starr.sql` | Adds `show_on_today` to nutrition fields (hide a field from the Today grid without archiving it). |
+| `0005_flaky_black_panther.sql` | Adds `body_weights` — one weight per day. |
+| `0006_bent_hobgoblin.sql` | Adds your height to `settings`, shown and edited on the body-weight card on Today. |
+| `0007_remap_palette_colours.sql` | Moves stored category/field colours onto the new colour palette (2026-09-20). |
+| `0008_set_parts.sql` | Lets one gym set hold several parts — drop sets. |
+| `0009_goal_history.sql` | Turns each goal from one number into a **history** of changes, so a past day keeps the goal it had. Copies the old goals across before dropping the old columns. |
+| `0010_cardio_kinds.sql` | Gives each cardio activity a *kind* (walking, running, trail, cycling) for the calorie model, and gives each GPS point its moving time and segment. |
+| `0011_last_backup_at.sql` | Adds `settings.last_backup_at`, the date of the last export. |
+| `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
+| `meta/0000_snapshot.json` … `0011_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
+| `migrations.js` | Imports every `.sql` file and the journal into one object. `src/app/_layout.tsx` hands it to `useMigrations`, which applies them on the phone. Written by `drizzle-kit`, never by hand. |
+
+**How you make a new one:** edit `src/db/schema.ts`, then run
+`npx drizzle-kit generate --name what_it_does`. It writes the `.sql`, the
+snapshot, the journal line and `migrations.js`. Then add a test in
+`src/db/__tests__/` that replays it (see [§15](#15--the-tests)).
+
+---
+
+## 7 · `docs/`, `design/`, `images/`
+
+None of these are in the app. They are what was written and drawn while
+building it.
+
+### `docs/`
+
+| File | Label | What it is |
+|---|---|---|
+| `project-structure.md` | **Project** | This document. |
+| `explanation.md` | **Project** | The start-here explanation: what the app does, how it is built, how a value travels from a keystroke to a chart. |
+| `architecture.md` | **Project** | The layers and the reasoning behind them, route by route. |
+| `data-model.md` | **Project** | **The** source of truth for the database: every table, every column, and which screen needed it. Update it whenever the schema changes. |
+| `db-explanation.md` | **Project** | How SQLite works underneath — the file, the page format, why not JSON. |
+| `screens.md` | **Project** | Every screen by name and route — the shared vocabulary. Some routes listed there (`/today/record/…`) are gone since the cardio rebuild. |
+| `design-system.md` | **Project** | The visual rules: the three header types, spacing, what each token means. |
+| `theming.md` | **Project** | The colour values for dark and light mode, and why there are two colour systems. |
+| `roadmap.md` | **Project** | What is done, what is left, and why each step comes when it does. |
+| `problems-to-fix.md` | **Reference** | A code audit from 2026-09-16 and which findings were fixed. |
+| `todo.md` | **Reference** | The flat project checklist (last updated 2026-09-17, so behind the code). |
+| `todo-release.md` | **Reference** | The short road to v1 as seen on 2026-09-17 (before GPS came back in). |
+| `ui-todo.md` | **Reference** | The UI audit after the first run on a real phone, with each item's status. |
+
+### `design/`
+
+**Label: Reference.** The design prototypes the screens were built from. The
+`.dc.html` files are design-canvas pages (open them in a browser); none of them
+are code the app runs.
+
+| Path | What it is |
+|---|---|
+| `Final UI.dc.html` | The original 24-screen prototype — the source of the app's *structure* (what data exists, what each screen is for). |
+| `Final UI-selection.png` | A screenshot of that prototype. |
+| `canvas/*.dc.html`, `canvas/canvas.json` | Later redesign artboards: workout session, cardio launchpad, Gym tab, Cardio tab. `canvas.json` says where each artboard sits on the canvas. |
+| `canvas/greyfox-screen-redesign.html` | **Generated.** Those artboards bundled into one page. Gitignored — rebuilt from the files beside it. |
+| `notebook/*.dc.html`, `notebook/canvas.json` | A visual "build notebook": diagrams of the architecture, schema, data flow, navigation, lifecycle, traps and roadmap. |
+| `notebook/greyfox-build-notebook.html` | **Generated.** The notebook bundled into one 2.5 MB page. Gitignored — rebuilt from the files beside it. |
+
+### `images/`
+
+**Label: Reference.** `1.jpg` … `9.jpg` are frames from a video of an animated
+"liquid" tab bar — the reference that `src/components/layout/liquid-tab-bar.tsx`
+was built to match. Nothing in the app loads them. Delete once the tab bar is
+final.
+
+---
+
+## 8 · `scripts/`
+
+| File | Label | What it is |
+|---|---|---|
+| `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
+| `make-icons.mjs` | **Project** | Draws every app icon in `assets/images/` from the fox in `logo.tsx` (see [§5](#5--assets)). Run it only after changing the logo or its colours: `npm install --no-save @resvg/resvg-js`, then `node scripts/make-icons.mjs`. `--no-save` installs the SVG renderer for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
+
+---
+
+## 9 · `src/app/` — the screens
+
+With `expo-router`, **the folder structure is the navigation**:
+
+- `_layout.tsx` wraps every screen in its folder (a stack, the tab bar…).
+- `index.tsx` is the folder's own screen (`today/index.tsx` → `/today`).
+- `[id].tsx` is a screen with a variable in its address
+  (`gym/history/[date].tsx` → `/gym/history/2026-09-25`).
+- `(tabs)` in brackets is a **group**: it organises files but does not appear
+  in the address (`(tabs)/gym/index.tsx` is `/gym`, not `/tabs/gym`).
+
+Every file here is **App**. Each screen should mostly *arrange* components and
+call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
+
+### The root
+
+| File | What it does and why |
+|---|---|
+| `_layout.tsx` | **The gate in front of the database.** Runs the migrations and the first-run seed, puts back a workout or cardio session left running, and shows a plain "Preparing your data…" screen until all of that finishes — a screen that appeared earlier would read empty tables. Shows an error instead of carrying on if a migration fails. Also wraps the app in the theme, keeps the gym rest timer ticking whichever screen is open, and saves the cardio route when the app goes to the background. `ErrorBoundary` shows a "try again" screen if any screen crashes while reading data. |
+| `index.tsx` | The address `/` has no screen of its own; this redirects to `/today`. |
+
+### `(tabs)/` — the five tabs
+
+| File | What it does and why |
+|---|---|
+| `(tabs)/_layout.tsx` | Declares the five tabs (Today, Gym, Graphs, Cardio, Settings) and their icons. Uses a *top-tabs* navigator pinned to the bottom — unlike normal bottom tabs, it lays the screens side by side, which is what lets you swipe between tabs and stop halfway. Draws the bar with `LiquidTabBar`. |
+| `today/_layout.tsx`, `gym/_layout.tsx`, `home/_layout.tsx`, `cardio/_layout.tsx`, `settings/_layout.tsx` | Each tab is its own **stack**, so opening an exercise inside Gym keeps the tab bar and Back returns within Gym. All five share the same options from `components/layout/stack-options.ts`. |
+
+### Today tab
+
+| File | What it does and why |
+|---|---|
+| `today/index.tsx` | **The write surface, for any day.** The date stepper and week strip move it to any past or future day. Holds the plan (to-do list), the hours grid, the nutrition grid, meals, body weight, and the two doors into Gym and Cardio. |
+| `today/workout/index.tsx` | The live gym session: the exercises added so far, their progress, the session clock, and Finish. |
+| `today/workout/[exerciseId].tsx` | The **set logger** — the screen you hold between sets. Shows the two records to beat, a card per set (reps × weight, drops), the rest timer, and a way to the exercise's full page. |
+| `today/exercise/[id].tsx` | The full exercise page, opened from the set logger. It shows the same `ExerciseDetailPage` as the Gym tab, but in Today's stack, so Back returns to your sets instead of dropping you on the Gym tab. |
+| `today/cardio.tsx` | Today's cardio: sessions done today, a session in progress, and the single Start button that opens the pick-activity-then-target window. |
+
+### Gym tab
+
+| File | What it does and why |
+|---|---|
+| `gym/index.tsx` | The exercise library by **muscle group**: pinned exercises, the group grid, templates and the history link. |
+| `gym/group/[groupId].tsx` | Every exercise in one muscle group, with add, edit, pin and delete-group. |
+| `gym/exercise/[id]/index.tsx` | One exercise's full page (`ExerciseDetailPage`): media, description, history, best sets. |
+| `gym/history/index.tsx` | Every finished session, newest first, with totals — "what have I actually been training". |
+| `gym/history/[date].tsx` | One finished session in detail, with arrows that jump to the previous/next **session** (not the previous calendar day, which is usually a rest day). |
+
+### Graphs tab (the folder is still called `home`)
+
+| File | What it does and why |
+|---|---|
+| `home/index.tsx` | Read-only trends: Hours, Nutrition, Gym and Cardio, each with its own Day/Week/Month/Year switch and its own position in history. Only holds the four period cursors; each section is a component in `components/graphs/`. The folder is `home` because the tab was called Home until 2026-09-21 and renaming the route would break links. |
+| `home/day/[date].tsx` | **Day details**: everything logged on one day across all four domains, opened by tapping a bar or from "Day details". |
+
+### Cardio tab
+
+| File | What it does and why |
+|---|---|
+| `cardio/index.tsx` | The week strip, that week's figures (distance, time, calories, speed), one card per activity, and the windows (activity, session details, all sessions). |
+| `cardio/type/new.tsx` | Add an activity, from a preset (which fills the name *and* the kind) or from scratch, with optional weekly goals. |
+| `cardio/type/[typeId].tsx` | Edit an activity's name, kind and goals — opened from Settings → Cardio. |
+
+### Settings tab
+
+| File | What it does and why |
+|---|---|
+| `settings/index.tsx` | The hub: version, streak, last backup, and a row into each settings page. |
+| `settings/general.tsx` | Theme (dark/light/system), week start, default graph period, language. The "Daily reminder" switch is a disabled placeholder — it is not saved anywhere yet. |
+| `settings/backup.tsx` | Export and import a backup, and when the last one was made. |
+| `settings/home.tsx` | **Hours categories** (the name is left over from when hours lived on Home): add, rename, recolour, set goals, archive and restore. Goals must fit in 24 hours; archiving keeps every past chart intact. |
+| `settings/nutrition.tsx` | Nutrition **fields** (Kcal, Protein…): add, edit, set goals, archive. |
+| `settings/foods-meals.tsx` | The food library and saved recipes: add, edit, pin, delete with undo. |
+| `settings/graphs.tsx` | Which categories and fields each chart draws, whether their goal lines show, and their names and colours. |
+| `settings/gym.tsx` | Templates, the default rest time, measurement kinds, and the exercise library by group — everything opens as a window over this page. |
+| `settings/cardio.tsx` | The list of activities, and the GPS recording facts (the accuracy filter, route storage). |
+
+---
+
+## 10 · `src/components/`
+
+**Label: App.** Every piece of UI that appears on more than one screen, or that
+is big enough to deserve its own file. A component takes **props** (values
+and callbacks from the screen) and draws something. Most of them do not touch
+the database — the screen, or a hook, hands them the data.
+
+**`index.ts`** — the "barrel". It re-exports the most used components so a
+screen can write `import { Card, Row, Screen } from '@/components'` instead of
+one import line per file. Some newer components are imported from their own
+path instead (`@/components/cardio/activity-card`); both work.
+
+Two words that appear in many names below:
+
+- **Sheet / Window** — something that slides or fades over the current screen
+  (a form, a detail view). `WindowFrame` is the standard shell for these.
+- **Host** — a component that takes only an id and looks up everything else
+  itself (the exercise, its media, its history…), so a screen can open a
+  complex window with one line instead of importing six hooks.
+
+### `ui/` — small general-purpose controls
+
+The smallest pieces: buttons, fields, switches, chips. None of them know what
+app they are in.
+
+| File | What it is and why it exists |
+|---|---|
+| `button.tsx` | `Button` (primary, secondary or danger style, can be disabled) and `AddButton`, the dashed "Add …" row at the end of lists. |
+| `pressable-scale.tsx` | A pressable area that shrinks slightly under your finger on a spring. Runs on the UI thread (Reanimated), so the tap feels answered even while JavaScript is busy. |
+| `text-field.tsx` | The app's base text input. Selects all text on focus so a number can be typed over, and strips minus signs — no amount in this app can be negative. Every number field is built on it. |
+| `field.tsx` | A labelled text input whose border and label turn accent-coloured while you type in it. |
+| `search-field.tsx` | The search bar: a glowing ring on focus, and a clear button that only appears once there is text. |
+| `unit-input.tsx` | A number box with its unit inside (`8 h`, `120 g`), sized to the unit. Used for goals in Settings. |
+| `unit-picker.tsx` | A small window that asks "which unit?" (kcal, g, mg, L) — one tap is one decision. Replaced a chip that cycled through units and saved each one on the way. |
+| `stepper.tsx` | − value + control for numbers that are nudged rather than typed (rest time, planned duration). Can show a formatted value like `1m30s`. |
+| `toggle.tsx` | An on/off switch. Subscribes to the theme itself, because before it did it kept the old colours after a theme change. |
+| `segmented.tsx` | A row of options with a sliding highlight (Week / Month / Year). The highlight is placed from the measured segment sizes, not arithmetic. |
+| `chip.tsx` | `Chip`, a small selectable pill, and `ChipRow`, a wrapping row of them. |
+| `badge.tsx` | The gold "record" badge. Gold always means *achieved*; purple (accent) means *active*. |
+| `delta-chip.tsx` | "↑ 2.5 kg" — the one shape used for every comparison with a previous period. The arrow carries the meaning, not only the colour. |
+| `progress-bar.tsx` | A single filling bar that eases into place. |
+| `animated-digits.tsx` | Numbers whose digits roll when they change (timers). Every digit is fixed-width so the number does not wobble. |
+| `matrix-clock.tsx` | A clock drawn as a dot-matrix panel. Each character is memoised so a ticking clock only redraws the digits that changed. |
+| `empty-state.tsx` | What a list shows when it has nothing in it — an icon, a title, and one line saying what to do. |
+| `undo-bar.tsx` | The "Deleted · Undo" bar that floats above the tab bar for five seconds after a delete. Deleting immediately with an undo replaces "are you sure?" dialogs. |
+| `centre-notice.tsx` | A small notice in the middle of the screen, used to say "that already exists" (e.g. a duplicate meal). Gold, because it is not an error. |
+| `card-actions.tsx` | Pin, edit and delete icons in one row beside a card's content. |
+| `pin-button.tsx` | `PinButton`, a pin icon that tilts when pinned (readable without colour), and `PinSectionLabel`, the "Pinned" / "All" headings that appear only when something is pinned. |
+| `control-legend.tsx` | A card explaining what a row of unlabelled icons does (archive vs delete). Used at the bottom of Settings pages. |
+| `color-honeycomb.tsx` | The colour picker: a honeycomb of swatches plus a hex field for an exact colour. |
+| `name-dialog.tsx` | A small "name this thing" window with one or two text fields, used by several "Add …" buttons. |
+| `add-category-dialog.tsx` | The "New hours category" window: name, colour, and an optional daily goal that must fit in the hours still free in the day. |
+| `add-field-dialog.tsx` | The "New nutrition field" window: name, unit (from a fixed list — a typo like "gr" would split a chart), colour, optional goal. Also exports `NUTRITION_UNITS`. |
+| `edit-series-dialog.tsx` | Rename and recolour a series from Settings → Graphs. Only the two things a chart cares about. |
+| `swipe-deck.tsx` | A horizontal swipeable deck of pages that follows your finger and decides on release whether you turned the page. Does not steal vertical scrolling. |
+
+### `layout/` — page structure and shared frames
+
+| File | What it is and why it exists |
+|---|---|
+| `screen.tsx` | **Every screen's outer shell**: safe-area padding (notch, status bar), background, keyboard handling, scrolling, and space for the floating tab bar. A touch anywhere closes an open chart tooltip. |
+| `screen-header.tsx` | The page header, in exactly **three types**, so the top of every screen follows one rule: `root` (a tab's first screen — no back button, the only place the streak flame appears), `page` (a pushed screen — back arrow) and `modal` (a creation flow — close icon). |
+| `card.tsx` | `Card`, the rounded surface most content sits on (it can dim while another card is edited), and `CardLabel`, the small heading inside it. |
+| `panel-card.tsx` | A `Card` with an edit mode: a pencil to open editing, a tick to finish, and an undo that reverts everything done since editing opened. Used by the Today panels. |
+| `row.tsx` | The standard list row inside a card: label, optional sub-line, value, icon, chevron. Draws its own divider line. A row without `onPress` is deliberately not pressable. |
+| `section-divider.tsx` | `SectionDivider`, the rule with a label that separates sections ("── HOURS 9.0 h ──"), and `PanelDivider`. |
+| `stat-tile.tsx` | `StatTile` (a big figure with a label under it) and `StatRow` (a row of them). |
+| `detail-hero.tsx` | The large name-and-details header at the top of a detail page (an exercise, a template). |
+| `logo.tsx` | The GreyFox logo mark (optionally with the name). |
+| `window-frame.tsx` | **The standard window**: title, subtitle, close X, scrolling body, pinned footer for Save/Cancel, and four sizes (`fit`, `tall`, `large`, `full`). Rises above the keyboard. A tap on the backdrop does *not* close it, so a stray tap never throws away typing. |
+| `sheet-frame.tsx` | The other shell: a full-screen page with a back caret, for places you *go* rather than things you do. Can also render without its own modal, so one surface can be a window in Settings and a whole page elsewhere. |
+| `browse-sheet.tsx` | "See all": the whole list of something (foods, meals, exercises) with a search bar over it. |
+| `period-nav.tsx` | The Day/Week/Month/Year switch together with ‹ › arrows to step through history and a "back to now" button. |
+| `liquid-tab-bar.tsx` | The bottom tab bar: a disc that slides with your swipe and a curved cut in the bar's edge that follows it (the "liquid" effect from the reference video in `images/`). |
+| `stack-options.ts` | The shared settings for every stack (no built-in header — the app draws its own — a slide-from-right animation, the page background) and the navigation theme. Without the theme, React Navigation painted a white flash between screens. |
+| `keyboard-lift.ts` | Helpers that measure the keyboard and work out how far a window must rise to stay clear of it. Needed because Android shrinks a modal when the keyboard opens. |
+| `auto-height.tsx` | A box that animates smoothly to the height of whatever is inside it, so content below slides instead of jumping. |
+| `card-motion.ts` | Shared animation settings: how a card moves when pinned or deleted, how a window resizes, how a panel fades in. |
+| `use-sheet.ts` | The `useSheet` hook: the state behind one window (what it shows, whether it is open, how many times it was opened). Written once instead of thirteen times. |
+
+### `charts/` — drawing numbers
+
+| File | What it is and why it exists |
+|---|---|
+| `trend-chart.tsx` | **The Graphs line chart**, drawn by hand with SVG: several coloured lines, dashed goal lines, dots, a gutter of numbers, and a reading card when you touch a point. Replaced a chart library that dropped lines and points. |
+| `chart-parts.tsx` | The pieces the Graphs chart and the cardio activity chart share: their measurements, the y-axis with its rules and numbers, and the reading card. Shared so the two always look like one family. |
+| `chart-focus.ts` | A tiny app-wide store so only **one** chart tooltip is open at a time, and a touch elsewhere closes it. |
+| `stacked-bar.tsx` | The **24-hour split bar**: one bar divided into coloured parts, one per category, out of the whole day. |
+| `progress-bars.tsx` | The per-goal tick bars on the Today panels ("Dev 2 / 4 h" with a row of ticks). |
+| `category-bar.tsx` | One row of the "Totals" card on Graphs: a category's total for the period against its goal. |
+| `set-bar-chart.tsx` | On an exercise page: one bar per session, split into its sets, so you can see the work each day. Tap a bar to open that day. |
+| `sparkline.tsx` | A tiny bar chart showing the recent trend of an exercise's top sets, on the Gym tab's pinned exercises. |
+
+### `graphs/` — the Graphs tab's sections
+
+| File | What it is and why it exists |
+|---|---|
+| `graph-parts.tsx` | What the four sections share: the maximum number of lines per chart (8), axis labels, chart headings, the settings button, legend swatches, and the bar-chart styles. |
+| `hours-section.tsx` | Hours per day/week/month/year: the trend chart per category with dashed goals, and the totals card. |
+| `nutrition-section.tsx` | Nutrition, one chart **per unit** (kcal and grams on one axis would flatten the grams), plus totals. |
+| `gym-section.tsx` | Minutes at the gym and exercises done, as bar charts, plus time, sessions and volume. Tap a bar to open that day. |
+| `cardio-section.tsx` | Distance per day or month as a bar chart, plus total km, active days and average pace. |
+
+### `today/` — pieces of the Today screen
+
+| File | What it is and why it exists |
+|---|---|
+| `day-strip.tsx` | The date header with arrows and seven day circles, with a way back to today. Also used on Day details. |
+| `week-strip-parts.tsx` | The pieces of a week strip — one day circle (with its three animations: selected, logged, today) and the arrow buttons. |
+| `hero-streak.tsx` | The big streak number at the top of Today, which counts up when the screen opens. |
+| `todo-card.tsx` | The plan: a simple to-do list or a four-box urgent/important matrix, with add, tick, reorder (drag) and delete. |
+| `task-reader.tsx` | Opens one task at full length — a list row only has room for one line. |
+| `grid-cell.tsx` | `Grid`, `GridCell` and `AddCell`: the grid of cells on the Hours and Nutrition panels. Each cell is a real text input you type the day's value into, with its goal beside it. |
+| `grid-target-editor.tsx` | What a cell becomes in edit mode: the box where you type its goal (and, for nutrition, a unit chip). Greyed and locked on past days, because a past day keeps the goal it had. |
+| `grid-styles.ts` | The stylesheet the grid, its cells and the goal editor share, so a cell keeps its exact shape when edit mode opens. |
+| `use-hours-panel.ts` | The hook that runs the Hours panel: the day's values, goals, the 24-hour budget check, edit mode and undo. Lifted out of `today/index.tsx`, which was too large. |
+| `use-nutrition-panel.ts` | The same for the Nutrition panel. |
+| `body-weight-card.tsx` | Your weight for the day (and height), with the trend since the last weigh-in. Weight is on Today because bodyweight exercises need it to count volume. |
+| `category-picker.tsx` | "Which muscle group?" — asked before a new exercise is created, with a way to add a new group. |
+| `celebration.tsx` | The personal-record moment: a burst and a gold pulse when you beat your best weight. Closes itself. |
+| `pinned-groups.tsx` | A list split into "Pinned" and "All", where a pinned row visibly travels to the top. |
+
+### `food/` — nutrition windows
+
+| File | What it is and why it exists |
+|---|---|
+| `meals-sheet.tsx` | **The window where nutrition is logged**: the day's meals and foods, their totals, and the ways to add more. |
+| `meal-entry-sheet.tsx` | Log (or correct) one meal: name, totals, start from a saved recipe, pick foods and weights. |
+| `food-entry-sheet.tsx` | Log a single food with a weight ("Banana 120 g"), keeping its link to the library. |
+| `portion-editor.tsx` | Pick foods and give each a weight — shared by logging a meal and writing a recipe, which are the same act. |
+| `value-table.tsx` | The grid of values (kcal, protein…) used for a day, a meal and a portion, plus `useVisibleValues`. One component because they are one kind of number. |
+| `food-detail-sheet.tsx` | Everything one food contains per 100 g. A value it has no figure for is left out, not shown as zero. |
+| `food-form-sheet.tsx` | Add or edit a food: name, photo, values per 100 g, note. A missing nutrition field can be created from inside it. |
+| `meal-detail-sheet.tsx` | A saved recipe opened up: its totals (always computed, never stored) and its foods. |
+| `meal-form-sheet.tsx` | Add or edit a saved recipe: a name and foods with weights, with live totals. |
+| `nutrition-fields-card.tsx` | The list of nutrition fields in Settings, with edit, goal and archive controls. |
+
+### `gym/` — the exercise library and workouts
+
+| File | What it is and why it exists |
+|---|---|
+| `exercise-card.tsx` | One exercise in a list: photo, name, what you did last time, your best set (only when it beats last time), and pin/edit/delete. |
+| `exercise-detail-page.tsx` | One exercise as a whole page (used by both the Gym tab and Today routes). |
+| `exercise-detail-sheet.tsx` | The exercise's content: media, description, records, history by day. Records are always calculated from the sets, never stored. |
+| `exercise-detail-host.tsx` | Opens the detail window from just an exercise id — it gathers the eleven values the sheet needs. |
+| `exercise-form-sheet.tsx` | Add or edit an exercise in a window. |
+| `exercise-form-fields.tsx` | The form's fields (name, group, measurement kind, equipment, cues, links, media), separated so both the form window and edit-in-place can use them. |
+| `exercise-form-host.tsx` | Opens the form from an id, and waits until the exercise has loaded before mounting it (otherwise Edit opened blank). |
+| `use-exercise-form.ts` | The form's state without the form: every field's draft value and whether it can be saved. |
+| `exercise-form-values.ts` | The TypeScript shape of what the form produces. |
+| `exercise-picker.tsx` | Pick several exercises from the library at once (to add to a workout or template). |
+| `muscle-group-grid.tsx` | Every muscle group, two per row, with up/down buttons to reorder and an "Add group" cell. |
+| `delete-group-notice.tsx` | The one question asked before a muscle group is removed. |
+| `media-manager.tsx` | An exercise's photos and clips, with empty slots that are themselves the way to add one. Opens the phone's photo library. |
+| `media-viewer.tsx` | One photo or clip shown large enough to actually see. |
+| `set-card.tsx` | In the set logger: one set as a card — reps and load boxes, drop sets, repeat last numbers, remove. |
+| `mark-panel.tsx` | The two record panels at the top of the set logger ("what to beat"). |
+| `session-detail-sheet.tsx` | One day of one exercise, set by set, with a bar behind each set showing its size. |
+| `finished-session-card.tsx` | A workout that is already done, shown on its day. |
+| `rest-timer-ring.tsx` | The rest timer with a ring that drains; start, pause and stop. Starts only when you ask — rest begins when the bar is racked, not when a number is typed. |
+| `rest-timer-chip.tsx` | A small floating countdown that follows you across screens while rest runs. |
+| `template-card.tsx` | One workout template: its exercises, planned time, rest. |
+| `template-detail-sheet.tsx` | Read a template before running it; edit mode adds or removes exercises. |
+| `template-form-sheet.tsx` | Add or edit a template: name, exercises, planned duration, rest (which inherits the default unless overridden). |
+| `template-browse-host.tsx` | Browse templates from the Gym tab without leaving it. |
+| `workout-start-screen.tsx` | Today's workout before any exercise is added: start empty, from a template, or pick exercises. |
+| `workout-builder-host.tsx` | Every way of putting exercises into today's workout (picker, templates, new exercise), in one place. |
+| `to-points.ts` | Splits an exercise's cue text into the separate points it was written as. |
+
+### `cardio/` — recording and reviewing cardio
+
+| File | What it is and why it exists |
+|---|---|
+| `start-window.tsx` | Start a session: pick the activity, then optionally a target, then Start. |
+| `target-step.tsx` | The target part of that window: none, distance, duration or calories. |
+| `kind-picker.tsx` | Choose an activity's kind (walking, running, trail, cycling), which decides its calorie model. |
+| `kind-icon.tsx` | The icon for each kind, plus their labels and one-line hints. |
+| `live-window.tsx` | **The recording window**: the clock, the live map, distance/speed/calories, pause/resume/finish, and a banner for each run alert. Closing it does not stop the run. |
+| `in-progress-card.tsx` | The card on Today's cardio page for a session that is still running. |
+| `summary-window.tsx` | What Finish opens: the day, the target against what was done, and the four figures. |
+| `details-window.tsx` | One finished session: figures, route map, and three charts. |
+| `session-charts.tsx` | Those three charts: speed per minute, calories building up, and km splits. |
+| `chart-kit.tsx` | Shared bits for those charts: axis scaling, tooltip, styles. |
+| `session-figures.tsx` | The figures for a session (distance, time, speed, calories), with the target if there was one. |
+| `target-line.tsx` | Describes a target in words and shows progress toward it. |
+| `session-card.tsx` | One session in a list. |
+| `figure-card.tsx` | `FigureCard` and `FigureGrid` — the tiles figures sit in. |
+| `route-map.tsx` | Draws a route on a map (MapLibre with OpenFreeMap — no API key needed), one line per segment so a pause is never drawn as a straight line. |
+| `route-carousel.tsx` | Swipe through the routes of an activity's sessions. |
+| `cardio-week-strip.tsx` | The Cardio tab's week strip: gold rings on days with a session. |
+| `activity-filter.tsx` | One-line filter: all activities or one. |
+| `activity-card.tsx` | One card per activity: its icon, session count, average distance. |
+| `activity-window.tsx` | One activity in a large window: header figures, distance chart, records, routes, sessions. |
+| `activity-chart.tsx` | That window's distance chart (week, month or year), built from the Graphs chart's parts. |
+| `record-cards.tsx` | The activity's records in a 2×2 grid — longest distance, longest duration, fastest (by average speed, never a noisy GPS peak) and overall average speed. Tapping one of the first three opens the session that holds it. |
+| `sessions-window.tsx` | "All sessions" for an activity or for everything. |
+| `cardio-windows.tsx` | Draws whichever cardio windows are open, from the window stack. |
+| `window-stack.ts` | A hook that keeps the stack of open cardio windows (activity → session → …) and closes them when you leave the tab. |
+| `cardio-type-form.tsx` | The fields of an activity (name, kind, weekly goals), used by the add and edit routes. |
+
+---
+
+## 11 · `src/features/`
+
+**Label: App.** One folder per data domain. Each file is a set of **hooks** —
+the only door a screen uses to reach its data.
+
+The pattern is always the same:
+
+- a **read hook** (`useHourEntries(date)`) subscribes to a database query with
+  `useRows` and returns the rows shaped the way screens want them. When the
+  table changes, every screen using the hook redraws by itself;
+- a **write hook** (`useSetHourEntry()`) returns a repository function wrapped
+  in `guard`, so a failed save shows an alert instead of crashing.
+
+**Why a feature layer at all:** the screens never import SQL. If a table
+changes, only the repository and its feature hooks change — not the forty
+components that show the data.
+
+| File | What it does and why |
+|---|---|
+| `hours/index.ts` | Hours categories (live, all, archived), the day's entries, every entry ever (for charts), the goal history — and every write: set a day's hours, add/rename/recolour/archive/restore a category, set a goal, chart visibility, and the snapshot pair used by edit-mode undo. |
+| `nutrition/index.ts` | The same for nutrition fields, plus the food library, saved recipes and logged meals: `useFoods`, `useSavedMeals`, `useMeals(date)`, `useNutritionTotals(date)` (the day's totals, *computed* from its meals), their actions, and `totalsForItems` (what a list of foods adds up to). |
+| `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
+| `days/index.ts` | `useLoggedDates` — the **one** definition of "a day that counts" (any hours, meal or cardio), used by both the streak and every day circle so they can never disagree — and `useWeek`, a week's seven days with their state (done, today-empty, missed, future). |
+| `home/index.ts` | `usePeriodData(period, offset)` — everything the Graphs tab draws for one period: the buckets (days or months), hours and nutrition per bucket, goals per bucket, period totals, the previous period for comparison, gym minutes and exercises, cardio km. The heaviest aggregation in the app lives here, so the Graphs screen only draws. |
+| `body/index.ts` | Body weights: every weigh-in, the weight in force on a date, a resolver used by gym volume maths, the trend since the last weigh-in, and setting a day's weight. |
+| `todos/index.ts` | The day's tasks: read, add, tick, remove, move up/down. |
+| `pins/index.ts` | Pinned favourites (exercises, foods, recipes, templates): toggle a pin, the pinned ids, and helpers that sort pinned items first. |
+| `editing/index.ts` | `useEditSession` — makes an edit mode undoable. The app saves on every keystroke (so nothing is lost to a forgotten Save); this takes a snapshot when editing opens and can put it back. Used by the Today panels' undo. |
+
+### `gym/`
+
+| File | What it does and why |
+|---|---|
+| `index.ts` | The barrel: re-exports the hooks below, so screens import from `@/features/gym`. |
+| `library.ts` | Muscle groups, exercises (all, live, by group, one), exercise counts, measurement kinds and `measurementBasis` (which of the three arithmetic shapes a kind follows), media and thumbnails, and their writes (add/rename/move/delete a group, add a measurement kind, add/remove media). |
+| `templates.ts` | Workout templates and their actions (add, rename, delete/restore, add/remove exercises). |
+| `session.ts` | The workout **in progress**: `useWorkout`, `useWorkoutEntry(exerciseId)` and `useGymActions` — start from a template, add/remove exercises, change sets and notes, mark an exercise done, start/pause/resume the clock, cancel, finish (plus the exercise-library writes). The session lives in memory (`stores/workout.ts`) until Finish writes it to the database. |
+| `entry.ts` | Helpers for one exercise in the session: turn typed drafts into real sets (`toWorkoutSets`), empty set/part factories, "is this exercise done", and a one-line summary. |
+| `history.ts` | Finished workouts: every session, sessions on a day, one exercise's history, last performed, best sets, top-set trend, minutes per day, a template's past sessions, and resolvers that score a set's load (bodyweight counts). |
+| `__tests__/entry.test.ts` | Tests for `entry.ts` — see [§15](#15--the-tests). |
+
+### `cardio/`
+
+Cardio is the only domain with a live, background process (GPS recording), so
+it has more files.
+
+| File | What it does and why |
+|---|---|
+| `index.ts` | Activities (live, one, by id), sessions (all, one activity's, a day's), add/update an activity, the presets for a new activity — and re-exports the pieces below. |
+| `recorder.ts` | **The recording engine.** Start, pause, resume, finish, discard. Starts the location service, receives every GPS fix, filters it (`lib/gps.ts`), adds the distance, appends the route to the database as it arrives, checkpoints progress, and puts back a session the app was killed in the middle of (`recoverRecording`). Also re-syncs the location service when the app returns to the foreground. |
+| `location-task.ts` | Defines the **background task** that Android delivers GPS fixes to while the screen is off. It has to exist at load time, before any screen, so the root layout imports it for that side effect alone. |
+| `run-alerts.ts` | Decides *when* to alert during a run — each kilometre, and "Target reached" — and schedules the duration target for the exact moment it will be reached (standing still produces no GPS fixes, so no code would run to notice). |
+| `announcer.ts` | *Delivers* an alert: a notification on the "Run alerts" channel (sound + short vibration, works with the screen off) and the same words read aloud. What the alert says comes from `lib/cardio-alerts.ts`. |
+| `live.ts` | Hooks for the live window: the active recording, a clock that ticks each second while running, and the live figures (distance, moving time, speed, calories). |
+| `series.ts` | `useSessionSeries` — builds a finished session's charts: speed per minute, the calorie curve, and km splits. |
+| `track.ts` | `useSessionTrack` — reads a session's GPS points for the map. In its own file to break an import cycle. |
+
+---
+
+## 12 · `src/db/`
+
+**Label: App** (except the tests). Everything that touches the SQLite file.
+
+### The core files
+
+| File | What it does and why |
+|---|---|
+| `schema.ts` | **The shape of every table**, written in TypeScript with Drizzle: `settings`, hours, nutrition, foods and meals, gym, body weights, cardio, todos, pins, the workout draft. `drizzle-kit` reads this to generate migrations, and every query is type-checked against it. The long comments explain why each column exists. `docs/data-model.md` is the readable version. |
+| `client.ts` | Opens the database file (`greyfox.db`) with the **change listener** turned on — the thing that makes live queries refresh — and creates the typed `db` object every repository uses. Before opening, it runs `recoverInterruptedRestore`. |
+| `index.ts` | The barrel: `db`, the seed hooks and the schema tables. |
+| `entity.ts` | `newEntity()` gives every new row its four standard columns — a UUID `id`, `created_at`, `updated_at`, `deleted_at: null` — and `stamp()` gives the current time in ISO format. Written once because a row missing these can never be synced later. |
+| `live.ts` | `useRows` — Drizzle's `useLiveQuery`, but a failed query **throws** instead of silently returning an empty list (which would look exactly like a day with nothing logged). |
+| `write.ts` | `guard()` — wraps a write so a failure shows "That did not save" instead of crashing the app and losing the typed value. |
+| `dated-write.ts` | The rule behind every "one value per day" write: `datedWrite` decides between *ignore*, *clear*, *revive* and *insert*; `targetWrite` does the same for setting a goal from a day onward (refuses a past day, removes a change that repeats the previous goal). Only the decision is shared; each repository writes its own SQL. |
+| `seed.ts` | **The first-run seed**: what a fresh install starts with — hours categories Dev, Gym, Sleep; nutrition fields Kcal, Protein, Carbs, Fat; seven muscle groups; the three measurement kinds (kg, Bodyweight, Bodyweight + kg); four activities (Walking, Running, Trail running, Cycling). Runs once, in one transaction, guarded by `settings.seeded_at`. No exercises and no goals, because those are yours. |
+| `migrations.d.ts` | Tells TypeScript what `drizzle/migrations.js` and `.sql` imports look like, so the migration import is type-checked too. |
+
+### Backup and restore
+
+| File | What it does and why |
+|---|---|
+| `backup.ts` | **Export**: makes a consistent copy of the database (`VACUUM INTO`), packs every photo and clip into it, stamps the backup date, and opens the share sheet. **Import**: picks a file, checks it really is a GreyFox database and counts what is in it, then replaces the live database — media first, nothing live deleted until everything worked. The app must be restarted afterwards. |
+| `backup-media.ts` | Carries exercise photos and clips **inside** the backup file, in a `backup_media` table, a megabyte at a time (a clip can be 100 MB). On restore, writes them back to staging folders and only then swaps them in. File names from a backup are checked before they become paths. |
+| `database-file.ts` | The database file's name and location, and swapping it safely: the live file is **set aside** rather than deleted, so a failure can put it back. `recoverInterruptedRestore` runs at every launch and finishes or undoes a restore the app was killed in the middle of. |
+
+### `repositories/` — the SQL
+
+A **repository** is the only place a domain's SQL lives: read *queries*
+(returned unexecuted, so live queries can re-run them) and *write functions*.
+Feature hooks call these; screens never do.
+
+| File | What it holds |
+|---|---|
+| `hours.ts` | Categories (live/all/archived), entries, goal history; set a day's hours, add/update/archive/restore categories, set goals, chart visibility, edit-mode snapshots. |
+| `nutrition.ts` | Fields and their goals, the food library (per-100 g values), saved recipes, logged meals and their items; the "assemble" functions that stitch parents and children back together. |
+| `gym/index.ts` | Re-exports the four files below, so `@/db/repositories/gym` stays one import. |
+| `gym/library.ts` | Muscle groups (add, rename, reorder, delete — its exercises are archived), measurement kinds, exercises (add, update, archive — also removed from every template — restore). |
+| `gym/media.ts` | Exercise photos/clips: copies a picked file into the app's own storage and stores **only its file name** (trap 5 in `docs/principles.md`), removes the file when detached, and rebuilds the full path at render time. |
+| `gym/templates.ts` | Workout templates and the exercises in them. |
+| `gym/sessions.ts` | Finished workouts, their exercises and sets; `finishWorkout` turns the in-memory session into rows. |
+| `cardio.ts` | Activities, sessions, GPS track points; start a recording (the row is written at Start), append points as they arrive, checkpoint progress, finish, discard, find an unfinished recording. |
+| `body.ts` | Body weights: read all, set a day's weight. |
+| `todos.ts` | Tasks per day: add, tick, remove, move. |
+| `pins.ts` | Pins: read, group by kind, toggle. |
+| `settings.ts` | The single settings row: read (typed), update. |
+| `workout-draft.ts` | Parks the workout in progress as text in one row, so killing the app mid-workout loses nothing. |
+
+### `__tests__/`
+
+Migration and SQL tests — see [§15](#15--the-tests).
+
+---
+
+## 13 · `src/lib/`
+
+**Label: App.** Pure functions: values in, value out. No React, no database, no
+phone. This is where every calculation lives whose mistakes would be
+**silent** — a week that starts a day late, a GPS jump counted as distance, a
+goal applied to the wrong day. Because it is pure, every file has a test file
+in `lib/__tests__/` that runs in Node in seconds.
+
+`index.ts` re-exports all of them, so any file can write
+`import { formatKg, addDays } from '@/lib'`.
+
+### Dates and periods
+
+| File | What it does and why |
+|---|---|
+| `dates.ts` | Calendar-day arithmetic on `'YYYY-MM-DD'` strings, always in UTC so a timezone can never move a day: add days, day of week, start of week (Sunday or Monday), a week's dates, month and weekday names, labels like "Tue, Aug 19" and "Aug 12 – 18", days between two dates, "3 days ago", and `backupAge` for the "Last backup" row. Trap 1 in `docs/principles.md` is why days are never timestamps. |
+| `periods.ts` | What a Day / Week / Month / Year view spans: the dates in a period, stepping back through history, days in a month, and the heading ("August 2026"). |
+| `streak.ts` | The streak (consecutive logged days, still alive until the end of today), plus `todayKey()` (today as a local calendar date) and the helpers that turn a `Date` into a day string. |
+
+### Formatting and parsing
+
+| File | What it does and why |
+|---|---|
+| `format.ts` | How numbers read on screen: kg, km, clocks (`1:02:15`), rest (`1m30s`), minutes (`2h 25m`), speed, kcal, pace, durations. And the input rules: `parseNumber` (a trailing `5.` is still being typed, not 5), `parseSubmittedNumber` (on Save, `5.` means 5), `unsignedText` (no minus signs). Storage is always canonical — kilograms, metres, seconds (trap 2) — and this file only decides how a stored value is *shown*. |
+| `delta.ts` | The difference between this period and the last — up, down or flat — and whether that direction is good for this measure (more protein is good, more weight may not be). Feeds `DeltaChip`. |
+
+### Goals (targets)
+
+| File | What it does and why |
+|---|---|
+| `target-history.ts` | Goals as a **history of changes**: the goal in force on any day, the goal before a day, whether a change is redundant, that past days cannot be changed, and a period's goal as the sum of each day's goal (a week with a goal changed on Wednesday counts the old value for Monday and Tuesday). |
+| `targets.ts` | The **24-hour rule**: all hours goals together must fit in one day. Totals, free hours, whether a goal fits, and the largest goal allowed for an existing or new category — on every day the new goal would cover. |
+
+### Gym
+
+| File | What it does and why |
+|---|---|
+| `sets.ts` | Turns database rows back into sets (one set can have several *parts* — drop sets), counts sets, and works out the y-axis numbers for the set chart. |
+| `volume.ts` | Training volume: reps × load, where the **load** of a pull-up is your body weight on that day and a weighted dip is your body weight plus the belt (hence the weight log). Also the weight in force on a date, a set's load, and the heaviest set. |
+| `records.ts` | Whether a weight beats every earlier set — a personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
+| `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed). This is what "times done" counts. |
+| `body.ts` | What the body-weight card should say: the weight in force on a day, the reading before it (for the difference), how many days old it is, and whether it is empty, fresh or getting old. A weight carries forward until it is replaced — and a past day never sees a reading taken after it. |
+
+### Nutrition
+
+| File | What it does and why |
+|---|---|
+| `meals.ts` | Whether two ingredient lists are the same meal (order and duplicates ignored), and which saved recipe stops a new one being saved (same name, or same contents) — the "that already exists" notice. |
+
+### Cardio
+
+| File | What it does and why |
+|---|---|
+| `gps.ts` | Distance between two GPS fixes (the haversine formula) and the **filters** that keep GPS noise out of your distance: fixes less accurate than 30 m are dropped, steps under 5 m are jitter, steps faster than 12 m/s are impossible. |
+| `cardio-series.ts` | Everything built from the route: accepting each fix into the track (no distance across a pause), a timeline of moving time vs distance, speed per minute, live speed (last 30 s), the calorie curve, km splits and the moment each kilometre was reached. |
+| `cardio-clock.ts` | The recording clock: moving time that stops while paused, pause/resume, and each fix's moving time. |
+| `cardio-energy.ts` | **Calories**, from a MET model per kind of activity (walking, running, trail, cycling — sources cited in the file), scaled by your weight and speed. Replaced a flat "km × 62" rule that treated a bike ride like a run. |
+| `cardio-target.ts` | A session target (none, distance, duration or calories): parsing it from input, storing it in columns and reading it back, and progress toward it. |
+| `cardio-alerts.ts` | What a run alert says and when one is due: each new kilometre ("2 km · 12:40 · last km 6:15") and "Target reached", tracked in a *ledger* so nothing is announced twice — even after the app is killed and the session put back. |
+| `cardio-stats.ts` | Summaries: a week's figures, an activity's stats and records, sessions grouped by day, and totals per day or month for the activity chart. |
+
+### Other
+
+| File | What it does and why |
+|---|---|
+| `split-bar.ts` | Splits the 24-hour bar into its coloured parts, clamping so the parts never spill past the bar. |
+| `backup-files.ts` | The backup rules that are pure: how a file is cut into 1 MB chunks, whether a file name from a backup is safe to write, what a launch should do about an interrupted restore, and turning a plain path into a `file://` URI. |
+
+---
+
+## 14 · `src/stores/`, `src/theme/`, `src/types/`
+
+### `stores/` — memory-only state
+
+**Label: App.** A **store** (built with Zustand) holds state in memory that
+several screens share and that must survive leaving a screen — but that does
+not belong in the database. It is not a second copy of database data: that
+would be two sources of truth for one number.
+
+| File | What it holds and why |
+|---|---|
+| `workout.ts` | The **workout in progress**. It holds half-typed text (`'8'`, `'77.'`), which is not yet data, so it lives here until Finish turns it into rows. After every change it is parked in the `workout_draft` table, and `hydrateWorkoutDraft` puts it back at launch — so killing the app mid-workout loses nothing. Old parked shapes are upgraded, not thrown away. |
+| `rest-timer.ts` | The rest countdown. In a store so it keeps running when you leave the set logger; the root layout ticks it every second. |
+| `cardio-recording.ts` | The cardio session **being recorded**: its id, clock, distance, GPS state, target, alert ledger, last alert. In a store so closing the live window does not stop the run. |
+| `exercise-draft.ts` | A half-written new exercise. Closing the form with the X parks it here and the next "new exercise" picks it up; Cancel or Save clears it. |
+
+### `theme/` — colours and sizes
+
+**Label: App.** No file outside this folder may contain a raw colour — that is
+what `npm run check:theme` enforces, and it is why the whole palette, and light
+mode, can change here without touching anything else.
+
+| File | What it does and why |
+|---|---|
+| `tokens.ts` | Every design value: the **dark and light colour ramps**, the eight-hue **data palette** (the only colours that mean identity — Dev's colour, Protein's colour), category and to-do quadrant colours, spacing, corner radii, typography, animation timings and springs, layout sizes, chart settings. `applyColorScheme` switches the live colours between dark and light. |
+| `provider.tsx` | `ThemeProvider` resolves "system" to dark or light and shares the theme; `useTheme` reads it; `makeStyles` creates a stylesheet that is rebuilt when the theme changes. A plain `StyleSheet.create` runs once at import and would keep the old colours forever — that difference is the whole work light mode needed. |
+| `index.ts` | Re-exports both, so everything imports from `@/theme`. |
+| `__tests__/scheme.test.ts` | Tests the live palette switch, that both ramps have the same colours, and that text colours stay readable. |
+
+### `types/`
+
+| File | What it does and why |
+|---|---|
+| `index.ts` | **The shared shapes** of the app's data in TypeScript — `HourCategory`, `Meal`, `Exercise`, `WorkoutSet`, `CardioSession`, `Settings`, `TodoItem` and the rest — plus small types like `DateKey` (a `'YYYY-MM-DD'` string) and `GraphView`. The contract between screens and data: a screen knows what an `Exercise` looks like without knowing it came from SQLite. (Its opening comment still mentions `src/mocks`, a folder of fake data that no longer exists.) |
+
+---
+
+## 15 · The tests
+
+**Label: Project.** Tests never ship in the app — the app only contains files
+that are *imported* starting from `expo-router/entry`, and no app file imports a
+test. They are run on your computer with `npm test` (Jest).
+
+Following `docs/principles.md`, they cover the logic where a mistake would be silent,
+not the look of the screens. Today: **29 test files, 503 tests.**
+
+| Folder | What is tested |
+|---|---|
+| `src/lib/__tests__/` (20 files) | One test file per `lib/` module: dates, periods, streak, format, targets, goal history, sets, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/db/__tests__/` (7 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration` each test one migration; `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
+| `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
+| `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |
+
+**How to add one:** put a file ending in `.test.ts` inside a `__tests__`
+folder (that is the pattern in `package.json`), import the function, and
+describe what it must do. Run `npm test`.
+
+---
+
+## 16 · What you can delete
+
+### First, an important fact
+
+**Deleting a file does not make the app on your phone smaller unless the app
+imports it.** Metro only packs code reachable from `expo-router/entry`, plus the
+images `app.json` names. `docs/`, `design/`, `images/`, the tests and the
+config tools are never inside the app. Deleting them only tidies the
+repository. And everything that was ever committed stays in **git history**, so
+you can always get a deleted file back.
+
+### Delete now
+
+| File | Why |
+|---|---|
+| `tools-explanation.md` | Notes about the tools on this computer, not about the app. Already out of the repository (gitignored and untracked), so deleting it only tidies your disk. |
+| `prompt 2.md`, `prompt-3.md` | Old task briefs; the work is done. Gitignored and never committed, so just delete the files. |
+| `coverage/` | An old test-coverage report. Regenerated by `npx jest --coverage` whenever you want one. |
+
+### Delete when the app is finished (optional)
+
+They were useful while building; the finished app does not need them.
+
+| File or folder | Note |
+|---|---|
+| `docs/todo.md`, `docs/todo-release.md`, `docs/problems-to-fix.md`, `docs/ui-todo.md` | Working checklists, already behind the code. Delete once every item is closed. |
+| `images/` | Reference frames for the tab bar animation. |
+| `design/` | The prototypes. Worth keeping if you want to show how the design evolved (a portfolio piece); otherwise delete. |
+| `idea.md` | The original brief. `README.md` and `docs/explanation.md` link to it — remove those links if you delete it. |
+
+### Delete any time — tools recreate them
+
+| Folder | Recreated by |
+|---|---|
+| `node_modules/` | `npm install` |
+| `android/` | `npx expo prebuild` or `npm run android` (cloud builds do not use it at all) |
+| `.expo/` | `npx expo start` |
+| `design/notebook/greyfox-build-notebook.html`, `design/canvas/greyfox-screen-redesign.html` | the design tool (both are gitignored) |
+
+### Never delete — the app needs these
+
+| File or folder | What breaks without it |
+|---|---|
+| `src/` | Everything — it is the app. (A single file can go only when nothing imports it; the typecheck tells you.) |
+| `drizzle/` — **every file** | A phone that has not run a missing migration can never update its database. Old migrations are needed forever, even after new ones exist. |
+| `assets/` | The build fails. To change an icon, redraw it with `scripts/make-icons.mjs` and keep the file names. |
+| `app.json` | No app name, icons, permissions or native plugins — location, notifications and maps stop working. |
+| `package.json`, `package-lock.json` | Nothing installs; versions drift between your machine and the cloud build. |
+| `babel.config.js` | Migrations silently stop running on the phone (the `.sql` imports become empty). |
+| `metro.config.js` | The bundler cannot import the migrations at all. |
+| `tsconfig.json` | Every `@/…` import stops resolving. |
+| `eas.json` | Cloud builds (the APK you install) have no profiles. |
+
+### Keep while you still work on the project
+
+| File | Why |
+|---|---|
+| `drizzle.config.ts` | Needed to generate every future migration. |
+| `eslint.config.js`, `scripts/check-theme.mjs` | The lint and colour checks. |
+| `scripts/make-icons.mjs` | Redraws the icons if the logo ever changes. |
+| All `__tests__/` folders | The safety net for the silent maths. |
+| `README.md`, `LICENSE` | The HQP standard: a README with setup and a license. |
+| `docs/principles.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/theming.md`, `docs/explanation.md`, `docs/roadmap.md`, this file | How the project works and why — the part that is hardest to rebuild from the code alone. |
+| `.gitignore`, `.gitattributes`, `.vscode/extensions.json` | Keep secrets and build files out of git; keep GitHub's language report honest; recommend the Expo extension. |
