@@ -66,6 +66,13 @@ coverage/
 Thumbs.db
 desktop.ini
 
+# Personal tool settings — specific to one machine, never shared
+
+# Working notes that are not part of the project: task briefs written for
+# individual work sessions, and notes about the tools installed on this
+# computer. Kept on disk, never committed.
+/prompt*.md
+/tools-explanation.md
 
 # Metro / Expo tooling caches
 .metro-health-check*
@@ -75,10 +82,12 @@ desktop.ini
 *.key
 *.pem
 
-# Seeded design-canvas payloads.
+# Bundled design-canvas pages.
 #
-# Generated: the ~2.5 MB editor bundled around the .dc.html sources beside it,
-# regenerable from those at any time, and the live copy lives on the canvas host. The
-# artboards and canvas.json ARE the source and are committed; this is the build
-# output, and it is larger than the whole app it describes.
-design/**/greyfox-build-notebook.html
+# Generated: the editor bundled around the .dc.html sources beside it,
+# regenerable from those at any time. The artboards and canvas.json ARE the
+# source and are committed; these bundles are the build output, each larger
+# than the whole app it describes. `greyfox-*.html` catches both of them — the
+# build notebook and the screen redesign — and none of the .dc.html sources,
+# whose names never start with "greyfox-".
+design/**/greyfox-*.html
