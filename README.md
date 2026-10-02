@@ -65,6 +65,7 @@ A fresh install seeds a sensible default setup — three starter hour categories
 | IDs | expo-crypto `randomUUID()` |
 | Testing | Jest (`jest-expo`) |
 | Builds | EAS Build |
+| Updates | EAS Update (`expo-updates`), runtime version from a fingerprint of the native side |
 
 **Why local-first:** the app is single-user by design, and every screen is "read and write my own data." A server would add hosting, auth, and a network dependency without adding a single feature. It also means workout logging works in a gym basement with no signal.
 
@@ -121,6 +122,29 @@ Never edit them by hand; change `app.json` instead.
 `npm run android` also exists, but it builds on your own machine and needs the
 Android SDK and JDK 17 installed; the EAS build above needs neither.
 
+### Shipping a fix to phones that already have the app
+
+Two ways, depending on what changed.
+
+| What changed | How it reaches installed phones |
+|---|---|
+| JavaScript only — screens, logic, wording, a new migration | `npx eas-cli update --channel preview --environment preview --message "what changed"`. Each phone downloads it in the background the next time the app opens, and runs it from the launch after that. Nobody reinstalls anything. |
+| Anything native — a package with native code, `app.json`, `eas.json`, `.gitignore` | A new APK: `npx eas-cli build -p android --profile preview`, installed over the old one. Same package and signing key, so it updates in place and keeps the data. |
+
+The second row is enforced, not only advised. The runtime version is a
+fingerprint of the app's native side (`"policy": "fingerprint"` in
+`app.json`), and an update only reaches builds with exactly that native side.
+`eas update` prints the runtime version it published to; if no installed APK
+has it, nothing arrives, and the answer is a new APK.
+
+`preview` is the channel the shared APK listens on; store builds listen on
+`production`. The app never waits for the network when it opens: with no
+signal it starts on what it already has.
+
+**Never roll back an update that shipped a migration.** The phones that ran it
+have already changed their database, and older code may not understand it.
+Publish a fix forward instead.
+
 ### Environment variables
 
 **None are required.** There is no server, no account, and no connection
@@ -142,7 +166,7 @@ The SQLite database and every photo and clip live in the app's private storage o
 
 **Permissions.** Location is asked for the first time you record, and only "while using the app" — recording with the screen off runs as a foreground service with a visible notification, so it never needs "Allow all the time". Notifications are asked at the same moment, for the run alerts; refuse them and the alerts still show and speak inside the app.
 
-There is no cloud copy. Nothing is uploaded anywhere, by anyone, ever — which is the point, and also why the export matters.
+There is no cloud copy. Nothing you log is uploaded anywhere, by anyone, ever — which is the point, and also why the export matters. The one thing the app does online is ask Expo's update server, when it opens, whether a newer version of its own code exists (see "Shipping a fix" above). That request carries nothing you have logged.
 
 ---
 
