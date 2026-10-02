@@ -4,7 +4,7 @@ import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as nutrition from '@/db/repositories/nutrition';
 import {
-  findMealClash, groupTargetChanges, todayKey, type MealClash, type TargetHistory,
+  findMealClash, groupTargetChanges, round1, todayKey, type MealClash, type TargetHistory,
 } from '@/lib';
 import { categoryColors } from '@/theme';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
@@ -288,9 +288,6 @@ export function useRestoreNutritionSnapshot() {
 }
 
 /* ------------------------------------------------------------ arithmetic */
-
-/** Rounds to one decimal — the precision a kitchen scale actually gives. */
-const round1 = (value: number) => Math.round(value * 10) / 10;
 
 /**
  * Scales a food's per-100 g values to an actual portion.

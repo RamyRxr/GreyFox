@@ -4,7 +4,7 @@ import { Text, TextInput, View } from 'react-native';
 import { WindowFrame } from '../layout/window-frame';
 import { Button } from './button';
 import { ColorHoneycomb } from './color-honeycomb';
-import { HOURS_IN_DAY, parseSubmittedNumber, unsignedText } from '@/lib';
+import { HOURS_IN_DAY, parseSubmittedNumber, round1, unsignedText } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -61,7 +61,7 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
     is a bar that can never fill, and it would squeeze every other target too.
   */
   const overBudget = target !== null && target > maxTarget;
-  const limit = Math.round(maxTarget * 10) / 10;
+  const limit = round1(maxTarget);
 
   const canSubmit = name.trim().length > 0 && !overBudget;
 

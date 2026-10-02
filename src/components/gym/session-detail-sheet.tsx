@@ -9,7 +9,7 @@ import { Card, CardLabel } from '../layout/card';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest, loadKg, plural } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest, loadKg, plural, round1, volumeKg } from '@/lib';
 import { useWeightResolver } from '@/features/body';
 import { colors, makeStyles, springs, typography } from '@/theme';
 import type { ExerciseHistoryEntry, MeasurementKind } from '@/types';
@@ -63,7 +63,7 @@ export function SessionDetailSheet({
   const bodyweight = weightOnDate(entry.date);
   const sets = entry.sets.map((set) => ({
     ...set,
-    weightKg: Math.round(loadKg(set, basis, bodyweight) * 10) / 10,
+    weightKg: round1(loadKg(set, basis, bodyweight)),
   }));
 
   /* Sets, not rows: a set dropped into a second weight is still one set. */
@@ -73,8 +73,12 @@ export function SessionDetailSheet({
   /*
     Volume is computed here and never stored. A stored total goes stale the
     first time a set is corrected, and nothing reports the staleness.
+
+    From the stored sets through `volumeKg`, the rule every other session
+    total uses — so this sheet and the workout log cannot disagree by the
+    rounding of each row.
   */
-  const volume = sets.reduce((sum, set) => sum + set.reps * set.weightKg, 0);
+  const volume = volumeKg(entry.sets, basis, bodyweight);
 
   return (
     <SheetFrame

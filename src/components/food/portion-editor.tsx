@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { PlusIcon, TrashIcon } from 'phosphor-react-native';
 
 import { TextField } from '../ui/text-field';
-import { formatCount, parseNumber } from '@/lib';
+import { formatCount, parseNumber, round1 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField } from '@/types';
 
@@ -169,7 +169,7 @@ export function PortionEditor({
                   <View key={field.id} style={styles.contributionItem}>
                     <View style={[styles.contributionDot, { backgroundColor: field.color }]} />
                     <Text style={styles.contributionValue}>
-                      {Math.round(value * 10) / 10}
+                      {round1(value)}
                     </Text>
                     <Text style={styles.contributionLabel}>{field.name}</Text>
                   </View>

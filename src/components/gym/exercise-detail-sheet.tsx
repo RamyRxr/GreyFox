@@ -15,7 +15,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg, plural } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg, plural, round1 } from '@/lib';
 import { useWeightResolver } from '@/features/body';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind } from '@/types';
@@ -476,11 +476,6 @@ function openLink(link: string): void {
   Linking.openURL(normaliseUrl(link)).catch(() => {
     Alert.alert('Could not open that link', link);
   });
-}
-
-/** One decimal, so a bodyweight of 82.4 does not print fifteen of them. */
-function round1(value: number): number {
-  return Math.round(value * 10) / 10;
 }
 
 const useStyles = makeStyles((t) => ({

@@ -14,11 +14,8 @@ import { WindowFrame } from '../layout/window-frame';
 
 import { totalsForItems } from '@/features/nutrition';
 import { colors, makeStyles } from '@/theme';
-import { describeMealClash, parseNumber, sameMealContents, type MealClash } from '@/lib';
+import { describeMealClash, parseNumber, round1, sameMealContents, type MealClash } from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
-
-/** Rounds a weight to the tenth of a gram a kitchen scale actually gives. */
-const round1 = (value: number) => Math.round(value * 10) / 10;
 
 interface Props {
   visible: boolean;

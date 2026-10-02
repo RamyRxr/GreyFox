@@ -18,6 +18,18 @@ export function formatNumber(value: number): string {
 }
 
 /**
+ * One decimal place, as a number: `82.3 + 0.1` is `82.4`, not the
+ * `82.39999999999999` binary floating point produces.
+ *
+ * The precision figures in the app are read at — a kitchen scale's tenth of a
+ * gram, a plate's tenth of a kilogram. It was written out nine times, three of
+ * them under this same name.
+ */
+export function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/**
  * A number for reading, with thousands separated: `16,800`, `1,234.5`.
  *
  * With `decimals`, exactly that many (`7.0` for `decimals` 1). Without, as
@@ -52,7 +64,7 @@ export function formatCount(value: number, decimals?: number): string {
  */
 export function formatKg(kg: number): string {
   // One decimal at most, and none on a whole number: `82 kg`, `82.5 kg`.
-  return `${formatCount(Math.round(kg * 10) / 10)} kg`;
+  return `${formatCount(round1(kg))} kg`;
 }
 
 /** Metres in, kilometres out. */

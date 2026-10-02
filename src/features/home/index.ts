@@ -6,7 +6,7 @@ import { useAllHourEntries, useHourCategories, useHourTargets } from '@/features
 import { useAllMeals, useNutritionFields, useNutritionTargets } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
 import {
-  goalOver, monthDates, periodDates, periodLabel, weekdayInitials, type TargetHistory,
+  goalOver, monthDates, periodDates, periodLabel, round1, weekdayInitials, type TargetHistory,
 } from '@/lib';
 import type {
   CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
@@ -205,10 +205,6 @@ interface Inputs {
 
 function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
-}
-
-function round1(value: number): number {
-  return Math.round(value * 10) / 10;
 }
 
 /** A goal line, or null when not one bucket in it has a goal to draw. */

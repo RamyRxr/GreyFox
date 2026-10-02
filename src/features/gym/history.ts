@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
 import * as repo from '@/db/repositories/gym';
-import { countSets, loadKg, volumeKg } from '@/lib';
+import { countSets, loadKg, round1, volumeKg } from '@/lib';
 import { useWeightResolver } from '@/features/body';
 import { measurementBasis, useAllExercises, useMeasurementOptions } from './library';
 import { useWorkoutTemplates } from './templates';
@@ -168,9 +168,9 @@ export function useLoadResolver(): (exerciseId: string, date: string, set: Scora
         measurementBasis(options, kindOf.get(exerciseId) ?? ''),
         weightOnDate(date),
       );
-      // One decimal: 82.4 + 0.1 is 82.50000000000001 in binary floating point,
-      // and that reaches a screen as a personal best of 82.50000000000001 kg.
-      return Math.round(kg * 10) / 10;
+      // One decimal: 82.3 + 0.1 is 82.39999999999999 in binary floating point,
+      // and that reaches a screen as a personal best of 82.39999999999999 kg.
+      return round1(kg);
     };
   });
 }

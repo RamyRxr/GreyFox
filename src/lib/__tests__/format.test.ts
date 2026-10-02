@@ -1,6 +1,6 @@
 import {
   formatCount, formatFieldValue, formatKcal, formatKg, formatMinutes, formatPace, formatSpeed,
-  formatTimeOfDay, paceSecondsPerKm, parseNumber, parseSubmittedNumber, plural, shortName,
+  formatTimeOfDay, paceSecondsPerKm, parseNumber, parseSubmittedNumber, plural, round1, shortName,
   unsignedText,
 } from '../format';
 
@@ -168,6 +168,15 @@ describe('formatSpeed and formatKcal', () => {
 
   it('separates the thousands of a day of calories', () => {
     expect(formatKcal(2450)).toBe('2,450 kcal');
+  });
+});
+
+describe('round1', () => {
+  test('one decimal, without the floating-point tail', () => {
+    expect(82.3 + 0.1).not.toBe(82.4);
+    expect(round1(82.3 + 0.1)).toBe(82.4);
+    expect(round1(12.34)).toBe(12.3);
+    expect(round1(7)).toBe(7);
   });
 });
 
