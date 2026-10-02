@@ -113,6 +113,8 @@ export function ExerciseDetailSheet({
   const bestTile = basis === 'bodyweight'
     ? { value: best ? String(best.reps) : '—', label: 'reps best' }
     : { value: best && best.loadKg > 0 ? String(best.loadKg) : '—', label: 'kg best' };
+  /* Nothing to celebrate when every set of a weighted exercise was at zero. */
+  const markedBest = best !== null && (basis === 'bodyweight' || best.loadKg > 0) ? best : null;
   /*
     Reps per *set*, not per row.
 
@@ -131,7 +133,12 @@ export function ExerciseDetailSheet({
   const sessions: SessionBars[] = [...history].reverse().map((entry) => ({
     date: entry.date,
     sets: groupSets(loadsOn(entry)).map((set) =>
-      set.map((part) => ({ reps: part.reps, weightKg: part.weightKg }))),
+      set.map((part) => ({
+        reps: part.reps,
+        weightKg: part.weightKg,
+        // The gold bar is the set the badge below names — one decision, here.
+        best: markedBest !== null && part.id === markedBest.id,
+      }))),
   }));
 
   return (
@@ -375,10 +382,7 @@ export function ExerciseDetailSheet({
           <Animated.View key={entry.date} entering={FadeIn.delay(index * 40).duration(220)}>
             <HistoryRow
               entry={entry}
-              isBest={
-                best !== null && entry.date === best.date
-                && (basis === 'bodyweight' || best.loadKg > 0)
-              }
+              isBest={markedBest !== null && entry.date === markedBest.date}
               restSeconds={restSeconds}
               onPress={() => onOpenSession(entry.date)}
             />

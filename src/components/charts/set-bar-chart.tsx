@@ -15,6 +15,14 @@ import { makeStyles, springs, typography } from '@/theme';
 export interface SetBarPart {
   reps: number;
   weightKg: number;
+  /**
+   * This part is the exercise's best set. Decided by the caller with
+   * `bestSet` — the rule every "best" in the app follows — so the gold bar
+   * here and the badge beside the history name the same set. The chart only
+   * paints it: ranking by bar height made the heaviest body-weight day the
+   * best set of pull-ups.
+   */
+  best?: boolean;
 }
 
 export interface SessionBars {
@@ -94,15 +102,16 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
 
   const weights = sessions.flatMap((session) =>
     session.sets.flatMap((set) => set.map((part) => part.weightKg)));
-  const best = Math.max(...weights, 0);
+  const peak = Math.max(...weights, 0);
 
   /*
-    The scale tops out at a round number at or above the best set, and every
-    grid line lands on a multiple of one step. The label above the tallest bar
-    is paid for in pixels (`LABEL_ROOM`), not in scale headroom — padding the
-    ceiling as well is what used to push the axis onto figures like 53 and 27.
+    The scale tops out at a round number at or above the heaviest set, and
+    every grid line lands on a multiple of one step. The label above the
+    tallest bar is paid for in pixels (`LABEL_ROOM`), not in scale headroom —
+    padding the ceiling as well is what used to push the axis onto figures
+    like 53 and 27.
   */
-  const ticks = setAxisTicks(best, GRID_LINES);
+  const ticks = setAxisTicks(peak, GRID_LINES);
   const ceiling = ticks[0];
 
   return (
@@ -140,7 +149,6 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
                     parts={set}
                     ceiling={ceiling}
                     area={height}
-                    best={best}
                     selectedBand={
                       selected?.startsWith(`${dayIndex}:${setIndex}:`)
                         ? Number(selected.split(':')[2])
@@ -211,12 +219,11 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
  * proportions the whole way up instead of racing each other.
  */
 function SetBar({
-  parts, ceiling, area, best, selectedBand, delay, onSelectBand,
+  parts, ceiling, area, selectedBand, delay, onSelectBand,
 }: {
   parts: SetBarPart[];
   ceiling: number;
   area: number;
-  best: number;
   selectedBand: number | null;
   delay: number;
   onSelectBand: (bandIndex: number) => void;
@@ -224,8 +231,6 @@ function SetBar({
   const styles = useStyles();
 
   const bands = toBands(parts, ceiling, area - LABEL_ROOM);
-  const top = parts.reduce((heaviest, part) => Math.max(heaviest, part.weightKg), 0);
-  const isBest = top === best && best > 0;
 
   const grown = useSharedValue(0);
 
@@ -271,7 +276,6 @@ function SetBar({
             shade={index}
             bandCount={bands.length}
             isTop={index === bands.length - 1}
-            isBest={isBest}
             isSelected={selectedBand === index}
             onPress={() => onSelectBand(index)}
           />
@@ -283,14 +287,13 @@ function SetBar({
 
 /** One weight within a set. Its own Pressable, because it is its own answer. */
 function Band({
-  band, grown, shade, bandCount, isTop, isBest, isSelected, onPress,
+  band, grown, shade, bandCount, isTop, isSelected, onPress,
 }: {
   band: BandSpec;
   grown: { value: number };
   shade: number;
   bandCount: number;
   isTop: boolean;
-  isBest: boolean;
   isSelected: boolean;
   onPress: () => void;
 }) {
@@ -315,7 +318,7 @@ function Band({
           bandStyle,
           shadeStyle(styles, shade, bandCount),
           /* Gold marks the all-time best, and only the part that earned it. */
-          isBest && isTop && styles.bandBest,
+          band.part.best && styles.bandBest,
           isSelected && styles.bandSelected,
           isTop && styles.bandTop,
           // A hairline under every band but the lowest, so the split is visible

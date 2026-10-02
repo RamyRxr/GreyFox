@@ -7,7 +7,7 @@ import {
 } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
-import { formatKg, parseNumber, unsignedText } from '@/lib';
+import { formatKg, parseNumber, plural, unsignedText } from '@/lib';
 import { colors, makeStyles, motion, typography } from '@/theme';
 import type { DraftPart, DraftSet, WorkoutSet } from '@/types';
 
@@ -108,11 +108,15 @@ export function SetCard({
           Set {index + 1}
         </Text>
 
-        {/* Says the set holds more than one weight without reading the boxes. */}
+        {/*
+          Says the set holds more than one weight without reading the boxes.
+          Drops, not parts: the first part is the set itself, and the next is
+          labelled "Drop 1" below — so two parts are one drop.
+        */}
         {dropped ? (
           <View style={styles.dropPill}>
             <Text style={styles.dropPillText}>
-              {set.parts.length} drops
+              {set.parts.length - 1} {plural(set.parts.length - 1, 'drop')}
             </Text>
           </View>
         ) : null}
