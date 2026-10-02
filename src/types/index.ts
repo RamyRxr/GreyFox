@@ -47,12 +47,6 @@ export interface HourCategory extends Entity {
   archivedAt: Timestamp | null;
 }
 
-export interface HourEntry extends Entity {
-  categoryId: string;
-  entryDate: DateKey;
-  hours: number;
-}
-
 /* -------------------------------------------------------------- nutrition */
 
 export interface NutritionField extends Entity {
@@ -158,12 +152,6 @@ export interface Meal {
   items: MealItem[];
 }
 
-export interface NutritionEntry extends Entity {
-  fieldId: string;
-  entryDate: DateKey;
-  value: number;
-}
-
 /* -------------------------------------------------------------------- gym */
 
 export interface MuscleGroup extends Entity {
@@ -235,22 +223,15 @@ export interface Exercise extends Entity {
  * memory.
  *
  * `uri` is what the picker hands back — a temporary location the OS may purge.
- * When persistence lands, the file gets copied into the app's document
+ * When the exercise is saved, the file is copied into the app's document
  * directory and only the filename is kept, because iOS changes the container
- * path between updates and an absolute path silently breaks every image.
+ * path between updates and an absolute path silently breaks every image —
+ * see `addExerciseMedia`.
  */
 export interface DraftMedia {
   id: string;
   kind: 'image' | 'video';
   uri: string;
-}
-
-export interface ExerciseMedia extends Entity {
-  exerciseId: string;
-  kind: 'image' | 'video';
-  /** Relative filename only — never an absolute path. See the schema notes. */
-  filename: string;
-  sortOrder: number;
 }
 
 export interface WorkoutTemplate extends Entity {
@@ -278,20 +259,6 @@ export interface WorkoutTemplate extends Entity {
   sortOrder: number;
   archivedAt: Timestamp | null;
   exerciseIds: string[];
-}
-
-export interface Workout extends Entity {
-  workoutDate: DateKey;
-  templateId: string | null;
-  notes: string | null;
-  finishedAt: Timestamp | null;
-}
-
-export interface WorkoutExercise extends Entity {
-  workoutId: string;
-  exerciseId: string;
-  sortOrder: number;
-  note: string | null;
 }
 
 /**
@@ -363,16 +330,6 @@ export interface CardioSession extends Entity {
   targetPaceSPerKm: number | null;
 }
 
-export interface TrackPoint {
-  sessionId: string;
-  recordedAt: Timestamp;
-  latitude: number;
-  longitude: number;
-  altitudeM: number | null;
-  accuracyM: number | null;
-  speedMps: number | null;
-}
-
 /* --------------------------------------------------------------- settings */
 
 export type GraphView = 'day' | 'week' | 'month' | 'year';
@@ -420,13 +377,6 @@ export interface Settings {
 /* ------------------------------------------------------------------ todos */
 
 /**
- * One task on a given day.
- *
- * Deliberately per-day rather than a rolling list: the app is organised around
- * calendar days, and a task that quietly follows you forward for three weeks
- * is a different product.
- */
-/**
  * Where a task sits on the urgent/important grid.
  *
  * Eisenhower's four boxes, named by what they are rather than by what you are
@@ -442,6 +392,13 @@ export type TodoQuadrant =
   | 'important-only'
   | 'neither';
 
+/**
+ * One task on a given day.
+ *
+ * Deliberately per-day rather than a rolling list: the app is organised around
+ * calendar days, and a task that quietly follows you forward for three weeks
+ * is a different product.
+ */
 export interface TodoItem {
   id: string;
   text: string;
@@ -503,15 +460,6 @@ export interface WorkoutEntry {
 }
 
 /* ---------------------------------------------- view models used by screens */
-
-/** One exercise inside today's workout, with its sets already attached. */
-export interface WorkoutExerciseView {
-  exercise: Exercise;
-  workoutExercise: WorkoutExercise;
-  sets: WorkoutSet[];
-  /** Summary of the most recent previous session, for the "Last: …" line. */
-  lastSession: string | null;
-}
 
 /**
  * A finished gym session, kept so it can be reopened later.

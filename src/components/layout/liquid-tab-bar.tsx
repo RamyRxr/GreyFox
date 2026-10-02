@@ -603,7 +603,7 @@ const useStyles = makeStyles((t) => ({
     height: BAR_HEIGHT,
     backgroundColor: t.colors.surface,
     // `rx="22"` in the reference. Only the top corners are rounded here: the
-    // bottom two sit against the screen edge, where a t.radius would show a
+    // bottom two sit against the screen edge, where a radius would show a
     // sliver of page colour in the corners.
     borderTopLeftRadius: BAR_CORNER_RADIUS,
     borderTopRightRadius: BAR_CORNER_RADIUS,

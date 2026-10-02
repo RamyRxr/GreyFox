@@ -35,13 +35,6 @@ export function addMuscleGroup(name: string): string {
 }
 
 /**
- * Moves a group one place.
- *
- * The seven seeded groups are anatomy and do not change, but their *order* is a
- * preference — which is exactly why they live in a table with a `sort_order`
- * rather than in a hardcoded array that could not hold one.
- */
-/**
  * Renames a muscle group.
  *
  * Nothing references a group by its name — exercises hold `muscle_group_id` —
@@ -58,6 +51,13 @@ export function renameMuscleGroup(id: string, name: string): void {
     .run();
 }
 
+/**
+ * Moves a group one place.
+ *
+ * The seven seeded groups are anatomy and do not change, but their *order* is a
+ * preference — which is exactly why they live in a table with a `sort_order`
+ * rather than in a hardcoded array that could not hold one.
+ */
 export function moveMuscleGroup(id: string, direction: -1 | 1): void {
   const ordered = muscleGroupsQuery().all();
   const index = ordered.findIndex((group) => group.id === id);

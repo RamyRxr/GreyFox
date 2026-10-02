@@ -108,13 +108,6 @@ function clearDurationTimer(): void {
 }
 
 /**
- * Schedules the duration target for the moment moving time will reach it —
- * as an OS notification, which arrives whether or not any JavaScript runs,
- * and as a timer, which marks it announced and shows the banner when some
- * does. Nothing when there is no duration target, it is already announced, or
- * the session is paused.
- */
-/**
  * Seconds until a session's duration target, or null when there is nothing
  * to wait for: another session, paused, no duration target, or announced.
  */
@@ -127,6 +120,13 @@ function secondsToTarget(sessionId: string): number | null {
   return remaining > 0 ? remaining : null;
 }
 
+/**
+ * Schedules the duration target for the moment moving time will reach it —
+ * as an OS notification, which arrives whether or not any JavaScript runs,
+ * and as a timer, which marks it announced and shows the banner when some
+ * does. Nothing when there is no duration target, it is already announced, or
+ * the session is paused.
+ */
 async function armDurationTarget(): Promise<void> {
   clearDurationTimer();
   const active = read();

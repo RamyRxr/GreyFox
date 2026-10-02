@@ -616,24 +616,14 @@ interface SummaryProps {
 }
 
 /**
- * A way into Gym or Cardio.
+ * A way into Gym or Cardio — the only two things on Today that leave it.
  *
- * These were two flat tiles with an icon loose at the top left and a line of
- * text under it — the same shape as a stat card, which is what they read as: a
- * fact about the day rather than a door out of the screen. They are the only
- * two things on Today that leave it.
- *
- * So the icon sits in a chip of its own, there is a caret where a caret
- * belongs, and the whole tile answers to a press. None of that is decoration:
- * each one is a different half of "this is a button, and it goes somewhere".
- */
-/**
- * Centred, because the card is a door rather than a row.
- *
- * The icon used to sit top-left with a caret opposite it and the words
- * underneath, which is the shape of a list item — and these two are not a
- * list, they are the two things you can start. Stacked down the middle they
- * read as a pair of buttons, which is what they are.
+ * Centred, because the card is a door rather than a row. It began as a flat
+ * tile with an icon loose at the top left, which read as a stat card — a fact
+ * about the day — and then as a list item, icon and caret opposite each other.
+ * It is neither: these are the two things you can start, so the icon sits in a
+ * disc of its own, stacked down the middle with the words, and the whole tile
+ * answers to a press.
  */
 function SummaryCard({ icon, title, sub, onPress }: SummaryProps) {
   const styles = useStyles();
@@ -660,7 +650,6 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.accent + '55',
   },
   bodyEditOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
-  /* Names what the rings are, since they no longer carry a legend. */
   /*
     A chip, not a banner.
 
@@ -704,11 +693,10 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: 11,
     paddingBottom: t.spacing.sm,
   },
-  /* 2pt of headroom put the bar almost against the t.chart above it. */
   /*
     Air on both sides of the bar.
 
-    It sits between a t.chart above and the grid of cells below, and was close
+    It sits between a chart above and the grid of cells below, and was close
     enough to both to read as attached to whichever you looked at first.
   */
   barWrap: { paddingHorizontal: 12, paddingBottom: t.spacing.lg, paddingTop: t.spacing.md },

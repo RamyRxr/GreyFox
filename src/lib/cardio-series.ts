@@ -415,13 +415,6 @@ function secondsAtDistance(samples: readonly TimelineSample[], targetMetres: num
 }
 
 /**
- * Every whole kilometre of the session, plus a final partial one when the
- * leftover distance is worth showing. This is what the per-kilometre pace
- * table reads from, and it is intentionally distance-based (km 1, km 2, ...)
- * rather than time-based — a pace table answers "how long did each
- * kilometre take", which only makes sense sliced by distance.
- */
-/**
  * The moving time at which the route first reached each whole kilometre.
  *
  * Where a restored session's next km split has to be measured from: the run
@@ -438,6 +431,13 @@ export function kmMarks(timeline: Timeline): { metres: number; seconds: number }
   });
 }
 
+/**
+ * Every whole kilometre of the session, plus a final partial one when the
+ * leftover distance is worth showing. This is what the per-kilometre pace
+ * table reads from, and it is intentionally distance-based (km 1, km 2, ...)
+ * rather than time-based — a pace table answers "how long did each
+ * kilometre take", which only makes sense sliced by distance.
+ */
 export function kmSplits(timeline: Timeline): KmSplit[] {
   const { samples, distanceM } = timeline;
   if (samples.length === 0 || distanceM <= 0) return [];

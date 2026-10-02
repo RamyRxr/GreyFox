@@ -50,10 +50,11 @@ const REST_MAX_SECONDS = 60 * 60;
  * a chapter break, where a card would imply the section is a peer of the cards
  * inside it.
  *
- * Everything here is a **preview**. Three templates, three groups, and a way
- * into the full list. The full lists, and every form, open as a window over the
- * top rather than expanding in place — a card that unfolds into an editor
- * pushes everything below it down the screen and loses your place.
+ * Templates are a **preview** — three, and a way into the full list — while
+ * the muscle groups all show as a grid (see `PREVIEW`). The full lists, and
+ * every form, open as a window over the top rather than expanding in place — a
+ * card that unfolds into an editor pushes everything below it down the screen
+ * and loses your place.
  */
 export default function GymSettingsScreen() {
   const styles = useStyles();
@@ -603,8 +604,6 @@ const useStyles = makeStyles((t) => ({
     borderWidth: 1,
     borderColor: t.colors.warm + '44',
   },
-
-  /* --- group preview row --- */
 
   /* --- shared --- */
   seeAll: {
