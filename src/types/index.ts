@@ -1,9 +1,10 @@
 /**
  * Domain types, written directly from `docs/data-model.md`.
  *
- * These are the contract between screens and data. During the UI pass the
- * values come from `src/mocks`; later they come from SQLite through Drizzle.
- * Screens never learn which — that is the whole point of writing these first.
+ * These are the contract between screens and data. The values come from
+ * SQLite through Drizzle, and screens never learn how — which is what let the
+ * screens be built against stand-in data first and kept when the database
+ * arrived.
  *
  * Conventions carried over from the schema:
  *   - `id` is a UUID string
