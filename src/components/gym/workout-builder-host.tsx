@@ -5,15 +5,12 @@ import { Button } from '../ui/button';
 import { ExerciseCard } from './exercise-card';
 import { ExerciseDetailHost } from './exercise-detail-host';
 import { ExerciseFormHost } from './exercise-form-host';
-import { ExerciseFormSheet } from './exercise-form-sheet';
 import { TemplateCard } from './template-card';
 import { TemplateDetailSheet } from './template-detail-sheet';
 import { TemplateFormSheet } from './template-form-sheet';
 import {
-  useAddMeasurementOption, useAddMuscleGroup, useBestSets, useExercises,
-  useGymActions, useLastPerformedAll, useMeasurementOptions, useMediaActions,
-  useMuscleGroups, useTemplateActions, useTemplateHistory, useWorkout,
-  useWorkoutTemplates,
+  useBestSets, useExercises, useGymActions, useLastPerformedAll, useMuscleGroups,
+  useTemplateActions, useTemplateHistory, useWorkout, useWorkoutTemplates,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
@@ -68,11 +65,8 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const exercises = useExercises();
   const groups = useMuscleGroups();
   const settings = useSettings();
-  const measurements = useMeasurementOptions();
   const bestSets = useBestSets();
   const lastPerformed = useLastPerformedAll();
-  const addMeasurement = useAddMeasurementOption();
-  const addGroup = useAddMuscleGroup();
   const togglePin = useTogglePin();
   const pinnedTemplateIds = usePinnedIds('template');
   const pinnedExerciseIds = usePinnedIds('exercise');
@@ -81,10 +75,8 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const {
     addTemplate, updateTemplate, addExerciseToTemplate, removeExerciseFromTemplate,
   } = useTemplateActions();
-  const { addExerciseMedia } = useMediaActions();
   const {
-    addExercise, startWorkoutFromTemplate, applyTemplateToWorkout,
-    addExerciseToWorkout,
+    startWorkoutFromTemplate, applyTemplateToWorkout, addExerciseToWorkout,
   } = useGymActions();
 
   /** Held until confirmed, so a six-exercise session is one trip, not six. */
@@ -377,27 +369,13 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         Reachable from inside the picker, because the moment you discover an
         exercise is missing is while looking for it.
       */}
-      <ExerciseFormSheet
+      <ExerciseFormHost
         key={`workout-exercise-form-${surface === 'newExercise' ? 'open' : 'shut'}`}
         visible={surface === 'newExercise'}
-        exercise={null}
-        groups={groups}
-        onAddGroup={addGroup}
-        measurementOptions={measurements}
-        onAddMeasurement={addMeasurement}
-        media={[]}
-        onAddMedia={() => {}}
-        onRemoveMedia={() => {}}
+        exerciseId={null}
         onClose={closeNested}
-        onSave={(values, staged) => {
-          const id = addExercise(values);
-          // Media picked before the exercise existed lands here — see the note
-          // in `ExerciseFormSheet`.
-          staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
-          // Pre-selected, because creating it here means you want it today.
-          setSelected((current) => [...current, id]);
-          closeNested();
-        }}
+        // Pre-selected, because creating it here means you want it today.
+        onCreated={(id) => setSelected((current) => [...current, id])}
       />
     </>
   );

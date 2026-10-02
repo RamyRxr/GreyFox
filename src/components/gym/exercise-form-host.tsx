@@ -11,6 +11,12 @@ interface Props {
   /** Pre-selects a muscle group when creating. Ignored when editing. */
   initialGroupId?: string;
   onClose: () => void;
+  /**
+   * Hands over the id of an exercise this form has just created — the
+   * workout builder pre-selects it, because creating one there means you
+   * want it today. Called after its photos are attached, before `onClose`.
+   */
+  onCreated?: (exerciseId: string) => void;
 }
 
 /**
@@ -25,12 +31,12 @@ interface Props {
  * So the wiring lives here once, and a caller passes only what actually
  * varies: which exercise, and whether the form is open.
  *
- * ## Why media is empty while creating
+ * ## Why a new exercise's photos wait for the save
  *
  * A photo is attached to an exercise **id**, and a new exercise does not have
- * one until it is saved. Rather than invent a holding area for files belonging
- * to something that may never exist, the form simply has no media section
- * until the exercise does — the same behaviour the route it replaces had.
+ * one until it is saved. So the form holds what you pick as *staged* and this
+ * host attaches it once `addExercise` has returned the id — which is also why
+ * the media it is handed while creating is empty.
  *
  * ## Resetting between opens
  *
@@ -54,7 +60,9 @@ interface Props {
  * from under you — and the bug was mounting it before there was anything to
  * initialise from.
  */
-export function ExerciseFormHost({ visible, exerciseId, initialGroupId, onClose }: Props) {
+export function ExerciseFormHost({
+  visible, exerciseId, initialGroupId, onClose, onCreated,
+}: Props) {
   const exercise = useExercise(exerciseId ?? undefined);
   const groups = useMuscleGroups();
   const measurementOptions = useMeasurementOptions();
@@ -94,6 +102,7 @@ export function ExerciseFormHost({ visible, exerciseId, initialGroupId, onClose 
           */
           const id = addExercise(values);
           staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
+          onCreated?.(id);
         }
         onClose();
       }}

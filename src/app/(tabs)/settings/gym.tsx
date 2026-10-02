@@ -7,16 +7,16 @@ import {
 
 import {
   AddButton, BrowseSheet, Card, DeleteGroupNotice, EmptyState, ExerciseCard,
-  ExerciseDetailSheet, ExerciseFormSheet, ExercisePicker, MuscleGroupGrid, NameDialog,
+  ExerciseDetailHost, ExerciseFormHost, ExercisePicker, MuscleGroupGrid, NameDialog,
   Screen, ScreenHeader, SectionDivider, SessionDetailSheet, Stepper, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
   useSheet,
 } from '@/components';
 import {
-  measurementBasis, useAddMeasurementOption, useAddMuscleGroup, useBestSets, useExerciseThumbnails,
-  useExercise, useExerciseHistory, useExerciseMedia, useExercises,
+  measurementBasis, useAddMuscleGroup, useBestSets, useExerciseThumbnails,
+  useExercise, useExerciseHistory, useExercises,
   useExercisesByGroup, useExerciseCounts, useGymActions, useLastPerformedAll,
-  useMeasurementOptions, useMediaActions, useMoveMuscleGroup, useMuscleGroups,
+  useMeasurementOptions, useMoveMuscleGroup, useMuscleGroups,
   useTemplateActions, useTemplateHistory, useWorkoutTemplates, useDeleteMuscleGroup,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
@@ -69,13 +69,10 @@ export default function GymSettingsScreen() {
   const measurementOptions = useMeasurementOptions();
   const addGroup = useAddMuscleGroup();
   const deleteMuscleGroup = useDeleteMuscleGroup();
-  const addMeasurement = useAddMeasurementOption();
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
 
-  const {
-    addExercise, updateExercise, archiveExercise, restoreExercise,
-  } = useGymActions();
+  const { archiveExercise, restoreExercise } = useGymActions();
   const {
     addTemplate, updateTemplate, deleteTemplate, restoreTemplate,
     addExerciseToTemplate, removeExerciseFromTemplate,
@@ -141,18 +138,15 @@ export default function GymSettingsScreen() {
   const templateHistory = useTemplateHistory(openTemplate?.name);
 
   /*
-    Whichever exercise is being read or edited. Both sheets share one library
-    lookup, and the form's subject is `'new'` when adding — in which case there
-    is no exercise to find and `useExercise` is handed undefined.
+    The exercise windows wire themselves — see `ExerciseDetailHost` and
+    `ExerciseFormHost`. What stays here is the past session opened from the
+    detail window, which needs the exercise being read and its history. The
+    form's subject is `'new'` when adding, which is no exercise at all.
   */
-  const formSubjectId = exerciseForm.subject === 'new' ? undefined : exerciseForm.subject ?? undefined;
+  const formSubjectId = exerciseForm.subject === 'new' ? null : exerciseForm.subject ?? null;
   const readExerciseId = exerciseSheet.subject ?? undefined;
   const readExercise = useExercise(readExerciseId);
-  const formExercise = useExercise(formSubjectId);
-  const readMedia = useExerciseMedia(readExerciseId);
-  const formMedia = useExerciseMedia(formSubjectId);
   const readHistory = useExerciseHistory(readExerciseId);
-  const { addExerciseMedia, removeExerciseMedia } = useMediaActions();
 
   const openSession = readHistory.find((entry) => entry.date === sessionDate) ?? null;
 
@@ -500,52 +494,25 @@ export default function GymSettingsScreen() {
 
       {/* --------------------------------------------------------- exercises */}
 
-      <ExerciseDetailSheet
+      <ExerciseDetailHost
         visible={exerciseOpen && !exerciseFormOpen && !sessionOpen}
-        exercise={readExercise ?? null}
-        groupName={
-          groups.find((group) => group.id === readExercise?.muscleGroupId)?.name ?? 'Gym'
-        }
-        measurementName={
-          measurementOptions.find(
-            (option) => option.id === readExercise?.measurementKind,
-          )?.name ?? 'kg'
-        }
-        basis={measurementBasis(measurementOptions, readExercise?.measurementKind ?? '')}
-        media={readMedia}
-        history={readHistory}
-        restSeconds={restSeconds}
+        exerciseId={exerciseSheet.subject ?? null}
         onClose={() => exerciseSheet.hide()}
         onEdit={() => readExerciseId && exerciseForm.show(readExerciseId)}
-        onAddMedia={(kind, uri) => readExerciseId && addExerciseMedia(readExerciseId, kind, uri)}
-        onRemoveMedia={removeExerciseMedia}
         onOpenSession={setSessionDate}
+        // Behind the same Undo as deleting from a card on this page.
+        onDelete={() => {
+          if (readExercise) deleteExercise(readExercise);
+          exerciseSheet.hide();
+        }}
       />
 
-      <ExerciseFormSheet
+      <ExerciseFormHost
         key={`exercise-form-${exerciseForm.opens}`}
         visible={exerciseFormOpen}
-        exercise={formExercise ?? null}
-        groups={groups}
-        onAddGroup={addGroup}
-        measurementOptions={measurementOptions}
-        onAddMeasurement={addMeasurement}
+        exerciseId={formSubjectId}
         initialGroupId={groupSheet.subject ?? undefined}
-        media={formMedia}
-        onAddMedia={(kind, uri) => formSubjectId && addExerciseMedia(formSubjectId, kind, uri)}
-        onRemoveMedia={removeExerciseMedia}
         onClose={() => exerciseForm.hide()}
-        onSave={(values, staged) => {
-          if (formSubjectId) {
-            updateExercise(formSubjectId, values);
-          } else {
-            // Media picked before the exercise existed lands here — see the
-            // note in `ExerciseFormSheet`.
-            const id = addExercise(values);
-            staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
-          }
-          exerciseForm.hide();
-        }}
       />
 
       <SessionDetailSheet

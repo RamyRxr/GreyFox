@@ -15,6 +15,12 @@ interface Props {
   /** Opens a past session from the history list. Omitted where there is
       nowhere to open one. */
   onOpenSession?: (date: string) => void;
+  /**
+   * What deleting means on this screen. Omitted, the exercise is archived and
+   * the window closes. Settings passes its own, which archives behind the
+   * five-second Undo every other delete there offers.
+   */
+  onDelete?: () => void;
 }
 
 /**
@@ -30,7 +36,7 @@ interface Props {
  * picker on Today's workout would have been the third.
  */
 export function ExerciseDetailHost({
-  visible, exerciseId, onClose, onEdit, onOpenSession,
+  visible, exerciseId, onClose, onEdit, onOpenSession, onDelete,
 }: Props) {
   const exercise = useExercise(exerciseId ?? undefined);
   const groups = useMuscleGroups();
@@ -67,7 +73,7 @@ export function ExerciseDetailHost({
         in the library — leaving it open would be a page about something the
         app has just agreed to stop listing.
       */
-      onDelete={() => { if (exerciseId) { archiveExercise(exerciseId); onClose(); } }}
+      onDelete={onDelete ?? (() => { if (exerciseId) { archiveExercise(exerciseId); onClose(); } })}
       onAddMedia={(kind, uri) => { if (exerciseId) addExerciseMedia(exerciseId, kind, uri); }}
       onRemoveMedia={removeExerciseMedia}
       onOpenSession={onOpenSession ?? (() => {})}
