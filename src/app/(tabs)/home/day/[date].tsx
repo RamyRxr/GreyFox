@@ -16,7 +16,9 @@ import {
   measurementBasis, summariseEntry, useExercises, useMeasurementOptions, useWorkout,
 } from '@/features/gym';
 import { useWeightTrend } from '@/features/body';
-import { formatCount, formatDayLabel, formatDuration, formatKg, formatKm, todayKey } from '@/lib';
+import {
+  formatCount, formatDayLabel, formatDuration, formatKg, formatKm, isDateKey, todayKey,
+} from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -36,7 +38,9 @@ export default function DayDetailsScreen() {
 
   const router = useRouter();
   const params = useLocalSearchParams<{ date: string }>();
-  const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
+  // A date from a link is checked before anything reads against it; one that
+  // is not a real day opens today. See `isDateKey`.
+  const [date, setDate] = useState<DateKey>(isDateKey(params.date) ? params.date : todayKey());
 
   const categories = useHourCategories();
   const hourEntries = useHourEntries(date);

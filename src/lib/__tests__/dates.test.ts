@@ -1,7 +1,29 @@
 import {
-  addDays, backupAge, dayOfWeek, daysBetween, formatDayLabel, formatFullDate, formatWeekRange, monthName,
-  relativeDay, startOfWeek, weekDates, weekdayInitials,
+  addDays, backupAge, dayOfWeek, daysBetween, formatDayLabel, formatFullDate, formatWeekRange,
+  isDateKey, monthName, relativeDay, startOfWeek, weekDates, weekdayInitials,
 } from '../dates';
+
+describe('isDateKey', () => {
+  test('a real day in YYYY-MM-DD is a date key', () => {
+    expect(isDateKey('2026-10-02')).toBe(true);
+    expect(isDateKey('2028-02-29')).toBe(true); // a leap day
+  });
+
+  test('a day that is on no calendar is not', () => {
+    expect(isDateKey('2026-02-30')).toBe(false);
+    expect(isDateKey('2027-02-29')).toBe(false); // not a leap year
+    expect(isDateKey('2026-13-01')).toBe(false);
+  });
+
+  test('anything not written as YYYY-MM-DD is not', () => {
+    expect(isDateKey('hello')).toBe(false);
+    expect(isDateKey('2026-10-2')).toBe(false);
+    expect(isDateKey('2026-10-02T00:00')).toBe(false);
+    expect(isDateKey('')).toBe(false);
+    expect(isDateKey(undefined)).toBe(false);
+    expect(isDateKey(['2026-10-02'])).toBe(false);
+  });
+});
 
 /**
  * Week and month bucketing.

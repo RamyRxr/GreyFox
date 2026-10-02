@@ -18,7 +18,7 @@ import {
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
 import { useActiveRecording, useCardioOn } from '@/features/cardio';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
-import { formatFullDate, formatKm, plural, todayKey } from '@/lib';
+import { formatFullDate, formatKm, isDateKey, plural, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey, NutritionField, TodoItem } from '@/types';
 
@@ -41,7 +41,15 @@ export default function TodayScreen() {
   const params = useLocalSearchParams<{ date?: string }>();
   const settings = useSettings();
 
-  const [date, setDate] = useState<DateKey>(params.date ?? todayKey());
+  /*
+    A date from a link is checked before anything is written against it.
+
+    This screen writes: a link carrying `?date=hello` used to open a day called
+    "hello", and anything logged there was saved under it for good. One that is
+    not a real day opens today instead. See `isDateKey`.
+  */
+  const linkedDate = isDateKey(params.date) ? params.date : undefined;
+  const [date, setDate] = useState<DateKey>(linkedDate ?? todayKey());
 
   const weightTrend = useWeightTrend(date);
   const weightHistory = useBodyWeights();
@@ -59,10 +67,10 @@ export default function TodayScreen() {
     effect: an effect would paint the old day first and then the new one, a
     frame of the wrong date on every arrival.
   */
-  const [carriedDate, setCarriedDate] = useState(params.date);
-  if (params.date !== carriedDate) {
-    setCarriedDate(params.date);
-    if (params.date) setDate(params.date);
+  const [carriedDate, setCarriedDate] = useState(linkedDate);
+  if (linkedDate !== carriedDate) {
+    setCarriedDate(linkedDate);
+    if (linkedDate) setDate(linkedDate);
   }
 
   const isToday = date === todayKey();

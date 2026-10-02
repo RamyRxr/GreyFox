@@ -31,6 +31,23 @@ const WEEKDAY_LONG = [
   'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
 ] as const;
 
+/**
+ * Whether `value` is a real calendar day written as `YYYY-MM-DD`.
+ *
+ * For dates that arrive from outside the app — a link's `?date=` — before
+ * anything reads or writes against them. `hello` fails, and so does
+ * `2026-02-30`: a day on no calendar, once logged against, would be saved
+ * forever and sort among real days as nonsense.
+ */
+export function isDateKey(value: unknown): value is DateKey {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}
+
 export function addDays(date: DateKey, days: number): DateKey {
   const [year, month, day] = date.split('-').map(Number);
   return toDateKey(new Date(Date.UTC(year, month - 1, day + days)));
