@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { CaretRightIcon } from 'phosphor-react-native';
 
 import { KindIcon } from './kind-icon';
-import { formatDayLabel, formatDuration, formatKm, type ActivityStats } from '@/lib';
+import { formatDayLabel, formatDuration, formatKm, type ActivityStats, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioType } from '@/types';
 
@@ -29,7 +29,7 @@ export function ActivityCard({ type, stats, onOpen }: Props) {
       onPress={onOpen}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${type.name}. ${none ? 'No sessions yet' : `${stats.sessions} sessions`}. Open the activity.`}
+      accessibilityLabel={`${type.name}. ${none ? 'No sessions yet' : `${stats.sessions} ${plural(stats.sessions, 'session')}`}. Open the activity.`}
     >
       <View style={styles.circle}>
         <KindIcon kind={type.kind} size={24} color={colors.accent} />

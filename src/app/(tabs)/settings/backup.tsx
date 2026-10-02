@@ -9,7 +9,7 @@ import {
   applyBackup, discardStagedBackup, exportBackup, inspectBackup, pickBackupFile,
 } from '@/db/backup';
 import { useSettings } from '@/features/settings';
-import { backupAge } from '@/lib';
+import { backupAge, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -63,13 +63,13 @@ export default function BackupSettingsScreen() {
 
       const summary = inspectBackup(uri);
       const holds = [
-        `${summary.hourEntries} logged hours`,
-        `${summary.meals} meals`,
-        `${summary.workouts} workouts`,
-        `${summary.cardioSessions} cardio sessions`,
+        `${summary.hourEntries} logged ${plural(summary.hourEntries, 'hour')}`,
+        `${summary.meals} ${plural(summary.meals, 'meal')}`,
+        `${summary.workouts} ${plural(summary.workouts, 'workout')}`,
+        `${summary.cardioSessions} cardio ${plural(summary.cardioSessions, 'session')}`,
         // Only when there are any: a backup from before media was carried has none to count.
         ...(summary.mediaFiles > 0
-          ? [`${summary.mediaFiles} ${summary.mediaFiles === 1 ? 'photo or clip' : 'photos and clips'}`]
+          ? [`${summary.mediaFiles} ${plural(summary.mediaFiles, 'photo or clip', 'photos and clips')}`]
           : []),
       ];
       Alert.alert(

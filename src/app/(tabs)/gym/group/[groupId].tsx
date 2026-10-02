@@ -12,7 +12,7 @@ import {
   useBestSets, useDeleteMuscleGroup, useExerciseThumbnails, useExercisesByGroup,
   useGymActions, useMuscleGroups, useRenameMuscleGroup,
 } from '@/features/gym';
-import { formatKg } from '@/lib';
+import { formatKg, plural } from '@/lib';
 import { useTogglePin } from '@/features/pins';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -145,7 +145,7 @@ export default function ExerciseListScreen() {
         <DetailHero
           align="center"
           name={group?.name ?? 'Exercises'}
-          meta={`${list.length} exercise${list.length === 1 ? '' : 's'} in this group`}
+          meta={`${list.length} ${plural(list.length, 'exercise')} in this group`}
         />
       )}
 
@@ -255,7 +255,7 @@ export default function ExerciseListScreen() {
                   <View style={styles.record}>
                     <Text style={styles.bestSet}>
                       {bestSets[exercise.id]
-                        ? `${bestSets[exercise.id].reps} reps`
+                        ? `${bestSets[exercise.id].reps} ${plural(bestSets[exercise.id].reps, 'rep')}`
                         : 'No sets yet'}
                     </Text>
                     {bestSets[exercise.id] && bestSets[exercise.id].weightKg > 0 ? (

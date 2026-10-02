@@ -2,6 +2,7 @@ import { FlatList, Text } from 'react-native';
 
 import { WindowFrame } from '../layout/window-frame';
 import { SessionCard } from './session-card';
+import { plural } from '@/lib';
 import { makeStyles, typography } from '@/theme';
 import type { CardioSession, CardioType } from '@/types';
 
@@ -35,7 +36,7 @@ export function SessionsWindow({
     <WindowFrame
       visible={visible}
       title={title}
-      subtitle={subtitle ?? `${sessions.length} session${sessions.length === 1 ? '' : 's'}`}
+      subtitle={subtitle ?? `${sessions.length} ${plural(sessions.length, 'session')}`}
       onClose={onClose}
       scroll={false}
     >

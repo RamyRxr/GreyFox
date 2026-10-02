@@ -9,7 +9,7 @@ import { Card, CardLabel } from '../layout/card';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest, loadKg } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest, loadKg, plural } from '@/lib';
 import { useWeightResolver } from '@/features/body';
 import { colors, makeStyles, springs, typography } from '@/theme';
 import type { ExerciseHistoryEntry, MeasurementKind } from '@/types';
@@ -185,7 +185,7 @@ function SetRow({
       <Text style={styles.setNumber}>
         {partNumber > 1 ? `↳ DROP ${partNumber - 1}` : `SET ${number}`}
       </Text>
-      <Text style={styles.reps}>{reps} reps</Text>
+      <Text style={styles.reps}>{reps} {plural(reps, 'rep')}</Text>
       <View style={styles.weightWrap}>
         {isTop ? <FireIcon size={11} color={colors.gold} weight="fill" /> : null}
         <Text style={[styles.weight, isTop && styles.weightTop]}>

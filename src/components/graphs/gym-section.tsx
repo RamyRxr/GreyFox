@@ -8,7 +8,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import { EmptyState } from '../ui/empty-state';
 import { axisFor, LegendSwatch, useGraphStyles, type SectionProps } from './graph-parts';
-import { formatKg, formatMinutes } from '@/lib';
+import { formatKg, formatMinutes, plural } from '@/lib';
 import { chart, colors } from '@/theme';
 
 export function GymSection({
@@ -118,7 +118,7 @@ export function GymSection({
         <CardLabel>Exercises done</CardLabel>
         {isDay || totalExercises === 0 ? (
           <EmptyState
-            title={isDay ? `${totalExercises} exercises` : 'Nothing logged here'}
+            title={isDay ? `${totalExercises} ${plural(totalExercises, 'exercise')}` : 'Nothing logged here'}
             hint={isDay ? 'Switch to Week to see it charted.' : 'Log a workout from Today.'}
           />
         ) : (

@@ -10,7 +10,7 @@ import { RouteCarousel } from './route-carousel';
 import { SessionCard } from './session-card';
 import type { ActivityView } from './window-stack';
 import {
-  activityRecords, formatDuration, formatSpeed, MONTH_LONG, todayKey, type ActivityRecords,
+  activityRecords, formatDuration, formatSpeed, MONTH_LONG, plural, todayKey, type ActivityRecords,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioSession, CardioType } from '@/types';
@@ -39,7 +39,7 @@ function describe(type: CardioType, records: ActivityRecords): string {
   if (records.firstSessionDate === null) return 'No sessions yet';
   const [year, month] = records.firstSessionDate.split('-').map(Number);
   const since = year === Number(todayKey().slice(0, 4)) ? MONTH_LONG[month - 1] : `${MONTH_LONG[month - 1]} ${year}`;
-  return `${records.sessions} session${records.sessions === 1 ? '' : 's'} since ${since}`;
+  return `${records.sessions} ${plural(records.sessions, 'session')} since ${since}`;
 }
 
 /**

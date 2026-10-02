@@ -6,6 +6,7 @@ import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
 import { SearchField } from '../ui/search-field';
 import { WindowFrame } from '../layout/window-frame';
+import { plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MuscleGroup } from '@/types';
 
@@ -103,7 +104,7 @@ export function ExercisePicker({
           label={
             selected.length === 0
               ? 'Select some exercises'
-              : `Add ${selected.length} exercise${selected.length === 1 ? '' : 's'}`
+              : `Add ${selected.length} ${plural(selected.length, 'exercise')}`
           }
           onPress={() => selected.length > 0 && onConfirm(selected)}
           style={[styles.confirm, selected.length === 0 && styles.disabled]}

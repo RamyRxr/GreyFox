@@ -17,7 +17,7 @@ import {
   useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { formatClock, formatKg, todayKey } from '@/lib';
+import { formatClock, formatKg, plural, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
 
@@ -361,7 +361,7 @@ function WorkoutRow({
   const summary = summariseEntry(entry, basis);
 
   const subtitle = sets.length > 0
-    ? `${sets.length} set${sets.length === 1 ? '' : 's'} logged`
+    ? `${sets.length} ${plural(sets.length, 'set')} logged`
     : entry.done
       ? 'Marked done'
       : last

@@ -14,7 +14,7 @@ import {
   useSavedMealActions, useSavedMeals,
 } from '@/features/nutrition';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
-import { formatFieldValue } from '@/lib';
+import { formatFieldValue, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -188,7 +188,7 @@ export default function FoodsMealsSettingsScreen() {
       <ScreenHeader
         variant="page"
         title="Foods & Meals"
-        subtitle={`Settings · ${foods.length} food${foods.length === 1 ? '' : 's'} · ${savedMeals.length} meal${savedMeals.length === 1 ? '' : 's'}`}
+        subtitle={`Settings · ${foods.length} ${plural(foods.length, 'food')} · ${savedMeals.length} ${plural(savedMeals.length, 'meal')}`}
         divider
         inline
       />

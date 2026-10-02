@@ -8,7 +8,7 @@ import {
   Card, EmptyState, Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useSessionVolume, useWorkoutHistory } from '@/features/gym';
-import { countSets, formatKg, formatMinutes, relativeDay } from '@/lib';
+import { countSets, formatKg, formatMinutes, plural, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -46,7 +46,7 @@ export default function WorkoutHistoryScreen() {
       <ScreenHeader
         variant="page"
         title="Workout log"
-        subtitle={`Gym · ${history.length} session${history.length === 1 ? '' : 's'}`}
+        subtitle={`Gym · ${history.length} ${plural(history.length, 'session')}`}
       />
 
       {history.length === 0 ? (

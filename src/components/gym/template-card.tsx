@@ -5,7 +5,7 @@ import { BarbellIcon, ClockIcon, TimerIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
-import { formatRest } from '@/lib';
+import { formatRest, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -76,7 +76,7 @@ export function TemplateCard({
               <View style={styles.pill}>
                 <BarbellIcon size={10} color={colors.textMuted} />
                 <Text style={styles.pillText}>
-                  {count} exercise{count === 1 ? '' : 's'}
+                  {count} {plural(count, 'exercise')}
                 </Text>
               </View>
 

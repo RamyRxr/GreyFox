@@ -13,7 +13,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { WindowFrame } from '../layout/window-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import type { LastPerformed } from '@/features/gym';
-import { formatRest, formatSpanHm } from '@/lib';
+import { formatRest, formatSpanHm, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -110,7 +110,7 @@ export function TemplateDetailSheet({
     <WindowFrame
       visible={visible}
       title={template.name}
-      subtitle={`${template.exerciseIds.length} exercise${template.exerciseIds.length === 1 ? '' : 's'}`}
+      subtitle={`${template.exerciseIds.length} ${plural(template.exerciseIds.length, 'exercise')}`}
       onClose={close}
       actions={
         <Pressable
@@ -220,7 +220,7 @@ export function TemplateDetailSheet({
 
       {missing > 0 ? (
         <Text style={styles.missing}>
-          {missing} exercise{missing === 1 ? '' : 's'} in this template
+          {missing} {plural(missing, 'exercise')} in this template
           {missing === 1 ? ' is' : ' are'} no longer in your library.
         </Text>
       ) : null}

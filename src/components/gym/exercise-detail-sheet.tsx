@@ -15,7 +15,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg } from '@/lib';
+import { countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg, plural } from '@/lib';
 import { useWeightResolver } from '@/features/body';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind } from '@/types';
@@ -402,7 +402,7 @@ function HistoryRow({
         style={styles.historyRow}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${formatDayLabel(entry.date)}, ${sets.length} sets`}
+        accessibilityLabel={`${formatDayLabel(entry.date)}, ${sets.length} ${plural(sets.length, 'set')}`}
       >
         <View style={styles.historyText}>
           <View style={styles.historyHead}>
@@ -416,7 +416,7 @@ function HistoryRow({
           </View>
 
           <Text style={styles.historySets} numberOfLines={1}>
-            {sets.length} sets · {reps} · {totalReps} reps
+            {sets.length} {plural(sets.length, 'set')} · {reps} · {totalReps} {plural(totalReps, 'rep')}
           </Text>
           <Text style={styles.historyRest}>{formatRest(restSeconds)} rest</Text>
         </View>

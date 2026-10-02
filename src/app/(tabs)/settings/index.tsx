@@ -6,7 +6,7 @@ import {
 
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { useSettings, useStreak } from '@/features/settings';
-import { backupAge } from '@/lib';
+import { backupAge, plural } from '@/lib';
 import { useTheme } from '@/theme';
 
 /**
@@ -49,7 +49,7 @@ export default function SettingsScreen() {
 
       <Card>
         <Row label="Version" value="1.0.0" />
-        <Row label="Current streak" value={`${streak} day${streak === 1 ? '' : 's'}`} />
+        <Row label="Current streak" value={`${streak} ${plural(streak, 'day')}`} />
         <Row
           label="Last backup"
           value={backupAge(lastBackupAt)}

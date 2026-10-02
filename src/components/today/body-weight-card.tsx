@@ -5,7 +5,7 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { TextField } from '../ui/text-field';
 import {
-  formatDayLabel, parseNumber, weightMood, type BodyWeightLog, type WeightTrend,
+  formatDayLabel, parseNumber, plural, weightMood, type BodyWeightLog, type WeightTrend,
 } from '@/lib';
 import { colors, dataPalette, makeStyles, typography } from '@/theme';
 
@@ -148,7 +148,7 @@ export function BodyWeightCard({
             ? 'Add your weight and height, to start following your progress.'
             : mood === 'fresh'
               ? 'Nice, keep updating your weight value to get better tracking of your progress.'
-              : `Your last weight update was ${trend.daysSince} day${trend.daysSince === 1 ? '' : 's'} ago — enter the new one to notice the progress.`}
+              : `Your last weight update was ${trend.daysSince} ${plural(trend.daysSince, 'day')} ago — enter the new one to notice the progress.`}
         </Text>
       </View>
 

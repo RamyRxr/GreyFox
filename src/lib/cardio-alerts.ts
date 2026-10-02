@@ -1,4 +1,4 @@
-import { formatDuration, formatKcal, formatKm } from './format';
+import { formatDuration, formatKcal, formatKm, plural } from './format';
 import { targetProgress, type CardioTarget } from './cardio-target';
 
 /**
@@ -228,8 +228,4 @@ function spokenDuration(totalSeconds: number): string {
     seconds > 0 || safe === 0 ? `${seconds} ${plural(seconds, 'second')}` : null,
   ];
   return parts.filter((part): part is string => part !== null).join(' ');
-}
-
-function plural(count: number, word: string): string {
-  return count === 1 ? word : `${word}s`;
 }

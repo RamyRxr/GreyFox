@@ -17,7 +17,7 @@ import {
   useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { countSets, formatRest, isWeightRecord, parseNumber, relativeDay } from '@/lib';
+import { countSets, formatRest, isWeightRecord, parseNumber, plural, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftPart, MeasurementKind, WorkoutSet } from '@/types';
 
@@ -226,7 +226,7 @@ export default function SetLoggerScreen() {
           label="Best ever"
           set={allTime}
           basis={basis}
-          detail={allTime ? `${allTime.reps} reps` : 'nothing logged yet'}
+          detail={allTime ? `${allTime.reps} ${plural(allTime.reps, 'rep')}` : 'nothing logged yet'}
         />
         <MarkPanel
           tone="plain"
@@ -236,7 +236,7 @@ export default function SetLoggerScreen() {
           basis={basis}
           detail={
             lastSession
-              ? `${lastSession.sets.length} sets · ${relativeDay(lastSession.date)}`
+              ? `${lastSession.sets.length} ${plural(lastSession.sets.length, 'set')} · ${relativeDay(lastSession.date)}`
               : 'no previous session'
           }
         />
@@ -414,7 +414,7 @@ export default function SetLoggerScreen() {
             <Text style={styles.detailTitle}>Open exercise details</Text>
             <Text style={styles.detailSub} numberOfLines={1}>
               {[
-                `${history.length} past session${history.length === 1 ? '' : 's'}`,
+                `${history.length} past ${plural(history.length, 'session')}`,
                 media.length > 0 ? `${media.length} media` : null,
                 exercise.links.length > 0 ? `${exercise.links.length} links` : null,
               ].filter(Boolean).join(' · ')}

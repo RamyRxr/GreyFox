@@ -7,7 +7,7 @@ import {
   AddButton, Card, Row, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import { useCardioTypes } from '@/features/cardio';
-import { formatKm, MAX_ACCURACY_M } from '@/lib';
+import { formatKm, MAX_ACCURACY_M, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -75,7 +75,7 @@ export default function CardioSettingsScreen() {
 function describeGoals(distanceM: number | null, sessions: number | null): string {
   const parts: string[] = [];
   if (distanceM) parts.push(`${formatKm(distanceM, 0)}/week`);
-  if (sessions) parts.push(`${sessions} sessions/week`);
+  if (sessions) parts.push(`${sessions} ${plural(sessions, 'session')}/week`);
   return parts.length > 0 ? parts.join(' · ') : 'No weekly goal';
 }
 

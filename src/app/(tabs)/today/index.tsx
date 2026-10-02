@@ -22,7 +22,7 @@ import {
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
 import { useActiveRecording, useCardioOn } from '@/features/cardio';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
-import { HOURS_IN_DAY, formatFullDate, formatKm, parseNumber, todayKey } from '@/lib';
+import { HOURS_IN_DAY, formatFullDate, formatKm, parseNumber, plural, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey, NutritionField, TodoItem } from '@/types';
 
@@ -303,7 +303,7 @@ export default function TodayScreen() {
         value={
           meals.length === 0
             ? undefined
-            : `${meals.length} meal${meals.length === 1 ? '' : 's'}`
+            : `${meals.length} ${plural(meals.length, 'meal')}`
         }
       />
 
@@ -490,7 +490,7 @@ export default function TodayScreen() {
                 workout.entries.length > 0
                   ? `${workout.templateName ?? 'In progress'} · ${doneExercises}/${workout.entries.length} done`
                   : doneToday.length > 0
-                    ? `${doneToday.length} session${doneToday.length === 1 ? '' : 's'} logged. Go again?`
+                    ? `${doneToday.length} ${plural(doneToday.length, 'session')} logged. Go again?`
                     : 'Nothing yet. Pick a day and get under the bar.'
               }
               onPress={() => router.push('/today/workout')}
@@ -512,7 +512,7 @@ export default function TodayScreen() {
                   ? `${recording.typeName} · ${recording.clock.runningSince === null ? 'paused' : 'in progress'}`
                   : cardioToday.length === 0
                     ? 'Nothing yet. Get out the door?'
-                    : `${cardioToday.length} session${cardioToday.length === 1 ? '' : 's'}`
+                    : `${cardioToday.length} ${plural(cardioToday.length, 'session')}`
                       + ` · ${formatKm(cardioToday.reduce((sum, s) => sum + s.distanceM, 0), 1)}`
               }
               /*

@@ -8,7 +8,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { formatKg, monthName, setAxisTicks } from '@/lib';
+import { formatKg, monthName, plural, setAxisTicks } from '@/lib';
 import { makeStyles, springs, typography } from '@/theme';
 
 /** One piece of work: a weight, and the reps done at it. */
@@ -307,7 +307,7 @@ function Band({
       hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
-      accessibilityLabel={`${band.part.reps} reps at ${formatKg(band.part.weightKg)}`}
+      accessibilityLabel={`${band.part.reps} ${plural(band.part.reps, 'rep')} at ${formatKg(band.part.weightKg)}`}
     >
       <Animated.View
         style={[

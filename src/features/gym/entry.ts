@@ -1,4 +1,4 @@
-import { groupSets, parseNumber, topSetKg, volumeKg } from '@/lib';
+import { groupSets, parseNumber, plural, topSetKg, volumeKg } from '@/lib';
 import type {
   DraftPart, DraftSet, MeasurementKind, WorkoutEntry, WorkoutSet,
 } from '@/types';
@@ -97,7 +97,7 @@ export function summariseEntry(
   const weight = basis === 'bodyweight'
     ? 'bodyweight'
     : `${basis === 'bodyweight_plus' ? '+' : ''}${heaviest} kg`;
-  return `${sets.length} set${sets.length === 1 ? '' : 's'} · ${reps} · ${weight}`;
+  return `${sets.length} ${plural(sets.length, 'set')} · ${reps} · ${weight}`;
 }
 
 /* ---------------------------------------------------------------- minutes */

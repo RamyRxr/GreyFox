@@ -16,7 +16,7 @@ import { useCardioSessions, useCardioTypes, useCardioTypesById } from '@/feature
 import { useSettings, useStreak } from '@/features/settings';
 import {
   activityStats, formatDuration, formatKcal, formatKm, formatSpeed, periodDates,
-  sessionsByDay, weekSummary,
+  plural, sessionsByDay, weekSummary,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
@@ -82,7 +82,7 @@ export default function CardioScreen() {
           subtitle={
             thisWeek.sessions === 0
               ? 'Nothing logged this week'
-              : `${thisWeek.sessions} session${thisWeek.sessions === 1 ? '' : 's'} this week`
+              : `${thisWeek.sessions} ${plural(thisWeek.sessions, 'session')} this week`
           }
           streak={streak}
         />

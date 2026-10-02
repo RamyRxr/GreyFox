@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { formatKg } from '@/lib';
+import { formatKg, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { MeasurementKind, WorkoutSet } from '@/types';
 
@@ -42,7 +42,7 @@ export function MarkPanel({ tone, icon, label, set, basis, detail }: MarkProps) 
 
 /** How one set reads as a headline figure. */
 export function measure(set: WorkoutSet, basis: MeasurementKind): string {
-  if (basis === 'bodyweight') return `${set.reps} reps`;
+  if (basis === 'bodyweight') return `${set.reps} ${plural(set.reps, 'rep')}`;
   return `${basis === 'bodyweight_plus' ? '+' : ''}${formatKg(set.weightKg)}`;
 }
 

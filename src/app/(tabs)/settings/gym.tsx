@@ -21,7 +21,7 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { formatRestTight } from '@/lib';
+import { formatRestTight, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -264,7 +264,7 @@ export default function GymSettingsScreen() {
         <ScreenHeader
           variant="page"
           title="Gym"
-          subtitle={`Settings · ${templates.length} template${templates.length === 1 ? '' : 's'} · ${exercises.length} exercises`}
+          subtitle={`Settings · ${templates.length} ${plural(templates.length, 'template')} · ${exercises.length} ${plural(exercises.length, 'exercise')}`}
           divider
           inline
         />
@@ -401,7 +401,7 @@ export default function GymSettingsScreen() {
         size="tall"
         visible={exercisesOpen && !overExercise}
         title={openGroup?.name ?? 'Exercises'}
-        subtitle={`${groupExercises.length} exercise${groupExercises.length === 1 ? '' : 's'}`}
+        subtitle={`${groupExercises.length} ${plural(groupExercises.length, 'exercise')}`}
         onClose={() => groupSheet.hide()}
         items={orderedGroupExercises}
         keyOf={(exercise) => exercise.id}

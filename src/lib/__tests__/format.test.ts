@@ -1,6 +1,6 @@
 import {
   formatKcal, formatMinutes, formatPace, formatSpeed, formatTimeOfDay, paceSecondsPerKm, parseNumber,
-  parseSubmittedNumber, shortName, unsignedText,
+  parseSubmittedNumber, plural, shortName, unsignedText,
 } from '../format';
 
 /**
@@ -190,6 +190,25 @@ describe('shortName', () => {
 
   it('cuts a first word that is itself too long', () => {
     expect(shortName('Snowshoeing uphill')).toBe('Snowshoe…');
+  });
+});
+
+describe('plural', () => {
+  test('one is singular', () => {
+    expect(plural(1, 'rep')).toBe('rep');
+    expect(plural(1, 'set')).toBe('set');
+  });
+
+  test('zero and anything above one are plural', () => {
+    expect(plural(0, 'session')).toBe('sessions');
+    expect(plural(2, 'set')).toBe('sets');
+    expect(plural(12, 'rep')).toBe('reps');
+  });
+
+  test('takes the plural form when it is not the word plus "s"', () => {
+    expect(plural(1, 'category', 'categories')).toBe('category');
+    expect(plural(3, 'category', 'categories')).toBe('categories');
+    expect(plural(2, 'photo or clip', 'photos and clips')).toBe('photos and clips');
   });
 });
 

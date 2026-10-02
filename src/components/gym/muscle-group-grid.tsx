@@ -5,6 +5,7 @@ import {
 } from 'phosphor-react-native';
 
 import { CARD_MOTION } from '../layout/card-motion';
+import { plural } from '@/lib';
 import { categoryColors, colors, innerEdge, makeStyles, typography } from '@/theme';
 import type { MuscleGroup } from '@/types';
 
@@ -113,7 +114,7 @@ function GroupCard({
         style={styles.card}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${group.name}, ${count} exercises, position ${position}`}
+        accessibilityLabel={`${group.name}, ${count} ${plural(count, 'exercise')}, position ${position}`}
       >
         {/*
           An identity tile rather than a photo. A muscle group has no image and
@@ -138,7 +139,7 @@ function GroupCard({
             <View style={styles.countRow}>
               <BarbellIcon size={11} color={colors.textFaint} />
               <Text style={styles.count}>
-                {count} exercise{count === 1 ? '' : 's'}
+                {count} {plural(count, 'exercise')}
               </Text>
             </View>
           </View>

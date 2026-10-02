@@ -4,7 +4,7 @@ import { BarbellIcon, CheckCircleIcon, ClockIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { useBasisResolver, useLoadResolver, useSessionVolume } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { countSets, formatKg } from '@/lib';
+import { countSets, formatKg, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { WorkoutSession } from '@/types';
 
@@ -70,8 +70,8 @@ export function FinishedSessionCard({ session, index, total }: Props) {
           {/* Only worth numbering once there is more than one to tell apart. */}
           <Text style={styles.sub}>
             {total > 1 ? `Session ${index + 1} of ${total} · ` : ''}
-            {session.entries.length} exercise{session.entries.length === 1 ? '' : 's'}
-            {' · '}{sets} set{sets === 1 ? '' : 's'}
+            {session.entries.length} {plural(session.entries.length, 'exercise')}
+            {' · '}{sets} {plural(sets, 'set')}
           </Text>
         </View>
       </View>
@@ -127,7 +127,7 @@ function topOf(
   if (sets.length === 0) return '—';
   const heaviest = sets.reduce((best, set) => (loadOf(set) > loadOf(best) ? set : best));
   const kg = loadOf(heaviest);
-  return kg > 0 ? formatKg(kg) : `${heaviest.reps} reps`;
+  return kg > 0 ? formatKg(kg) : `${heaviest.reps} ${plural(heaviest.reps, 'rep')}`;
 }
 
 function Stat({ icon, value }: { icon: React.ReactNode; value: string }) {

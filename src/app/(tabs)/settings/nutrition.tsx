@@ -12,7 +12,7 @@ import {
   useNutritionFields, useNutritionTargets, useRestoreAllNutritionFields,
   useRestoreNutritionField, useSetNutritionTarget, useUpdateNutritionField,
 } from '@/features/nutrition';
-import { targetOn, todayKey } from '@/lib';
+import { plural, targetOn, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -53,7 +53,7 @@ export default function NutritionSettingsScreen() {
       <ScreenHeader
         variant="page"
         title="Nutrition"
-        subtitle={`Settings · ${fields.length} value${fields.length === 1 ? '' : 's'} tracked`}
+        subtitle={`Settings · ${fields.length} ${plural(fields.length, 'value')} tracked`}
         divider
         inline
       />

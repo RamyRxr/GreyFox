@@ -17,7 +17,7 @@ import {
 } from '@/features/gym';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useStreak } from '@/features/settings';
-import { formatKg, relativeDay } from '@/lib';
+import { formatKg, plural, relativeDay } from '@/lib';
 import { colors, innerEdge, makeStyles, typography } from '@/theme';
 
 /**
@@ -75,7 +75,7 @@ export default function MuscleGroupsScreen() {
       <ScreenHeader
         variant="root"
         title="Gym"
-        subtitle={`${exercises.length} exercises · ${groups.length} categories`}
+        subtitle={`${exercises.length} ${plural(exercises.length, 'exercise')} · ${groups.length} ${plural(groups.length, 'category', 'categories')}`}
         streak={streak}
       />
 
@@ -159,7 +159,7 @@ export default function MuscleGroupsScreen() {
                 style={[styles.tile, empty && styles.tileEmpty]}
                 onPress={() => router.push(`/gym/group/${group.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`${group.name}, ${count} exercises`}
+                accessibilityLabel={`${group.name}, ${count} ${plural(count, 'exercise')}`}
               >
                 <Text style={[styles.tileName, empty && styles.tileNameEmpty]}>
                   {group.name}
@@ -169,7 +169,7 @@ export default function MuscleGroupsScreen() {
                     {count}
                   </Text>
                   <Text style={styles.tileUnit}>
-                    {count === 1 ? 'exercise' : 'exercises'}
+                    {plural(count, 'exercise')}
                   </Text>
                 </View>
               </Pressable>
@@ -220,7 +220,7 @@ export default function MuscleGroupsScreen() {
           <Text style={styles.featureTitle}>Workout log</Text>
           <Text style={styles.featureSub}>
             {lastSession
-              ? `${history.length} sessions · last ${relativeDay(lastSession.date)}`
+              ? `${history.length} ${plural(history.length, 'session')} · last ${relativeDay(lastSession.date)}`
               : 'Nothing logged yet'}
           </Text>
         </View>

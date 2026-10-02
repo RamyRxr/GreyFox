@@ -4,6 +4,7 @@ import { CaretRightIcon, PlusIcon } from 'phosphor-react-native';
 
 import { NameDialog } from '../ui/name-dialog';
 import { WindowFrame } from '../layout/window-frame';
+import { plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { MuscleGroup } from '@/types';
 
@@ -58,14 +59,14 @@ export function CategoryPicker({
               style={styles.row}
               onPress={() => onPick(group.id)}
               accessibilityRole="button"
-              accessibilityLabel={`${group.name}, ${count} exercises`}
+              accessibilityLabel={`${group.name}, ${count} ${plural(count, 'exercise')}`}
             >
               <View style={styles.rowText}>
                 <Text style={styles.rowName}>{group.name}</Text>
                 <Text style={styles.rowCount}>
                   {count === 0
                     ? 'No exercises yet'
-                    : `${count} exercise${count === 1 ? '' : 's'}`}
+                    : `${count} ${plural(count, 'exercise')}`}
                 </Text>
               </View>
               <CaretRightIcon size={15} color={colors.textFaint} />

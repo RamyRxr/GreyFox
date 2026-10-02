@@ -5,6 +5,7 @@ import { DetailHero } from '../layout/detail-hero';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
+import { plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField, SavedMeal } from '@/types';
 
@@ -69,7 +70,7 @@ export function MealDetailSheet({
         <>
           <DetailHero
             name={meal.name}
-            meta={`${meal.items.length} ingredient${meal.items.length === 1 ? '' : 's'}`}
+            meta={`${meal.items.length} ${plural(meal.items.length, 'ingredient')}`}
           />
 
           <SectionDivider

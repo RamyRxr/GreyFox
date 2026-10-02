@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import {
-  formatDayLabel, formatDuration, formatKm, formatSpeed, type ActivityRecords, type SessionRecord,
+  formatDayLabel, formatDuration, formatKm, formatSpeed, type ActivityRecords, plural, type SessionRecord,
 } from '@/lib';
 import { makeStyles, typography } from '@/theme';
 
@@ -53,7 +53,7 @@ export function RecordCards({ records, onOpen }: Props) {
         value={records.averageSpeedKmh === null ? '—' : formatSpeed(records.averageSpeedKmh)}
         note={records.sessions === 0
           ? 'No sessions yet'
-          : `over ${records.sessions} session${records.sessions === 1 ? '' : 's'}`}
+          : `over ${records.sessions} ${plural(records.sessions, 'session')}`}
       />
     </View>
   );

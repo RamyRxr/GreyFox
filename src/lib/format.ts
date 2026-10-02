@@ -237,6 +237,22 @@ export function formatFieldValue(
   return `${rounded}${field.unit} ${field.name.charAt(0).toUpperCase()}`;
 }
 
+/**
+ * The word for a count: `plural(1, 'set')` is "set", `plural(3, 'set')` is
+ * "sets". Pass the plural when it is not the word plus "s":
+ * `plural(n, 'category', 'categories')`.
+ *
+ * The word alone, not the number with it, so a caller can put the number
+ * wherever it goes — in the same string, or in a larger text beside it.
+ *
+ * It was a private helper of the run alerts while every other count in the
+ * app wrote the ternary out by hand, and twenty-two of those forgot the
+ * singular: "1 reps", "1 sets", "That backup holds … 1 meals".
+ */
+export function plural(count: number, word: string, pluralWord = `${word}s`): string {
+  return count === 1 ? word : pluralWord;
+}
+
 /** Longest name a narrow segment shows whole. */
 const SHORT_NAME_MAX = 9;
 
