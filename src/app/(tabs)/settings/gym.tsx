@@ -41,6 +41,15 @@ const REST_STEP_SECONDS = 5;
 /** Zero is no rest; longer than an hour is not a rest. */
 const REST_MIN_SECONDS = 0;
 const REST_MAX_SECONDS = 60 * 60;
+/**
+ * The stepper's width beside the rest label: two 34-wide buttons and room for
+ * the widest figure the range produces, `59m55s`.
+ *
+ * It needs a fixed width here because the stepper's figure grows to fill
+ * whatever it is given — right inside a template's half-card, wrong in a row,
+ * where it took the whole width and left the label none at all.
+ */
+const REST_STEPPER_WIDTH = 150;
 
 /**
  * `settings-gym` — templates, the rest timer, and the exercise library.
@@ -317,15 +326,17 @@ export default function GymSettingsScreen() {
         <Card>
           <View style={styles.rest}>
             <Text style={styles.restLabel}>Rest time between sets :</Text>
-            <Stepper
-              value={restSeconds}
-              display={formatRestTight(restSeconds)}
-              min={REST_MIN_SECONDS}
-              max={REST_MAX_SECONDS}
-              step={REST_STEP_SECONDS}
-              onChange={(next) => updateSettings({ restTimerSeconds: next })}
-              label="rest"
-            />
+            <View style={styles.restStepper}>
+              <Stepper
+                value={restSeconds}
+                display={formatRestTight(restSeconds)}
+                min={REST_MIN_SECONDS}
+                max={REST_MAX_SECONDS}
+                step={REST_STEP_SECONDS}
+                onChange={(next) => updateSettings({ restTimerSeconds: next })}
+                label="rest"
+              />
+            </View>
           </View>
         </Card>
 
@@ -575,6 +586,7 @@ const useStyles = makeStyles((t) => ({
   },
   /* Takes the room left over, so the stepper sits hard against the right. */
   restLabel: { flex: 1, ...typography.row, color: t.colors.text },
+  restStepper: { width: REST_STEPPER_WIDTH },
   headAction: {
     width: 32,
     height: 32,
