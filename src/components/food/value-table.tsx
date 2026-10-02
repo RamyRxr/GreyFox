@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
+import { formatCount } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
@@ -77,7 +78,7 @@ export function ValueTable({
         <Text style={styles.name} numberOfLines={1}>{field.name}</Text>
         <View style={[styles.rule, { backgroundColor: field.color }]} />
         <Text style={styles.value} numberOfLines={1}>
-          {value === undefined ? '—' : Math.round(value).toLocaleString()}
+          {value === undefined ? '—' : formatCount(value, 0)}
           <Text style={styles.unit}> {field.unit}</Text>
         </Text>
       </>

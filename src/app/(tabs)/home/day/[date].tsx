@@ -16,7 +16,7 @@ import {
   measurementBasis, summariseEntry, useExercises, useMeasurementOptions, useWorkout,
 } from '@/features/gym';
 import { useWeightTrend } from '@/features/body';
-import { formatDayLabel, formatDuration, formatKg, formatKm, todayKey } from '@/lib';
+import { formatCount, formatDayLabel, formatDuration, formatKg, formatKm, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -161,7 +161,7 @@ export default function DayDetailsScreen() {
               <Row
                 key={field.id}
                 label={field.name}
-                value={`${Math.round(value).toLocaleString()} ${field.unit}`}
+                value={`${formatCount(value, 0)} ${field.unit}`}
               />
             );
           })}

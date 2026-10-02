@@ -22,7 +22,9 @@ import {
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
 import { useActiveRecording, useCardioOn } from '@/features/cardio';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
-import { HOURS_IN_DAY, formatFullDate, formatKm, parseNumber, plural, todayKey } from '@/lib';
+import {
+  HOURS_IN_DAY, formatCount, formatFullDate, formatKm, parseNumber, plural, todayKey,
+} from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey, NutritionField, TodoItem } from '@/types';
 
@@ -339,7 +341,7 @@ export default function TodayScreen() {
           <View key={bar.unit} style={styles.barWrap}>
             <StackedBar
               segments={bar.segments}
-              caption={`${Math.round(bar.total)} ${bar.unit} tracked`}
+              caption={`${formatCount(bar.total, 0)} ${bar.unit} tracked`}
             />
           </View>
         ))}

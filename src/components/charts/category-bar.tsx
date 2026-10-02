@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ProgressBar } from '../ui/progress-bar';
+import { formatCount } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -48,7 +49,7 @@ export function CategoryBar({
     ? total / goal
     : peak > 0 ? total / peak : 0;
 
-  const show = (value: number) => format(value, decimals);
+  const show = (value: number) => formatCount(value, decimals);
 
   return (
     <View style={styles.row}>
@@ -83,14 +84,6 @@ export function CategoryBar({
  */
 function daysNote(days: number | undefined): string {
   return days && days > 1 ? ` (${days} days)` : '';
-}
-
-/** Thousands separated, because a 16,800 kcal week is not "16800". */
-function format(value: number, decimals: number): string {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
 }
 
 const useStyles = makeStyles((t) => ({

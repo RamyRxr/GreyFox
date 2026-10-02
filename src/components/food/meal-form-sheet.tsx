@@ -7,6 +7,7 @@ import { FoodFormSheet } from './food-form-sheet';
 import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
+import { formatCount } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -123,7 +124,7 @@ export function MealFormSheet({
             <View key={field.id} style={styles.pill}>
               <View style={[styles.pillDot, { backgroundColor: field.color }]} />
               <Text style={styles.pillText}>
-                {Math.round(totals[field.id]).toLocaleString()} {field.unit}
+                {formatCount(totals[field.id], 0)} {field.unit}
               </Text>
             </View>
           ))}

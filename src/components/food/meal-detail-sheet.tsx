@@ -5,7 +5,7 @@ import { DetailHero } from '../layout/detail-hero';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
-import { plural } from '@/lib';
+import { formatCount, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField, SavedMeal } from '@/types';
 
@@ -88,7 +88,7 @@ export function MealDetailSheet({
                   <View style={[styles.dot, { backgroundColor: field.color }]} />
                   <Text style={styles.name}>{field.name}</Text>
                   <Text style={styles.value}>
-                    {Math.round(totals[field.id]).toLocaleString()}
+                    {formatCount(totals[field.id], 0)}
                   </Text>
                   <Text style={styles.unit}>{field.unit}</Text>
                 </View>
@@ -132,7 +132,7 @@ export function MealDetailSheet({
                       <View key={field.id} style={styles.pill}>
                         <View style={[styles.pillDot, { backgroundColor: field.color }]} />
                         <Text style={styles.pillText}>
-                          {Math.round(scaled[field.id]).toLocaleString()} {field.unit}
+                          {formatCount(scaled[field.id], 0)} {field.unit}
                         </Text>
                       </View>
                     ))}

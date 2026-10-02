@@ -1,6 +1,6 @@
 import { FigureCard, FigureGrid } from './figure-card';
 import {
-  averageSpeedKmh, formatDuration, formatKcal, formatKm, formatSpeed, targetFromColumns,
+  averageSpeedKmh, formatCount, formatDuration, formatKcal, formatKm, formatSpeed, targetFromColumns,
   type CardioTarget,
 } from '@/lib';
 import type { CardioSession } from '@/types';
@@ -19,7 +19,7 @@ function targetAgainst(target: CardioTarget, session: Figures): string {
     case 'duration':
       return `${formatDuration(session.durationSeconds)} / ${formatDuration(target.seconds)}`;
     case 'calories':
-      return `${Math.round(session.calories ?? 0)} / ${formatKcal(target.kcal)}`;
+      return `${formatCount(session.calories ?? 0, 0)} / ${formatKcal(target.kcal)}`;
     case 'none':
       return 'No target';
   }

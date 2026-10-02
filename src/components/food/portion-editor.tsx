@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { PlusIcon, TrashIcon } from 'phosphor-react-native';
 
 import { TextField } from '../ui/text-field';
-import { parseNumber } from '@/lib';
+import { formatCount, parseNumber } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField } from '@/types';
 
@@ -199,7 +199,7 @@ export function PortionEditor({
         <View style={styles.totals}>
           {fields.map((field) => (
             <View key={field.id} style={styles.total}>
-              <Text style={styles.totalValue}>{Math.round(totals[field.id] ?? 0)}</Text>
+              <Text style={styles.totalValue}>{formatCount(totals[field.id] ?? 0, 0)}</Text>
               <Text style={styles.totalLabel}>{field.name}</Text>
             </View>
           ))}

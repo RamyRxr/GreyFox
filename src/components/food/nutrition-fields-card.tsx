@@ -11,7 +11,7 @@ import { Card, CardLabel } from '../layout/card';
 import { ColorHoneycomb } from '../ui/color-honeycomb';
 import { NUTRITION_UNITS } from '../ui/add-field-dialog';
 import { Row } from '../layout/row';
-import { parseNumber } from '@/lib';
+import { formatCount, parseNumber } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
@@ -203,7 +203,7 @@ export function NutritionFieldsCard({
               label={field.name}
               sub={
                 targetOf(field.id)
-                  ? `Target ${(targetOf(field.id) as number).toLocaleString()} ${field.unit} per day`
+                  ? `Target ${formatCount(targetOf(field.id) as number)} ${field.unit} per day`
                   : `No daily target · ${field.unit}`
               }
               icon={<View style={[styles.dot, { backgroundColor: field.color }]} />}

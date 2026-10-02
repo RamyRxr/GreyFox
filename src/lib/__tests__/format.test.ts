@@ -1,6 +1,7 @@
 import {
-  formatKcal, formatMinutes, formatPace, formatSpeed, formatTimeOfDay, paceSecondsPerKm, parseNumber,
-  parseSubmittedNumber, plural, shortName, unsignedText,
+  formatCount, formatFieldValue, formatKcal, formatKg, formatMinutes, formatPace, formatSpeed,
+  formatTimeOfDay, paceSecondsPerKm, parseNumber, parseSubmittedNumber, plural, shortName,
+  unsignedText,
 } from '../format';
 
 /**
@@ -163,6 +164,55 @@ describe('formatSpeed and formatKcal', () => {
     expect(formatSpeed(Number.NaN)).toBe('0.0 km/h');
     expect(formatSpeed(Infinity)).toBe('0.0 km/h');
     expect(formatKcal(-3)).toBe('0 kcal');
+  });
+
+  it('separates the thousands of a day of calories', () => {
+    expect(formatKcal(2450)).toBe('2,450 kcal');
+  });
+});
+
+describe('formatCount', () => {
+  test('separates thousands with commas', () => {
+    expect(formatCount(999)).toBe('999');
+    expect(formatCount(16800)).toBe('16,800');
+    expect(formatCount(1234567)).toBe('1,234,567');
+  });
+
+  test('with decimals, prints exactly that many', () => {
+    expect(formatCount(7, 1)).toBe('7.0');
+    expect(formatCount(1234.56, 1)).toBe('1,234.6');
+    expect(formatCount(2.5, 0)).toBe('3');
+  });
+
+  test('without decimals, prints the value as it was typed, up to three places', () => {
+    expect(formatCount(2.25)).toBe('2.25');
+    expect(formatCount(12.5)).toBe('12.5');
+    expect(formatCount(1200)).toBe('1,200');
+    // Floating-point noise is not a decimal anyone typed.
+    expect(formatCount(0.1 + 0.2)).toBe('0.3');
+  });
+
+  test('keeps a sign, but never prints "-0"', () => {
+    expect(formatCount(-1200)).toBe('-1,200');
+    expect(formatCount(-0.0001)).toBe('0');
+  });
+
+  test('prints zero rather than NaN or Infinity', () => {
+    expect(formatCount(Number.NaN)).toBe('0');
+    expect(formatCount(Infinity, 1)).toBe('0.0');
+  });
+});
+
+describe('formatKg and formatFieldValue', () => {
+  test('one decimal at most, none on a whole number, thousands separated', () => {
+    expect(formatKg(82)).toBe('82 kg');
+    expect(formatKg(82.46)).toBe('82.5 kg');
+    expect(formatKg(12480)).toBe('12,480 kg');
+  });
+
+  test('kcal reads the same here as everywhere else', () => {
+    expect(formatFieldValue({ name: 'Kcal', unit: 'kcal' }, 2450.4)).toBe('2,450 kcal');
+    expect(formatFieldValue({ name: 'Protein', unit: 'g' }, 41.6)).toBe('42g P');
   });
 });
 

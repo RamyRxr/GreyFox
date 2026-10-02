@@ -3,7 +3,7 @@ import { BarChart, LineChart } from 'react-native-gifted-charts';
 
 import { axisScale, ChartTooltip, useChartStyles, Y_LABEL_WIDTH } from './chart-kit';
 import { chart } from '@/theme/tokens';
-import type { CalorieCurvePoint, KmSplit } from '@/lib';
+import { formatKcal, type CalorieCurvePoint, type KmSplit } from '@/lib';
 import { colors } from '@/theme';
 
 /*
@@ -146,7 +146,7 @@ export function CalorieChart({ curve }: { curve: readonly CalorieCurvePoint[] })
           pointerLabelWidth: 110,
           autoAdjustPointerLabelPosition: true,
           pointerLabelComponent: (items: { value: number }[]) => (
-            <ChartTooltip text={`${Math.round(items[0]?.value ?? 0)} kcal`} />
+            <ChartTooltip text={formatKcal(items[0]?.value ?? 0)} />
           ),
         }}
       />

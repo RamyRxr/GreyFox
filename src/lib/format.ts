@@ -18,6 +18,32 @@ export function formatNumber(value: number): string {
 }
 
 /**
+ * A number for reading, with thousands separated: `16,800`, `1,234.5`.
+ *
+ * With `decimals`, exactly that many (`7.0` for `decimals` 1). Without, as
+ * many as the value has, up to three — a goal typed as `2.25` reads `2.25`, a
+ * whole number reads whole.
+ *
+ * **One format, built by hand, for every count in the app.** It used to be
+ * three: `toLocaleString()` in ten places, which follows the phone's
+ * language — `16,800` on one phone, `16 800` on another, and whatever the
+ * test runner's locale is in a test — and a bare `${n}` in the rest, so one
+ * day's calories read `2450 kcal` on Today and `2,450 kcal` on Graphs. The
+ * app is written in English, so its numbers are too: commas between
+ * thousands, a point before the decimals, on every phone.
+ */
+export function formatCount(value: number, decimals?: number): string {
+  if (!Number.isFinite(value)) return decimals ? (0).toFixed(decimals) : '0';
+  let digits = Math.abs(value).toFixed(decimals ?? 3);
+  if (decimals === undefined) digits = digits.replace(/\.?0+$/, '');
+  const [whole, fraction] = digits.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  // A value that rounds to zero is not negative: no "-0".
+  const sign = value < 0 && Number(digits) !== 0 ? '-' : '';
+  return `${sign}${grouped}${fraction ? `.${fraction}` : ''}`;
+}
+
+/**
  * Weight, always kilograms.
  *
  * Large totals get thousands separators rather than being converted to tonnes:
@@ -25,12 +51,8 @@ export function formatNumber(value: number): string {
  * to do arithmetic to relate the total back to what they lifted.
  */
 export function formatKg(kg: number): string {
-  const rounded = Math.round(kg * 10) / 10;
-  const decimals = Number.isInteger(rounded) ? 0 : 1;
-  return `${rounded.toLocaleString(undefined, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })} kg`;
+  // One decimal at most, and none on a whole number: `82 kg`, `82.5 kg`.
+  return `${formatCount(Math.round(kg * 10) / 10)} kg`;
 }
 
 /** Metres in, kilometres out. */
@@ -111,7 +133,7 @@ export function formatSpeed(kmh: number): string {
 
 /** kcal -> `"142 kcal"`. Whole numbers: a tenth of a calorie is not a thing anyone burns. */
 export function formatKcal(kcal: number): string {
-  return `${Math.round(Number.isFinite(kcal) && kcal > 0 ? kcal : 0)} kcal`;
+  return `${formatCount(Number.isFinite(kcal) && kcal > 0 ? kcal : 0, 0)} kcal`;
 }
 
 /**
@@ -232,9 +254,8 @@ export function formatFieldValue(
   field: { name: string; unit: string },
   value: number,
 ): string {
-  const rounded = Math.round(value);
-  if (field.unit === 'kcal') return `${rounded} kcal`;
-  return `${rounded}${field.unit} ${field.name.charAt(0).toUpperCase()}`;
+  if (field.unit === 'kcal') return formatKcal(value);
+  return `${formatCount(value, 0)}${field.unit} ${field.name.charAt(0).toUpperCase()}`;
 }
 
 /**

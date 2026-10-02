@@ -6,6 +6,7 @@ import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
+import { formatCount } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
@@ -102,7 +103,7 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
                   <View style={[styles.dot, { backgroundColor: field.color }]} />
                   <Text style={styles.name}>{field.name}</Text>
                   <Text style={styles.value}>
-                    {food.per100g[field.id].toLocaleString()}
+                    {formatCount(food.per100g[field.id])}
                   </Text>
                   <Text style={styles.unit}>{field.unit}</Text>
                 </View>

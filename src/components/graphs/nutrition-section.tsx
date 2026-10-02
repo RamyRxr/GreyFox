@@ -11,6 +11,7 @@ import {
   unitName, type SectionProps,
 } from './graph-parts';
 import type { PeriodData } from '@/features/home';
+import { formatKcal } from '@/lib';
 import { colors } from '@/theme';
 import type { GraphView, NutritionField } from '@/types';
 
@@ -53,7 +54,7 @@ export function NutritionSection({
       <SectionDivider
         label="Nutrition"
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
-        value={kcalTotal > 0 ? `${Math.round(kcalTotal).toLocaleString()} kcal` : undefined}
+        value={kcalTotal > 0 ? formatKcal(kcalTotal) : undefined}
       />
 
       <PeriodNav

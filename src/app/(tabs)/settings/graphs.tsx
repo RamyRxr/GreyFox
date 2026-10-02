@@ -21,7 +21,7 @@ import {
   useSetNutritionFieldTargetOnGraph, useUpdateNutritionField,
 } from '@/features/nutrition';
 import {
-  HOURS_IN_DAY, freeTargetHours, hasEverHadTarget, targetOn, targetsOn, todayKey,
+  formatCount, HOURS_IN_DAY, freeTargetHours, hasEverHadTarget, targetOn, targetsOn, todayKey,
 } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
@@ -251,7 +251,7 @@ export default function GraphsSettingsScreen() {
               color={field.color}
               sub={
                 fieldTargetOf(field.id)
-                  ? `${(fieldTargetOf(field.id) as number).toLocaleString()} ${field.unit}/day`
+                  ? `${formatCount(fieldTargetOf(field.id) as number)} ${field.unit}/day`
                   : `No target · ${field.unit}`
               }
               onGraph={field.showOnGraph}
