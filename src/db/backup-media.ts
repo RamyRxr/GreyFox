@@ -2,6 +2,7 @@ import { Directory, File, FileMode, Paths, type FileHandle } from 'expo-file-sys
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { chunkLengths, isSafeMediaName } from '@/lib';
+import { EXERCISE_MEDIA_FOLDER, FOOD_IMAGE_FOLDER } from './media-files';
 
 /**
  * Photos and clips, carried inside the backup file.
@@ -29,7 +30,7 @@ import { chunkLengths, isSafeMediaName } from '@/lib';
  * Every folder of the document directory whose files a row names. A new kind
  * of stored media is carried by adding its folder here.
  */
-const MEDIA_FOLDERS: readonly string[] = ['exercise-media'];
+const MEDIA_FOLDERS: readonly string[] = [EXERCISE_MEDIA_FOLDER, FOOD_IMAGE_FOLDER];
 
 const TABLE = 'backup_media';
 /** Where a restore writes a folder before it replaces the live one. */

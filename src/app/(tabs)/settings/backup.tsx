@@ -154,8 +154,9 @@ export default function BackupSettingsScreen() {
       <Button label={busy ? 'Working…' : 'Export now'} onPress={runExport} />
 
       <Text style={styles.note}>
-        One file holds everything: every entry, every recorded route, and the
-        photos and clips on each exercise. Keep it somewhere that is not this phone.
+        One file holds everything: every entry, every recorded route, your food
+        photos, and the photos and clips on each exercise. Keep it somewhere that
+        is not this phone.
       </Text>
     </Screen>
   );

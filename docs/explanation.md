@@ -437,9 +437,12 @@ scoped this way.
 
 **7 · Media paths are relative — filename only.** The image picker returns a
 *temporary* URI the OS may purge, often a `content://` URI that means nothing
-to a later launch. So the file is copied into `exercise-media/` in the app's
-document directory and **only its name** goes in the row; the full path is
-rebuilt at render time. An absolute path would silently break every image the
+to a later launch. So the file is copied into `exercise-media/` or
+`food-images/` in the app's document directory and **only its name** goes in
+the row; the full path is rebuilt at render time. From then on the gallery and
+the app share nothing: delete the photo from either and the other keeps its
+own. Food photos once stored the picker's path itself; the launch copies those
+in while their files are still there. An absolute path would silently break every image the
 first time iOS moved the app's container — months later, with no error.
 
 ### UUIDs, and why

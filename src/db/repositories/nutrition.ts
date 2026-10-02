@@ -5,6 +5,7 @@ import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@
 import { db } from '../client';
 import { targetWrite } from '../dated-write';
 import { newEntity, stamp } from '../entity';
+import { deleteFoodImage, foodImageUri } from './food-images';
 import {
   foodNutrition, foods, mealItems, meals, nutritionEntries, nutritionFieldTargets,
   nutritionFields, savedMealItems, savedMeals,
@@ -172,7 +173,8 @@ export function assembleFoods(
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
-    imageUri: row.imageUri,
+    // The column holds the copy's name; a screen needs somewhere to load it from.
+    imageUri: row.imageUri === null ? null : foodImageUri(row.imageUri),
     // `note` is optional on the type and null in the column; an absent note and
     // an empty one are the same thing to every screen that reads it.
     note: row.note ?? undefined,
@@ -418,36 +420,69 @@ function writeFoodNutrition(
   if (rows.length > 0) tx.insert(foodNutrition).values(rows).run();
 }
 
+/**
+ * Saves a new food. `image` is the name of a photo already copied in by
+ * `storeFoodImage` — never a picker path.
+ *
+ * If the row cannot be written, that copy is deleted again, so a failed save
+ * leaves no file behind that nothing names.
+ */
 export function addFood(
   name: string,
   per100g: Record<string, number>,
-  imageUri: string | null,
+  image: string | null,
   note?: string,
 ): string {
   const now = stamp();
   const entity = newEntity(now);
-  db.transaction((tx) => {
-    tx.insert(foods).values({ ...entity, name, imageUri, note: note ?? null }).run();
-    writeFoodNutrition(tx, entity.id, per100g, now);
-  });
+  try {
+    db.transaction((tx) => {
+      tx.insert(foods).values({ ...entity, name, imageUri: image, note: note ?? null }).run();
+      writeFoodNutrition(tx, entity.id, per100g, now);
+    });
+  } catch (cause) {
+    deleteFoodImage(image);
+    throw cause;
+  }
   return entity.id;
 }
 
+/**
+ * Saves changes to a food, photo included.
+ *
+ * A photo that was replaced or removed is deleted **after** the row commits,
+ * never before: a failed save keeps the food pointing at a file that is still
+ * there. If the save fails, a newly copied photo is deleted instead. Either
+ * way only the app's copy goes — the gallery is never touched.
+ */
 export function updateFood(
   id: string,
   name: string,
   per100g: Record<string, number>,
-  imageUri: string | null,
+  image: string | null,
   note?: string,
 ): void {
   const now = stamp();
-  db.transaction((tx) => {
-    tx.update(foods)
-      .set({ name, imageUri, note: note ?? null, updatedAt: now })
-      .where(eq(foods.id, id))
-      .run();
-    writeFoodNutrition(tx, id, per100g, now);
-  });
+  const previous = db
+    .select({ imageUri: foods.imageUri })
+    .from(foods)
+    .where(eq(foods.id, id))
+    .limit(1)
+    .all()[0]?.imageUri ?? null;
+
+  try {
+    db.transaction((tx) => {
+      tx.update(foods)
+        .set({ name, imageUri: image, note: note ?? null, updatedAt: now })
+        .where(eq(foods.id, id))
+        .run();
+      writeFoodNutrition(tx, id, per100g, now);
+    });
+  } catch (cause) {
+    if (image !== previous) deleteFoodImage(image);
+    throw cause;
+  }
+  if (previous !== image) deleteFoodImage(previous);
 }
 
 /**

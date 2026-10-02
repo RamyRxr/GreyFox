@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
+import { adoptLegacyFoodImages } from '@/db/repositories/food-images';
 import { flushRecording, reconcileLocation, recoverRecording } from '@/features/cardio/recorder';
 /*
   For its side effect: defines the background location task before anything
@@ -63,6 +64,7 @@ export default function RootLayout() {
     if (seed.done) hydrateWorkoutDraft();
   }, [seed.done]);
   useCardioRecovery(seed.done);
+  useFoodImageAdoption(seed.done);
 
   if (error) return <Gate title="The database could not be opened" detail={error.message} />;
   if (seed.error) {
@@ -222,6 +224,28 @@ function useRestTimerTick() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [running, tick]);
+}
+
+/**
+ * Food photos saved before the app kept its own copy, copied in now — while
+ * the picker's temporary files they point at may still be there.
+ *
+ * After the gate rather than in it, the same as cardio recovery: a photo that
+ * cannot be copied is not a reason to keep anyone out of their data. Said,
+ * though, not swallowed.
+ */
+function useFoodImageAdoption(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      adoptLegacyFoodImages();
+    } catch (error) {
+      Alert.alert(
+        'Some food photos could not be moved into the app',
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }, [ready]);
 }
 
 /**

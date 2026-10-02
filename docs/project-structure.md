@@ -640,7 +640,8 @@ it has more files.
 | File | What it does and why |
 |---|---|
 | `backup.ts` | **Export**: makes a consistent copy of the database (`VACUUM INTO`), packs every photo and clip into it, stamps the backup date, and opens the share sheet. **Import**: picks a file, checks it really is a GreyFox database and counts what is in it, then replaces the live database — media first, nothing live deleted until everything worked. The app must be restarted afterwards. |
-| `backup-media.ts` | Carries exercise photos and clips **inside** the backup file, in a `backup_media` table, a megabyte at a time (a clip can be 100 MB). On restore, writes them back to staging folders and only then swaps them in. File names from a backup are checked before they become paths. |
+| `backup-media.ts` | Carries food photos and exercise photos and clips **inside** the backup file, in a `backup_media` table, a megabyte at a time (a clip can be 100 MB). On restore, writes them back to staging folders and only then swaps them in. File names from a backup are checked before they become paths. |
+| `media-files.ts` | The folders the app keeps its own copies of photos in (`exercise-media/`, `food-images/`) and the file work they share: copy a picked file in under a new name and drop the picker's cache copy, rebuild a file's full path from its name, delete a copy. Nothing here touches the gallery — after the copy, deleting a photo in either place leaves the other alone. |
 | `database-file.ts` | The database file's name and location, and swapping it safely: the live file is **set aside** rather than deleted, so a failure can put it back. `recoverInterruptedRestore` runs at every launch and finishes or undoes a restore the app was killed in the middle of. |
 
 ### `repositories/` — the SQL
@@ -656,6 +657,7 @@ Feature hooks call these; screens never do.
 | `gym/index.ts` | Re-exports the four files below, so `@/db/repositories/gym` stays one import. |
 | `gym/library.ts` | Muscle groups (add, rename, reorder, delete — its exercises are archived), measurement kinds, exercises (add, update, archive — also removed from every template — restore). |
 | `gym/media.ts` | Exercise photos/clips: copies a picked file into the app's own storage and stores **only its file name** (trap 5 in `docs/principles.md`), removes the file when detached, and rebuilds the full path at render time. |
+| `food-images.ts` | A food's photo, the same way: copied into `food-images/` under a new name each time, so a replaced photo never shows the old one from the image cache. Also `adoptLegacyFoodImages`, run at launch, which copies in photos saved before this — when food photos stored the picker's temporary path — and clears the ones whose file is already gone. |
 | `gym/templates.ts` | Workout templates and the exercises in them. |
 | `gym/sessions.ts` | Finished workouts, their exercises and sets; `finishWorkout` turns the in-memory session into rows. |
 | `cardio.ts` | Activities, sessions, GPS track points; start a recording (the row is written at Start), append points as they arrive, checkpoint progress, finish, discard, find an unfinished recording. |
@@ -739,6 +741,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 | File | What it does and why |
 |---|---|
 | `split-bar.ts` | Splits the 24-hour bar into its coloured parts, clamping so the parts never spill past the bar. |
+| `media-files.ts` | The pure half of stored media: the extension a copy keeps (strict, so its name always passes the restore's check), telling a stored photo from one just picked, and spotting a value saved as a full path before photos were copied in. |
 | `backup-files.ts` | The backup rules that are pure: how a file is cut into 1 MB chunks, whether a file name from a backup is safe to write, what a launch should do about an interrupted restore, and turning a plain path into a `file://` URI. |
 
 ---
@@ -787,11 +790,11 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **33 test files, 659 tests.**
+not the look of the screens. Today: **34 test files, 670 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (23 files) | One test file per `lib/` module: dates, periods, the Graphs period data, streak, format, targets, goal history, sets, set drafts, records, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/lib/__tests__/` (24 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, streak, format, targets, goal history, sets, set drafts, records, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
 | `src/db/__tests__/` (8 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `readable-names-migration` each test one migration (the last also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |

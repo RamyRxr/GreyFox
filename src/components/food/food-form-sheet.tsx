@@ -228,21 +228,39 @@ export function FoodFormSheet({
             />
           </View>
 
-          <Pressable
-            style={styles.imagePicker}
-            onPress={pickImage}
-            accessibilityRole="button"
-            accessibilityLabel="Add a photo"
-          >
+          {/*
+            Tap the square to pick a photo or replace it; the cross removes it.
+            Either way it is the app's own copy that changes — the photo in
+            the gallery is never touched (see `db/media-files.ts`).
+          */}
+          <View>
+            <Pressable
+              style={styles.imagePicker}
+              onPress={pickImage}
+              accessibilityRole="button"
+              accessibilityLabel={imageUri ? 'Replace the photo' : 'Add a photo'}
+            >
+              {imageUri ? (
+                <Image source={{ uri: imageUri }} style={styles.preview} />
+              ) : (
+                <>
+                  <ImageIcon size={17} color={colors.accent} />
+                  <Text style={styles.imageHint}>Photo</Text>
+                </>
+              )}
+            </Pressable>
             {imageUri ? (
-              <Image source={{ uri: imageUri }} style={styles.preview} />
-            ) : (
-              <>
-                <ImageIcon size={17} color={colors.accent} />
-                <Text style={styles.imageHint}>Photo</Text>
-              </>
-            )}
-          </Pressable>
+              <Pressable
+                style={styles.removeImage}
+                onPress={() => setImageUri(null)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Remove the photo"
+              >
+                <XIcon size={10} color={colors.text} weight="bold" />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         <Field
@@ -482,6 +500,20 @@ const useStyles = makeStyles((t) => ({
     overflow: 'hidden',
   },
   imageHint: { ...typography.caption, fontSize: 10.5, color: t.colors.accent },
+  /* On the square's corner, outside it: the square clips what is inside. */
+  removeImage: {
+    position: 'absolute',
+    top: -7,
+    right: -7,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.surface,
+    borderWidth: 1,
+    borderColor: t.colors.divider,
+  },
   preview: { width: '100%', height: '100%' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   chip: {

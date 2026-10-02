@@ -1,9 +1,11 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { Directory, File, Paths } from 'expo-file-system';
 
 import type { DraftMedia } from '@/types';
 import { db } from '../../client';
 import { newEntity, stamp } from '../../entity';
+import {
+  EXERCISE_MEDIA_FOLDER, copyIntoFolder, deleteFromFolder, mediaUri,
+} from '../../media-files';
 import { exerciseMedia } from '../../schema';
 
 /* ------------------------------------------------------------------ media */
@@ -17,33 +19,6 @@ export function exerciseMediaQuery() {
 }
 
 /**
- * Where attached photos and clips live.
- *
- * Inside the app's document directory, which is backed up and survives app
- * updates — unlike the cache, which the OS empties whenever it wants to.
- */
-const MEDIA_DIRECTORY = 'exercise-media';
-
-function mediaDirectory(): Directory {
-  const directory = new Directory(Paths.document, MEDIA_DIRECTORY);
-  if (!directory.exists) directory.create({ intermediates: true });
-  return directory;
-}
-
-/**
- * Rebuilds the full path to a stored file.
- *
- * **Resolved at render time, never stored.** iOS changes the app's container
- * path between updates, so an absolute path written today silently points
- * nowhere after the next release — months later, with no error and no way to
- * tell which update broke it. Only the filename is in the database; this puts
- * it back together against wherever the container happens to be now.
- */
-function mediaUri(filename: string): string {
-  return new File(mediaDirectory(), filename).uri;
-}
-
-/**
  * Attaches a picked photo or clip, copying it somewhere it will survive.
  *
  * The picker hands back a **temporary** URI — a file the OS is free to purge
@@ -53,7 +28,7 @@ function mediaUri(filename: string): string {
  * nothing reports it.
  *
  * So the file is copied into the app's own storage first and **only its name**
- * is written down.
+ * is written down — see `media-files.ts`, which food photos share.
  */
 export function addExerciseMedia(
   exerciseId: string,
@@ -63,15 +38,10 @@ export function addExerciseMedia(
   const now = stamp();
   const entity = newEntity(now);
 
-  // The extension is kept so the OS and `expo-image` can still tell what the
-  // file is; the name itself is the row id, which is already unique.
-  const source = new File(uri);
-  const extension = source.name.includes('.')
-    ? source.name.slice(source.name.lastIndexOf('.'))
-    : (kind === 'image' ? '.jpg' : '.mp4');
-  const filename = `${entity.id}${extension}`;
-
-  source.copySync(new File(mediaDirectory(), filename));
+  // Named after the row id, which is already unique.
+  const filename = copyIntoFolder(
+    uri, EXERCISE_MEDIA_FOLDER, entity.id, kind === 'image' ? '.jpg' : '.mp4',
+  );
 
   const existing = db
     .select({ sortOrder: exerciseMedia.sortOrder })
@@ -88,7 +58,8 @@ export function addExerciseMedia(
 }
 
 /**
- * Detaches a photo or clip, and deletes the file with it.
+ * Detaches a photo or clip, and deletes the app's copy with it. The gallery's
+ * original, if there still is one, is never touched.
  *
  * A tombstoned row whose file stayed behind would leak storage that nothing
  * ever points at again — there is no undo on media, so there is nothing the
@@ -108,10 +79,7 @@ export function removeExerciseMedia(mediaId: string): void {
     .where(eq(exerciseMedia.id, mediaId))
     .run();
 
-  if (rows.length > 0) {
-    const file = new File(mediaDirectory(), rows[0].filename);
-    if (file.exists) file.delete();
-  }
+  if (rows.length > 0) deleteFromFolder(EXERCISE_MEDIA_FOLDER, rows[0].filename);
 }
 
 export function groupMedia(
@@ -122,7 +90,7 @@ export function groupMedia(
     (byExercise[row.exerciseId] ??= []).push({
       id: row.id,
       kind: row.kind as 'image' | 'video',
-      uri: mediaUri(row.filename),
+      uri: mediaUri(EXERCISE_MEDIA_FOLDER, row.filename),
     });
   }
   return byExercise;

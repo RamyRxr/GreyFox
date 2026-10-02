@@ -1,10 +1,13 @@
 import { useCallback, useMemo } from 'react';
+import { Alert } from 'react-native';
 
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
+import * as foodImages from '@/db/repositories/food-images';
 import * as nutrition from '@/db/repositories/nutrition';
 import {
-  findMealClash, groupTargetChanges, round1, todayKey, type MealClash, type TargetHistory,
+  findMealClash, groupTargetChanges, planImage, round1, todayKey, type MealClash,
+  type TargetHistory,
 } from '@/lib';
 import { categoryColors } from '@/theme';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
@@ -49,11 +52,47 @@ export function useFoods(): Food[] {
   return useMemo(() => nutrition.assembleFoods(rows, values), [rows, values]);
 }
 
+/**
+ * The photo a food form ends up with, as the name the database keeps.
+ *
+ * The form holds a URI: the stored copy's, one just picked, or none. A picked
+ * one is copied in here, before the row is written. If that copy fails the
+ * food is still saved — with `fallback`, its previous photo — and you are
+ * told, rather than losing everything typed into the form over a photo.
+ */
+function keepImage(uri: string | null, fallback: string | null): string | null {
+  const plan = planImage(uri, foodImages.foodImageFolderUri());
+  if (plan.kind === 'none') return null;
+  if (plan.kind === 'stored') return plan.name;
+  try {
+    return foodImages.storeFoodImage(plan.source);
+  } catch (cause) {
+    Alert.alert(
+      'The photo could not be saved',
+      `${fallback ? 'The food kept its previous photo.' : 'The food was saved without one.'} `
+        + (cause instanceof Error ? cause.message : String(cause)),
+    );
+    return fallback;
+  }
+}
+
+function addFood(
+  name: string, per100g: Record<string, number>, imageUri: string | null, note?: string,
+): string {
+  return nutrition.addFood(name, per100g, keepImage(imageUri, null), note);
+}
+
+function updateFood(
+  id: string, name: string, per100g: Record<string, number>, imageUri: string | null, note?: string,
+): void {
+  nutrition.updateFood(id, name, per100g, keepImage(imageUri, foodImages.foodImageName(id)), note);
+}
+
 export function useFoodActions() {
   return useMemo(
     () => ({
-      addFood: nutrition.addFood,
-      updateFood: guard(nutrition.updateFood),
+      addFood,
+      updateFood: guard(updateFood),
       removeFood: guard(nutrition.removeFood),
       restoreFood: guard(nutrition.restoreFood),
     }),

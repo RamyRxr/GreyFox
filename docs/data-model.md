@@ -240,7 +240,7 @@ place:
 
 ```
 name          TEXT      NOT NULL
-image_uri     TEXT                 -- filename once media is persisted
+image_uri     TEXT                 -- the copy's file name in food-images/, never a path
 ```
 
 Values live in a child table so a field added later needs no migration:
