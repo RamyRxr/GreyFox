@@ -12,12 +12,14 @@ import {
 import { MarkPanel, measure } from '@/components/gym/mark-panel';
 import { SetCard } from '@/components/gym/set-card';
 import {
-  emptyDraftSet, emptyPart, toWorkoutSets, useExercise, useExerciseHistory,
-  useExerciseMedia, useGymActions, useMeasurementBasis, useMuscleGroups,
-  useWorkoutEntry,
+  toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
+  useMeasurementBasis, useMuscleGroups, useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { countSets, formatRest, isWeightRecord, parseNumber, plural, relativeDay } from '@/lib';
+import {
+  countSets, formatRest, isWeightRecord, parseNumber, plural, relativeDay, withNewPart,
+  withNewSet, withoutPart, withoutSet, withPartValue, withRepeat,
+} from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftPart, MeasurementKind, WorkoutSet } from '@/types';
 
@@ -96,16 +98,12 @@ export default function SetLoggerScreen() {
   const group = groups.find((item) => item.id === exercise.muscleGroupId);
   const thumb = media.find((item) => item.kind === 'image');
 
+  /*
+    What a set is, and how it changes, lives in `lib/draft-sets` — tested
+    there. This screen only says which change the tap asked for.
+  */
   const update = (index: number, partIndex: number, key: keyof DraftPart, text: string) => {
-    setWorkoutSets(exerciseId, sets.map((set, i) => (
-      i === index
-        ? {
-            parts: set.parts.map((part, p) => (
-              p === partIndex ? { ...part, [key]: text } : part
-            )),
-          }
-        : set
-    )));
+    setWorkoutSets(exerciseId, withPartValue(sets, index, partIndex, key, text));
 
     if (key !== 'weightKg') return;
     const weight = parseNumber(text);
@@ -116,49 +114,16 @@ export default function SetLoggerScreen() {
     }
   };
 
-  /**
-   * A new set starts empty.
-   *
-   * It used to copy the previous one, which looked helpful and was not: the
-   * numbers were already filled in, so a set you had not done yet counted as
-   * logged, and correcting them meant clearing a field before typing.
-   *
-   * What replaced it is a *placeholder* of the same numbers plus a one-tap
-   * repeat chip — the suggestion is visible, but nothing is recorded until it
-   * is chosen. Adding a set also does not start the rest timer: rest begins
-   * when the bar is racked, not when the number is typed.
-   */
-  const addSet = () => setWorkoutSets(exerciseId, [...sets, emptyDraftSet()]);
-
-  const removeSet = (index: number) =>
-    setWorkoutSets(exerciseId, sets.filter((_, i) => i !== index));
-
-  /**
-   * Adds a drop to a set that has already been done.
-   *
-   * **This is one set, not two.** Stripping a plate and going again without
-   * racking the bar is a single set with two pieces of work in it, and logging
-   * it as two sets says something that did not happen: it claims a rest
-   * between them, and it makes a five-set session read as ten. So the parts
-   * live inside the set, share its number, and the chart draws them as one
-   * bar in two shades.
-   */
-  const addPart = (index: number) =>
-    setWorkoutSets(exerciseId, sets.map((set, i) => (
-      i === index ? { parts: [...set.parts, emptyPart()] } : set
-    )));
-
-  /** Removing the only part would leave a set with nothing in it, so it goes. */
-  const removePart = (index: number, partIndex: number) => {
-    const set = sets[index];
-    if (!set || set.parts.length <= 1) {
-      removeSet(index);
-      return;
-    }
-    setWorkoutSets(exerciseId, sets.map((item, i) => (
-      i === index ? { parts: item.parts.filter((_, p) => p !== partIndex) } : item
-    )));
-  };
+  /*
+    Adding a set does not start the rest timer: rest begins when the bar is
+    racked, not when a number is typed.
+  */
+  const addSet = () => setWorkoutSets(exerciseId, withNewSet(sets));
+  const removeSet = (index: number) => setWorkoutSets(exerciseId, withoutSet(sets, index));
+  /* A drop belongs to the set it was dropped from — see `withNewPart`. */
+  const addPart = (index: number) => setWorkoutSets(exerciseId, withNewPart(sets, index));
+  const removePart = (index: number, partIndex: number) =>
+    setWorkoutSets(exerciseId, withoutPart(sets, index, partIndex));
 
   /*
     What to offer for the next set: the top set of the last session, or — once
@@ -171,21 +136,7 @@ export default function SetLoggerScreen() {
 
   /** Fills a set's first part from the suggestion, so a repeat is one tap. */
   const repeatInto = (index: number) => {
-    if (!suggestion) return;
-    setWorkoutSets(exerciseId, sets.map((set, i) => (
-      i === index
-        ? {
-            parts: set.parts.map((part, p) => (
-              p === 0
-                ? {
-                    reps: String(suggestion.reps),
-                    weightKg: bodyweight ? '' : String(suggestion.weightKg),
-                  }
-                : part
-            )),
-          }
-        : set
-    )));
+    if (suggestion) setWorkoutSets(exerciseId, withRepeat(sets, index, suggestion, bodyweight));
   };
 
   return (

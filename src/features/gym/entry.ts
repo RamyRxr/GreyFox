@@ -1,7 +1,5 @@
 import { groupSets, parseNumber, plural, topSetKg, volumeKg } from '@/lib';
-import type {
-  DraftPart, DraftSet, MeasurementKind, WorkoutEntry, WorkoutSet,
-} from '@/types';
+import type { MeasurementKind, WorkoutEntry, WorkoutSet } from '@/types';
 
 /**
  * What a half-typed entry means, as pure functions.
@@ -55,16 +53,6 @@ export function toWorkoutSets(entry: WorkoutEntry | undefined): WorkoutSet[] {
   }
 
   return out;
-}
-
-/** One empty part — what a new set, and a new drop, both start as. */
-export function emptyPart(): DraftPart {
-  return { reps: '', weightKg: '' };
-}
-
-/** One empty set. */
-export function emptyDraftSet(): DraftSet {
-  return { parts: [emptyPart()] };
 }
 
 /** An exercise is finished if it was marked done, or if it carries sets. */
