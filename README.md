@@ -117,6 +117,7 @@ Never edit them by hand; change `app.json` instead.
 | `npx tsc --noEmit` | Typecheck |
 | `npm run check:theme` | Fail if any file outside `src/theme/` holds a raw colour |
 | `npx drizzle-kit generate` | Generate a migration after editing the schema |
+| `node scripts/make-test-data.mjs` | Write `greyfox-test-data.db`: eight weeks of test data to import on a phone (Settings → Backup → Import). It replaces what the app holds |
 | `node scripts/make-icons.mjs` | Redraw the app icons from the logo (see the script for its one-off install) |
 
 `npm run android` also exists, but it builds on your own machine and needs the
