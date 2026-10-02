@@ -95,6 +95,8 @@ interface Props<T> {
    * field and belongs to the list.
    */
   headActions?: ReactNode;
+  /** Floats over the list — the Undo after deleting a row. See `WindowFrame`. */
+  overlay?: ReactNode;
 }
 
 /**
@@ -122,7 +124,7 @@ export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
   placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
   onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit', subtitle,
-  headActions,
+  headActions, overlay,
 }: Props<T>) {
   const styles = useStyles();
 
@@ -205,6 +207,7 @@ export function BrowseSheet<T>({
         actions={headActions}
         header={header}
         footer={footer}
+        overlay={overlay}
       >
         {body}
       </WindowFrame>
@@ -219,6 +222,7 @@ export function BrowseSheet<T>({
       footer={footer}
       onClose={close}
       header={header}
+      overlay={overlay}
     >
       {body}
     </SheetFrame>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import {
@@ -37,6 +37,8 @@ interface Props {
   onTogglePinExercise: (id: string) => void;
   onRemoveExercise: (id: string) => void;
   onAddExercises: () => void;
+  /** Floats over the window — the Undo after removing an exercise. */
+  overlay?: ReactNode;
 }
 
 /**
@@ -56,7 +58,7 @@ export function TemplateDetailSheet({
   visible, template, exercisesById, defaultRestSeconds, history,
   pinnedExerciseIds, lastPerformed, bestSets,
   onClose, onEditDetails, onOpenExercise, onEditExercise,
-  onTogglePinExercise, onRemoveExercise, onAddExercises,
+  onTogglePinExercise, onRemoveExercise, onAddExercises, overlay,
 }: Props) {
   const styles = useStyles();
 
@@ -112,6 +114,7 @@ export function TemplateDetailSheet({
       title={template.name}
       subtitle={`${template.exerciseIds.length} ${plural(template.exerciseIds.length, 'exercise')}`}
       onClose={close}
+      overlay={overlay}
       actions={
         <Pressable
           onPress={() => setEditing((current) => !current)}

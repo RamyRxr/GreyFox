@@ -262,6 +262,20 @@ export default function GymSettingsScreen() {
     />
   );
 
+  /*
+    One Undo, shown wherever the delete happened. Each window below is its own
+    native layer, so a bar left only on the page sat underneath whichever one
+    was open — dimmed, and out of reach. Handed to those windows as well, it
+    is drawn on top of the one you are in.
+  */
+  const undoBar = (
+    <UndoBar
+      message={undo?.message ?? null}
+      onUndo={() => { undo?.restore(); setUndo(null); }}
+      onDismiss={() => setUndo(null)}
+    />
+  );
+
   return (
     <>
       <Screen>
@@ -387,6 +401,7 @@ export default function GymSettingsScreen() {
         }
         renderItem={(template) => renderTemplate(template)}
         placeholder="Search templates or exercises"
+        overlay={undoBar}
       />
 
       {/*
@@ -417,6 +432,7 @@ export default function GymSettingsScreen() {
         placeholder="Search exercises"
         emptyHint="No exercise in this group matches that."
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
+        overlay={undoBar}
         /*
           Beside the search, not under the list.
 
@@ -476,6 +492,7 @@ export default function GymSettingsScreen() {
           });
         }}
         onAddExercises={() => setPickerOpen(true)}
+        overlay={undoBar}
       />
 
       <ExercisePicker
@@ -566,11 +583,7 @@ export default function GymSettingsScreen() {
         onDismiss={() => setConfirmDeleteGroup(null)}
       />
 
-      <UndoBar
-        message={undo?.message ?? null}
-        onUndo={() => { undo?.restore(); setUndo(null); }}
-        onDismiss={() => setUndo(null)}
-      />
+      {undoBar}
     </>
   );
 }

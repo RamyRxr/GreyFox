@@ -55,6 +55,15 @@ interface Props {
    * the one thing a virtualised list exists not to do.
    */
   scroll?: boolean;
+  /**
+   * Floats over the window rather than inside it — the Undo after a delete.
+   *
+   * A Modal is its own native window, so anything the page renders beside
+   * this one is drawn *underneath* it: an Undo bar left on the page was dimmed
+   * behind the backdrop and could not be tapped, exactly when the delete that
+   * raised it had happened in here.
+   */
+  overlay?: ReactNode;
   children: ReactNode;
 }
 
@@ -75,7 +84,8 @@ interface Props {
  * these, and a mistimed tap should not throw it away. The X does that.
  */
 export function WindowFrame({
-  visible, title, subtitle, onClose, size = 'fit', actions, header, footer, scroll = true, children,
+  visible, title, subtitle, onClose, size = 'fit', actions, header, footer, scroll = true, overlay,
+  children,
 }: Props) {
   const styles = useStyles();
 
@@ -200,6 +210,7 @@ export function WindowFrame({
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
         </View>
+        {overlay}
       </Animated.View>
     </Modal>
   );

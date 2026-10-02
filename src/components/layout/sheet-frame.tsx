@@ -33,6 +33,11 @@ interface Props {
    * that comes of animating the same arrival twice.
    */
   inline?: boolean;
+  /**
+   * Floats over the sheet — the Undo after a delete. The sheet is its own
+   * native window, so an Undo bar left on the page would sit underneath it.
+   */
+  overlay?: ReactNode;
   children: ReactNode;
 }
 
@@ -49,7 +54,7 @@ interface Props {
  * not dismiss it.
  */
 export function SheetFrame({
-  visible, title, subtitle, onClose, action, header, footer, inline, children,
+  visible, title, subtitle, onClose, action, header, footer, inline, overlay, children,
 }: Props) {
   const styles = useStyles();
 
@@ -163,6 +168,7 @@ export function SheetFrame({
         </ScrollView>
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {overlay}
       </View>
   );
 

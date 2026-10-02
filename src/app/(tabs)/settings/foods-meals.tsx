@@ -182,6 +182,20 @@ export default function FoodsMealsSettingsScreen() {
     />
   );
 
+  /*
+    One Undo, shown wherever the delete happened. Each window below is its own
+    native layer, so a bar left only on the page sat underneath whichever one
+    was open — dimmed, and out of reach. Handed to those windows as well, it
+    is drawn on top of the one you are in.
+  */
+  const undoBar = (
+    <UndoBar
+      message={undo?.message ?? null}
+      onUndo={() => { undo?.restore(); setUndo(null); }}
+      onDismiss={() => setUndo(null)}
+    />
+  );
+
   return (
     <>
     <Screen>
@@ -289,6 +303,7 @@ export default function FoodsMealsSettingsScreen() {
       searchText={(food) => food.name}
       renderItem={(food) => renderFood(food)}
       placeholder="Search foods"
+      overlay={undoBar}
     />
 
     <BrowseSheet
@@ -310,6 +325,7 @@ export default function FoodsMealsSettingsScreen() {
       }
       renderItem={(meal) => renderMeal(meal)}
       placeholder="Search meals or ingredients"
+      overlay={undoBar}
     />
 
     <FoodDetailSheet
@@ -353,11 +369,7 @@ export default function FoodsMealsSettingsScreen() {
       onAddField={addField}
     />
 
-    <UndoBar
-      message={undo?.message ?? null}
-      onUndo={() => { undo?.restore(); setUndo(null); }}
-      onDismiss={() => setUndo(null)}
-    />
+    {undoBar}
     </>
   );
 }
