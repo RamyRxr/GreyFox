@@ -20,7 +20,7 @@ export function HoursSection({
 }: SectionProps & { categories: HourCategory[] }) {
   const styles = useStyles();
 
-  const { labels } = axisFor(data);
+  const { labels } = axisFor(data.buckets);
 
   const visible = categories
     .filter((category) => category.showOnGraph && data.hoursByCategory[category.id])

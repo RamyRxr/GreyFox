@@ -16,7 +16,7 @@ export function GymSection({
 }: SectionProps & { onOpenDay: (index: number) => void }) {
   const styles = useGraphStyles();
 
-  const { labels, barWidth, barSpacing } = axisFor(data);
+  const { labels, barWidth, barSpacing } = axisFor(data.timeBuckets);
 
   // Minutes, in tens. A session is remembered as "about forty minutes", not as
   // 0.7 of an hour, so the axis speaks the same language the user does.
@@ -33,10 +33,11 @@ export function GymSection({
     frontColor: day.exercises === 0 ? colors.inset : colors.today,
   }));
 
-  const totalMinutes = data.gym.reduce((sum, day) => sum + day.minutes, 0);
-  const totalExercises = data.gym.reduce((sum, day) => sum + day.exercises, 0);
-  const totalKg = data.gym.reduce((sum, day) => sum + day.kg, 0);
-  const gymSessions = data.gym.filter((day) => day.minutes > 0).length;
+  // Counted over the period's dates, not added up from the bars — see
+  // `gymTotals` for what adding up the bars used to report.
+  const {
+    minutes: totalMinutes, exercises: totalExercises, kg: totalKg, sessions: gymSessions,
+  } = data.gymTotals;
 
   const peakMinutes = Math.max(...hourBars.map((bar) => bar.value), 1);
   // Rounded up to a clean multiple of ten, capped at a sensible ceiling so the
@@ -157,7 +158,7 @@ export function GymSection({
 
       <StatRow>
         <StatTile value={formatMinutes(totalMinutes)} label="time trained" accent />
-        <StatTile value={String(gymSessions)} label="sessions" />
+        <StatTile value={String(gymSessions)} label={plural(gymSessions, 'session')} />
         <StatTile value={formatKg(totalKg)} label="volume" />
       </StatRow>
     </>

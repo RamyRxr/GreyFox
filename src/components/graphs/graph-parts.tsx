@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { GearIcon } from 'phosphor-react-native';
 
 import { PressableScale } from '../ui/pressable-scale';
-import type { PeriodData } from '@/features/home';
+import type { PeriodBucket, PeriodData } from '@/features/home';
 import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
@@ -62,10 +62,15 @@ export interface SectionProps {
   onNow: () => void;
 }
 
-/** Axis labels only where they fit — a month is 31 bars wide. */
-export function axisFor(data: PeriodData) {
-  const labels = data.buckets.map((bucket) => (bucket.showLabel ? bucket.label : ''));
-  const dense = data.buckets.length > 14;
+/**
+ * Axis labels only where they fit — a month is 31 bars wide.
+ *
+ * Given the bars rather than the period, because Hours draws `buckets` and
+ * every other section draws `timeBuckets`, and the two differ in the day view.
+ */
+export function axisFor(buckets: PeriodBucket[]) {
+  const labels = buckets.map((bucket) => (bucket.showLabel ? bucket.label : ''));
+  const dense = buckets.length > 14;
   return { labels, barWidth: dense ? 6 : 18, barSpacing: dense ? 3 : 16 };
 }
 
@@ -83,8 +88,14 @@ export function unitName(unit: string): string {
   return unit;
 }
 
+/** What one of Hours' bars is: a category in the day view. */
 export function unitFor(view: GraphView): string {
   return view === 'year' ? 'month' : view === 'day' ? 'category' : 'day';
+}
+
+/** What one bar is everywhere else, where the day view is the day itself. */
+export function timeUnitFor(view: GraphView): string {
+  return view === 'year' ? 'month' : 'day';
 }
 
 /** The span a chart covers, for a sentence rather than a switch label. */

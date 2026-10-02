@@ -1,0 +1,202 @@
+import type {
+  CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
+} from '@/types';
+
+import { buildPeriodData, type PeriodInputs } from '../period-data';
+
+/**
+ * The Graphs tab's arithmetic.
+ *
+ * The Gym and Cardio sections used to add up their own bars. In the day view
+ * every bar was an hour category carrying the same date, so with three
+ * categories a 45-minute session read as 2 h 15 m, three sessions and three
+ * times the volume — and in the year view "sessions" counted months trained.
+ * Nothing threw; the numbers were simply three times too big. These pin the
+ * totals to the dates, so no grouping of bars can change them.
+ *
+ * Today is fixed at Friday 2026-10-02, weeks start on Monday, and the history
+ * is small enough to count by hand:
+ *
+ *   2026-08-01  run 10 km in 50 min
+ *   2026-09-10  workout, 30 min, 1 exercise · run 3 km in 20 min
+ *   2026-09-30  workout, 45 min, 3 exercises · run 5 km in 30 min · 2,450 kcal
+ */
+
+const TODAY = '2026-10-02';
+const STAMP = '2026-08-01T00:00:00.000Z';
+
+const entity = (id: string) => ({ id, createdAt: STAMP, updatedAt: STAMP, deletedAt: null });
+
+const category = (id: string, sortOrder: number): HourCategory => ({
+  ...entity(id),
+  name: id,
+  color: 'blue',
+  showOnGraph: true,
+  showTargetOnGraph: false,
+  sortOrder,
+  archivedAt: null,
+});
+
+const kcal: NutritionField = {
+  ...entity('kcal'),
+  name: 'Kcal',
+  unit: 'kcal',
+  color: 'blue',
+  showOnGraph: true,
+  showTargetOnGraph: false,
+  showOnToday: true,
+  sortOrder: 0,
+  archivedAt: null,
+};
+
+const workout = (date: DateKey, minutes: number, exercises: number): WorkoutSession => ({
+  date,
+  templateName: null,
+  minutes,
+  entries: Array.from({ length: exercises }, (_, index) => ({
+    exerciseId: `ex${index}`,
+    name: `Exercise ${index}`,
+    sets: [],
+    note: '',
+  })),
+});
+
+const run = (sessionDate: DateKey, km: number, minutes: number): CardioSession => ({
+  ...entity(`run-${sessionDate}`),
+  cardioTypeId: 'running',
+  sessionDate,
+  status: 'completed',
+  startedAt: `${sessionDate}T07:00:00.000Z`,
+  endedAt: null,
+  title: null,
+  durationSeconds: minutes * 60,
+  distanceM: km * 1000,
+  calories: null,
+  notes: null,
+  targetDistanceM: null,
+  targetDurationSeconds: null,
+  targetCalories: null,
+  targetPaceSPerKm: null,
+});
+
+const breakfast: Meal = { id: 'm1', name: 'Day', description: '', values: { kcal: 2450 }, items: [] };
+
+/** Volume per session, keyed by date — the real one needs the exercise library. */
+const VOLUME: Record<DateKey, number> = { '2026-09-10': 1200, '2026-09-30': 2976 };
+
+const input: PeriodInputs = {
+  // Three categories: the old day view counted everything three times.
+  categories: [category('Dev', 0), category('Sleep', 1), category('Gym', 2)],
+  fields: [kcal],
+  hourTargets: {},
+  nutritionTargets: {},
+  hourEntries: {},
+  meals: { '2026-09-30': [breakfast] },
+  gymMinutes: {},
+  workoutHistory: [workout('2026-09-10', 30, 1), workout('2026-09-30', 45, 3)],
+  volumeOf: (session) => VOLUME[session.date] ?? 0,
+  sessions: [run('2026-08-01', 10, 50), run('2026-09-10', 3, 20), run('2026-09-30', 5, 30)],
+  weekStartsOn: 1,
+  today: TODAY,
+};
+
+/** Each view, positioned on the period that holds 2026-09-30. */
+const ON_SEP_30: [GraphView, number][] = [['day', -2], ['week', 0], ['month', -1], ['year', 0]];
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+describe('buildPeriodData — the day view', () => {
+  const data = buildPeriodData('day', -2, input);
+
+  it('counts one 45-minute session once, whatever the number of categories', () => {
+    expect(data.dates).toEqual(['2026-09-30']);
+    expect(data.gymTotals).toEqual({ minutes: 45, kg: 2976, exercises: 3, sessions: 1 });
+  });
+
+  it('counts one 5 km run once', () => {
+    expect(data.cardioTotals).toEqual({ km: 5, activeDays: 1, seconds: 1800, meters: 5000 });
+  });
+
+  it('keeps one bar per category for Hours and one bar for the day for everything else', () => {
+    expect(data.buckets.map((bucket) => bucket.label)).toEqual(['Dev', 'Sle', 'Gym']);
+    expect(data.timeBuckets).toEqual([
+      { label: 'Sep 30', showLabel: true, dates: ['2026-09-30'] },
+    ]);
+    expect(data.gym).toHaveLength(1);
+    expect(data.cardioKm).toEqual([5]);
+    expect(data.nutritionByField.kcal).toEqual([2450]);
+  });
+});
+
+describe('buildPeriodData — the year view', () => {
+  const data = buildPeriodData('year', 0, input);
+
+  it('counts sessions as days trained, not months trained', () => {
+    // Both workouts are in September, so counting months would say 1.
+    expect(data.gymTotals).toEqual({ minutes: 75, kg: 4176, exercises: 4, sessions: 2 });
+  });
+
+  it('counts active days, not active months', () => {
+    // Three days of running across two months.
+    expect(data.cardioTotals).toEqual({ km: 18, activeDays: 3, seconds: 6000, meters: 18000 });
+  });
+});
+
+describe('buildPeriodData — the pace is the period\'s own', () => {
+  it('uses only the sessions inside the period', () => {
+    // Only the 5 km in 30 min falls in the week of Sep 28. Every session ever
+    // recorded would be 18 km in 100 min instead.
+    const week = buildPeriodData('week', 0, input);
+    expect(week.cardioTotals.seconds).toBe(1800);
+    expect(week.cardioTotals.meters).toBe(5000);
+  });
+
+  it('is empty in a period with no sessions', () => {
+    const quiet = buildPeriodData('week', -2, input);
+    expect(quiet.cardioTotals).toEqual({ km: 0, activeDays: 0, seconds: 0, meters: 0 });
+  });
+});
+
+describe('buildPeriodData — the bars and the totals agree', () => {
+  it.each(ON_SEP_30)('the %s view\'s bars cover every date exactly once', (view, offset) => {
+    const data = buildPeriodData(view, offset, input);
+    expect(data.timeBuckets.flatMap((bucket) => bucket.dates)).toEqual(data.dates);
+  });
+
+  it.each(ON_SEP_30)('the %s view\'s bars add up to its totals', (view, offset) => {
+    const data = buildPeriodData(view, offset, input);
+    expect(sum(data.gym.map((bar) => bar.minutes))).toBe(data.gymTotals.minutes);
+    expect(sum(data.gym.map((bar) => bar.kg))).toBe(data.gymTotals.kg);
+    expect(sum(data.gym.map((bar) => bar.exercises))).toBe(data.gymTotals.exercises);
+    expect(sum(data.cardioKm)).toBeCloseTo(data.cardioTotals.km, 5);
+  });
+
+  it('reports the one session of that week the same in the day and week views', () => {
+    const day = buildPeriodData('day', -2, input).gymTotals;
+    const week = buildPeriodData('week', 0, input).gymTotals;
+    expect(week).toEqual(day);
+  });
+
+  it('adds the earlier session in once the month view reaches it', () => {
+    expect(buildPeriodData('month', -1, input).gymTotals)
+      .toEqual({ minutes: 75, kg: 4176, exercises: 4, sessions: 2 });
+  });
+});
+
+describe('buildPeriodData — the period before', () => {
+  it('compares a day with the day before it', () => {
+    const data = buildPeriodData('day', -2, input);
+    expect(data.previous).toEqual({ hours: 0, gymKg: 0, cardioKm: 0 });
+  });
+
+  it('compares a month with the month before it', () => {
+    // September against August: August had the 10 km run and no workout.
+    const data = buildPeriodData('month', -1, input);
+    expect(data.previous).toEqual({ hours: 0, gymKg: 0, cardioKm: 10 });
+  });
+
+  it('cannot go forward from the current period', () => {
+    expect(buildPeriodData('week', 0, input).canGoForward).toBe(false);
+    expect(buildPeriodData('week', -1, input).canGoForward).toBe(true);
+  });
+});

@@ -9,6 +9,7 @@ export * from './delta';
 export * from './draft-sets';
 export * from './format';
 export * from './gps';
+export * from './period-data';
 export * from './periods';
 export * from './records';
 export * from './sets';

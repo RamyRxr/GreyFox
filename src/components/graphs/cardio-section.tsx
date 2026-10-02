@@ -8,33 +8,27 @@ import { SectionDivider } from '../layout/section-divider';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import { DeltaChip } from '../ui/delta-chip';
 import { EmptyState } from '../ui/empty-state';
-import { axisFor, unitFor, useGraphStyles, type SectionProps } from './graph-parts';
-import { formatPace, paceSecondsPerKm } from '@/lib';
+import { axisFor, useGraphStyles, type SectionProps } from './graph-parts';
+import { formatPace, paceSecondsPerKm, plural } from '@/lib';
 import { chart, colors } from '@/theme';
 
 export function CardioSection({
-  data, view, offset, sessions, onView, onStep, onNow, onOpenDay,
-}: SectionProps & {
-  sessions: { durationSeconds: number; distanceM: number }[];
-  onOpenDay: (index: number) => void;
-}) {
+  data, view, offset, onView, onStep, onNow, onOpenDay,
+}: SectionProps & { onOpenDay: (index: number) => void }) {
   const styles = useGraphStyles();
 
-  const { labels, barWidth, barSpacing } = axisFor(data);
+  const { labels, barWidth, barSpacing } = axisFor(data.timeBuckets);
 
   const bars = data.cardioKm.map((km, index) => ({
     value: km,
     label: labels[index],
     frontColor: km > 0 ? colors.accent : colors.inset,
   }));
-  const total = data.cardioKm.reduce((sum, km) => sum + km, 0);
-  const activeDays = data.cardioKm.filter((km) => km > 0).length;
-
-  // Average pace across the whole period, not the mean of each session's pace —
-  // averaging ratios would weight a 2 km jog as heavily as a 20 km run.
-  const totalSeconds = sessions.reduce((sum, s) => sum + s.durationSeconds, 0);
-  const totalMeters = sessions.reduce((sum, s) => sum + s.distanceM, 0);
-  const avgPace = paceSecondsPerKm(totalSeconds, totalMeters);
+  // Counted over the period's dates, not added up from the bars. The pace is
+  // this period's sessions only: it used to be every session ever recorded,
+  // so it read the same whichever week you were looking at.
+  const { km: total, activeDays, seconds, meters } = data.cardioTotals;
+  const avgPace = paceSecondsPerKm(seconds, meters);
 
   const peak = Math.max(...data.cardioKm, 1);
   const maxValue = Math.max(2, Math.ceil(peak / 2) * 2);
@@ -101,7 +95,7 @@ export function CardioSection({
 
       <StatRow>
         <StatTile value={total.toFixed(1)} label="km total" accent />
-        <StatTile value={String(activeDays)} label={`active ${unitFor(view)}s`} />
+        <StatTile value={String(activeDays)} label={`active ${plural(activeDays, 'day')}`} />
         <StatTile value={formatPace(avgPace)} label="avg min/km" />
       </StatRow>
     </>

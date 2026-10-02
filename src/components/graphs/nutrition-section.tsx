@@ -7,7 +7,7 @@ import { PeriodNav } from '../layout/period-nav';
 import { SectionDivider } from '../layout/section-divider';
 import { EmptyState } from '../ui/empty-state';
 import {
-  axisFor, ChartHeading, GraphSettingsButton, MAX_SERIES, periodWord, totalsLabel, unitFor,
+  axisFor, ChartHeading, GraphSettingsButton, MAX_SERIES, periodWord, timeUnitFor, totalsLabel,
   unitName, type SectionProps,
 } from './graph-parts';
 import type { PeriodData } from '@/features/home';
@@ -30,7 +30,7 @@ import type { GraphView, NutritionField } from '@/types';
 export function NutritionSection({
   data, view, offset, fields, onView, onStep, onNow,
 }: SectionProps & { fields: NutritionField[] }) {
-  const { labels } = axisFor(data);
+  const { labels } = axisFor(data.timeBuckets);
 
   const visible = fields.filter(
     (field) => field.showOnGraph && data.nutritionByField[field.id],
@@ -69,7 +69,7 @@ export function NutritionSection({
 
       {unitGroups.length === 0 ? (
         <Card>
-          <CardLabel>By {unitFor(view)}</CardLabel>
+          <CardLabel>By {timeUnitFor(view)}</CardLabel>
           <EmptyState
             title="Nothing to chart yet"
             hint="Turn a value on under Settings → Food."
@@ -138,13 +138,13 @@ function UnitChart({
   return (
     <Card>
       <ChartHeading
-        title={`${unitName(group.unit)} per ${unitFor(view)}`}
+        title={`${unitName(group.unit)} per ${timeUnitFor(view)}`}
         caption={`${plotted.map((field) => field.name).join(', ')} — measured in ${group.unit}, across this ${periodWord(view)}.`}
         action={<GraphSettingsButton label="nutrition" />}
       />
       <TrendChart
         labels={labels}
-        tooltipLabels={data.buckets.map((bucket) => bucket.label)}
+        tooltipLabels={data.timeBuckets.map((bucket) => bucket.label)}
         series={trend}
         unit={group.unit === 'kcal' ? '' : group.unit}
       />

@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { CardioSection } from '@/components/graphs/cardio-section';
@@ -9,11 +8,9 @@ import { HoursSection } from '@/components/graphs/hours-section';
 import { NutritionSection } from '@/components/graphs/nutrition-section';
 import { useHourCategories } from '@/features/hours';
 import { useNutritionFields } from '@/features/nutrition';
-import { useCardioSessions } from '@/features/cardio';
 import { usePeriodData, type PeriodData } from '@/features/home';
 import { useSettings, useStreak } from '@/features/settings';
 import { todayKey } from '@/lib';
-import { makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
 /**
@@ -33,13 +30,10 @@ import type { GraphView } from '@/types';
  * This tab never writes. Every figure is an aggregate computed on read.
  */
 export default function HomeScreen() {
-  const styles = useStyles();
-
   const router = useRouter();
   const streak = useStreak();
   const categories = useHourCategories();
   const fields = useNutritionFields();
-  const sessions = useCardioSessions();
 
   /*
     Four independent cursors, one per section, all following the setting.
@@ -113,7 +107,7 @@ export default function HomeScreen() {
    * year bar covering a whole month means there is nothing single to open.
    */
   const openDay = (data: PeriodData, index: number) => {
-    const dates = data.buckets[index]?.dates;
+    const dates = data.timeBuckets[index]?.dates;
     if (!dates || dates.length !== 1) return;
     router.push(`/home/day/${dates[0]}`);
   };
@@ -167,7 +161,6 @@ export default function HomeScreen() {
         data={cardioData}
         view={cardioView}
         offset={cardioOffset}
-        sessions={sessions}
         onView={(next) => { setCardioView(next); setCardioOffset(0); }}
         onStep={(direction) => setCardioOffset((current) => current + direction)}
         onNow={() => setCardioOffset(0)}
@@ -183,22 +176,6 @@ export default function HomeScreen() {
           onPress={() => router.push(`/home/day/${todayKey()}`)}
         />
       </Card>
-
-      <Text style={styles.note}>
-        Days you have logged are your own. Past days with nothing stored are
-        filled in with a stand-in figure until history is kept — the shapes are
-        stable, those numbers are not yours yet.
-      </Text>
     </Screen>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  note: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 14,
-  },
-}));
