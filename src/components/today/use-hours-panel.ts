@@ -175,3 +175,6 @@ export function useHoursPanel(date: DateKey) {
     targetOf, targetsLocked, maxForNewCategory,
   };
 }
+
+/** Everything the Hours panel reads and writes, as one value. See `HoursPanel`. */
+export type HoursPanelState = ReturnType<typeof useHoursPanel>;

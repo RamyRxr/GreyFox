@@ -149,3 +149,6 @@ export function useNutritionPanel(date: DateKey) {
     fieldTargetOf, fieldTargetsLocked,
   };
 }
+
+/** Everything the Nutrition panel reads and writes, as one value. See `NutritionPanel`. */
+export type NutritionPanelState = ReturnType<typeof useNutritionPanel>;

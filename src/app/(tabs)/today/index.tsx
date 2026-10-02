@@ -2,16 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretRightIcon, CheckIcon, ClockIcon, ForkKnifeIcon, ListChecksIcon,
-  PencilSimpleIcon, ScalesIcon, SneakerMoveIcon,
+  BarbellIcon, CheckIcon, ListChecksIcon, PencilSimpleIcon, ScalesIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import {
-  AddCell, AddCategoryDialog, AddFieldDialog, BodyWeightCard, DayStrip,
-  Grid, GridCell,
-  HeroStreak, MealsSheet, PanelCard, PanelDivider, PressableScale, ProgressBars,
-  Screen, ScreenHeader,
-  SectionDivider, StackedBar,
+  AddCategoryDialog, AddFieldDialog, BodyWeightCard, DayStrip, HeroStreak, HoursPanel,
+  MealsSheet, NutritionPanel, PressableScale, Screen, ScreenHeader, SectionDivider,
   TaskReader, TodoCard, UnitPicker, useHoursPanel, useNutritionPanel,
 } from '@/components';
 import { useBodyWeights, useSetBodyWeight, useWeightTrend } from '@/features/body';
@@ -22,9 +18,7 @@ import {
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
 import { useActiveRecording, useCardioOn } from '@/features/cardio';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
-import {
-  HOURS_IN_DAY, formatCount, formatFullDate, formatKm, parseNumber, plural, todayKey,
-} from '@/lib';
+import { formatFullDate, formatKm, plural, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey, NutritionField, TodoItem } from '@/types';
 
@@ -75,28 +69,15 @@ export default function TodayScreen() {
   const isFuture = date > todayKey();
 
   /*
-    Two domains, two hooks, and the markup below untouched.
+    The two panels are their own components; their state stays here.
 
-    Each returns the names this screen already used, so extracting the state
-    did not mean re-reading four hundred lines of JSX to check it still
-    matched. The panels' markup stays here because the dialogs that belong to
-    them must render outside `Screen` — see the note above them.
+    The dialogs that belong to them — adding a category or a field, the unit
+    picker, the meals sheet — must render outside `Screen` (see the note above
+    them), and they read the same state the panels do. So the screen holds both
+    hooks and hands each panel the whole of its own.
   */
-  const {
-    categories, hourEntries, setHourEntry, addCategory, archiveCategory, updateCategory,
-    hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
-    hourSegments, totalHours, targetSegments, freeHours, hourRings,
-    targetOf, targetsLocked, maxForNewCategory,
-  } = useHoursPanel(date);
-
-  const {
-    fields, nutritionTotals, meals, addMeal, updateMeal, removeMeal,
-    foods, addFood, savedMeals, addSavedMeal, removeSavedMeal,
-    addField, updateField, setFieldOnToday,
-    nutritionEdit, fieldTargetDrafts, editFieldTarget, closeNutritionEdit,
-    shownFields, gridFields, nutritionRings, unitBars,
-    fieldTargetOf, fieldTargetsLocked,
-  } = useNutritionPanel(date);
+  const hours = useHoursPanel(date);
+  const nutrition = useNutritionPanel(date);
 
   const todos = useTodos(date);
   const addTodo = useAddTodo();
@@ -185,242 +166,22 @@ export default function TodayScreen() {
         onOpenTask={setOpenTask}
       />
 
-      <SectionDivider
-        label="Hours"
-        icon={<ClockIcon size={13} color={colors.textSecondary} />}
-        value={`${totalHours.toFixed(1)} h`}
-        caption="Give the day a shape by setting a target for what matters."
+      <HoursPanel
+        date={date}
+        panel={hours}
+        dimmed={nutrition.nutritionEdit.editing}
+        onAddCategory={() => setDialog('category')}
+        onOpenSettings={() => router.push('/(tabs)/settings/home')}
       />
 
-      {/*
-        No title on the panel — the rule above is the title, and the running
-        total that used to be its subtitle now sits in the rule's own value
-        slot, which is what that slot is for.
-      */}
-      <PanelCard
-        editing={hoursEdit.editing}
-        dimmed={nutritionEdit.editing}
-        onToggleEdit={() => closeHoursEdit(hoursEdit.toggle)}
-        onDiscard={() => closeHoursEdit(hoursEdit.discard)}
-        onSettings={() => router.push('/(tabs)/settings/home')}
-      >
-        {/*
-          One chart, not three swiped between.
-
-          It was a deck: rings, then these bars, then a pie of the day. The two
-          round ones were the better looking and the worse at the only question
-          this panel asks — which am I furthest behind on — because concentric
-          arcs have different circumferences, so two at the same fraction look
-          nothing alike. Every bar here starts in the same place and is the
-          same length.
-        */}
-        <ProgressBars
-          rings={hourRings}
-          title="Your progress in each category"
-          empty="Add a category with a daily target and its progress shows here."
-        />
-
-        {/*
-          The bar is for reading, the grid below is for writing. Several numbers
-          in several boxes have to be read one at a time; the same numbers as
-          proportions of one bar is a single glance.
-        */}
-        {/*
-          Always, not only when there is a second chart under it.
-
-          It reads as the break between what this panel *shows* and what it
-          takes — the charts above, the grid you type into below — and that
-          division is there whether or not today has anything in it. It was
-          conditional in both panels, which meant the two sections were laid
-          out differently depending on the day's data.
-        */}
-        <PanelDivider />
-
-        {totalHours > 0 ? (
-          <View style={styles.barWrap}>
-            <StackedBar
-              segments={hourSegments}
-              total={24}
-              caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
-            />
-          </View>
-        ) : null}
-
-        {/*
-          The day's targets, shown only while editing them. Out of edit mode it
-          would be a second bar saying something the first does not, above a
-          grid that already carries every target beside its value.
-        */}
-        {hoursEdit.editing ? (
-          <View style={styles.barWrap}>
-            <StackedBar
-              segments={targetSegments}
-              total={HOURS_IN_DAY}
-              caption={`${freeHours.toFixed(1)} h of ${HOURS_IN_DAY} still free to aim at`}
-            />
-          </View>
-        ) : null}
-
-        {/*
-          Said once, above the grid, rather than left for the lock icons to
-          explain: the question on a past day is "why won't this take my
-          number", and the answer is a rule rather than a fault.
-        */}
-        {hoursEdit.editing && targetsLocked ? (
-          <Text style={styles.lockedNote}>{LOCKED_GOALS_NOTE}</Text>
-        ) : null}
-
-        <Grid editing={hoursEdit.editing}>
-          {categories.map((category) => (
-            <GridCell
-              key={category.id}
-              label={category.name}
-              color={category.color}
-              unit="h"
-              editing={hoursEdit.editing}
-              onRemove={() => archiveCategory(category.id)}
-              value={valueToText(hourEntries[category.id])}
-              onChangeValue={(text) => {
-                const num = parseNumber(text);
-                if (num !== null || text === '') setHourEntry(category.id, date, num);
-              }}
-              target={targetOf(category.id)}
-              targetText={targetDrafts[category.id] ?? targetToText(targetOf(category.id))}
-              onChangeTarget={(text) => editTarget(category.id, text)}
-              targetRejected={rejectedTargets[category.id]}
-              targetLocked={targetsLocked}
-              onChangeLabel={(text) => updateCategory(category.id, { name: text })}
-            />
-          ))}
-          {hoursEdit.editing ? (
-            <AddCell label="Add category" onPress={() => setDialog('category')} />
-          ) : null}
-        </Grid>
-      </PanelCard>
-
-      <SectionDivider
-        label="Nutrition"
-        icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
-        caption="Set a target for each value and the day tells you where it stands."
-        value={
-          meals.length === 0
-            ? undefined
-            : `${meals.length} ${plural(meals.length, 'meal')}`
-        }
+      <NutritionPanel
+        panel={nutrition}
+        dimmed={hours.hoursEdit.editing}
+        onAddField={() => setDialog('field')}
+        onPickUnit={setUnitPicker}
+        onOpenMeals={() => setMealsOpen(true)}
+        onOpenSettings={() => router.push('/(tabs)/settings/nutrition')}
       />
-
-      {/* No title, for the same reason as Hours above. */}
-      <PanelCard
-        editing={nutritionEdit.editing}
-        dimmed={hoursEdit.editing}
-        onToggleEdit={() => closeNutritionEdit(nutritionEdit.toggle)}
-        onDiscard={() => closeNutritionEdit(nutritionEdit.discard)}
-        onSettings={() => router.push('/(tabs)/settings/nutrition')}
-      >
-        {/*
-          One bar per goal — the same chart Hours draws, for the same reason.
-
-          Note what this is *not*: a single bar divided between the values. 40 g
-          of protein is not a slice of 2,400 kcal, so there is no whole here to
-          divide. These are several independent races, drawn one under another
-          so they can be compared, each to its own finish line.
-
-          The stacked bars further down are the other thing, and only appear
-          where a whole genuinely exists — several values sharing one unit.
-        */}
-        <ProgressBars
-          rings={nutritionRings}
-          title="Your progress in each value"
-          empty="Add a value with a daily target and its progress shows here."
-        />
-
-        {/* Always, and in the same place as Hours. See the note there. */}
-        <PanelDivider />
-
-        {unitBars.map((bar) => (
-          <View key={bar.unit} style={styles.barWrap}>
-            <StackedBar
-              segments={bar.segments}
-              caption={`${formatCount(bar.total, 0)} ${bar.unit} tracked`}
-            />
-          </View>
-        ))}
-
-        {/*
-          These totals are the sum of the day's meals, so the cells open the
-          meal list rather than accepting a number that would have nothing
-          behind it. The target still shows beside the total — reading "40 of
-          160" is the whole point of having set one.
-        */}
-        {nutritionEdit.editing && fieldTargetsLocked ? (
-          <Text style={styles.lockedNote}>{LOCKED_GOALS_NOTE}</Text>
-        ) : null}
-
-        <Grid editing={nutritionEdit.editing} wide>
-          {gridFields.map((field) => (
-            <GridCell
-              key={field.id}
-              label={field.name}
-              color={field.color}
-              // Kcal reads as a bare "1200 / 2500": the unit is already the
-              // field's name, and repeating it says nothing twice.
-              unit={field.unit === 'kcal' ? undefined : field.unit}
-              editing={nutritionEdit.editing}
-              hidden={!field.showOnToday}
-              onToggleHidden={() => setFieldOnToday(field.id, !field.showOnToday)}
-              onChangeLabel={(text) => updateField(field.id, { name: text })}
-              targetText={fieldTargetDrafts[field.id] ?? targetToText(fieldTargetOf(field.id))}
-              onChangeTarget={(text) => editFieldTarget(field.id, text)}
-              targetLocked={fieldTargetsLocked}
-              onPickUnit={() => setUnitPicker(field)}
-              wide
-              readOnly
-              onPress={() => setMealsOpen(true)}
-              target={fieldTargetOf(field.id)}
-              value={
-                nutritionTotals[field.id] === undefined
-                  ? ''
-                  : String(Math.round(nutritionTotals[field.id]))
-              }
-            />
-          ))}
-          {nutritionEdit.editing ? (
-            <AddCell label="Add field" onPress={() => setDialog('field')} />
-          ) : null}
-        </Grid>
-
-        {/*
-          Every value switched off leaves an empty grid, which looks broken
-          rather than tidy. The way back is edit mode, so the note says so.
-        */}
-        {!nutritionEdit.editing && fields.length > 0 && shownFields.length === 0 ? (
-          <Text style={styles.allHidden}>
-            Every value is hidden. Open edit to bring one back.
-          </Text>
-        ) : null}
-
-        <Pressable
-          style={styles.mealsButton}
-          onPress={() => setMealsOpen(true)}
-          accessibilityRole="button"
-        >
-          {/*
-            "Add meal" whether or not there are any.
-
-            It used to read "Meals · 5" once the day had some, which named a
-            place rather than an action — and the button's job never changes:
-            it is how a meal gets added. The count rides alongside as a fact
-            about the day, and the caret says the button opens something
-            rather than acting on the spot.
-          */}
-          <ForkKnifeIcon size={14} color={colors.accent} />
-          <Text style={styles.mealsLabel}>
-            Add meal
-            {meals.length > 0 ? ` · ${meals.length}` : ''}
-          </Text>
-          <CaretRightIcon size={13} color={colors.accent} />
-        </Pressable>
-      </PanelCard>
 
       {/*
         Sessions are only meaningful on the day they happen, so the gym and
@@ -542,18 +303,18 @@ export default function TodayScreen() {
     <MealsSheet
       visible={mealsOpen}
       date={date}
-      fields={fields}
-      meals={meals}
-      foods={foods}
-      savedMeals={savedMeals}
+      fields={nutrition.fields}
+      meals={nutrition.meals}
+      foods={nutrition.foods}
+      savedMeals={nutrition.savedMeals}
       onClose={() => setMealsOpen(false)}
-      onAdd={(name, description, items) => { addMeal(date, name, description, items); }}
-      onUpdate={updateMeal}
-      onRemove={removeMeal}
-      onSaveRecipe={addSavedMeal}
-      onUnsaveRecipe={removeSavedMeal}
-      onAddFood={(name, per100g, imageUri, note) => addFood(name, per100g, imageUri, note)}
-      onAddField={addField}
+      onAdd={(name, description, items) => { nutrition.addMeal(date, name, description, items); }}
+      onUpdate={nutrition.updateMeal}
+      onRemove={nutrition.removeMeal}
+      onSaveRecipe={nutrition.addSavedMeal}
+      onUnsaveRecipe={nutrition.removeSavedMeal}
+      onAddFood={(name, per100g, imageUri, note) => nutrition.addFood(name, per100g, imageUri, note)}
+      onAddField={nutrition.addField}
     />
 
     <TaskReader task={openTask} onClose={() => setOpenTask(null)} />
@@ -562,16 +323,16 @@ export default function TodayScreen() {
       visible={unitPicker !== null}
       label={unitPicker?.name}
       value={unitPicker?.unit ?? 'g'}
-      onPick={(unit) => { if (unitPicker) updateField(unitPicker.id, { unit }); }}
+      onPick={(unit) => { if (unitPicker) nutrition.updateField(unitPicker.id, { unit }); }}
       onClose={() => setUnitPicker(null)}
     />
 
     <AddCategoryDialog
       visible={dialog === 'category'}
-      maxTarget={maxForNewCategory}
+      maxTarget={hours.maxForNewCategory}
       onCancel={() => setDialog(null)}
       onSubmit={(name, color, targetHours) => {
-        addCategory(name, color, targetHours);
+        hours.addCategory(name, color, targetHours);
         setDialog(null);
       }}
     />
@@ -579,27 +340,13 @@ export default function TodayScreen() {
       visible={dialog === 'field'}
       onCancel={() => setDialog(null)}
       onSubmit={(name, unit, color, dailyTarget) => {
-        addField(name, unit, color, dailyTarget);
+        nutrition.addField(name, unit, color, dailyTarget);
         setDialog(null);
       }}
     />
     </>
   );
 }
-
-/** Numbers render as text for the input; absent stays empty, not "0". */
-function valueToText(value: number | undefined): string {
-  return value === undefined ? '' : String(value);
-}
-
-/** A goal as input text. No goal is an empty box, not "0" — they differ. */
-function targetToText(target: number | null): string {
-  return target === null ? '' : String(target);
-}
-
-/** Shown in edit mode on a past day, above each grid whose goals it locks. */
-const LOCKED_GOALS_NOTE =
-  'A past day keeps the goals it had. What you logged can still be changed — to change a goal, open today or a later day.';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -650,56 +397,6 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.accent + '55',
   },
   bodyEditOn: { backgroundColor: t.colors.accent, borderColor: t.colors.accent },
-  /*
-    A chip, not a banner.
-
-    It was the full width of the panel in a filled accent block, which gave the
-    heaviest treatment on the screen to a link — and put a large panel of
-    colour directly under a grid of small coloured cells, where it fought
-    every one of them. Sized to its own words and resting on the panel's own
-    surface, it reads as the way out that it is.
-  */
-  mealsButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    gap: 6,
-    /* Clear of the grid above it: this is a way out of the panel, not its last row. */
-    marginTop: t.spacing.md,
-    marginBottom: 12,
-    paddingVertical: 9,
-    paddingHorizontal: t.spacing.lg,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.inset,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-  },
-  mealsLabel: { ...typography.label, fontSize: 13, color: t.colors.accent, fontWeight: '600' },
-  /* The same quiet caption as `allHidden`: a rule being stated, not an error. */
-  lockedNote: {
-    ...typography.caption,
-    fontSize: 12.5,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    paddingHorizontal: 11,
-    paddingBottom: t.spacing.sm,
-  },
-  allHidden: {
-    ...typography.caption,
-    fontSize: 12.5,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    paddingHorizontal: 11,
-    paddingBottom: t.spacing.sm,
-  },
-  /*
-    Air on both sides of the bar.
-
-    It sits between a chart above and the grid of cells below, and was close
-    enough to both to read as attached to whichever you looked at first.
-  */
-  barWrap: { paddingHorizontal: 12, paddingBottom: t.spacing.lg, paddingTop: t.spacing.md },
   pair: { flexDirection: 'row', gap: t.spacing.sm },
   contextNote: {
     paddingVertical: t.spacing.md,

@@ -88,6 +88,8 @@ export { BodyWeightCard } from './today/body-weight-card';
 export { TaskReader } from './today/task-reader';
 export { useHoursPanel } from './today/use-hours-panel';
 export { useNutritionPanel } from './today/use-nutrition-panel';
+export { HoursPanel } from './today/hours-panel';
+export { NutritionPanel } from './today/nutrition-panel';
 export { FinishedSessionCard } from './gym/finished-session-card';
 export { MediaManager } from './gym/media-manager';
 export { TemplateBrowseHost } from './gym/template-browse-host';
