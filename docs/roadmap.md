@@ -31,14 +31,15 @@ mean one phase now blocks five.
 | 1 | Toolchain, Expo, expo-router, five tabs | **done** |
 | 2 | Drizzle schema, first migration, first-run seed | **done** |
 | 3 | Hours slice end to end | **done** — reads and writes SQLite |
-| 4 | Backup export / import | **done** — export and restore, not yet device-tested |
+| 4 | Backup export / import | **done** — a full restore, food photos included, run on the emulator 2026-10-02 |
 | 5 | Nutrition | **done** — SQLite, confirmed on device 2026-09-17 |
-| 6 | Cardio | **built** — recorder, GPS, screens, calories, run alerts (2026-09-25) · **awaiting the device check on the new build** |
+| 6 | Cardio | **built** — recorder, GPS, screens, calories, run alerts (2026-09-25) · **awaiting the walk on the phone** |
 | 7 | Gym | **done** — SQLite · media stored permanently |
-| 8 | Settings | **done** — SQLite |
-| 9 | iOS pass, store submission | **open** |
+| 8 | Settings | **done** — SQLite · daily log reminder (2026-10-02) |
+| 9 | First preview APK | **next** — the config is ready; see [Ship](#6--ship) |
+| 10 | iOS pass, store submission | **open** |
 
-**24 screens · 31 tables · 13 migrations · 0 lines of mock store · 670 tests in 34 suites · 10 of 10 domains persisted · lint 0.** (Counted 2026-10-02.)
+**24 screens · 31 tables · 14 migrations · 0 lines of mock store · 680 tests in 36 suites · 10 of 10 domains persisted · lint 0.** (Counted 2026-10-02.)
 
 ---
 
@@ -140,7 +141,9 @@ untrusted input this app has. Everything else originates inside it. A malformed
 or hand-edited file must be refused, not half-applied.
 
 **Done when** a backup taken on one install restores onto a fresh one with
-every day, meal and workout intact.
+every day, meal and workout intact. **Run on the emulator, 2026-10-02:** a
+backup made before the reminder columns existed restored over a live database,
+its food photos were written back out, and the next launch migrated it.
 
 ---
 
@@ -169,6 +172,12 @@ trap 5 in [`principles.md`](principles.md).
 
 **Done when** a photo attached to an exercise survives an app update.
 
+**Food photos joined it on 2026-10-02.** They had been storing the picker's
+temporary path itself — exactly the trap this section describes — so a food's
+photo could vanish and no backup carried it. They now copy into
+`food-images/` the same way, through the same helpers (`db/media-files.ts`),
+and the launch copies in any old path whose file is still there.
+
 ---
 
 ## 4 · GPS cardio — **built, awaiting the device check** (2026-09-25)
@@ -193,13 +202,16 @@ MapLibre on OpenFreeMap tiles, so still **no key and no secret**. The route
 question is settled: rows (`cardio_track_points`), with `moving_seconds` and
 `segment` added in `0010`.
 
-**A new development build is needed, and was started 2026-09-25.** The first
-recording crashed the app: `expo-task-manager` schedules a persisted
+**The development build of 2026-09-26 carries all of it.** The first
+recording crashed an older build: `expo-task-manager` schedules a persisted
 JobScheduler job for each batch of fixes, and Android refuses one from an app
 without `RECEIVE_BOOT_COMPLETED`. That permission, `expo-notifications` with
-`POST_NOTIFICATIONS` and `expo-speech` (the run alerts) are all native, so
-none of them exists on the phone until the new build is installed. The
-earlier build from `aca56f7` must not be used to record.
+`POST_NOTIFICATIONS` and `expo-speech` (the run alerts) are all native, which
+is why they needed that build.
+
+**No background-location permission** (removed 2026-10-02). Recording runs as
+a location foreground service, which `expo-location` starts without it, so
+declaring it only made the phone offer "Allow all the time".
 
 **Why it still needs the phone.** Three things cannot be proven in Node:
 - whether Samsung keeps the foreground service alive through ten locked
@@ -259,8 +271,16 @@ Do not chase coverage on form components.
 
 ## 6 · Ship
 
-**What.** `eas build -p android --profile preview`, which produces a URL to
-send people. `eas.json` already carries that profile.
+**What.** `npx eas-cli build -p android --profile preview`, which produces a
+URL to send people. `eas.json` carries that profile, ready:
+
+- each preview build numbers itself one higher (`autoIncrement`), so a new
+  APK always installs over the last one and keeps its data;
+- the build listens on the `preview` **update channel** — a JavaScript-only
+  fix published with `eas update --channel preview` reaches every installed
+  copy at its next launch, with no new APK (README → "Shipping a fix");
+- check the APK's signing certificate before sharing it: every EAS build is
+  signed with the same key, and that is what lets one install over another.
 
 The app icon and splash screen — assets a web app never forces — are **done**
 (2026-09-26): drawn from the header's fox by `scripts/make-icons.mjs`, so the
@@ -285,17 +305,17 @@ bar [`principles.md`](principles.md#done-means) sets, and it is the right one.
 | **TanStack Query** | **Settled 2026-09-16 — not used.** The hooks are written on `useLiveQuery` alone. The reasoning is in [`architecture.md`](architecture.md). Never installed, so there is nothing to remove. |
 | **`date-fns`** | Not installed. `lib/dates.ts` and `lib/periods.ts` are hand-rolled, which the stack plan explicitly warned against for exactly the silent-failure reason above. Verified against 24 assertions by hand. Ratify or reverse. |
 | **Route storage shape** | **Settled — rows**, one per accepted fix (`cardio_track_points`), appendable while a run goes. See [GPS cardio](#4--gps-cardio--built-awaiting-the-device-check-2026-09-25). |
-| **Video capture scope** | Record in-app, or pick from library only. Library-only is much less work and probably enough. |
-| **Forms** | `react-hook-form` was planned for ~10 forms; they are hand-rolled with `useState` and working. Probably leave them — but `zod` is still needed for step 2 regardless. |
+| **Video capture scope** | Record in-app, or pick from library only. Library-only is what exists, and is the recommendation. |
+| **Forms** | `react-hook-form` was planned for ~10 forms; they are hand-rolled with `useState` and working. Recommendation: leave them. `zod` turned out not to be needed for the backup either — opening the file as a database is the stronger check (see step 2). |
 
 ---
 
 ## Deliberately not in v1
 
 Heart rate (needs a watch), AI recommendations, cloud sync, accounts, push
-notifications. Local reminders via `expo-notifications` are in scope but late —
-Expo Go's notification support has shifted across recent SDKs, so this is not a
-quick win and should not be scheduled as one.
+notifications. **Local reminders are in** (2026-10-02): one daily "log today"
+notification, scheduled by the phone at a time set in Settings → General, with
+permission asked only when it is switched on.
 
 The schema is nonetheless **sync-ready** — UUID primary keys, `updated_at` and
 soft deletes on every table — because retrofitting those onto a database full
