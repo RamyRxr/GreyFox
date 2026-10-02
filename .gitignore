@@ -68,9 +68,11 @@ desktop.ini
 
 # Working notes that are not part of the project: task briefs written for
 # individual work sessions, and notes about the tools installed on this
-# computer. Kept on disk, never committed.
-/prompt*.md
-/tools-explanation.md
+# computer. Kept on disk, never committed — in whichever folder they are
+# moved to, which is why none of these is anchored to the root.
+prompts/
+prompt*.md
+tools-explanation.md
 
 # Metro / Expo tooling caches
 .metro-health-check*

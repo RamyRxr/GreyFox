@@ -24,7 +24,7 @@ have never run on a device — those are called out rather than ticked quietly.
 |---|---|
 | Usable as a tracker today | **Yes** — every domain persists, nothing is lost to a kill, and it can be backed up |
 | Feature-complete for **v1** | Close — see the short list below |
-| Feature-complete per [`idea.md`](../idea.md) | **No** — GPS route tracking is v2 |
+| Feature-complete per [`idea.md`](idea.md) | **No** — GPS route tracking is v2 |
 | Shippable | **No** — no icon, no build, never installed as a real app |
 
 The data layer is finished, and GPS is deliberately held back to v2. What is

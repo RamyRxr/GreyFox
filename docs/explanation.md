@@ -7,7 +7,7 @@ This is the **start-here** document. The others go deeper on one thing each:
 
 | Document | What it covers |
 |---|---|
-| [`idea.md`](../idea.md) | The original product scope. Right about the product, out of date about the stack. |
+| [`idea.md`](idea.md) | The original product scope. Right about the product, out of date about the stack. |
 | [`screens.md`](screens.md) | Every screen by name, with its route. The shared vocabulary. |
 | [`architecture.md`](architecture.md) | The layers and the reasoning behind them, in more depth than here. |
 | [`data-model.md`](data-model.md) | Every table and every column, and which screen demanded it. |

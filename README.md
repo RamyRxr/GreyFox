@@ -159,7 +159,7 @@ There is no cloud copy. Nothing is uploaded anywhere, by anyone, ever — which 
 | [`docs/design-system.md`](docs/design-system.md) | Tokens, headers, and the visual rules. |
 | [`docs/theming.md`](docs/theming.md) | The light and dark palettes, the data colours, and the contrast figures behind them. |
 | [`docs/roadmap.md`](docs/roadmap.md) | What is done, what is left, and why each step comes when it does. |
-| [`idea.md`](idea.md) | The original product scope. Right about the product, out of date about the stack. |
+| [`docs/idea.md`](docs/idea.md) | The original product scope. Right about the product, out of date about the stack. |
 
 ---
 
