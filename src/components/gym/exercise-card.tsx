@@ -6,7 +6,7 @@ import { BarbellIcon, FireIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
-import type { LastPerformed } from '@/features/gym';
+import type { BestSet, LastPerformed } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise } from '@/types';
@@ -22,7 +22,7 @@ interface Props {
    * The reps are half the record. `14 kg` says how heavy and not what was
    * done there, and one rep at 14 kg is not the achievement twelve is.
    */
-  best?: { reps: number; weightKg: number };
+  best?: BestSet;
   /** A photo of the setup, if the exercise has one. See `useExerciseThumbnails`. */
   thumbUri?: string;
   onOpen: () => void;
@@ -57,10 +57,12 @@ export function ExerciseCard({
 }: Props) {
   const styles = useStyles();
 
-  // A best that equals the last set is the same fact twice. Showing the flame
-  // only when the record is older than the last session is what makes it mean
-  // "you have been here before and done better".
-  const showBest = !!best && best.weightKg > 0 && (!last || best.weightKg > last.topKg);
+  // A best that comes from the last session is the same fact twice. Showing the
+  // flame only when the record is older than the last session is what makes it
+  // mean "you have been here before and done better". Compared by session, not
+  // by weight: a bodyweight best is the most reps, which a heavier last session
+  // can sit above on load without having beaten it.
+  const showBest = !!best && best.weightKg > 0 && (!last || best.date !== last.date);
 
   return (
     <Animated.View {...CARD_MOTION}>

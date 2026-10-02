@@ -11,17 +11,18 @@ import {
 } from '@/components';
 import { MarkPanel, measure } from '@/components/gym/mark-panel';
 import { SetCard } from '@/components/gym/set-card';
+import { useWeightResolver } from '@/features/body';
 import {
   toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
   useMeasurementBasis, useMuscleGroups, useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import {
-  countSets, formatRest, isWeightRecord, parseNumber, plural, relativeDay, withNewPart,
-  withNewSet, withoutPart, withoutSet, withPartValue, withRepeat,
+  bestSet, countSets, formatRest, isWeightRecord, loadKg, parseNumber, plural, relativeDay,
+  round1, todayKey, withNewPart, withNewSet, withoutPart, withoutSet, withPartValue, withRepeat,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
-import type { DraftPart, MeasurementKind, WorkoutSet } from '@/types';
+import type { DraftPart, WorkoutSet } from '@/types';
 
 /**
  * `set-logger` — the screen you are holding between sets.
@@ -55,6 +56,7 @@ export default function SetLoggerScreen() {
   const { setWorkoutSets, setWorkoutNote, toggleWorkoutDone } = useGymActions();
   const settings = useSettings();
   const updateSettings = useUpdateSettings();
+  const weightOnDate = useWeightResolver();
 
   // A PR fires once per weight, so holding down a digit does not retrigger it.
   const celebrated = useRef<Set<number>>(new Set());
@@ -81,17 +83,27 @@ export default function SetLoggerScreen() {
   const added = basis === 'bodyweight_plus';
   const sets = entry.sets;
 
-  const historySets = history.flatMap((session) => session.sets);
-  const allTime = bestSet(historySets, basis);
+  /*
+    Every set scored by what it actually lifted — body weight on that set's own
+    day — and ranked by `bestSet`, the rule the Gym tab's flame and the
+    exercise sheet's badge use too. "Best ever" here and the best on the
+    library card name the same session.
+  */
+  const ranked = (rows: readonly WorkoutSet[], date: string) => {
+    const bodyweightKg = weightOnDate(date);
+    return rows.map((set) => ({ ...set, loadKg: round1(loadKg(set, basis, bodyweightKg)) }));
+  };
+  const historyRanked = history.flatMap((session) => ranked(session.sets, session.date));
+  const allTime = bestSet(historyRanked, basis);
   const lastSession = history.length > 0 ? history[0] : null;
-  const lastBest = lastSession ? bestSet(lastSession.sets, basis) : null;
+  const lastBest = lastSession ? bestSet(ranked(lastSession.sets, lastSession.date), basis) : null;
   /* Sets, not rows — the same rule as `doneCount` below. */
   const lastSetCount = lastSession ? countSets(lastSession.sets) : 0;
 
   const loggedToday = toWorkoutSets(entry);
   /** At least one set with real numbers in it — see the Done button below. */
   const anySetLogged = loggedToday.length > 0;
-  const todayTop = bestSet(loggedToday, basis);
+  const todayTop = bestSet(ranked(loggedToday, todayKey()), basis);
   /* Sets, not rows: a set dropped into a second weight is still one set. */
   const doneCount = countSets(loggedToday);
 
@@ -108,7 +120,13 @@ export default function SetLoggerScreen() {
     if (key !== 'weightKg') return;
     const weight = parseNumber(text);
     if (weight === null) return;
-    if (!celebrated.current.has(weight) && isWeightRecord(weight, historySets)) {
+    /*
+      A record when the load beats every set before it — on a weighted dip the
+      belt plus your body, not the belt alone — the measure "Best ever" ranks by.
+    */
+    const load = round1(loadKg({ reps: 0, weightKg: weight }, basis, weightOnDate(todayKey())));
+    const previous = historyRanked.map((set) => ({ weightKg: set.loadKg }));
+    if (!celebrated.current.has(weight) && isWeightRecord(load, previous)) {
       celebrated.current.add(weight);
       setRecord(weight);
     }
@@ -395,21 +413,6 @@ export default function SetLoggerScreen() {
       />
     </Screen>
   );
-}
-
-/* ------------------------------------------------------------------ helpers */
-
-/**
- * The best set in a list, by whichever number this exercise is measured on.
- *
- * A bodyweight movement has no weight to rank by, so its best set is the one
- * with the most reps — ranking those by `weightKg` would have made every set
- * tie at zero and returned whichever came first.
- */
-function bestSet(sets: readonly WorkoutSet[], basis: MeasurementKind): WorkoutSet | null {
-  if (sets.length === 0) return null;
-  const score = (set: WorkoutSet) => (basis === 'bodyweight' ? set.reps : set.weightKg);
-  return sets.reduce((best, set) => (score(set) > score(best) ? set : best));
 }
 
 const useStyles = makeStyles((t) => ({

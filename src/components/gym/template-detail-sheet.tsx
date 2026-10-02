@@ -12,7 +12,7 @@ import { ExerciseCard } from './exercise-card';
 import { SectionDivider } from '../layout/section-divider';
 import { WindowFrame } from '../layout/window-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import type { LastPerformed } from '@/features/gym';
+import type { BestSet, LastPerformed } from '@/features/gym';
 import { formatRest, formatSpanHm, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
@@ -28,7 +28,7 @@ interface Props {
   history: { times: number; avgMinutes: number | null };
   pinnedExerciseIds: string[];
   lastPerformed: Record<string, LastPerformed>;
-  bestSets: Record<string, { reps: number; weightKg: number }>;
+  bestSets: Record<string, BestSet>;
   onClose: () => void;
   /** Opens the form for name, rest, planned length and description. */
   onEditDetails: () => void;

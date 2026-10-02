@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
 import * as repo from '@/db/repositories/gym';
-import { countSets, loadKg, round1, volumeKg } from '@/lib';
+import { countSets, isBetterSet, loadKg, round1, volumeKg } from '@/lib';
 import { useWeightResolver } from '@/features/body';
 import { measurementBasis, useAllExercises, useMeasurementOptions } from './library';
 import { useWorkoutTemplates } from './templates';
@@ -24,6 +24,19 @@ export interface LastPerformed {
   topKg: number;
   reps: number;
   sets: number;
+}
+
+/**
+ * An exercise's best set ever, by the rule in `isBetterSet`.
+ *
+ * `weightKg` is the load lifted, body weight included, and `date` is the
+ * session it came from — which is how a card tells a best it has already
+ * shown as "last" from one worth a flame of its own.
+ */
+export interface BestSet {
+  reps: number;
+  weightKg: number;
+  date: string;
 }
 
 /**
@@ -326,35 +339,35 @@ export function useLastSessionSummary(): Record<string, string> {
   }, [all]);
 }
 
-const bestSetsOnce = onceFrom<Record<string, { reps: number; weightKg: number }>>();
+const bestSetsOnce = onceFrom<Record<string, BestSet>>();
 
 /**
- * The heaviest set ever logged, with the reps that were done at it.
+ * Each exercise's best set ever, with the reps done and the session it was.
  *
- * `useBestWeights` answers "how heavy" and that is half a record: 14 kg for
- * one rep and 14 kg for twelve are not the same achievement, and a library
- * row showing only the weight invites the wrong comparison. Same traversal,
- * one more field.
+ * Ranked by `isBetterSet` — the same rule as the set logger's "Best ever" and
+ * the exercise sheet's badge: most reps for bodyweight work, otherwise the
+ * heaviest load and then the most reps.
  *
  * **`weightKg` here is the load, not the stored number.** A bodyweight
  * exercise reported `12 × 0` everywhere this hook is read, because the row it
- * ranks over holds nothing to type. Resolved through `useLoadResolver`, a set
- * of twelve pull-ups at 82 kg ranks — and reads — as the 984 kg of work it
- * was. Ties break on whichever came first, which is the behaviour a set of
- * pure bodyweight work has always had.
+ * ranks over holds nothing to type. Resolved through `useLoadResolver`, twelve
+ * pull-ups at 82 kg read as `12 × 82 kg`. History is walked newest first, so
+ * of two equal sets the more recent is the one kept.
  */
-export function useBestSets(): Record<string, { reps: number; weightKg: number }> {
+export function useBestSets(): Record<string, BestSet> {
   const history = useWorkoutHistory();
   const load = useLoadResolver();
-  return bestSetsOnce([history, load], () => {
-    const out: Record<string, { reps: number; weightKg: number }> = {};
+  const basisOf = useBasisResolver();
+  return bestSetsOnce([history, load, basisOf], () => {
+    const out: Record<string, BestSet> = {};
     for (const session of history) {
       for (const entry of session.entries) {
+        const basis = basisOf(entry.exerciseId);
         for (const set of entry.sets) {
-          const weightKg = load(entry.exerciseId, session.date, set);
+          const candidate = { reps: set.reps, loadKg: load(entry.exerciseId, session.date, set) };
           const best = out[entry.exerciseId];
-          if (!best || weightKg > best.weightKg) {
-            out[entry.exerciseId] = { reps: set.reps, weightKg };
+          if (!best || isBetterSet(candidate, { reps: best.reps, loadKg: best.weightKg }, basis)) {
+            out[entry.exerciseId] = { reps: set.reps, weightKg: candidate.loadKg, date: session.date };
           }
         }
       }

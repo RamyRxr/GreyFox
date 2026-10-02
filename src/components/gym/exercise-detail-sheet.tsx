@@ -15,7 +15,9 @@ import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg, plural, round1 } from '@/lib';
+import {
+  bestSet, countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg, plural, round1,
+} from '@/lib';
 import { useWeightResolver } from '@/features/body';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind } from '@/types';
@@ -96,7 +98,21 @@ export function ExerciseDetailSheet({
   };
 
   const allParts = history.flatMap(loadsOn);
-  const best = allParts.reduce((top, set) => Math.max(top, set.weightKg), 0);
+  /*
+    The best set by `bestSet` — most reps for bodyweight work, otherwise the
+    heaviest load — the rule the set logger's "Best ever" and the Gym tab's
+    flame follow, so the badge in the history below sits on the session they
+    name. It used to be the heaviest load alone, which for pull-ups is
+    whichever day you weighed most.
+  */
+  const best = bestSet(
+    history.flatMap((entry) =>
+      loadsOn(entry).map((set) => ({ ...set, loadKg: set.weightKg, date: entry.date }))),
+    basis,
+  );
+  const bestTile = basis === 'bodyweight'
+    ? { value: best ? String(best.reps) : '—', label: 'reps best' }
+    : { value: best && best.loadKg > 0 ? String(best.loadKg) : '—', label: 'kg best' };
   /*
     Reps per *set*, not per row.
 
@@ -217,7 +233,7 @@ export function ExerciseDetailSheet({
 
       <StatRow>
         <StatTile value={String(history.length)} label="times done" />
-        <StatTile value={best > 0 ? String(best) : '—'} label="kg best" accent />
+        <StatTile value={bestTile.value} label={bestTile.label} accent />
         <StatTile value={setCount > 0 ? avgReps.toFixed(1) : '—'} label="avg reps" />
         <StatTile value={formatRest(restSeconds)} label="rest" />
       </StatRow>
@@ -359,7 +375,10 @@ export function ExerciseDetailSheet({
           <Animated.View key={entry.date} entering={FadeIn.delay(index * 40).duration(220)}>
             <HistoryRow
               entry={entry}
-              isBest={entry.topSetKg === best && best > 0}
+              isBest={
+                best !== null && entry.date === best.date
+                && (basis === 'bodyweight' || best.loadKg > 0)
+              }
               restSeconds={restSeconds}
               onPress={() => onOpenSession(entry.date)}
             />

@@ -50,5 +50,5 @@ export {
     an archived exercise's whole history as zero. See `useLoadResolver`.
   */
   useLoadResolver, useBasisResolver, useSessionVolume,
-  type LastPerformed,
+  type BestSet, type LastPerformed,
 } from './history';
