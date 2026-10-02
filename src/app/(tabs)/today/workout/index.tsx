@@ -17,7 +17,7 @@ import {
   useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { formatClock, formatKg, plural, todayKey } from '@/lib';
+import { countSets, formatClock, formatKg, plural, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
 
@@ -356,12 +356,17 @@ function WorkoutRow({
 }: CardProps) {
   const styles = useStyles();
 
-  const sets = toWorkoutSets(entry);
+  /*
+    Sets, not rows. A set dropped into a second weight is one set in two
+    parts, and counting rows said "4 sets logged" above a summary of the same
+    work reading "3 sets · 8+4/10/10".
+  */
+  const setCount = countSets(toWorkoutSets(entry));
   const complete = isEntryComplete(entry);
   const summary = summariseEntry(entry, basis);
 
-  const subtitle = sets.length > 0
-    ? `${sets.length} ${plural(sets.length, 'set')} logged`
+  const subtitle = setCount > 0
+    ? `${setCount} ${plural(setCount, 'set')} logged`
     : entry.done
       ? 'Marked done'
       : last

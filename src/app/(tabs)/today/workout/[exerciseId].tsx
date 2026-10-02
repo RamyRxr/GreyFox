@@ -83,6 +83,8 @@ export default function SetLoggerScreen() {
   const allTime = bestSet(historySets, basis);
   const lastSession = history.length > 0 ? history[0] : null;
   const lastBest = lastSession ? bestSet(lastSession.sets, basis) : null;
+  /* Sets, not rows — the same rule as `doneCount` below. */
+  const lastSetCount = lastSession ? countSets(lastSession.sets) : 0;
 
   const loggedToday = toWorkoutSets(entry);
   /** At least one set with real numbers in it — see the Done button below. */
@@ -236,7 +238,7 @@ export default function SetLoggerScreen() {
           basis={basis}
           detail={
             lastSession
-              ? `${lastSession.sets.length} ${plural(lastSession.sets.length, 'set')} · ${relativeDay(lastSession.date)}`
+              ? `${lastSetCount} ${plural(lastSetCount, 'set')} · ${relativeDay(lastSession.date)}`
               : 'no previous session'
           }
         />
