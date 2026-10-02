@@ -1,4 +1,5 @@
 import { ExerciseFormSheet } from './exercise-form-sheet';
+import { attachAll } from './media-manager';
 import {
   useAddMeasurementOption, useAddMuscleGroup, useExercise, useExerciseMedia,
   useGymActions, useMeasurementOptions, useMediaActions, useMuscleGroups,
@@ -101,7 +102,7 @@ export function ExerciseFormHost({
             exercise to attach it to.
           */
           const id = addExercise(values);
-          staged?.forEach((item) => addExerciseMedia(id, item.kind, item.uri));
+          attachAll(staged ?? [], (kind, uri) => addExerciseMedia(id, kind, uri));
           onCreated?.(id);
         }
         onClose();

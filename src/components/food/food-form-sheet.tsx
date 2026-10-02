@@ -111,17 +111,30 @@ export function FoodFormSheet({
         : [...current, fieldId],
     );
 
+  /*
+    The library is another app, and another app can fail. A rejection escaping
+    an `onPress` handler is nothing at all in a release build — the picker
+    would not open and the form would say nothing — so it is caught and named,
+    the same way the exercise photos are (see `pickMedia`).
+  */
   const pickImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('Permission needed', 'GreyFox needs access to your photos.');
-      return;
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission needed', 'GreyFox needs access to your photos.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
+      if (!result.canceled && result.assets.length > 0) setImageUri(result.assets[0].uri);
+    } catch (cause) {
+      Alert.alert(
+        'Could not open your library',
+        cause instanceof Error ? cause.message : String(cause),
+      );
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-    });
-    if (!result.canceled && result.assets.length > 0) setImageUri(result.assets[0].uri);
   };
 
   const commitField = () => {

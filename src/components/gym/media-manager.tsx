@@ -7,6 +7,7 @@ import {
 } from 'phosphor-react-native';
 
 import { MediaViewer } from './media-viewer';
+import { plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
 
@@ -84,6 +85,39 @@ async function pickMedia(
 }
 
 /**
+ * Attaches each picked file through `attach`, and says so when one cannot be.
+ *
+ * Attaching copies the file into the app's own storage, and a copy can fail:
+ * the phone is out of space, or the library holds the photo only in the cloud.
+ * That used to escape as an unhandled promise — in a release build, nothing at
+ * all: you picked a photo and it simply never appeared. Now the rest are still
+ * attached and the ones that were not are named.
+ *
+ * Shared by the media section and by a new exercise's form, whose photos are
+ * attached once the save has given it an id — one wording for both.
+ */
+export function attachAll(
+  items: readonly { kind: 'image' | 'video'; uri: string }[],
+  attach: (kind: 'image' | 'video', uri: string) => void,
+): void {
+  let failed = 0;
+  let reason = '';
+  for (const item of items) {
+    try {
+      attach(item.kind, item.uri);
+    } catch (cause) {
+      failed += 1;
+      reason = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+  if (failed === 0) return;
+  Alert.alert(
+    `${failed} ${plural(failed, 'file')} could not be attached`,
+    `It may still be downloading from the cloud, or the phone may be out of space.\n\n${reason}`,
+  );
+}
+
+/**
  * Photos and clips for an exercise, with slots for the ones not added yet.
  *
  * **Empty slots, not an empty box.** A section that renders nothing until it
@@ -114,9 +148,7 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
   const hasImage = media.some((item) => item.kind === 'image');
   const hasVideo = media.some((item) => item.kind === 'video');
 
-  const pick = async (kind?: 'image' | 'video') => {
-    for (const item of await pickMedia(kind)) onAdd(item.kind, item.uri);
-  };
+  const pick = async (kind?: 'image' | 'video') => attachAll(await pickMedia(kind), onAdd);
 
   return (
     <View style={styles.wrap}>
