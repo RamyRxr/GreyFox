@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretRightIcon, ClipboardTextIcon,
+  BarbellIcon, ClipboardTextIcon,
   SquaresFourIcon, TimerIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import {
   AddButton, BrowseSheet, Card, DeleteGroupNotice, EmptyState, ExerciseCard,
   ExerciseDetailHost, ExerciseFormHost, ExercisePicker, MuscleGroupGrid, NameDialog,
-  Screen, ScreenHeader, SectionDivider, SessionDetailSheet, Stepper, TemplateCard,
+  Screen, ScreenHeader, SectionDivider, SeeAllLink, SessionDetailSheet, Stepper, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
   useSheet,
 } from '@/components';
@@ -285,7 +285,7 @@ export default function GymSettingsScreen() {
         {orderedTemplates.slice(0, PREVIEW).map((template) => renderTemplate(template))}
 
         {templates.length > PREVIEW ? (
-          <SeeAll
+          <SeeAllLink
             label={`See all ${templates.length} templates`}
             onPress={() => setBrowsingTemplates(true)}
           />
@@ -564,25 +564,6 @@ export default function GymSettingsScreen() {
   );
 }
 
-/* -------------------------------------------------------------------- rows */
-
-/** A link, not a button. It goes somewhere; it does not do anything. */
-function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
-  const styles = useStyles();
-
-  return (
-    <Pressable
-      style={styles.seeAll}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Text style={styles.seeAllLabel}>{label}</Text>
-      <CaretRightIcon size={13} color={colors.accent} />
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   /* --- rest timer --- */
   rest: {
@@ -606,14 +587,6 @@ const useStyles = makeStyles((t) => ({
   },
 
   /* --- shared --- */
-  seeAll: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: t.spacing.sm,
-  },
-  seeAllLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
   note: {
     ...typography.caption,
     color: t.colors.textFaint,

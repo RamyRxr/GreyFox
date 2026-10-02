@@ -11,6 +11,7 @@ export { Chip, ChipRow } from './ui/chip';
 export { ControlLegend } from './ui/control-legend';
 export { Button, AddButton } from './ui/button';
 export { PressableScale } from './ui/pressable-scale';
+export { SeeAllLink } from './ui/see-all-link';
 export { AnimatedDigits } from './ui/animated-digits';
 export { MatrixClock } from './ui/matrix-clock';
 export { LiquidTabBar, TAB_ICON_SIZE, type TabBarProps } from './layout/liquid-tab-bar';

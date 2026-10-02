@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { BowlFoodIcon, CaretRightIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
+import { BowlFoodIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
   AddButton, BrowseSheet, Card, EmptyState, FoodDetailSheet, FoodFormSheet,
   MealDetailSheet, MealFormSheet, PinButton, Screen, ScreenHeader, SectionDivider,
-  UndoBar,
+  SeeAllLink, UndoBar,
   useSheet,
 } from '@/components';
 import {
@@ -220,7 +220,7 @@ export default function FoodsMealsSettingsScreen() {
       {orderedFoods.slice(0, PREVIEW).map((food) => renderFood(food))}
 
       {foods.length > PREVIEW ? (
-        <SeeMore
+        <SeeAllLink
           label={`See all ${foods.length} foods`}
           onPress={() => setBrowsing('foods')}
         />
@@ -253,7 +253,7 @@ export default function FoodsMealsSettingsScreen() {
       {orderedMeals.slice(0, PREVIEW).map((meal) => renderMeal(meal))}
 
       {savedMeals.length > PREVIEW ? (
-        <SeeMore
+        <SeeAllLink
           label={`See all ${savedMeals.length} meals`}
           onPress={() => setBrowsing('meals')}
         />
@@ -364,21 +364,6 @@ export default function FoodsMealsSettingsScreen() {
 
 /* -------------------------------------------------------------------- rows */
 
-function SeeMore({ label, onPress }: { label: string; onPress: () => void }) {
-  const styles = useStyles();
-
-  return (
-    <Pressable
-      style={styles.seeMore}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Text style={styles.seeMoreLabel}>{label}</Text>
-      <CaretRightIcon size={13} color={colors.accent} />
-    </Pressable>
-  );
-}
 /**
  * A food, at a glance.
  *
@@ -627,14 +612,6 @@ const useStyles = makeStyles((t) => ({
   */
   actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
   /* A link, not a button. It goes somewhere; it does not do anything. */
-  seeMore: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: t.spacing.sm,
-  },
-  seeMoreLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
   note: {
     ...typography.caption,
     color: t.colors.textFaint,
