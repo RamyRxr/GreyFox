@@ -9,6 +9,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { adoptLegacyFoodImages } from '@/db/repositories/food-images';
+import { readSettings } from '@/db/repositories/settings';
+import { syncReminder } from '@/features/settings/reminder';
 import { flushRecording, reconcileLocation, recoverRecording } from '@/features/cardio/recorder';
 /*
   For its side effect: defines the background location task before anything
@@ -65,6 +67,7 @@ export default function RootLayout() {
   }, [seed.done]);
   useCardioRecovery(seed.done);
   useFoodImageAdoption(seed.done);
+  useReminderSync(seed.done);
 
   if (error) return <Gate title="The database could not be opened" detail={error.message} />;
   if (seed.error) {
@@ -245,6 +248,20 @@ function useFoodImageAdoption(ready: boolean) {
         error instanceof Error ? error.message : String(error),
       );
     }
+  }, [ready]);
+}
+
+/**
+ * The daily reminder rescheduled from the settings row, so the phone's copy of
+ * it cannot drift — a restored backup, or cleared app data, would otherwise
+ * leave the switch and the schedule saying different things. See
+ * `syncReminder`. Quiet on failure: the next launch tries again, and nothing
+ * here is worth an alert before the app has even opened.
+ */
+function useReminderSync(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    syncReminder(readSettings()).catch(() => undefined);
   }, [ready]);
 }
 

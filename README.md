@@ -17,7 +17,7 @@ and write SQLite; nothing is mocked.
 |---|---|
 | Screens | 24 |
 | Database | 31 tables, 13 migrations |
-| Tests | 670 tests in 34 suites, over the pure logic and the migrations |
+| Tests | 680 tests in 36 suites, over the pure logic and the migrations |
 | Persisted | 10 of 10 domains |
 | Not yet done | GPS recording checked on a real phone, iOS pass, store release |
 
@@ -164,7 +164,7 @@ The SQLite database and every photo and clip live in the app's private storage o
 - **Restore / move phones:** Import picks a file, opens it read-only to confirm it really is a GreyFox backup, tells you how many entries, meals, workouts, sessions and photos are in it, and only then replaces the live database. If anything fails part-way, the old database is put back. **The app must be closed and reopened afterwards** — every open screen is holding queries against a file that has just been swapped.
 - **Uninstalling the app deletes everything.** Export first.
 
-**Permissions.** Location is asked for the first time you record, and only "while using the app" — recording with the screen off runs as a foreground service with a visible notification, so it never needs "Allow all the time" — the app does not even declare that permission, so the phone never offers it. Notifications are asked at the same moment, for the run alerts; refuse them and the alerts still show and speak inside the app.
+**Permissions.** Location is asked for the first time you record, and only "while using the app" — recording with the screen off runs as a foreground service with a visible notification, so it never needs "Allow all the time" — the app does not even declare that permission, so the phone never offers it. Notifications are asked at the same moment, for the run alerts; refuse them and the alerts still show and speak inside the app. They are also asked when you switch on the daily log reminder in Settings → General — and only then.
 
 There is no cloud copy. Nothing you log is uploaded anywhere, by anyone, ever — which is the point, and also why the export matters. The one thing the app does online is ask Expo's update server, when it opens, whether a newer version of its own code exists (see "Shipping a fix" above). That request carries nothing you have logged.
 

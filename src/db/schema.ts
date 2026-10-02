@@ -143,6 +143,17 @@ export const settings = sqliteTable('settings', {
    * Settings that must never be made up.
    */
   lastBackupAt: text('last_backup_at'),
+  /**
+   * The daily "log today" reminder: whether it is on, and when it fires, in
+   * minutes after midnight on the phone's own clock.
+   *
+   * Two columns rather than a nullable time, so switching it off keeps the
+   * time you chose — switching it back on should not quietly reset it to 20:00.
+   * The notification itself is scheduled with the phone (see
+   * `features/settings/reminder.ts`); these say what it should be.
+   */
+  reminderEnabled: integer('reminder_enabled', { mode: 'boolean' }).notNull().default(false),
+  reminderMinutes: integer('reminder_minutes').notNull().default(20 * 60),
 });
 
 /* ------------------------------------------------------------------- hours */

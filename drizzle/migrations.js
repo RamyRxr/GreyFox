@@ -14,6 +14,7 @@ import m0009 from './0009_goal_history.sql';
 import m0010 from './0010_cardio_kinds.sql';
 import m0011 from './0011_last_backup_at.sql';
 import m0012 from './0012_readable_names.sql';
+import m0013 from './0013_daily_reminder.sql';
 
   export default {
     journal,
@@ -30,7 +31,8 @@ m0008,
 m0009,
 m0010,
 m0011,
-m0012
+m0012,
+m0013
     }
   }
   

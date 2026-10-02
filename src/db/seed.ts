@@ -5,6 +5,7 @@ import { db } from './client';
 import type { CardioKind } from '@/types';
 import { newEntity } from './entity';
 import { categoryColors } from '@/theme';
+import { DEFAULT_REMINDER_MINUTES } from '@/lib/reminder';
 import {
   cardioTypes, hourCategories, measurementOptions, muscleGroups,
   nutritionFields, settings,
@@ -203,6 +204,9 @@ export function runFirstRunSeed(): void {
       todoMode: 'simple',
       showHourTargets: true,
       restTimerSeconds: 90,
+      // Off until it is asked for: a fresh install notifies nobody.
+      reminderEnabled: false,
+      reminderMinutes: DEFAULT_REMINDER_MINUTES,
       seededAt: now,
     }).run();
   });

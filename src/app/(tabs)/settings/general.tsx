@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Alert, Linking, Text, View } from 'react-native';
 
 import { BellIcon, CalendarBlankIcon, PaintBrushIcon } from 'phosphor-react-native';
 
 import {
-  Card, Row, Screen, ScreenHeader, SectionDivider, Segmented, Toggle,
+  Card, Row, Screen, ScreenHeader, SectionDivider, Segmented, Stepper, Toggle,
 } from '@/components';
 import { useSettings, useUpdateSettings } from '@/features/settings';
+import { allowReminder, cancelReminder, scheduleReminder } from '@/features/settings/reminder';
+import {
+  LAST_REMINDER_MINUTES, REMINDER_STEP_MINUTES, formatMinuteOfDay,
+} from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
@@ -25,6 +29,17 @@ const LANGUAGES = ['English', 'Français'] as const;
 /** In the order they are chosen between, not alphabetical. */
 const THEMES = ['dark', 'light', 'system'] as const;
 
+/** The time stepper's width: two 34-wide buttons and room for `23:45`. */
+const TIME_STEPPER_WIDTH = 150;
+
+/** A scheduling call that failed, said rather than swallowed. */
+function reportReminderError(cause: unknown): void {
+  Alert.alert(
+    'The reminder could not be set',
+    cause instanceof Error ? cause.message : String(cause),
+  );
+}
+
 /**
  * `settings-general`.
  *
@@ -37,7 +52,48 @@ export default function GeneralSettingsScreen() {
 
   const settings = useSettings();
   const update = useUpdateSettings();
-  const [reminders, setReminders] = useState(false);
+  /** While the permission dialog is up, so a second tap cannot ask twice. */
+  const [asking, setAsking] = useState(false);
+
+  /*
+    On: ask, schedule, and only then remember it as on — so a refusal or a
+    failed schedule leaves the switch off, saying what is actually true.
+    Off: forget it and cancel. The time is kept either way.
+  */
+  const toggleReminder = async (on: boolean) => {
+    if (!on) {
+      update({ reminderEnabled: false });
+      cancelReminder().catch(reportReminderError);
+      return;
+    }
+    setAsking(true);
+    try {
+      const permission = await allowReminder();
+      if (permission === 'blocked') {
+        Alert.alert(
+          'Notifications are off for GreyFox',
+          'The phone will not ask again. Allow notifications for GreyFox in its settings, then switch this on.',
+          [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Open settings', onPress: () => { void Linking.openSettings(); } },
+          ],
+        );
+        return;
+      }
+      if (permission === 'denied') return;
+      await scheduleReminder(settings.reminderMinutes);
+      update({ reminderEnabled: true });
+    } catch (cause) {
+      reportReminderError(cause);
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  const changeTime = (minutes: number) => {
+    update({ reminderMinutes: minutes });
+    if (settings.reminderEnabled) scheduleReminder(minutes).catch(reportReminderError);
+  };
 
   return (
     <Screen>
@@ -114,44 +170,63 @@ export default function GeneralSettingsScreen() {
       />
 
       {/*
-        Off, and not operable, until there is something behind it.
+        A real switch now, stored in the settings row and scheduled with the
+        phone (`features/settings/reminder.ts`). The time row appears only
+        while it is on: there is nothing to set the time of otherwise, and the
+        time you chose is kept for when it comes back on.
 
-        This switch used to flip and do nothing — no notification, and not
-        even a remembered preference, since it was local `useState` that reset
-        the moment you left the page. Storing the flag would not have fixed
-        that: it would have been a second setting written to the database and
-        read by nothing, which is exactly the fault that made "Default graph
-        view" look broken.
-
-        Reminders need `expo-notifications`, which is not installed. So the
-        row stays — it says what is coming — and says plainly that it is not
-        here yet rather than pretending to be a working control.
+        "Around", because it is: without the exact-alarm permission — which
+        Android grants alarm clocks and calendars, not trackers — the phone may
+        hold a scheduled notification back by up to an hour to batch its
+        wake-ups. For a nudge to log the day, that is the right trade.
       */}
       <Card>
         <Row
           label="Daily log reminder"
-          sub="Needs expo-notifications, which is not installed yet."
+          sub={settings.reminderEnabled
+            ? `Every day around ${formatMinuteOfDay(settings.reminderMinutes)}`
+            : 'A nudge to log the day, at a time you choose.'}
           right={
             <Toggle
-              value={reminders}
-              onValueChange={setReminders}
-              label="Daily reminder"
-              disabled
+              value={settings.reminderEnabled}
+              onValueChange={(on) => { void toggleReminder(on); }}
+              label="Daily log reminder"
+              disabled={asking}
             />
           }
         />
+        {settings.reminderEnabled ? (
+          <Row
+            label="Time"
+            right={
+              <View style={styles.timeStepper}>
+                <Stepper
+                  value={settings.reminderMinutes}
+                  display={formatMinuteOfDay(settings.reminderMinutes)}
+                  min={0}
+                  max={LAST_REMINDER_MINUTES}
+                  step={REMINDER_STEP_MINUTES}
+                  onChange={changeTime}
+                  label="reminder time"
+                />
+              </View>
+            }
+          />
+        ) : null}
       </Card>
 
       <Text style={styles.note}>
         Week start affects every rollup on the Home tab. Changing it re-buckets
         history rather than altering it. Default graph view is the period each
-        section of Graphs opens on.
+        section of Graphs opens on. The reminder comes from the phone itself:
+        nothing is sent anywhere to deliver it.
       </Text>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  timeStepper: { width: TIME_STEPPER_WIDTH },
   note: {
     ...typography.caption,
     color: t.colors.textFaint,

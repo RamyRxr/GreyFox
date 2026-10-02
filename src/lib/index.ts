@@ -13,6 +13,7 @@ export * from './media-files';
 export * from './period-data';
 export * from './periods';
 export * from './records';
+export * from './reminder';
 export * from './sets';
 export * from './split-bar';
 export * from './streak';

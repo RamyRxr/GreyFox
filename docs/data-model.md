@@ -111,6 +111,8 @@ default_graph_view    TEXT      -- 'week' | 'month' | 'year'
 rest_timer_seconds    INTEGER   -- default 90
 seeded_at             TEXT      -- nullable; guards the first-run seed
 last_backup_at        TEXT      -- nullable; ISO timestamp of the last export (0011)
+reminder_enabled      INTEGER   -- 0/1, default 0: the daily log reminder (0013)
+reminder_minutes      INTEGER   -- default 1200 (20:00), minutes after midnight (0013)
 ```
 
 `last_backup_at` is written by the export, into the live row **and into the

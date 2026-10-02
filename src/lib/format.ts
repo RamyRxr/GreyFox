@@ -161,6 +161,16 @@ export function formatTimeOfDay(iso: string): string {
   return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
+/**
+ * Minutes after midnight -> `"20:00"`, the 24-hour clock the rest of the app
+ * reads times in. Wraps past midnight rather than printing `"24:15"`.
+ */
+export function formatMinuteOfDay(minutes: number): string {
+  const day = 24 * 60;
+  const safe = ((Math.round(minutes) % day) + day) % day;
+  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+}
+
 /** Seconds -> `"32 min"`, for a duration being read rather than watched. */
 export function formatDuration(totalSeconds: number): string {
   const minutes = Math.round(totalSeconds / 60);

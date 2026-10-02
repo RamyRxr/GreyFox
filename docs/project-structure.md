@@ -207,6 +207,7 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0009_goal_history.sql` | Turns each goal from one number into a **history** of changes, so a past day keeps the goal it had. Copies the old goals across before dropping the old columns. |
 | `0010_cardio_kinds.sql` | Gives each cardio activity a *kind* (walking, running, trail, cycling) for the calorie model, and gives each GPS point its moving time and segment. |
 | `0011_last_backup_at.sql` | Adds `settings.last_backup_at`, the date of the last export. |
+| `0013_daily_reminder.sql` | Adds `settings.reminder_enabled` (off) and `settings.reminder_minutes` (1200, which is 20:00) for the daily log reminder. Off on every existing phone, so nobody starts getting notifications after an update. |
 | `0012_readable_names.sql` | Adds a copy of the name beside every id that points at a named row (`hour_entries.category_name`, `meal_items.food_name`, …) so an exported backup is readable in any SQLite viewer, plus the 44 **triggers** that keep those copies right: the database fills a copy when a row is written and rewrites every copy on a rename, so the app never has to. See `docs/data-model.md` → "Names copied for reading". |
 | `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
 | `meta/0000_snapshot.json` … `0012_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
@@ -345,7 +346,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | File | What it does and why |
 |---|---|
 | `settings/index.tsx` | The hub: version, streak, last backup, and a row into each settings page. |
-| `settings/general.tsx` | Theme (dark/light/system), week start, default graph period, language. The "Daily reminder" switch is a disabled placeholder — it is not saved anywhere yet. |
+| `settings/general.tsx` | Theme (dark/light/system), week start, default graph period, language, and the **daily log reminder**: a switch that asks for notification permission when it is turned on, and a time stepper in quarter hours that appears while it is on. |
 | `settings/backup.tsx` | Export and import a backup, and when the last one was made. |
 | `settings/home.tsx` | **Hours categories** (the name is left over from when hours lived on Home): add, rename, recolour, set goals, archive and restore. Goals must fit in 24 hours; archiving keeps every past chart intact. |
 | `settings/nutrition.tsx` | Nutrition **fields** (Kcal, Protein…): add, edit, set goals, archive. |
@@ -579,6 +580,7 @@ components that show the data.
 |---|---|
 | `hours/index.ts` | Hours categories (live, all, archived), the day's entries, every entry ever (for charts), the goal history — and every write: set a day's hours, add/rename/recolour/archive/restore a category, set a goal, chart visibility, and the snapshot pair used by edit-mode undo. |
 | `nutrition/index.ts` | The same for nutrition fields, plus the food library, saved recipes and logged meals: `useFoods`, `useSavedMeals`, `useMeals(date)`, `useNutritionTotals(date)` (the day's totals, *computed* from its meals), their actions, and `totalsForItems` (what a list of foods adds up to). |
+| `settings/reminder.ts` | The daily reminder as the phone schedules it: its own notification channel, the permission request, one repeating notification under one identifier (so a new time replaces the old), and `syncReminder`, run at launch so the phone's schedule always matches the settings row — after a restored backup, say. |
 | `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
 | `days/index.ts` | `useLoggedDates` — the **one** definition of "a day that counts" (any hours, meal or cardio), used by both the streak and every day circle so they can never disagree — and `useWeek`, a week's seven days with their state (done, today-empty, missed, future). |
 | `home/index.ts` | `usePeriodData(period, offset)` — reads what the Graphs tab needs from the database and hands it to `buildPeriodData` in `lib/period-data.ts`, which does the arithmetic. The Graphs screen only draws. |
@@ -713,6 +715,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 |---|---|
 | `sets.ts` | Turns database rows back into sets (one set can have several *parts* — drop sets), counts sets, and works out the y-axis numbers for the set chart. |
 | `volume.ts` | Training volume: reps × load, where the **load** of a pull-up is your body weight on that day and a weighted dip is your body weight plus the belt (hence the weight log). Also the weight in force on a date, a set's load, and the heaviest set. |
+| `reminder.ts` | The reminder's time as numbers: the 20:00 default, the quarter-hour step, and minutes after midnight turned into the hour and minute the notification is scheduled at (wrapping round the clock rather than producing an hour of 24). |
 | `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
 | `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |
 | `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed). This is what "times done" counts. |
@@ -779,7 +782,7 @@ mode, can change here without touching anything else.
 
 | File | What it does and why |
 |---|---|
-| `index.ts` | **The shared shapes** of the app's data in TypeScript — `HourCategory`, `Meal`, `Exercise`, `WorkoutSet`, `CardioSession`, `Settings`, `TodoItem` and the rest — plus small types like `DateKey` (a `'YYYY-MM-DD'` string) and `GraphView`. The contract between screens and data: a screen knows what an `Exercise` looks like without knowing it came from SQLite. (Its opening comment still mentions `src/mocks`, a folder of fake data that no longer exists.) |
+| `index.ts` | **The shared shapes** of the app's data in TypeScript — `HourCategory`, `Meal`, `Exercise`, `WorkoutSet`, `CardioSession`, `Settings`, `TodoItem` and the rest — plus small types like `DateKey` (a `'YYYY-MM-DD'` string) and `GraphView`. The contract between screens and data: a screen knows what an `Exercise` looks like without knowing it came from SQLite. |
 
 ---
 
@@ -790,12 +793,12 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **34 test files, 670 tests.**
+not the look of the screens. Today: **36 test files, 680 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (24 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, streak, format, targets, goal history, sets, set drafts, records, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
-| `src/db/__tests__/` (8 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `readable-names-migration` each test one migration (the last also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
+| `src/lib/__tests__/` (25 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, sets, set drafts, records, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/db/__tests__/` (9 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration` each test one migration (the last also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |
 

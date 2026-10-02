@@ -44,6 +44,8 @@ export function assembleSettings(row: SettingsRow): Settings {
     restTimerSeconds: row.restTimerSeconds,
     seededAt: row.seededAt,
     lastBackupAt: row.lastBackupAt,
+    reminderEnabled: row.reminderEnabled,
+    reminderMinutes: row.reminderMinutes,
   };
 }
 

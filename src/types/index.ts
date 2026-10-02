@@ -373,6 +373,10 @@ export interface Settings {
   seededAt: Timestamp | null;
   /** When a backup was last exported. Null until the first. See the schema. */
   lastBackupAt: Timestamp | null;
+  /** Whether the daily "log today" reminder is on. See the schema. */
+  reminderEnabled: boolean;
+  /** When it fires, in minutes after midnight on the phone's clock. */
+  reminderMinutes: number;
 }
 
 /* ------------------------------------------------------------------ todos */
