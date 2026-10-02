@@ -132,7 +132,7 @@ export function TemplateDetailSheet({
       <StatRow>
         <StatTile value={lengthValue} label="planned" />
         <StatTile value={formatRest(restSeconds)} label={overrides ? 'rest · custom' : 'rest'} accent />
-        <StatTile value={String(history.times)} label="times done" />
+        <StatTile value={String(history.times)} label={`${plural(history.times, 'time')} done`} />
       </StatRow>
 
       {template.description ? (

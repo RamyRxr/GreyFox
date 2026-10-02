@@ -89,9 +89,9 @@ export function SessionDetailSheet({
       onClose={onClose}
     >
       <StatRow>
-        <StatTile value={String(setCount)} label="sets" />
+        <StatTile value={String(setCount)} label={plural(setCount, 'set')} />
         <StatTile value={formatKg(top)} label="top set" accent />
-        <StatTile value={String(totalReps)} label="total reps" />
+        <StatTile value={String(totalReps)} label={plural(totalReps, 'total rep')} />
       </StatRow>
 
       <SectionDivider

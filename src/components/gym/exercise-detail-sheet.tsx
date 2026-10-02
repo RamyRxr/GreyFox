@@ -239,7 +239,7 @@ export function ExerciseDetailSheet({
       />
 
       <StatRow>
-        <StatTile value={String(history.length)} label="times done" />
+        <StatTile value={String(history.length)} label={`${plural(history.length, 'time')} done`} />
         <StatTile value={bestTile.value} label={bestTile.label} accent />
         <StatTile value={setCount > 0 ? avgReps.toFixed(1) : '—'} label="avg reps" />
         <StatTile value={formatRest(restSeconds)} label="rest" />

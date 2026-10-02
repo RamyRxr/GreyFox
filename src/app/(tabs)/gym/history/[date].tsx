@@ -13,7 +13,7 @@ import {
   useExerciseThumbnails, useLoadResolver, useSessionVolume,
   useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
-import { countSets, formatKg, groupSets, relativeDay } from '@/lib';
+import { countSets, formatKg, groupSets, plural, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -177,7 +177,7 @@ export default function WorkoutSessionScreen() {
 
       <StatRow>
         <StatTile value={`${session.minutes} min`} label="time" accent />
-        <StatTile value={String(sets)} label="sets" />
+        <StatTile value={String(sets)} label={plural(sets, 'set')} />
         <StatTile value={formatKg(volume)} label="volume" />
       </StatRow>
 

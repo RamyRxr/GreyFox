@@ -65,9 +65,9 @@ export default function WorkoutHistoryScreen() {
           />
 
           <StatRow>
-            <StatTile value={String(history.length)} label="sessions" accent />
+            <StatTile value={String(history.length)} label={plural(history.length, 'session')} accent />
             <StatTile value={formatMinutes(totalMinutes)} label="time trained" />
-            <StatTile value={String(totalSets)} label="sets logged" />
+            <StatTile value={String(totalSets)} label={`${plural(totalSets, 'set')} logged`} />
           </StatRow>
 
           <SectionDivider
