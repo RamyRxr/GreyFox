@@ -38,7 +38,7 @@ mean one phase now blocks five.
 | 8 | Settings | **done** — SQLite |
 | 9 | iOS pass, store submission | **open** |
 
-**24 screens · 31 tables · 13 migrations · 0 lines of mock store · 604 tests in 30 suites · 10 of 10 domains persisted · lint 0.** (Counted 2026-09-26.)
+**24 screens · 31 tables · 13 migrations · 0 lines of mock store · 659 tests in 33 suites · 10 of 10 domains persisted · lint 0.** (Counted 2026-10-02.)
 
 ---
 

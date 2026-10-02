@@ -17,7 +17,7 @@ and write SQLite; nothing is mocked.
 |---|---|
 | Screens | 24 |
 | Database | 31 tables, 13 migrations |
-| Tests | 604 tests in 30 suites, over the pure logic and the migrations |
+| Tests | 659 tests in 33 suites, over the pure logic and the migrations |
 | Persisted | 10 of 10 domains |
 | Not yet done | GPS recording checked on a real phone, iOS pass, store release |
 

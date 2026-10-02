@@ -581,7 +581,7 @@ components that show the data.
 | `nutrition/index.ts` | The same for nutrition fields, plus the food library, saved recipes and logged meals: `useFoods`, `useSavedMeals`, `useMeals(date)`, `useNutritionTotals(date)` (the day's totals, *computed* from its meals), their actions, and `totalsForItems` (what a list of foods adds up to). |
 | `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
 | `days/index.ts` | `useLoggedDates` — the **one** definition of "a day that counts" (any hours, meal or cardio), used by both the streak and every day circle so they can never disagree — and `useWeek`, a week's seven days with their state (done, today-empty, missed, future). |
-| `home/index.ts` | `usePeriodData(period, offset)` — everything the Graphs tab draws for one period: the buckets (days or months), hours and nutrition per bucket, goals per bucket, period totals, the previous period for comparison, gym minutes and exercises, cardio km. The heaviest aggregation in the app lives here, so the Graphs screen only draws. |
+| `home/index.ts` | `usePeriodData(period, offset)` — reads what the Graphs tab needs from the database and hands it to `buildPeriodData` in `lib/period-data.ts`, which does the arithmetic. The Graphs screen only draws. |
 | `body/index.ts` | Body weights: every weigh-in, the weight in force on a date, a resolver used by gym volume maths, the trend since the last weigh-in, and setting a day's weight. |
 | `todos/index.ts` | The day's tasks: read, add, tick, remove, move up/down. |
 | `pins/index.ts` | Pinned favourites (exercises, foods, recipes, templates): toggle a pin, the pinned ids, and helpers that sort pinned items first. |
@@ -688,6 +688,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 |---|---|
 | `dates.ts` | Calendar-day arithmetic on `'YYYY-MM-DD'` strings, always in UTC so a timezone can never move a day: add days, day of week, start of week (Sunday or Monday), a week's dates, month and weekday names, labels like "Tue, Aug 19" and "Aug 12 – 18", days between two dates, "3 days ago", and `backupAge` for the "Last backup" row. Trap 1 in `docs/principles.md` is why days are never timestamps. |
 | `periods.ts` | What a Day / Week / Month / Year view spans: the dates in a period, stepping back through history, days in a month, and the heading ("August 2026"). |
+| `period-data.ts` | `buildPeriodData` — everything the Graphs tab draws for one period: the bars, hours and nutrition per bar, goals per bar, the Gym and Cardio totals, and the period before it for the delta chips. Hours' bars in the day view are its categories; every other section gets one bar for the day, and their totals are counted over the period's dates rather than added up from bars. Adding up bars once showed a 45-minute session as 2 h 15 m in the day view, one count per category. |
 | `streak.ts` | The streak (consecutive logged days, still alive until the end of today), plus `todayKey()` (today as a local calendar date) and the helpers that turn a `Date` into a day string. |
 
 ### Formatting and parsing
@@ -710,7 +711,8 @@ in `lib/__tests__/` that runs in Node in seconds.
 |---|---|
 | `sets.ts` | Turns database rows back into sets (one set can have several *parts* — drop sets), counts sets, and works out the y-axis numbers for the set chart. |
 | `volume.ts` | Training volume: reps × load, where the **load** of a pull-up is your body weight on that day and a weighted dip is your body weight plus the belt (hence the weight log). Also the weight in force on a date, a set's load, and the heaviest set. |
-| `records.ts` | Whether a weight beats every earlier set — a personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
+| `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
+| `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |
 | `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed). This is what "times done" counts. |
 | `body.ts` | What the body-weight card should say: the weight in force on a day, the reading before it (for the difference), how many days old it is, and whether it is empty, fresh or getting old. A weight carries forward until it is replaced — and a past day never sees a reading taken after it. |
 
@@ -785,11 +787,11 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **30 test files, 604 tests.**
+not the look of the screens. Today: **33 test files, 659 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (20 files) | One test file per `lib/` module: dates, periods, streak, format, targets, goal history, sets, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/lib/__tests__/` (23 files) | One test file per `lib/` module: dates, periods, the Graphs period data, streak, format, targets, goal history, sets, set drafts, records, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
 | `src/db/__tests__/` (8 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `readable-names-migration` each test one migration (the last also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |

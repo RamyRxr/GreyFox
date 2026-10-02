@@ -620,6 +620,7 @@ database, no React, no imports from elsewhere in the app.
 |---|---|
 | `dates.ts` | Week starts, weekday labels, date arithmetic, formatting. |
 | `periods.ts` | What span of calendar a Day/Week/Month/Year view covers. |
+| `period-data.ts` | Everything the Graphs tab draws for one period, and its totals. |
 | `streak.ts` | Consecutive logged days, and `todayKey()`. |
 | `format.ts` | Hours, kg, km, clocks, durations, pace, `parseNumber`. |
 | `volume.ts` | `Σ reps × weight`, by measurement kind. |
@@ -652,6 +653,11 @@ Two more of the same species, both fixed the same way:
 - Target totals are capped at 24 h/day. A set of targets adding to 30 is not
   ambitious, it is arithmetic that cannot be satisfied, and a progress bar
   built on it can never fill.
+- The Gym and Cardio totals on the Graphs tab are counted over the period's
+  **dates**, not added up from its bars. In the day view every bar was an hour
+  category carrying the same day, so a 45-minute session read as 2 h 15 m with
+  three categories, and in the year view "sessions" counted months. The
+  arithmetic now lives in `lib/period-data.ts`, where it is tested.
 
 ---
 
