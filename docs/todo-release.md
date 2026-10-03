@@ -25,6 +25,10 @@ First batch, 2026-10-03:
       exercises by a rule, with pinned cards travelling between them
 - [x] "How to do it" shows only what was written for the exercise — the two
       built-in tips per measurement kind are gone
+- [x] A long hours goal ("1.25 h") clips inside its box and scrolls sideways,
+      instead of pushing its "h" out past the edge
+- [x] Logged hours that would take a day past 24 are refused: the box turns
+      red and a message under the day bar says which value, and by how much
 
 ### 2 · First preview APK
 

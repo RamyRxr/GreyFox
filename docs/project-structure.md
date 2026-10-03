@@ -470,10 +470,10 @@ app they are in.
 | `hero-streak.tsx` | The big streak number at the top of Today, which counts up when the screen opens. |
 | `todo-card.tsx` | The plan: a simple to-do list or a four-box urgent/important matrix, with add, tick, reorder (drag) and delete. |
 | `task-reader.tsx` | Opens one task at full length — a list row only has room for one line. |
-| `grid-cell.tsx` | `Grid`, `GridCell` and `AddCell`: the grid of cells on the Hours and Nutrition panels. Each cell is a real text input you type the day's value into, with its goal beside it. |
+| `grid-cell.tsx` | `Grid`, `GridCell` and `AddCell`: the grid of cells on the Hours and Nutrition panels. Each cell is a real text input you type the day's value into, with its goal beside it — in a strip that clips at the box and scrolls sideways, so a long goal never spills out. A refused value turns the box red until the field lets go of it. |
 | `grid-target-editor.tsx` | What a cell becomes in edit mode: the box where you type its goal (and, for nutrition, a unit chip). Greyed and locked on past days, because a past day keeps the goal it had. |
 | `grid-styles.ts` | The stylesheet the grid, its cells and the goal editor share, so a cell keeps its exact shape when edit mode opens. |
-| `use-hours-panel.ts` | The hook that runs the Hours panel: the day's values, goals, the 24-hour budget check, edit mode and undo. Lifted out of `today/index.tsx`, which was too large. |
+| `use-hours-panel.ts` | The hook that runs the Hours panel: the day's values, goals, the 24-hour budget check for goals *and* for logged hours (a value that would take the day past 24 is refused and explained under the day bar), edit mode and undo. Lifted out of `today/index.tsx`, which was too large. |
 | `use-nutrition-panel.ts` | The same for the Nutrition panel. |
 | `body-weight-card.tsx` | Your weight for the day (and height), with the trend since the last weigh-in. Weight is on Today because bodyweight exercises need it to count volume. |
 | `category-picker.tsx` | "Which muscle group?" — asked before a new exercise is created, with a way to add a new group. |
@@ -709,6 +709,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 | File | What it does and why |
 |---|---|
 | `target-history.ts` | Goals as a **history of changes**: the goal in force on any day, the goal before a day, whether a change is redundant, that past days cannot be changed, and a period's goal as the sum of each day's goal (a week with a goal changed on Wednesday counts the old value for Monday and Tuesday). |
+| `day-hours.ts` | The 24-hour rule for **logged** hours: the day's total with one value swapped in, and whether that value fits. Clearing or lowering a value always fits, so a day already over 24 can still be corrected. |
 | `targets.ts` | The **24-hour rule**: all hours goals together must fit in one day. Totals, free hours, whether a goal fits, and the largest goal allowed for an existing or new category — on every day the new goal would cover. |
 
 ### Gym
