@@ -41,7 +41,7 @@ export {
 export {
   useWorkoutHistory, useSessionsOn, useTemplateHistory, useAllGymMinutes,
   useExerciseHistory, useLastPerformedAll, useLastSessionSummary,
-  useBestSets, useTopSetSeries,
+  useBestSets, useHeaviestLoads, useTopSetSeries,
   /*
     The load rule, as screens should reach it.
 

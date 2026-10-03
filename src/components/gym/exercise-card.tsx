@@ -74,30 +74,7 @@ export function ExerciseCard({
             accessibilityRole="button"
             accessibilityLabel={`${exercise.name} details`}
           >
-            <View style={styles.head}>
-              {/*
-                The photo, when there is one.
-
-                This drew the barbell mark unconditionally, so every card in
-                the library looked the same whether or not the exercise had a
-                picture attached — and a library of identical marks is a list
-                of names with decoration. You recognise a movement by its
-                setup long before you have read what it is called.
-              */}
-              {thumbUri ? (
-                <Image source={{ uri: thumbUri }} style={styles.thumb} resizeMode="cover" />
-              ) : (
-                <View style={[styles.thumb, styles.thumbEmpty]}>
-                  <BarbellIcon size={16} color={colors.textFaint} />
-                </View>
-              )}
-              <View style={styles.names}>
-                <Text style={styles.name} numberOfLines={1}>{exercise.name}</Text>
-                <Text style={styles.equipment} numberOfLines={1}>
-                  {exercise.equipment ?? 'No equipment'}
-                </Text>
-              </View>
-            </View>
+            <ExerciseCardHead exercise={exercise} thumbUri={thumbUri} />
 
             <View style={styles.pillGrid}>
               {last ? (
@@ -153,6 +130,44 @@ export function ExerciseCard({
         </View>
       </Card>
     </Animated.View>
+  );
+}
+
+/**
+ * The photo, the name and the equipment an exercise card leads with.
+ *
+ * Exported because two cards lead with it — this one, and the muscle group
+ * library's — and the point of the second one is that it looks like the first.
+ * Two copies of a thumbnail size drift the first time one of them is tuned.
+ */
+export function ExerciseCardHead({ exercise, thumbUri }: { exercise: Exercise; thumbUri?: string }) {
+  const styles = useStyles();
+
+  return (
+    <View style={styles.head}>
+      {/*
+        The photo, when there is one.
+
+        This drew the barbell mark unconditionally, so every card in the
+        library looked the same whether or not the exercise had a picture
+        attached — and a library of identical marks is a list of names with
+        decoration. You recognise a movement by its setup long before you have
+        read what it is called.
+      */}
+      {thumbUri ? (
+        <Image source={{ uri: thumbUri }} style={styles.thumb} resizeMode="cover" />
+      ) : (
+        <View style={[styles.thumb, styles.thumbEmpty]}>
+          <BarbellIcon size={16} color={colors.textFaint} />
+        </View>
+      )}
+      <View style={styles.names}>
+        <Text style={styles.name} numberOfLines={1}>{exercise.name}</Text>
+        <Text style={styles.equipment} numberOfLines={1}>
+          {exercise.equipment ?? 'No equipment'}
+        </Text>
+      </View>
+    </View>
   );
 }
 

@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
 import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
   interpolate,
   interpolateColor,
   useAnimatedStyle,
@@ -12,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { PushPinIcon } from 'phosphor-react-native';
 
-import { colors, makeStyles, springs, typography } from '@/theme';
+import { colors, makeStyles, springs } from '@/theme';
 
 /** How far the pin tips over once it is stuck in. */
 const PINNED_ROTATION = -45;
@@ -96,28 +93,6 @@ export function PinButton({ pinned, onPress, label }: Props) {
   );
 }
 
-/**
- * The heading over a pinned or unpinned group.
- *
- * It animates in and out with the group rather than being always present,
- * because "Pinned" over an empty space is noise, and "All" with nothing above
- * it is a label for the only thing on screen.
- */
-export function PinSectionLabel({ children }: { children: string }) {
-  const styles = useStyles();
-
-  return (
-    <Animated.View
-      entering={FadeIn.duration(180)}
-      exiting={FadeOut.duration(110)}
-      layout={LinearTransition.springify()}
-      style={styles.sectionLabel}
-    >
-      <Text style={styles.sectionLabelText}>{children}</Text>
-    </Animated.View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   button: {
     width: 30,
@@ -125,11 +100,5 @@ const useStyles = makeStyles((t) => ({
     borderRadius: t.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  sectionLabel: { paddingTop: t.spacing.xs, paddingHorizontal: t.spacing.xs },
-  sectionLabelText: {
-    ...typography.cardLabel,
-    color: t.colors.textMuted,
-    textTransform: 'uppercase',
   },
 }));

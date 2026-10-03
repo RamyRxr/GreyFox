@@ -23,19 +23,20 @@ export function usePinnedIds(kind: PinKind): string[] {
  * rearranges itself is a list you have to re-read every time you open it —
  * which is the opposite of what pinning is for.
  *
- * Returning two arrays rather than one sorted array is deliberate: the caller
- * needs to know where the boundary is so it can label the sections. A single
- * array would force every screen to recompute the split it already did here.
+ * Returning two arrays rather than one sorted array is deliberate: a caller
+ * that shows the halves as sections needs the boundary, and a single array
+ * would make it recompute the split this already did. `usePinFirst` joins
+ * them for callers that do not.
  */
 export function usePinPartition<T extends { id: string }>(
   kind: PinKind,
   items: T[],
-): { pinned: T[]; rest: T[]; hasPins: boolean } {
+): { pinned: T[]; rest: T[] } {
   const pinnedIds = usePinnedIds(kind);
 
   return useMemo(() => {
     if (pinnedIds.length === 0) {
-      return { pinned: [], rest: items, hasPins: false };
+      return { pinned: [], rest: items };
     }
 
     const byId = new Map(items.map((item) => [item.id, item]));
@@ -48,7 +49,7 @@ export function usePinPartition<T extends { id: string }>(
     const pinnedSet = new Set(pinned.map((item) => item.id));
     const rest = items.filter((item) => !pinnedSet.has(item.id));
 
-    return { pinned, rest, hasPins: pinned.length > 0 };
+    return { pinned, rest };
   }, [pinnedIds, items]);
 }
 

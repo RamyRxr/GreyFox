@@ -376,6 +376,38 @@ export function useBestSets(): Record<string, BestSet> {
   });
 }
 
+const heaviestLoadsOnce = onceFrom<Record<string, number>>();
+
+/**
+ * The heaviest load each exercise has ever moved, in kilograms.
+ *
+ * **Not the same question as `useBestSets`.** For a weighted exercise the two
+ * agree, because the best set *is* the heaviest one. For bodyweight work the
+ * best set is the most reps, and the heaviest load is whichever day the body
+ * weight log read highest — a different set, and a different number. The
+ * library card shows both, so it needs both answers rather than one read two
+ * ways.
+ *
+ * The load, not the stored number, for the reason `useLoadResolver` gives. An
+ * exercise never logged is absent rather than zero.
+ */
+export function useHeaviestLoads(): Record<string, number> {
+  const history = useWorkoutHistory();
+  const load = useLoadResolver();
+  return heaviestLoadsOnce([history, load], () => {
+    const out: Record<string, number> = {};
+    for (const session of history) {
+      for (const entry of session.entries) {
+        for (const set of entry.sets) {
+          const kg = load(entry.exerciseId, session.date, set);
+          if (kg > (out[entry.exerciseId] ?? -1)) out[entry.exerciseId] = kg;
+        }
+      }
+    }
+    return out;
+  });
+}
+
 const topSetSeriesOnce = onceFrom<Record<string, number[]>>();
 
 /**

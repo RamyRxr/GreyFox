@@ -65,7 +65,7 @@ export { PortionEditor, toItems, toPortions, type Portion } from './food/portion
 export { NutritionFieldsCard } from './food/nutrition-fields-card';
 export { UnitInput } from './ui/unit-input';
 export { UnitPicker } from './ui/unit-picker';
-export { PinButton, PinSectionLabel } from './ui/pin-button';
+export { PinButton } from './ui/pin-button';
 export { PinnedGroups } from './today/pinned-groups';
 export { HeroStreak } from './today/hero-streak';
 export { Celebration } from './today/celebration';
@@ -75,6 +75,7 @@ export { CardActions } from './ui/card-actions';
 export { DetailHero } from './layout/detail-hero';
 export { CARD_MOTION } from './layout/card-motion';
 export { ExerciseCard } from './gym/exercise-card';
+export { LibraryExerciseCard } from './gym/library-exercise-card';
 export { TemplateCard } from './gym/template-card';
 export { MuscleGroupGrid } from './gym/muscle-group-grid';
 export { TemplateDetailSheet } from './gym/template-detail-sheet';
