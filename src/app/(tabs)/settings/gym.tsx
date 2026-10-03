@@ -8,15 +8,15 @@ import {
 import {
   AddButton, BrowseSheet, Card, DeleteGroupNotice, EmptyState, ExerciseCard,
   ExerciseDetailHost, ExerciseFormHost, ExercisePicker, MuscleGroupGrid, NameDialog,
-  Screen, ScreenHeader, SectionDivider, SeeAllLink, SessionDetailSheet, Stepper, TemplateCard,
+  Screen, ScreenHeader, SectionDivider, SeeAllLink, Stepper, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
   useSheet,
 } from '@/components';
 import {
-  measurementBasis, useAddMuscleGroup, useBestSets, useExerciseThumbnails,
-  useExercise, useExerciseHistory, useExercises,
+  useAddMuscleGroup, useBestSets, useExerciseThumbnails,
+  useExercise, useExercises,
   useExercisesByGroup, useExerciseCounts, useGymActions, useLastPerformedAll,
-  useMeasurementOptions, useMoveMuscleGroup, useMuscleGroups,
+  useMoveMuscleGroup, useMuscleGroups,
   useTemplateActions, useTemplateHistory, useWorkoutTemplates, useDeleteMuscleGroup,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
@@ -76,7 +76,6 @@ export default function GymSettingsScreen() {
   const thumbnails = useExerciseThumbnails();
   const lastPerformed = useLastPerformedAll();
   const moveGroup = useMoveMuscleGroup();
-  const measurementOptions = useMeasurementOptions();
   const addGroup = useAddMuscleGroup();
   const deleteMuscleGroup = useDeleteMuscleGroup();
   const settings = useSettings();
@@ -129,7 +128,6 @@ export default function GymSettingsScreen() {
   */
   const exerciseSheet = useSheet<string>();
   const exerciseForm = useSheet<string | 'new'>();
-  const [sessionDate, setSessionDate] = useState<string | null>(null);
 
   const openGroup = groups.find((group) => group.id === groupSheet.subject) ?? null;
   /*
@@ -148,31 +146,32 @@ export default function GymSettingsScreen() {
   const templateHistory = useTemplateHistory(openTemplate?.name);
 
   /*
-    The exercise windows wire themselves — see `ExerciseDetailHost` and
-    `ExerciseFormHost`. What stays here is the past session opened from the
-    detail window, which needs the exercise being read and its history. The
-    form's subject is `'new'` when adding, which is no exercise at all.
+    The exercise windows wire themselves, past sessions included — see
+    `ExerciseDetailHost` and `ExerciseFormHost`. The form's subject is
+    `'new'` when adding, which is no exercise at all.
   */
   const formSubjectId = exerciseForm.subject === 'new' ? null : exerciseForm.subject ?? null;
   const readExerciseId = exerciseSheet.subject ?? undefined;
   const readExercise = useExercise(readExerciseId);
-  const readHistory = useExerciseHistory(readExerciseId);
-
-  const openSession = readHistory.find((entry) => entry.date === sessionDate) ?? null;
 
   /*
     React Native does not reliably support two mounted `Modal`s at once, so a
     sheet hides itself whenever another opens on top of it. Hidden, not
-    unmounted: the search query and scroll position survive the trip.
+    unmounted, so state held above the `Modal` — a search query — survives the
+    trip. The scroll position does not: a hidden `Modal` renders nothing, so
+    the list comes back at the top.
   */
   const exercisesOpen = groupSheet.open;
   const formOpen = templateForm.open;
   const detailOpen = detail.open;
   const exerciseOpen = exerciseSheet.open;
   const exerciseFormOpen = exerciseForm.open;
-  const sessionOpen = sessionDate !== null;
-  /* Anything in the exercise stack covers every template and group surface. */
-  const overExercise = exerciseOpen || exerciseFormOpen || sessionOpen;
+  /*
+    Anything in the exercise stack covers every template and group surface. A
+    past session opened from the detail window counts: the host keeps
+    `exerciseOpen` true underneath it.
+  */
+  const overExercise = exerciseOpen || exerciseFormOpen;
 
   /*
     Delete happens on the tap. No "are you sure?".
@@ -524,11 +523,10 @@ export default function GymSettingsScreen() {
       {/* --------------------------------------------------------- exercises */}
 
       <ExerciseDetailHost
-        visible={exerciseOpen && !exerciseFormOpen && !sessionOpen}
+        visible={exerciseOpen && !exerciseFormOpen}
         exerciseId={exerciseSheet.subject ?? null}
         onClose={() => exerciseSheet.hide()}
         onEdit={() => readExerciseId && exerciseForm.show(readExerciseId)}
-        onOpenSession={setSessionDate}
         // Behind the same Undo as deleting from a card on this page.
         onDelete={() => {
           if (readExercise) deleteExercise(readExercise);
@@ -542,15 +540,6 @@ export default function GymSettingsScreen() {
         exerciseId={formSubjectId}
         initialGroupId={groupSheet.subject ?? undefined}
         onClose={() => exerciseForm.hide()}
-      />
-
-      <SessionDetailSheet
-        visible={sessionOpen}
-        exerciseName={readExercise?.name ?? 'Exercise'}
-        entry={openSession}
-        basis={measurementBasis(measurementOptions, readExercise?.measurementKind ?? '')}
-        restSeconds={restSeconds}
-        onClose={() => setSessionDate(null)}
       />
 
       {/*
