@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -18,6 +18,15 @@ interface Props {
   /** The raw number as text. Empty string means nothing logged. */
   value: string;
   onChangeValue?: (text: string) => void;
+  /**
+   * The typed value was refused — the day would hold more than 24 hours.
+   *
+   * Drawn warm while the refused number is still in the field. When the field
+   * loses focus it goes back to the saved value and calls `onValueRevert`, so
+   * a cell you are not typing in never shows a number that was not kept.
+   */
+  valueRejected?: boolean;
+  onValueRevert?: () => void;
   /** Rendered inside the field after the number — "h", "g", "kcal". */
   unit?: string;
   /**
@@ -127,7 +136,8 @@ interface Props {
  * discarded every tap.
  */
 export function GridCell({
-  label, value, onChangeValue, unit, color, editing, onRemove, hidden, onToggleHidden,
+  label, value, onChangeValue, valueRejected, onValueRevert, unit, color, editing, onRemove,
+  hidden, onToggleHidden,
   readOnly, onPress,
   target, targetText, onChangeTarget, targetRejected, targetLocked, onChangeLabel, onPickUnit,
   wide,
@@ -272,6 +282,7 @@ export function GridCell({
             styles.valueBox,
             reading && styles.valueBoxReading,
             reading && wide && styles.valueBoxWide,
+            valueRejected && styles.boxRejected,
           ]}
         >
           {readOnly ? (
@@ -288,13 +299,22 @@ export function GridCell({
             </Text>
           ) : (
             <TextInput
-              style={[styles.value, reading && styles.valueReading]}
+              style={[
+                styles.value,
+                reading && styles.valueReading,
+                valueRejected && styles.textRejected,
+              ]}
               value={inputValue}
               onChangeText={(typed) => {
                 // No amount can be negative — see `unsignedText`.
                 const text = unsignedText(typed);
                 setInputValue(text);
                 onChangeValue?.(text);
+              }}
+              onBlur={() => {
+                if (!valueRejected) return;
+                setInputValue(value);
+                onValueRevert?.();
               }}
               placeholder="—"
               placeholderTextColor={colors.textFaint}
@@ -314,11 +334,35 @@ export function GridCell({
             printing it again would state the same number twice in one cell.
           */}
           {target && !(reading && wide) ? (
-            <Text style={[styles.target, wide && styles.targetWide]} numberOfLines={1}>
-              / {target}
-            </Text>
-          ) : null}
-          {unit ? (
+            /*
+              Scrolls sideways, inside the box, like the value beside it.
+
+              A typed number can always be swiped through because it is an
+              input; the target was plain text, so a long one — "1.25" — had
+              nowhere to go and pushed its unit out past the edge of the box.
+              Here it keeps the room the value leaves, clips at the box's edge,
+              and the rest is a swipe away. The unit rides with it, so "h" is
+              never stranded on its own.
+            */
+            <ScrollView
+              horizontal
+              style={styles.targetScroll}
+              contentContainerStyle={styles.targetScrollContent}
+              showsHorizontalScrollIndicator={false}
+              bounces={false}
+              overScrollMode="never"
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={[styles.target, wide && styles.targetWide]} numberOfLines={1}>
+                / {target}
+              </Text>
+              {unit ? (
+                <Text style={[styles.unit, wide && styles.targetWide]} numberOfLines={1}>
+                  {unit}
+                </Text>
+              ) : null}
+            </ScrollView>
+          ) : unit ? (
             <Text style={[styles.unit, wide && styles.targetWide]} numberOfLines={1}>
               {unit}
             </Text>

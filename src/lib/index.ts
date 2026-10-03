@@ -5,6 +5,7 @@ export * from './cardio-series';
 export * from './cardio-stats';
 export * from './cardio-target';
 export * from './dates';
+export * from './day-hours';
 export * from './delta';
 export * from './draft-sets';
 export * from './format';

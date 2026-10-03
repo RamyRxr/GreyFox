@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
-import { ClockIcon } from 'phosphor-react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { ClockIcon, WarningCircleIcon } from 'phosphor-react-native';
 
 import { ProgressBars } from '../charts/progress-bars';
 import { StackedBar } from '../charts/stacked-bar';
@@ -7,8 +8,8 @@ import { PanelCard } from '../layout/panel-card';
 import { PanelDivider, SectionDivider } from '../layout/section-divider';
 import { AddCell, Grid, GridCell } from './grid-cell';
 import { LOCKED_GOALS_NOTE, targetToText } from './panel-goals';
-import type { HoursPanelState } from './use-hours-panel';
-import { HOURS_IN_DAY, parseNumber } from '@/lib';
+import type { HoursPanelState, RefusedHours } from './use-hours-panel';
+import { HOURS_IN_DAY, parseNumber, round1 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -37,7 +38,7 @@ interface Props {
 export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings }: Props) {
   const styles = useStyles();
   const {
-    categories, hourEntries, setHourEntry, archiveCategory, updateCategory,
+    categories, hourEntries, enterHours, refusal, releaseRefusal, archiveCategory, updateCategory,
     hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
     hourSegments, totalHours, targetSegments, freeHours, hourRings,
     targetOf, targetsLocked,
@@ -107,6 +108,18 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
         ) : null}
 
         {/*
+          Why a number just typed was not kept, under the bar it would have
+          broken. Outside the bar's own condition: the first value typed into
+          an empty day can be the one refused, and then there is no bar yet.
+        */}
+        {refusal ? (
+          <RefusalNotice
+            refusal={refusal}
+            name={categories.find((category) => category.id === refusal.categoryId)?.name}
+          />
+        ) : null}
+
+        {/*
           The day's targets, shown only while editing them. Out of edit mode it
           would be a second bar saying something the first does not, above a
           grid that already carries every target beside its value.
@@ -142,8 +155,10 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
               value={valueToText(hourEntries[category.id])}
               onChangeValue={(text) => {
                 const num = parseNumber(text);
-                if (num !== null || text === '') setHourEntry(category.id, date, num);
+                if (num !== null || text === '') enterHours(category.id, num);
               }}
+              valueRejected={refusal?.categoryId === category.id && refusal.inField}
+              onValueRevert={releaseRefusal}
               target={targetOf(category.id)}
               targetText={targetDrafts[category.id] ?? targetToText(targetOf(category.id))}
               onChangeTarget={(text) => editTarget(category.id, text)}
@@ -156,6 +171,32 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
         </Grid>
       </PanelCard>
     </>
+  );
+}
+
+/**
+ * The red line that explains a refused value.
+ *
+ * It names the category, the number typed and the day it would have made,
+ * because "invalid value" tells you something is wrong without telling you
+ * which number to change. Past tense throughout, so it stays true after the
+ * field has gone back to the saved value.
+ */
+function RefusalNotice({ refusal, name }: { refusal: RefusedHours; name?: string }) {
+  const styles = useStyles();
+
+  return (
+    <Animated.View
+      entering={FadeIn.duration(180)}
+      exiting={FadeOut.duration(120)}
+      style={styles.refusal}
+      accessibilityLiveRegion="polite"
+    >
+      <WarningCircleIcon size={15} color={colors.warm} weight="fill" />
+      <Text style={styles.refusalText}>
+        {`${name ?? 'That value'} wasn't saved: ${round1(refusal.hours)} h would make this day ${round1(refusal.dayTotal)} h, and a day only has ${HOURS_IN_DAY}. Lower it, or free up time in another category.`}
+      </Text>
+    </Animated.View>
   );
 }
 
@@ -172,6 +213,30 @@ const useStyles = makeStyles((t) => ({
     enough to both to read as attached to whichever you looked at first.
   */
   barWrap: { paddingHorizontal: 12, paddingBottom: t.spacing.lg, paddingTop: t.spacing.md },
+  /*
+    An error, unlike the note below: warm text on a warm-edged card, so it
+    reads as something to fix rather than a rule being stated.
+  */
+  refusal: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: t.spacing.sm,
+    marginHorizontal: 12,
+    marginBottom: t.spacing.md,
+    paddingVertical: t.spacing.sm,
+    paddingHorizontal: t.spacing.md,
+    borderRadius: t.radius.md,
+    backgroundColor: t.colors.inset,
+    borderWidth: 1,
+    borderColor: t.colors.warm + '55',
+  },
+  refusalText: {
+    flex: 1,
+    ...typography.caption,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: t.colors.warm,
+  },
   /* A rule being stated, not an error: quiet, and centred over the grid. */
   quietNote: {
     ...typography.caption,

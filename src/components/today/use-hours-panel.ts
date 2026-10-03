@@ -7,12 +7,32 @@ import {
 } from '@/features/hours';
 import { useEditSession } from '@/features/editing';
 import {
-  canChangeTargetOn, fitsFrom, freeTargetHours, maxTargetForNew, parseNumber, targetOn,
-  targetsOn, todayKey,
+  canChangeTargetOn, dayHoursWith, entryFitsDay, fitsFrom, freeTargetHours, maxTargetForNew,
+  parseNumber, targetOn, targetsOn, todayKey,
 } from '@/lib';
 import type { DateKey } from '@/types';
 import type { Ring as ActivityRing } from '../charts/progress-bars';
 import type { Segment } from '../charts/stacked-bar';
+
+/**
+ * A logged value that was refused because the day would hold more than 24 hours.
+ *
+ * Kept with its date so it can never surface on another day, and with the
+ * total it would have made so the message says what was typed rather than
+ * recomputing against whatever the other cells hold by the time it is read.
+ */
+export interface RefusedHours {
+  date: DateKey;
+  categoryId: string;
+  hours: number;
+  dayTotal: number;
+  /**
+   * The refused number is still in the field. False once the field has let go
+   * of it and gone back to the saved value — the message stays, the red does
+   * not, because the cell is showing the truth again.
+   */
+  inField: boolean;
+}
 
 /**
  * Everything the Today screen's hours panel runs on.
@@ -116,6 +136,35 @@ export function useHoursPanel(date: DateKey) {
   };
 
   /*
+    Logged hours, guarded the way targets are: a day has 24 of them.
+
+    Refused rather than clamped. Clamping would save a number nobody typed;
+    refusing saves nothing and says why, under the bar that shows the day.
+    Any value that does save clears the message, because the day it described
+    has changed. See `entryFitsDay` for why lowering is always allowed.
+  */
+  const [refused, setRefused] = useState<RefusedHours | null>(null);
+  const refusal = refused !== null && refused.date === date ? refused : null;
+
+  const enterHours = (categoryId: string, hours: number | null) => {
+    if (hours !== null && !entryFitsDay(hourEntries, categoryId, hours)) {
+      setRefused({
+        date, categoryId, hours,
+        dayTotal: dayHoursWith(hourEntries, categoryId, hours),
+        inField: true,
+      });
+      return;
+    }
+    setRefused(null);
+    setHourEntry(categoryId, date, hours);
+  };
+
+  /* The field gave the refused number up and shows the saved one again. */
+  const releaseRefusal = () => {
+    setRefused((current) => (current === null ? null : { ...current, inField: false }));
+  };
+
+  /*
     Drafts and their warnings are dropped whenever edit mode closes.
 
     A draft outranks the stored value when the cell renders, so one that
@@ -125,6 +174,7 @@ export function useHoursPanel(date: DateKey) {
   const closeHoursEdit = (finish: () => void) => {
     setTargetDrafts({});
     setRejectedTargets({});
+    setRefused(null);
     finish();
   };
 
@@ -169,7 +219,8 @@ export function useHoursPanel(date: DateKey) {
     }));
 
   return {
-    categories, hourEntries, setHourEntry, addCategory, archiveCategory, updateCategory,
+    categories, hourEntries, enterHours, refusal, releaseRefusal,
+    addCategory, archiveCategory, updateCategory,
     hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
     hourSegments, totalHours, targetSegments, freeHours, hourRings,
     targetOf, targetsLocked, maxForNewCategory,

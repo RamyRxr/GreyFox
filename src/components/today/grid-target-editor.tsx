@@ -95,7 +95,7 @@ export function TargetEditor({
         styles.valueBox,
         styles.valueBoxEditing,
         styles.targetBox,
-        targetRejected && styles.targetBoxRejected,
+        targetRejected && styles.boxRejected,
         targetLocked && styles.targetBoxLocked,
       ]}
     >
@@ -105,7 +105,7 @@ export function TargetEditor({
           styles.value,
           styles.valueReading,
           styles.valueEditingSmall,
-          targetRejected && styles.targetRejected,
+          targetRejected && styles.textRejected,
           targetLocked && styles.targetLockedText,
         ]}
         value={targetText}

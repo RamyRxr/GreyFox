@@ -161,6 +161,8 @@ export const useGridStyles = makeStyles((t) => ({
     maxWidth: '100%',
     paddingHorizontal: 4,
     gap: 2,
+    // A long target scrolls inside the box rather than drawing past its edge.
+    overflow: 'hidden',
   },
   valueBoxEditing: { alignSelf: 'center' },
   /*
@@ -206,11 +208,22 @@ export const useGridStyles = makeStyles((t) => ({
   */
   targetWide: { fontSize: 12 },
   unit: { ...typography.caption, color: t.colors.textMuted },
+  /*
+    The target and its unit, as one strip that scrolls.
+
+    Sized to its contents and allowed to shrink — never to grow — so a short
+    target still hugs the value, and only a long one gets clipped and swiped.
+  */
+  targetScroll: { flexGrow: 0, flexShrink: 1 },
+  targetScrollContent: { alignItems: 'center', gap: 2 },
   /* The same box as the value, marked out as the thing being aimed at. */
   targetBox: { borderColor: t.colors.accent + '55' },
-  /* Refused: over the day's 24 hours, and therefore not saved. */
-  targetBoxRejected: { borderColor: t.colors.warm },
-  targetRejected: { color: t.colors.warm },
+  /*
+    Refused: over the day's 24 hours, and therefore not saved. Shared by a
+    refused goal and a refused logged value — the same rule broken twice.
+  */
+  boxRejected: { borderColor: t.colors.warm },
+  textRejected: { color: t.colors.warm },
   /*
     Locked: a past day's goal. Recessed rather than outlined in accent — the
     accent border is what says "type here", and this box does not want it.
