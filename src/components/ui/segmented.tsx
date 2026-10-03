@@ -35,6 +35,13 @@ interface Cell {
  * Home screen, where the charts underneath redraw at the same moment, there
  * was nothing to connect the tap to what changed.
  *
+ * **It is a solid pill.** The chosen segment used to be an outline over a 16%
+ * tint of the accent — on the inset track that was a faint box around one
+ * word, and the control read as four labels rather than a switch with one
+ * position set. A filled accent pill with the label set on it in bold is the
+ * strongest "this one" the palette has, and it is the same "chosen" the
+ * Cardio tab's activity chips wear.
+ *
  * The indicator is one view that travels, and it is positioned from **measured**
  * segment layout rather than from `width / options.length`. The segments are
  * laid out by flex with padding and gaps around them, so any arithmetic here
@@ -127,7 +134,10 @@ export function Segmented<T extends string>({ options, value, onChange, full }: 
               accessibilityRole="button"
               accessibilityState={{ selected }}
             >
-              <Text style={[styles.label, selected && styles.selectedLabel]}>
+              <Text
+                style={[styles.label, full && styles.labelFull, selected && styles.selectedLabel]}
+                numberOfLines={1}
+              >
                 {option[0].toUpperCase() + option.slice(1)}
               </Text>
             </Pressable>
@@ -141,7 +151,7 @@ export function Segmented<T extends string>({ options, value, onChange, full }: 
 const useStyles = makeStyles((t) => ({
   /* Carries the outline; sized to the track inside it. */
   frame: {
-    borderRadius: t.radius.sm,
+    borderRadius: t.radius.md,
     borderWidth: 1,
     borderColor: t.colors.divider,
     alignSelf: 'flex-start',
@@ -156,26 +166,26 @@ const useStyles = makeStyles((t) => ({
   wrap: {
     flexDirection: 'row',
     gap: 2,
-    padding: 2,
-    borderRadius: t.radius.sm - 1,
+    padding: 3,
+    borderRadius: t.radius.md - 1,
     backgroundColor: t.colors.inset,
   },
-  segment: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: 6 },
-  segmentFull: { flex: 1, alignItems: 'center', paddingVertical: 8 },
+  segment: { paddingVertical: 5, paddingHorizontal: 12, borderRadius: t.radius.sm },
+  segmentFull: { flex: 1, alignItems: 'center', paddingVertical: 9 },
   /*
     Absolutely placed and inset from the row's padding, so it lands exactly on
     the segment it was measured from rather than on the padded box around it.
   */
   indicator: {
     position: 'absolute',
-    top: 2,
-    bottom: 2,
+    top: 3,
+    bottom: 3,
     left: 0,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: t.colors.accent,
-    backgroundColor: t.colors.accentMuted,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.accent,
   },
-  label: { ...typography.label, color: t.colors.textMuted },
-  selectedLabel: { color: t.colors.accent },
+  /* The unchosen options are readable, not greyed out — they are choices, not disabled. */
+  label: { ...typography.label, fontWeight: '500', color: t.colors.textSecondary },
+  labelFull: { fontSize: 14 },
+  selectedLabel: { color: t.colors.onAccent, fontWeight: '700' },
 }));

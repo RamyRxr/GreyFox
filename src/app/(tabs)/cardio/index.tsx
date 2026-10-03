@@ -18,7 +18,7 @@ import {
   activityStats, formatDuration, formatKcal, formatKm, formatSpeed, periodDates,
   plural, sessionsByDay, weekSummary,
 } from '@/lib';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, layout, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
 /** How many finished sessions Recent lists before "See more". */
@@ -101,10 +101,11 @@ export default function CardioScreen() {
           <ActivityFilter
             options={[
               { id: null, name: 'All' },
-              ...types.map((type) => ({ id: type.id, name: type.name })),
+              ...types.map((type) => ({ id: type.id, name: type.name, kind: type.kind })),
             ]}
             value={filter}
             onChange={setFilter}
+            bleed={layout.screenPadding}
           />
 
           <FigureGrid>
