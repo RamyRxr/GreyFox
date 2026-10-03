@@ -250,7 +250,9 @@ const useStyles = makeStyles((t) => ({
   windowTall: { minHeight: '80%' },
   /* Nine tenths of the height, pushed to the bottom so the page shows at the top. */
   windowLarge: { height: '90%', marginTop: 'auto' },
-  windowFull: { flex: 1 },
+  /* All the height bar five points at the top, so it reads as a window over
+     the page rather than as the page itself. */
+  windowFull: { flex: 1, marginTop: 5 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
