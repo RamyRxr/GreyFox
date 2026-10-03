@@ -300,20 +300,6 @@ export function ExerciseDetailSheet({
             descend, what the last rep should feel like.
           </Text>
         )}
-
-        {/*
-          Cues derived from how the exercise is measured, not invented prose.
-          They are the mistakes that specific measurement kind invites, so they
-          are worth saying even when a description exists.
-        */}
-        <View style={styles.cues}>
-          {cuesFor(basis).map((cue) => (
-            <View key={cue} style={styles.cue}>
-              <View style={styles.cueDot} />
-              <Text style={styles.cueText}>{cue}</Text>
-            </View>
-          ))}
-        </View>
       </Card>
 
       {/* ----------------------------------------------------------- media */}
@@ -455,33 +441,6 @@ function HistoryRow({
   );
 }
 
-/**
- * Cues that follow from how the exercise is measured.
- *
- * Not generic filler: each one is the mistake that specific measurement kind
- * invites. Logging a weighted dip as total bodyweight, or forgetting that a
- * bodyweight movement's progression is reps rather than load, is exactly what
- * makes a volume chart quietly wrong later.
- */
-function cuesFor(kind: MeasurementKind): string[] {
-  if (kind === 'bodyweight') {
-    return [
-      'Progress here is reps, not load — add a rep before you add anything else.',
-      'Log the same range of motion every time, or the count stops comparing.',
-    ];
-  }
-  if (kind === 'bodyweight_plus') {
-    return [
-      'Log only the added load, never your bodyweight — the chart assumes the extra.',
-      'Zero is a valid entry: it means a clean set with no belt.',
-    ];
-  }
-  return [
-    'Log the weight on the bar including the bar itself.',
-    'Keep the last rep one you could have repeated, unless the day is a test.',
-  ];
-}
-
 /** Links are typed without a scheme far more often than with one. */
 function normaliseUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : `https://${url}`;
@@ -524,7 +483,7 @@ const useStyles = makeStyles((t) => ({
 
   chartWrap: { paddingVertical: t.spacing.lg },
 
-  points: { paddingHorizontal: t.spacing.lg, paddingTop: t.spacing.md, gap: t.spacing.sm },
+  points: { padding: t.spacing.lg, gap: t.spacing.sm },
   point: { flexDirection: 'row', gap: t.spacing.md },
   pointDot: {
     width: 5,
@@ -534,31 +493,12 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.accent,
   },
   pointText: { flex: 1, ...typography.row, color: t.colors.text, lineHeight: 21 },
-  description: {
-    ...typography.row,
-    color: t.colors.textSecondary,
-    lineHeight: 21,
-    paddingHorizontal: t.spacing.lg,
-    paddingTop: t.spacing.lg,
-  },
   descriptionEmpty: {
     ...typography.caption,
     color: t.colors.textFaint,
     lineHeight: 18,
-    paddingHorizontal: t.spacing.lg,
-    paddingTop: t.spacing.lg,
+    padding: t.spacing.lg,
   },
-  cues: { gap: 7, padding: t.spacing.lg },
-  cue: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
-  cueDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: t.colors.accent,
-    marginTop: 7,
-  },
-  cueText: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.textMuted, lineHeight: 17 },
-
   links: { padding: t.spacing.md, gap: 5 },
   link: {
     flexDirection: 'row',
