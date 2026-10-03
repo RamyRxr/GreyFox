@@ -322,7 +322,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | File | What it does and why |
 |---|---|
 | `gym/index.tsx` | The exercise library by **muscle group**: pinned exercises, the group grid, templates and the history link. |
-| `gym/group/[groupId].tsx` | Every exercise in one muscle group, with add, edit, pin and delete-group. |
+| `gym/group/[groupId].tsx` | Every exercise in one muscle group as library cards, split into Pinned and All exercises, with add, edit, pin and delete-group. |
 | `gym/exercise/[id]/index.tsx` | One exercise's full page (`ExerciseDetailPage`): media, description, history, best sets. |
 | `gym/history/index.tsx` | Every finished session, newest first, with totals — "what have I actually been training". |
 | `gym/history/[date].tsx` | One finished session in detail, with arrows that jump to the previous/next **session** (not the previous calendar day, which is usually a rest day). |
@@ -405,7 +405,7 @@ app they are in.
 | `undo-bar.tsx` | The "Deleted · Undo" bar that floats above the tab bar for five seconds after a delete. Deleting immediately with an undo replaces "are you sure?" dialogs. |
 | `centre-notice.tsx` | A small notice in the middle of the screen, used to say "that already exists" (e.g. a duplicate meal). Gold, because it is not an error. |
 | `card-actions.tsx` | Pin, edit and delete icons in one row beside a card's content. |
-| `pin-button.tsx` | `PinButton`, a pin icon that tilts when pinned (readable without colour), and `PinSectionLabel`, the "Pinned" / "All" headings that appear only when something is pinned. |
+| `pin-button.tsx` | `PinButton`, a pin icon that tilts when pinned (readable without colour). |
 | `control-legend.tsx` | A card explaining what a row of unlabelled icons does (archive vs delete). Used at the bottom of Settings pages. |
 | `color-honeycomb.tsx` | The colour picker: a honeycomb of swatches plus a hex field for an exact colour. |
 | `name-dialog.tsx` | A small "name this thing" window with one or two text fields, used by several "Add …" buttons. |
@@ -478,7 +478,7 @@ app they are in.
 | `body-weight-card.tsx` | Your weight for the day (and height), with the trend since the last weigh-in. Weight is on Today because bodyweight exercises need it to count volume. |
 | `category-picker.tsx` | "Which muscle group?" — asked before a new exercise is created, with a way to add a new group. |
 | `celebration.tsx` | The personal-record moment: a burst and a gold pulse when you beat your best weight. Closes itself. |
-| `pinned-groups.tsx` | A list split into "Pinned" and "All", where a pinned row visibly travels to the top. |
+| `pinned-groups.tsx` | A list split into a pinned half and the rest, each under a labelled rule, both always shown (an empty half says how to fill it). One flat keyed list, so a pinned card visibly travels between the halves instead of being remounted. |
 
 ### `food/` — nutrition windows
 
@@ -499,10 +499,11 @@ app they are in.
 
 | File | What it is and why it exists |
 |---|---|
-| `exercise-card.tsx` | One exercise in a list: photo, name, what you did last time, your best set (only when it beats last time), and pin/edit/delete. |
+| `exercise-card.tsx` | One exercise in a list: photo, name, what you did last time, your best set (only when it beats last time), and pin/edit/delete. Also exports `ExerciseCardHead` — the photo, name and equipment both exercise cards lead with. |
+| `library-exercise-card.tsx` | One exercise in a muscle group's library: the same head as `exercise-card.tsx`, then the heaviest load and the best set as pills, and a "Details" link that becomes pin/edit/archive in edit mode. |
 | `exercise-detail-page.tsx` | One exercise as a whole page (used by both the Gym tab and Today routes). |
-| `exercise-detail-sheet.tsx` | The exercise's content: media, description, records, history by day. Records are always calculated from the sets, never stored. |
-| `exercise-detail-host.tsx` | Opens the detail window from just an exercise id — it gathers the eleven values the sheet needs. |
+| `exercise-detail-sheet.tsx` | The exercise's content: media, the user's own "How to do it" points (nothing is added to them), records, history by day. Records are always calculated from the sets, never stored. |
+| `exercise-detail-host.tsx` | Opens the detail window from just an exercise id — it gathers the eleven values the sheet needs — and owns the past-session window its history rows open, so every screen that shows the window gets working history rows. |
 | `exercise-form-sheet.tsx` | Add or edit an exercise in a window. |
 | `exercise-form-fields.tsx` | The form's fields (name, group, measurement kind, equipment, cues, links, media), separated so both the form window and edit-in-place can use them. |
 | `exercise-form-host.tsx` | Opens the form from an id, and waits until the exercise has loaded before mounting it (otherwise Edit opened blank). |
@@ -599,7 +600,7 @@ components that show the data.
 | `templates.ts` | Workout templates and their actions (add, rename, delete/restore, add/remove exercises). |
 | `session.ts` | The workout **in progress**: `useWorkout`, `useWorkoutEntry(exerciseId)` and `useGymActions` — start from a template, add/remove exercises, change sets and notes, mark an exercise done, start/pause/resume the clock, cancel, finish (plus the exercise-library writes). The session lives in memory (`stores/workout.ts`) until Finish writes it to the database. |
 | `entry.ts` | Helpers for one exercise in the session: turn typed drafts into real sets (`toWorkoutSets`), empty set/part factories, "is this exercise done", and a one-line summary. |
-| `history.ts` | Finished workouts: every session, sessions on a day, one exercise's history, last performed, best sets, top-set trend, minutes per day, a template's past sessions, and resolvers that score a set's load (bodyweight counts). |
+| `history.ts` | Finished workouts: every session, sessions on a day, one exercise's history, last performed, best sets, heaviest load ever, top-set trend, minutes per day, a template's past sessions, and resolvers that score a set's load (bodyweight counts). |
 | `__tests__/entry.test.ts` | Tests for `entry.ts` — see [§15](#15--the-tests). |
 
 ### `cardio/`

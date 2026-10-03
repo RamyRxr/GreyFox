@@ -15,6 +15,17 @@ between here and an app on your phone that other people can install.
 Ramy's UI changes come first, so the first APK people install is the one that
 looks right. Nothing below depends on them except the screenshots.
 
+First batch, 2026-10-03:
+
+- [x] Every full-size window starts 5 points lower
+- [x] An exercise's history rows open that day wherever the exercise is shown —
+      they did nothing in the Gym tab's search and the pick-exercises window
+- [x] A muscle group's library uses the pick-exercises card (photo, name,
+      equipment, heaviest load, best set, Details), split into Pinned and All
+      exercises by a rule, with pinned cards travelling between them
+- [x] "How to do it" shows only what was written for the exercise — the two
+      built-in tips per measurement kind are gone
+
 ### 2 · First preview APK
 
 - [ ] `npx eas-cli build -p android --profile preview`
