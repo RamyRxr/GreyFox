@@ -44,6 +44,12 @@ const ThemeContext = createContext<Theme | null>(null);
  * and can never see a later change. Those go through `makeStyles`, which
  * rebuilds them per scheme. That conversion is the actual work of light
  * mode; this file is only what it hangs from.
+ *
+ * **"Read on every render" holds only without the React Compiler.** The
+ * compiler caches JSX and treats an imported `colors` as a constant, so it
+ * kept every icon in the colour of the theme it was first drawn in. It is off
+ * in `app.json`, and `check:theme` fails if it comes back. See
+ * `docs/theming.md`.
  */
 export function ThemeProvider({
   preference, children,

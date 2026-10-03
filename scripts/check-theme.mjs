@@ -275,6 +275,22 @@ const frozen = [];
 const rawRamp = [];
 const unsubscribed = [];
 
+/*
+  The fifth way colour goes wrong: a compiler that caches what it reads.
+
+  Everything above assumes a `colors.x` written in JSX is read again on every
+  render — that is how one shared object repaints the whole app when the
+  scheme changes. The React Compiler breaks that assumption without a sound.
+  It memoises JSX and treats anything imported at module level as a constant,
+  so `<CaretLeftIcon color={colors.text} />` was built once and reused after
+  the theme had changed: every icon kept its old colour until a reload, while
+  the stylesheets around it (which come from a hook, and so do count as
+  changing) switched correctly. Checked here because the failure is invisible
+  in every test and in either theme on its own — only the switch shows it.
+*/
+const appConfig = JSON.parse(readFileSync(join(ROOT, 'app.json'), 'utf8'));
+const compilerOn = appConfig.expo?.experiments?.reactCompiler === true;
+
 for (const path of walk(SRC)) {
   // The theme is where colour is allowed to be literal; tests seed fixtures.
   if (path.startsWith(THEME) || path.includes('__tests__')) continue;
@@ -345,11 +361,21 @@ if (unsubscribed.length > 0) {
   );
 }
 
+if (compilerOn) {
+  console.error(
+    '\napp.json turns the React Compiler on (expo.experiments.reactCompiler).\n\n'
+    + 'It treats the shared `colors` object as a constant and caches every JSX\n'
+    + 'element that reads it, so switching between light and dark leaves icons\n'
+    + 'and buttons in the old colours until the app reloads. Keep it off while\n'
+    + 'colour is read from `colors` — see docs/theming.md.\n',
+  );
+}
+
 if (literals.length > 0 || frozen.length > 0 || rawRamp.length > 0
-  || unsubscribed.length > 0) process.exit(1);
+  || unsubscribed.length > 0 || compilerOn) process.exit(1);
 
 console.log(
   'Colour is clean: no literals outside src/theme, none frozen at module '
-  + 'scope, no raw ramp steps used as text, and every component that renders '
-  + 'colour subscribes to the theme.',
+  + 'scope, no raw ramp steps used as text, every component that renders '
+  + 'colour subscribes to the theme, and no compiler caches it.',
 );

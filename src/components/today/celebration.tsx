@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { LightningIcon } from 'phosphor-react-native';
 
@@ -31,6 +31,22 @@ export function Celebration({ visible, title, value, detail, onDismiss }: Props)
   const burst = useState(() => new Animated.Value(0))[0];
   const lift = useState(() => new Animated.Value(0))[0];
 
+  /*
+    The latest dismiss handler, read when the timer fires rather than captured
+    when it was set.
+
+    Callers pass an inline arrow, which is a new function on every render. As
+    a dependency of the effect below, any re-render of the set logger while
+    this was showing restarted the burst and pushed the auto-dismiss back
+    another 2.6 seconds — so a screen that re-rendered often enough would never
+    let it go. Keeping the handler out of the dependencies ties the animation
+    to `visible` alone, which is the only thing that should start it.
+  */
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  }, [onDismiss]);
+
   useEffect(() => {
     if (!visible) return;
 
@@ -51,9 +67,9 @@ export function Celebration({ visible, title, value, detail, onDismiss }: Props)
       }),
     ]).start();
 
-    const id = setTimeout(onDismiss, 2600);
+    const id = setTimeout(() => dismissRef.current(), 2600);
     return () => clearTimeout(id);
-  }, [visible, burst, lift, onDismiss]);
+  }, [visible, burst, lift]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
