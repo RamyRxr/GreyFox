@@ -29,6 +29,9 @@ First batch, 2026-10-03:
       instead of pushing its "h" out past the edge
 - [x] Logged hours that would take a day past 24 are refused: the box turns
       red and a message under the day bar says which value, and by how much
+- [x] Switching between light and dark repaints every icon and button at once —
+      they kept the old colours until a reload, because the React Compiler
+      cached them (see `docs/theming.md`)
 
 ### 2 · First preview APK
 

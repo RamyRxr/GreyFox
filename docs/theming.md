@@ -240,7 +240,7 @@ flash, and neither mode has a hard-coded colour left.
 1. Keep `scripts/check-contrast.mjs` (below) in the repo and run it whenever a
    token changes.
 2. ~~Add a lint rule, or a grep in CI, that fails on a hex literal outside
-   `src/theme/`.~~ **Done** — `npm run check:theme`, and it now guards three
+   `src/theme/`.~~ **Done** — `npm run check:theme`, and it now guards five
    things rather than one. See below.
 3. Light mode's three low-contrast chart hues need the relief rule honoured —
    direct labels on the Home charts, or the table view.
@@ -272,6 +272,40 @@ The colour-picker row is the one worth remembering, because it is the only one
 that outlives the session: a swatch picked from the frozen row is stored, so a
 category created in light mode kept a dark-mode grey for good.
 
+#### Another failure mode: a compiler that caches the read (2026-10-03)
+
+Switching theme left every icon and many buttons in the old colours until the
+app was reloaded — the back caret stayed light on a light page. The
+stylesheets around them switched correctly, which is what made it confusing.
+
+The cause was the **React Compiler** (`expo.experiments.reactCompiler` in
+`app.json`, on by default in the Expo template). It memoises JSX and treats
+anything imported at module level as a constant. So in
+
+```tsx
+<CaretLeftIcon size={18} color={colors.text} weight="bold" />
+```
+
+the element was built once and cached against the component's *other* inputs
+— the compiled header rebuilt it only when `router` or `variant` changed.
+`colors.text` was not a dependency at all. Styles from `useStyles()` come from
+a hook, so the compiler counts them as changing, and they repainted; colours
+read straight off `colors` did not. That is Phase 2's whole mechanism — "a
+`colors.x` inside JSX is read per render" — quietly turned off.
+
+**The compiler is off.** The alternative was routing about 1,300 colour reads
+through a hook the compiler can see, which is a rewrite of every screen for a
+memoisation this app has never needed: it is one user, local data, and was
+fast before the compiler had anything to do with it. Turning it off restores
+the rule every colour in the app was written against.
+
+What changes without it is that nothing is memoised for free any more. The
+one place that leaned on that was `Celebration`, whose auto-dismiss timer
+depended on an inline `onDismiss` and would have restarted on every re-render
+of the set logger; it now reads the latest handler through a ref. The other
+32 effects depend on values, shared values or `useCallback`s, all stable
+without help.
+
 #### What `check:theme` now fails on
 
 1. A six-digit hex literal outside `src/theme/`.
@@ -285,6 +319,10 @@ category created in light mode kept a dark-mode grey for good.
    these grounds in both schemes. Deliberately narrow: it matches the
    `makeStyles` form only, because a bare `colors.neutral…` in a JSX prop is
    usually a pie slice or a ring track, where a quiet grey is the point.
+4. A route that renders `colors.x` without subscribing to the theme.
+5. `app.json` turning the React Compiler on — the section above. Nothing else
+   would notice: each theme looks right on its own, and only the switch
+   between them shows the stale colours.
 
 `src/theme/__tests__/scheme.test.ts` covers what a grep cannot: that
 `applyColorScheme` actually reaches `chart.grid`, that the two ramps carry the
