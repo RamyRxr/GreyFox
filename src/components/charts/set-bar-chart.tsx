@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -49,17 +49,32 @@ interface Props {
 
 const BAR_WIDTH = 16;
 const BAR_GAP = 5;
-const GROUP_GAP = 20;
-/** Width of the left gutter the y-axis labels sit in. */
+const GROUP_GAP = 18;
+/** Width of the left gutter the y-axis labels sit in — the Graphs charts' gutter. */
 const AXIS_WIDTH = 34;
-/** Horizontal grid lines, including the baseline — so four intervals. */
+/** Horizontal rules, including the baseline — so four intervals. */
 const GRID_LINES = 5;
 /** Stagger between neighbouring bars growing in, in ms. */
 const GROW_STAGGER = 35;
-/** Room above the tallest bar for the label that sits on it. */
-const LABEL_ROOM = 18;
+/**
+ * Room above the tallest bar for the reps that sit on it: a 16pt line of
+ * caption plus the 3pt gap under it, and a point of air so it never touches
+ * the top of the plot.
+ */
+const LABEL_ROOM = 20;
+/** Height of the strip under the baseline that carries the dates. */
+const DATE_ROW = 22;
 /** A band this short would be untappable, so it never draws thinner. */
 const MIN_BAND = 3;
+/** The rounded end of a bar. Square where it meets the baseline. */
+const BAR_RADIUS = 4;
+/** How far the weight label may reach past either side of its bar. Wider than any label. */
+const LABEL_REACH = 60;
+/** Air between the y axis and the first day, and after the last. */
+const TRACK_PAD = 10;
+
+/** Which way a bar's weight label may spread without leaving the chart. */
+type LabelEdge = 'start' | 'end' | null;
 
 /**
  * Every set you have ever done of one exercise.
@@ -68,6 +83,22 @@ const MIN_BAND = 3;
  * which throws away the shape of the session. `12×25, 12×25, 10×30` and
  * `10×30, 12×25, 12×25` are different workouts and a line draws them
  * identically. So: **one bar per set**, height by weight, grouped by day.
+ *
+ * ## One scale, shared by the bars and the rules
+ *
+ * The bars stand in the plot *under* a strip reserved for the reps above
+ * them. The rules used to be spaced over the whole plot, strip included,
+ * while the bars were scaled to the plot minus the strip — so the two
+ * disagreed, and a 62.5 kg bar stood below the 60 kg rule. Both now go
+ * through `yOf`, which is the only place a weight becomes a height.
+ *
+ * ## The days scroll; the scale does not
+ *
+ * Bars and their dates are one row in one scroll view, so swiping the history
+ * moves each date with its own bars. They used to be two scroll views, the
+ * dates' one locked, and a swipe left every date under the wrong day. The y
+ * axis and its rules sit outside the scroll view: a scale that slides is not
+ * a scale.
  *
  * ## A dropped set is one bar in bands
  *
@@ -78,16 +109,9 @@ const MIN_BAND = 3;
  * at one load. The bottom band is the lightest part and the top band the
  * heaviest, which is also the order the bar itself is read in.
  *
- * Tapping a band names that part: its reps, at its weight. Tapping bands
- * rather than bars is the only way to ask about one piece of a set without
- * printing four numbers per bar and burying the chart.
- *
- * Three things make it readable without a legend. Reps sit above each bar, so
- * the two numbers that define a set are always together. A horizontal grid
- * behind the bars gives the heights a scale to be read against — bars floating
- * in space only support "taller than", never "how much". And the shades are a
- * ramp of one accent rather than separate hues, because the parts of a set are
- * one thing at two intensities, not two different series.
+ * Tapping a band names that part — `7 × 60 kg` — in a label laid **over** the
+ * reps rather than in their place. In their place it was wider than the bar
+ * and pushed every bar beside it sideways; over them, nothing moves.
  *
  * Drawn with plain views rather than a chart library: none of the RN chart
  * libraries has a grouped-bar-with-per-bar-labels mode, let alone a banded
@@ -99,6 +123,15 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
 
   /** `${dayIndex}:${setIndex}:${bandIndex}` of the band whose part is showing. */
   const [selected, setSelected] = useState<string | null>(null);
+  const scroller = useRef<ScrollView>(null);
+  /*
+    Newest sessions sit on the right, so the chart opens there — once.
+
+    It used to scroll from a callback ref, which React calls again whenever
+    the ref function is a new one: on every render. Tapping a bar re-renders,
+    so reading an old session threw you back to the newest one mid-tap.
+  */
+  const openedAtEnd = useRef(false);
 
   const weights = sessions.flatMap((session) =>
     session.sets.flatMap((set) => set.map((part) => part.weightKg)));
@@ -106,98 +139,130 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
 
   /*
     The scale tops out at a round number at or above the heaviest set, and
-    every grid line lands on a multiple of one step. The label above the
-    tallest bar is paid for in pixels (`LABEL_ROOM`), not in scale headroom —
-    padding the ceiling as well is what used to push the axis onto figures
-    like 53 and 27.
+    every rule lands on a multiple of one step. The label above the tallest
+    bar is paid for in pixels (`LABEL_ROOM`), not in scale headroom — padding
+    the ceiling as well is what used to push the axis onto figures like 53.
   */
   const ticks = setAxisTicks(peak, GRID_LINES);
   const ceiling = ticks[0];
+  const barArea = height - LABEL_ROOM;
+  /** Distance from the top of the plot to a weight. The one weight-to-pixels rule. */
+  const yOf = (weightKg: number) =>
+    ceiling > 0 ? LABEL_ROOM + barArea * (1 - weightKg / ceiling) : height;
+
+  const [selectedDay, selectedSet, selectedBandIndex] = selected === null
+    ? [null, null, null]
+    : selected.split(':').map(Number);
+  const lastDay = sessions.length - 1;
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.plot, { height }]}>
-        {/* The grid does not scroll: a scale that slides is not a scale. */}
-        <View style={styles.grid} pointerEvents="none">
-          {ticks.map((tick, index) => (
-            <View key={tick} style={styles.gridRow}>
-              <Text style={styles.gridLabel}>{formatTick(tick)}</Text>
-              <View
-                style={[
-                  styles.gridLine,
-                  // The baseline is the axis itself, so it reads solid.
-                  index === ticks.length - 1 && styles.gridBaseline,
-                ]}
-              />
-            </View>
+      <View style={styles.chart}>
+        {/* The gutter: one number per rule, right-aligned against the axis. */}
+        <View style={[styles.gutter, { height }]} pointerEvents="none">
+          {ticks.map((tick) => (
+            <Text key={tick} style={[styles.tickLabel, { top: yOf(tick) - 8 }]}>
+              {formatTick(tick)}
+            </Text>
           ))}
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.track}
-          // Newest sessions sit on the right, so that is where to start.
-          ref={(node) => node?.scrollToEnd({ animated: false })}
-        >
-          {sessions.map((session, dayIndex) => (
-            <View key={session.date} style={[styles.group, { height }]}>
-              <View style={styles.bars}>
-                {session.sets.map((set, setIndex) => (
-                  <SetBar
-                    key={`${dayIndex}:${setIndex}`}
-                    parts={set}
-                    ceiling={ceiling}
-                    area={height}
-                    selectedBand={
-                      selected?.startsWith(`${dayIndex}:${setIndex}:`)
-                        ? Number(selected.split(':')[2])
-                        : null
-                    }
-                    delay={(dayIndex * 3 + setIndex) * GROW_STAGGER}
-                    onSelectBand={(bandIndex) => {
-                      const key = `${dayIndex}:${setIndex}:${bandIndex}`;
-                      setSelected((current) => (current === key ? null : key));
-                    }}
-                  />
-                ))}
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
+        <View style={styles.plot}>
+          {/*
+            The rules, behind the bars and outside the scroll view. Quiet
+            hairlines with a solid baseline and a y axis — the same three the
+            Graphs charts draw, so a reading here is read the same way.
+          */}
+          <View style={[styles.rules, { height }]} pointerEvents="none">
+            {ticks.map((tick, index) => (
+              <View
+                key={tick}
+                style={[
+                  styles.rule,
+                  index === ticks.length - 1 && styles.baseline,
+                  { top: yOf(tick) },
+                ]}
+              />
+            ))}
+            <View style={[styles.yAxis, { top: yOf(ceiling) - 5, height: barArea + 5 }]} />
+          </View>
 
-      {/*
-        The axis is its own scroll view rather than a row inside each group,
-        so the dates sit under the baseline instead of inside the plot.
-      */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.axis}
-        ref={(node) => node?.scrollToEnd({ animated: false })}
-        scrollEnabled={false}
-      >
-        {sessions.map((session) => (
-          <Pressable
-            key={session.date}
-            style={[styles.axisCell, { width: cellWidth(session.sets.length) }]}
-            onPress={onSelectDay ? () => onSelectDay(session.date) : undefined}
-            accessibilityRole={onSelectDay ? 'button' : undefined}
-            accessibilityLabel={onSelectDay ? `Open ${formatDateTick(session.date)}` : undefined}
+          <ScrollView
+            ref={scroller}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.track}
+            onContentSizeChange={() => {
+              if (openedAtEnd.current) return;
+              openedAtEnd.current = true;
+              scroller.current?.scrollToEnd({ animated: false });
+            }}
           >
-            <Text style={[styles.axisLabel, onSelectDay && styles.axisLabelLink]}>
-              {formatDateTick(session.date)}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+            {sessions.map((session, dayIndex) => {
+              const dayHasSelection = selectedDay === dayIndex;
+              const setCount = session.sets.length;
+              return (
+                <View
+                  key={session.date}
+                  // Above its neighbours while it holds the open label, so the
+                  // label is drawn over their reps rather than under them.
+                  style={[styles.day, dayHasSelection && styles.raised]}
+                >
+                  <View style={[styles.bars, { height }]}>
+                    {session.sets.map((set, setIndex) => {
+                      const isSelected = dayHasSelection && selectedSet === setIndex;
+                      const edge: LabelEdge =
+                        dayIndex === 0 && setIndex === 0 ? 'start'
+                          : dayIndex === lastDay && setIndex === setCount - 1 ? 'end'
+                            : null;
+                      return (
+                        <SetBar
+                          key={`${dayIndex}:${setIndex}`}
+                          parts={set}
+                          ceiling={ceiling}
+                          area={barArea}
+                          selectedBand={isSelected ? selectedBandIndex : null}
+                          dimmed={selected !== null && !isSelected}
+                          edge={edge}
+                          delay={(dayIndex * 3 + setIndex) * GROW_STAGGER}
+                          onSelectBand={(bandIndex) => {
+                            const key = `${dayIndex}:${setIndex}:${bandIndex}`;
+                            setSelected((current) => (current === key ? null : key));
+                          }}
+                        />
+                      );
+                    })}
+                  </View>
+
+                  {/* The date, under its own bars — it scrolls with them. */}
+                  <Pressable
+                    style={styles.dateCell}
+                    onPress={onSelectDay ? () => onSelectDay(session.date) : undefined}
+                    hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                    accessibilityRole={onSelectDay ? 'button' : undefined}
+                    accessibilityLabel={onSelectDay ? `Open ${formatDateTick(session.date)}` : undefined}
+                  >
+                    <Text
+                      style={[styles.dateLabel, dayHasSelection && styles.dateLabelActive]}
+                      numberOfLines={1}
+                    >
+                      {formatDateTick(session.date)}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </View>
 
       <View style={styles.footer}>
         <Text style={styles.hint}>
           {sessions.some((session) => session.sets.some((set) => set.length > 1))
-            ? 'Tap a band for that weight · a split bar is a dropped set'
-            : 'Tap a bar for its weight · reps sit above'}
+            ? 'Tap a band for its weight · a split bar is a dropped set'
+            : onSelectDay
+              ? 'Tap a bar for its weight · a date opens that day'
+              : 'Tap a bar for its weight · reps sit above'}
         </Text>
         <View style={styles.legendItem}>
           <View style={styles.swatch} />
@@ -211,7 +276,7 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
 /* ------------------------------------------------------------------ one set */
 
 /**
- * One set, as one bar.
+ * One set, as one bar, with its reps above it.
  *
  * The bar grows from the baseline on mount, staggered along the row, which is
  * what makes the chart read as being drawn rather than simply appearing.
@@ -219,18 +284,21 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
  * proportions the whole way up instead of racing each other.
  */
 function SetBar({
-  parts, ceiling, area, selectedBand, delay, onSelectBand,
+  parts, ceiling, area, selectedBand, dimmed, edge, delay, onSelectBand,
 }: {
   parts: SetBarPart[];
   ceiling: number;
   area: number;
   selectedBand: number | null;
+  /** Another bar is being read, so this one steps back. */
+  dimmed: boolean;
+  edge: LabelEdge;
   delay: number;
   onSelectBand: (bandIndex: number) => void;
 }) {
   const styles = useStyles();
 
-  const bands = toBands(parts, ceiling, area - LABEL_ROOM);
+  const bands = toBands(parts, ceiling, area);
 
   const grown = useSharedValue(0);
 
@@ -249,25 +317,43 @@ function SetBar({
   const shown = selectedBand !== null ? bands[selectedBand] : undefined;
 
   return (
-    <View style={styles.barColumn}>
+    <View style={[styles.barColumn, shown && styles.raised]}>
+      {/*
+        Always laid out, even while the label covers it: the reps hold the
+        column's shape, so opening the label cannot move anything.
+        Performed order, so a drop set reads `8+4` the way it was done.
+      */}
+      <Text style={[styles.reps, shown && styles.repsHidden, dimmed && styles.dimmed]}>
+        {parts.map((part) => part.reps).join('+')}
+      </Text>
+
       {shown ? (
-        <Animated.View entering={FadeIn.duration(140)} style={styles.weightPill}>
-          <Text style={styles.weightPillText}>
-            {shown.part.reps}×{formatKg(shown.part.weightKg)}
-          </Text>
-        </Animated.View>
-      ) : (
-        /* Performed order, so a drop set reads `8+4` the way it was done. */
-        <Text style={styles.reps}>
-          {parts.map((part) => part.reps).join('+')}
-        </Text>
-      )}
+        /*
+          Over the reps, wider than the bar, and out of the layout. Centred on
+          the bar — except at either end of the history, where it opens inward
+          so the scroll view's edge does not cut it off.
+        */
+        <View
+          style={[
+            styles.labelLane,
+            edge === 'start' && styles.labelLaneStart,
+            edge === 'end' && styles.labelLaneEnd,
+          ]}
+          pointerEvents="none"
+        >
+          <Animated.View entering={FadeIn.duration(140)} style={styles.weightPill}>
+            <Text style={styles.weightPillText} numberOfLines={1}>
+              {shown.part.reps} × {formatKg(shown.part.weightKg)}
+            </Text>
+          </Animated.View>
+        </View>
+      ) : null}
 
       {/*
         Bottom band first in the array, so the column is laid out in reverse:
         the heaviest part sits at the top of the bar, where the bar ends.
       */}
-      <View style={styles.barStack}>
+      <View style={[styles.barStack, dimmed && styles.dimmed]}>
         {bands.map((band, index) => (
           <Band
             key={index}
@@ -347,6 +433,9 @@ interface BandSpec {
  * dropped set as *taller* than a straight set at the same top weight, which
  * says the opposite of what happened.
  *
+ * `area` is the height a bar at the ceiling reaches — the same span `yOf`
+ * maps the rules onto, which is what keeps the two in agreement.
+ *
  * Bands are laid out in column-reverse, so index 0 is the bottom one.
  */
 function toBands(parts: SetBarPart[], ceiling: number, area: number): BandSpec[] {
@@ -365,11 +454,6 @@ function toBands(parts: SetBarPart[], ceiling: number, area: number): BandSpec[]
     */
     return { part, height: Math.max(MIN_BAND, (span / ceiling) * area) };
   });
-}
-
-/** How wide one day's group is, so the axis cell underneath lines up with it. */
-function cellWidth(setCount: number): number {
-  return setCount * BAR_WIDTH + Math.max(0, setCount - 1) * BAR_GAP;
 }
 
 /** Axis figures without a trailing `.0` — 2.5 stays, 20 does not become 20.0. */
@@ -404,32 +488,39 @@ function shadeStyle(
 
 const useStyles = makeStyles((t) => ({
   wrap: { gap: 6 },
-  plot: { paddingLeft: AXIS_WIDTH, paddingRight: t.spacing.lg },
+  chart: { flexDirection: 'row', paddingRight: t.spacing.lg },
 
-  /* --- grid --- */
-  grid: {
+  /* --- y axis --- */
+  gutter: { width: AXIS_WIDTH },
+  tickLabel: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: t.spacing.lg,
-    bottom: 0,
-    justifyContent: 'space-between',
-  },
-  gridRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  gridLabel: {
-    width: AXIS_WIDTH - 6,
-    textAlign: 'right',
+    right: 7,
     ...typography.caption,
     fontSize: 12,
+    lineHeight: 16,
     color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  gridLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: t.colors.divider },
-  gridBaseline: { height: 1, backgroundColor: t.colors.neutral700 },
+  plot: { flex: 1 },
+  rules: { position: 'absolute', top: 0, left: 0, right: 0 },
+  rule: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: t.chart.grid,
+    opacity: 0.6,
+  },
+  /* The baseline is the axis bars stand on, so it reads solid. */
+  baseline: { height: 1, opacity: 1, backgroundColor: t.colors.divider },
+  /* Without it the numbers float beside the plot rather than measuring it. */
+  yAxis: { position: 'absolute', left: 0, width: 1, backgroundColor: t.colors.divider },
 
-  /* --- bars --- */
-  track: { gap: GROUP_GAP, alignItems: 'flex-end' },
-  group: { justifyContent: 'flex-end' },
+  /* --- days --- */
+  track: { gap: GROUP_GAP, paddingHorizontal: TRACK_PAD },
+  day: { alignItems: 'center' },
+  /* Drawn over its siblings while it holds the open weight label. */
+  raised: { zIndex: 2 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: BAR_GAP },
   barColumn: { alignItems: 'center', gap: 3 },
   /* Reversed, so index 0 — the lightest part — is the band at the bottom. */
@@ -437,12 +528,12 @@ const useStyles = makeStyles((t) => ({
   band: { width: BAR_WIDTH },
   /* A rounded cap where the bar ends, square where it meets the baseline. */
   bandTop: {
-    borderTopLeftRadius: BAR_WIDTH / 2,
-    borderTopRightRadius: BAR_WIDTH / 2,
+    borderTopLeftRadius: BAR_RADIUS,
+    borderTopRightRadius: BAR_RADIUS,
   },
   bandSeam: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: t.colors.bg,
+    borderBottomColor: t.colors.surface,
   },
   /* An undropped set keeps exactly the colour it always had. */
   bandSolo: { backgroundColor: t.colors.accentDeep },
@@ -451,37 +542,59 @@ const useStyles = makeStyles((t) => ({
   bandHigh: { backgroundColor: t.colors.accentBright },
   bandBest: { backgroundColor: t.colors.gold },
   bandSelected: { backgroundColor: t.colors.accentBright },
+  /* The other bars, while one is being read — as the Graphs charts do it. */
+  dimmed: { opacity: 0.45 },
 
   reps: {
     ...typography.caption,
     fontSize: 12,
+    lineHeight: 16,
     color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
+  repsHidden: { opacity: 0 },
+  /*
+    A lane far wider than the bar, that the label sits in. It is positioned,
+    so it takes no room, and the label aligns itself inside it.
+
+    **Both edges are always pinned.** An absolute view pinned on one side only
+    is capped at its parent's width — here, the 16pt bar — so the label at
+    either end of the history shrank to a single character. At an end the
+    lane keeps its edge on the bar and reaches inward instead.
+  */
+  labelLane: {
+    position: 'absolute',
+    top: -2,
+    left: -LABEL_REACH,
+    right: -LABEL_REACH,
+    alignItems: 'center',
+  },
+  labelLaneStart: { left: 0, right: -2 * LABEL_REACH, alignItems: 'flex-start' },
+  labelLaneEnd: { left: -2 * LABEL_REACH, right: 0, alignItems: 'flex-end' },
   weightPill: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: t.radius.sm,
     backgroundColor: t.colors.accent,
   },
   weightPillText: {
     ...typography.caption,
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: '700',
     color: t.colors.onAccent,
     fontVariant: ['tabular-nums'],
   },
 
-  /* --- axis --- */
-  axis: { paddingLeft: AXIS_WIDTH, paddingRight: t.spacing.lg, gap: GROUP_GAP },
-  axisCell: { alignItems: 'center', paddingTop: 2 },
-  axisLabel: {
+  /* --- x axis --- */
+  dateCell: { height: DATE_ROW, justifyContent: 'center' },
+  dateLabel: {
     ...typography.caption,
     fontSize: 12,
-    color: t.colors.textFaint,
+    color: t.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
-  axisLabelLink: { color: t.colors.accent, fontWeight: '600' },
+  dateLabelActive: { color: t.colors.text, fontWeight: '700' },
 
   footer: {
     flexDirection: 'row',
