@@ -29,6 +29,11 @@ First batch, 2026-10-03:
       instead of pushing its "h" out past the edge
 - [x] Logged hours that would take a day past 24 are refused: the box turns
       red and a message under the day bar says which value, and by how much
+- [x] The exercise "Every set" chart scrolls its days with their dates, has
+      real axes (a y axis, quiet rules, a solid baseline) on the same scale as
+      the bars, and shows a tapped set's `7 × 60 kg` without moving the bars
+- [x] The Cardio tab's activity filter is a row of chips with each activity's
+      icon, and every Week / Month / Year switch has a solid sliding pill
 - [x] Switching between light and dark repaints every icon and button at once —
       they kept the old colours until a reload, because the React Compiler
       cached them (see `docs/theming.md`)

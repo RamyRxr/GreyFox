@@ -394,7 +394,7 @@ app they are in.
 | `unit-picker.tsx` | A small window that asks "which unit?" (kcal, g, mg, L) — one tap is one decision. Replaced a chip that cycled through units and saved each one on the way. |
 | `stepper.tsx` | − value + control for numbers that are nudged rather than typed (rest time, planned duration). Can show a formatted value like `1m30s`. |
 | `toggle.tsx` | An on/off switch. Subscribes to the theme itself, because before it did it kept the old colours after a theme change. |
-| `segmented.tsx` | A row of options with a sliding highlight (Week / Month / Year). The highlight is placed from the measured segment sizes, not arithmetic. |
+| `segmented.tsx` | A row of options with a sliding highlight (Week / Month / Year): a solid accent pill with the chosen label in bold. The pill is placed from the measured segment sizes, not arithmetic. |
 | `chip.tsx` | `Chip`, a small selectable pill, and `ChipRow`, a wrapping row of them. |
 | `badge.tsx` | The gold "record" badge. Gold always means *achieved*; purple (accent) means *active*. |
 | `delta-chip.tsx` | "↑ 2.5 kg" — the one shape used for every comparison with a previous period. The arrow carries the meaning, not only the colour. |
@@ -448,7 +448,7 @@ app they are in.
 | `stacked-bar.tsx` | The **24-hour split bar**: one bar divided into coloured parts, one per category, out of the whole day. |
 | `progress-bars.tsx` | The per-goal tick bars on the Today panels ("Dev 2 / 4 h" with a row of ticks). |
 | `category-bar.tsx` | One row of the "Totals" card on Graphs: a category's total for the period against its goal. |
-| `set-bar-chart.tsx` | On an exercise page: one bar per session, split into its sets, so you can see the work each day. Tap a bar to open that day. |
+| `set-bar-chart.tsx` | On an exercise page: one bar per set, grouped by day, with the reps above each bar. The days and their dates scroll together under a fixed y axis, and the bars and the rules share one scale. Tapping a bar shows `7 × 60 kg` over it without moving its neighbours; tapping a date opens that day. |
 | `sparkline.tsx` | A tiny bar chart showing the recent trend of an exercise's top sets, on the Gym tab's pinned exercises. |
 
 ### `graphs/` — the Graphs tab's sections
@@ -549,7 +549,7 @@ app they are in.
 | `route-map.tsx` | Draws a route on a map (MapLibre with OpenFreeMap — no API key needed), one line per segment so a pause is never drawn as a straight line. |
 | `route-carousel.tsx` | Swipe through the routes of an activity's sessions. |
 | `cardio-week-strip.tsx` | The Cardio tab's week strip: gold rings on days with a session. |
-| `activity-filter.tsx` | One-line filter: all activities or one. |
+| `activity-filter.tsx` | The Cardio tab's filter: a row of chips — All, then each activity with its own icon — that scrolls edge to edge, the chosen chip filled in the accent and scrolled into view. |
 | `activity-card.tsx` | One card per activity: its icon, session count, average distance. |
 | `activity-window.tsx` | One activity in a large window: header figures, distance chart, records, routes, sessions. |
 | `activity-chart.tsx` | That window's distance chart (week, month or year), built from the Graphs chart's parts. |
