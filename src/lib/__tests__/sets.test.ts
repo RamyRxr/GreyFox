@@ -1,4 +1,4 @@
-import { countSets, groupSets, hasDropSet, setAxisTicks } from '../sets';
+import { countSets, groupSets, setAxisTicks } from '../sets';
 
 /**
  * Grouping rows back into sets.
@@ -66,16 +66,6 @@ describe('countSets', () => {
 
   it('counts nothing as nothing', () => {
     expect(countSets([])).toBe(0);
-  });
-});
-
-describe('hasDropSet', () => {
-  it('is false when every set held one weight', () => {
-    expect(hasDropSet([part(1, 8, 60), part(2, 8, 60)])).toBe(false);
-  });
-
-  it('is true as soon as one set held two', () => {
-    expect(hasDropSet([part(1, 8, 60), part(1, 4, 50), part(2, 8, 60)])).toBe(true);
   });
 });
 

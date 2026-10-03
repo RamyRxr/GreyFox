@@ -50,11 +50,6 @@ export function countSets(parts: readonly PartOfSet[]): number {
   return groupSets(parts).length;
 }
 
-/** Whether any set in the list was split — i.e. whether to say "drop" at all. */
-export function hasDropSet(parts: readonly PartOfSet[]): boolean {
-  return groupSets(parts).some((group) => group.length > 1);
-}
-
 /* ------------------------------------------------------ the set chart's axis */
 
 /**
