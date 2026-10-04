@@ -2,6 +2,7 @@ import { isNotNull } from 'drizzle-orm';
 import { useMemo } from 'react';
 
 import { db } from './client';
+import { runLibraryImport } from './library';
 import type { CardioKind } from '@/types';
 import { newEntity } from './entity';
 import { categoryColors } from '@/theme';
@@ -45,11 +46,19 @@ import {
  * `seeded_at` is written inside it, so a rolled-back seed is also an unseeded
  * one and the next launch retries cleanly.
  *
- * ## What is *not* seeded, and why
+ * ## What is *not* seeded here, and why
  *
- * **Exercises, foods and templates: nothing.** Those libraries are personal.
- * Thirty-five exercises nobody chose is not a running start, it is someone
- * else's training plan to delete before you can find your own.
+ * **Foods and exercises come from the starting library, not from here.** A
+ * thousand foods and fifty exercises, built from `docs/` — see `library.ts`.
+ * It is separate because it reaches phones this seed never runs on again:
+ * a phone that had the app before is given the library once, on update, and
+ * the seed is for first launches only. (Both used to be left empty on purpose,
+ * on the grounds that a library is personal. A thousand foods with their
+ * values is a running start rather than someone else's plan, and searching
+ * one beats typing labels in by hand.)
+ *
+ * **Templates: nothing.** A template is a training plan, and the app cannot
+ * know yours.
  *
  * **No targets.** A target is a goal, and the app cannot know yours. Seeding
  * 2,400 kcal or eight hours of sleep would present a guess as a decision you
@@ -218,8 +227,13 @@ interface SeedState {
 }
 
 /**
- * Runs the seed once migrations have finished, and reports when it is safe to
- * render.
+ * Runs the seed, then the starting library, once migrations have finished, and
+ * reports when it is safe to render.
+ *
+ * The library goes second because it needs what the seed writes — the fields
+ * its values belong to and the groups its exercises go in — and on every
+ * launch after the first, the seed returns at once and only the library's own
+ * version check runs.
  *
  * `ready` is the migration gate's own success flag. Seeding before the tables
  * exist would fail on the one launch it matters — the very first — so the
@@ -240,6 +254,7 @@ export function useFirstRunSeed(ready: boolean): SeedState {
     if (!ready) return { done: false, error: null };
     try {
       runFirstRunSeed();
+      runLibraryImport();
       return { done: true, error: null };
     } catch (cause) {
       return {

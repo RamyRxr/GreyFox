@@ -154,6 +154,15 @@ export const settings = sqliteTable('settings', {
    */
   reminderEnabled: integer('reminder_enabled', { mode: 'boolean' }).notNull().default(false),
   reminderMinutes: integer('reminder_minutes').notNull().default(20 * 60),
+  /**
+   * Which version of the starting library this phone has been given — the
+   * foods and exercises built from `docs/`. 0 until it has had one.
+   *
+   * A number rather than a flag, so a later release can add to the library
+   * and give existing phones the new part once, the same way. See
+   * `db/library.ts`.
+   */
+  libraryVersion: integer('library_version').notNull().default(0),
 });
 
 /* ------------------------------------------------------------------- hours */

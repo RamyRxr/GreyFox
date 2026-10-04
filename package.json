@@ -83,7 +83,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "check:theme": "node scripts/check-theme.mjs"
+    "check:theme": "node scripts/check-theme.mjs",
+    "make:library": "node scripts/make-library.mjs"
   },
   "private": true,
   "jest": {

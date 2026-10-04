@@ -11,8 +11,8 @@ interface Props {
 }
 
 /**
- * Shown wherever a list can legitimately be empty — which on a fresh install
- * is almost everywhere, since the exercise library starts empty by design.
+ * Shown wherever a list can legitimately be empty — a day with nothing logged,
+ * a muscle group you have just made, a search that matched nothing.
  */
 export function EmptyState({ icon, title, hint, action }: Props) {
   const styles = useStyles();

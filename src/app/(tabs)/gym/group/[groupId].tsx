@@ -170,7 +170,7 @@ export default function ExerciseListScreen() {
           <EmptyState
             icon={<BarbellIcon size={28} color={colors.textFaint} />}
             title="Nothing here yet"
-            hint="Your library starts empty on purpose — add the exercises you actually do."
+            hint="Add the exercises you train in this group, and they appear here."
           />
         ) : (
           <PinnedGroups
