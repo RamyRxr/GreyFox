@@ -207,6 +207,7 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0009_goal_history.sql` | Turns each goal from one number into a **history** of changes, so a past day keeps the goal it had. Copies the old goals across before dropping the old columns. |
 | `0010_cardio_kinds.sql` | Gives each cardio activity a *kind* (walking, running, trail, cycling) for the calorie model, and gives each GPS point its moving time and segment. |
 | `0011_last_backup_at.sql` | Adds `settings.last_backup_at`, the date of the last export. |
+| `0014_starting_library.sql` | Adds `settings.library_version` (0), which says which starting library a phone has been given. 0 on every existing phone, so each is given the library once on its next launch. |
 | `0013_daily_reminder.sql` | Adds `settings.reminder_enabled` (off) and `settings.reminder_minutes` (1200, which is 20:00) for the daily log reminder. Off on every existing phone, so nobody starts getting notifications after an update. |
 | `0012_readable_names.sql` | Adds a copy of the name beside every id that points at a named row (`hour_entries.category_name`, `meal_items.food_name`, …) so an exported backup is readable in any SQLite viewer, plus the 44 **triggers** that keep those copies right: the database fills a copy when a row is written and rewrites every copy on a rename, so the app never has to. See `docs/data-model.md` → "Names copied for reading". |
 | `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
@@ -274,6 +275,7 @@ final.
 | File | Label | What it is |
 |---|---|---|
 | `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
+| `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the two tables in `docs/` — `1000-foods-nutrition.md` and `gym-exercises.md` — and writes `src/db/library-data.ts`, the starting library a fresh install opens with. Columns are found by their header, and anything it cannot read stops it with the line number. Run it whenever either file changes. |
 | `make-test-data.mjs` | **Project** | Writes `greyfox-test-data.db`, a backup holding eight weeks of believable data — hours, foods, meals, workouts, cardio sessions with routes, weights, to-dos — to import on a phone for testing or screenshots (Settings → Backup → Import, then reopen the app). It builds the file by running every migration in `drizzle/`, so it always matches the current schema. `--end`, `--weeks` and `--out` change what it writes. Needs only Node. |
 | `make-icons.mjs` | **Project** | Draws every app icon in `assets/images/` from the fox in `logo.tsx` (see [§5](#5--assets)). Run it only after changing the logo or its colours: `npm install --no-save @resvg/resvg-js`, then `node scripts/make-icons.mjs`. `--no-save` installs the SVG renderer for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
 
@@ -428,8 +430,8 @@ app they are in.
 | `detail-hero.tsx` | The large name-and-details header at the top of a detail page (an exercise, a template). |
 | `logo.tsx` | The GreyFox logo mark (optionally with the name). |
 | `window-frame.tsx` | **The standard window**: title, subtitle, close X, scrolling body, pinned footer for Save/Cancel, and four sizes (`fit`, `tall`, `large`, `full`). Rises above the keyboard. A tap on the backdrop does *not* close it, so a stray tap never throws away typing. |
-| `sheet-frame.tsx` | The other shell: a full-screen page with a back caret, for places you *go* rather than things you do. Can also render without its own modal, so one surface can be a window in Settings and a whole page elsewhere. |
-| `browse-sheet.tsx` | "See all": the whole list of something (foods, meals, exercises) with a search bar over it. |
+| `sheet-frame.tsx` | The other shell: a full-screen page with a back caret, for places you *go* rather than things you do. Can also render without its own modal, so one surface can be a window in Settings and a whole page elsewhere, and can hand its scrolling to a list inside it. |
+| `browse-sheet.tsx` | "See all": the whole list of something (foods, meals, exercises) with a search bar over it. Search matches words in any order, ignoring case and accents, best matches first. `virtualized` draws only the rows on screen, for the thousand-food library. |
 | `period-nav.tsx` | The Day/Week/Month/Year switch together with ‹ › arrows to step through history and a "back to now" button. |
 | `liquid-tab-bar.tsx` | The bottom tab bar: a disc that slides with your swipe and a curved cut in the bar's edge that follows it (the "liquid" effect from the reference video in `images/`). |
 | `stack-options.ts` | The shared settings for every stack (no built-in header — the app draws its own — a slide-from-right animation, the page background) and the navigation theme. Without the theme, React Navigation painted a white flash between screens. |
@@ -486,8 +488,10 @@ app they are in.
 |---|---|
 | `meals-sheet.tsx` | **The window where nutrition is logged**: the day's meals and foods, their totals, and the ways to add more. |
 | `meal-entry-sheet.tsx` | Log (or correct) one meal: name, totals, start from a saved recipe, pick foods and weights. |
-| `food-entry-sheet.tsx` | Log a single food with a weight ("Banana 120 g"), keeping its link to the library. |
-| `portion-editor.tsx` | Pick foods and give each a weight — shared by logging a meal and writing a recipe, which are the same act. |
+| `food-entry-sheet.tsx` | Log a single food with a weight ("Banana 120 g"), keeping its link to the library. Opens straight into the food picker; the chosen food shows as a card, tapped to change it. |
+| `portion-editor.tsx` | The chosen foods of a meal, each with its weight — shared by logging a meal and writing a recipe, which are the same act. A "Choose foods" button opens the picker; choosing again keeps the weights already typed. |
+| `food-picker.tsx` | **Choosing a food**: every food in the library in a window, searchable, pinned and recently eaten first, one card each with its first values per 100 g and a pin. Picks one food, or ticks several for a meal. The order is fixed while it is open, so pinning a food changes its pin, not its place. |
+| `food-card.tsx` | A food's card: `FoodSummary` (photo, name, values per 100 g), `FoodCard` for the Settings library (with pin, edit and delete) and `FoodPickCard` for the picker. |
 | `value-table.tsx` | The grid of values (kcal, protein…) used for a day, a meal and a portion, plus `useVisibleValues`. One component because they are one kind of number. |
 | `food-detail-sheet.tsx` | Everything one food contains per 100 g. A value it has no figure for is left out, not shown as zero. |
 | `food-form-sheet.tsx` | Add or edit a food: name, photo, values per 100 g, note. A missing nutrition field can be created from inside it. |
@@ -581,7 +585,8 @@ components that show the data.
 | File | What it does and why |
 |---|---|
 | `hours/index.ts` | Hours categories (live, all, archived), the day's entries, every entry ever (for charts), the goal history — and every write: set a day's hours, add/rename/recolour/archive/restore a category, set a goal, chart visibility, and the snapshot pair used by edit-mode undo. |
-| `nutrition/index.ts` | The same for nutrition fields, plus the food library, saved recipes and logged meals: `useFoods`, `useSavedMeals`, `useMeals(date)`, `useNutritionTotals(date)` (the day's totals, *computed* from its meals), their actions, and `totalsForItems` (what a list of foods adds up to). |
+| `nutrition/index.ts` | The same for nutrition fields, plus the food library, saved recipes and logged meals: `useFoods`, `useSavedMeals`, `useMeals(date)`, `useNutritionTotals(date)` (the day's totals, *computed* from its meals), `useRecentFoodIds` (foods by when they were last eaten), their actions, and `totalsForItems` (what a list of foods adds up to — foods looked up by id, so totalling every meal against a thousand foods stays cheap). |
+| `nutrition/foods-provider.tsx` | Reads the food library **once** for the whole app; every `useFoods` reads that one copy. It used to be read separately in about eighteen places at launch, which with a thousand foods held Today's figures up by over a second. Mounted in `app/_layout.tsx`. |
 | `settings/reminder.ts` | The daily reminder as the phone schedules it: its own notification channel, the permission request, one repeating notification under one identifier (so a new time replaces the old), and `syncReminder`, run at launch so the phone's schedule always matches the settings row — after a restored backup, say. |
 | `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
 | `days/index.ts` | `useLoggedDates` — the **one** definition of "a day that counts" (any hours, meal or cardio), used by both the streak and every day circle so they can never disagree — and `useWeek`, a week's seven days with their state (done, today-empty, missed, future). |
@@ -636,7 +641,10 @@ it has more files.
 | `live.ts` | `useRows` — Drizzle's `useLiveQuery`, but a failed query **throws** instead of silently returning an empty list (which would look exactly like a day with nothing logged). |
 | `write.ts` | `guard()` — wraps a write so a failure shows "That did not save" instead of crashing the app and losing the typed value. |
 | `dated-write.ts` | The rule behind every "one value per day" write: `datedWrite` decides between *ignore*, *clear*, *revive* and *insert*; `targetWrite` does the same for setting a goal from a day onward (refuses a past day, removes a change that repeats the previous goal). Only the decision is shared; each repository writes its own SQL. |
-| `seed.ts` | **The first-run seed**: what a fresh install starts with — hours categories Dev, Gym, Sleep; nutrition fields Kcal, Protein, Carbs, Fat; seven muscle groups; the three measurement kinds (kg, Bodyweight, Bodyweight + kg); four activities (Walking, Running, Trail running, Cycling). Runs once, in one transaction, guarded by `settings.seeded_at`. No exercises and no goals, because those are yours. |
+| `seed.ts` | **The first-run seed**: what a fresh install starts with — hours categories Dev, Gym, Sleep; nutrition fields Kcal, Protein, Carbs, Fat; seven muscle groups; the three measurement kinds (kg, Bodyweight, Bodyweight + kg); four activities (Walking, Running, Trail running, Cycling). Runs once, in one transaction, guarded by `settings.seeded_at`, then hands over to the starting library. No templates and no goals, because those are yours. |
+| `library.ts` | **The starting library**: puts the 1,000 foods and 50 exercises onto a phone once — a fresh install straight after the seed, a phone that had the app on its next launch — guarded by `settings.library_version`. Adds only names the phone does not already have, creates Fiber and Sugar hidden from Today, and writes everything in one transaction. |
+| `library-data.ts` | The library itself, **generated** by `scripts/make-library.mjs` from `docs/`. Never edited by hand. |
+| `library-types.ts` | The shapes of the library's foods and exercises, and which nutrition field each value column belongs to. |
 | `migrations.d.ts` | Tells TypeScript what `drizzle/migrations.js` and `.sql` imports look like, so the migration import is type-checked too. |
 
 ### Backup and restore
@@ -718,6 +726,9 @@ in `lib/__tests__/` that runs in Node in seconds.
 |---|---|
 | `sets.ts` | Turns database rows back into sets (one set can have several *parts* — drop sets), counts sets, and works out the y-axis numbers for the set chart. |
 | `volume.ts` | Training volume: reps × load, where the **load** of a pull-up is your body weight on that day and a weighted dip is your body weight plus the belt (hence the weight log). Also the weight in force on a date, a set's load, and the heaviest set. |
+| `search.ts` | Searching a list by name: every word typed must appear, in any order, ignoring case and accents ("cheddar cheese" finds "Cheese, cheddar"), and the best matches come first — names that start with what you typed, then words that do. |
+| `food-picking.ts` | The order the food picker opens in: foods by the day they were last eaten (not the day logged), and pinned → recent → the rest. |
+| `library-import.ts` | What the starting library adds to a phone, decided by name before anything is written: foods, exercises, fields and groups the phone does not already have, each once. |
 | `reminder.ts` | The reminder's time as numbers: the 20:00 default, the quarter-hour step, and minutes after midnight turned into the hour and minute the notification is scheduled at (wrapping round the clock rather than producing an hour of 24). |
 | `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
 | `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |

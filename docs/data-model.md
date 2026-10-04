@@ -113,6 +113,7 @@ seeded_at             TEXT      -- nullable; guards the first-run seed
 last_backup_at        TEXT      -- nullable; ISO timestamp of the last export (0011)
 reminder_enabled      INTEGER   -- 0/1, default 0: the daily log reminder (0013)
 reminder_minutes      INTEGER   -- default 1200 (20:00), minutes after midnight (0013)
+library_version       INTEGER   -- default 0: which starting library this phone has been given (0014)
 ```
 
 `last_backup_at` is written by the export, into the live row **and into the
@@ -238,6 +239,14 @@ place:
 | **Saved meal** | A **fixed recipe** — named, with foods and their weights. | `saved_meals` |
 | **Meal** | Something eaten on a given day. | `meals` |
 
+### The starting library — 2026-10-03
+
+A fresh install opens with **1,000 foods** (values per 100 g, from `docs/1000-foods-nutrition.md`) and **50 exercises** (from `docs/gym-exercises.md`). `scripts/make-library.mjs` turns the two tables into `src/db/library-data.ts`; edit the Markdown and run `npm run make:library`, never the generated file.
+
+They are written by `db/library.ts`, not by the first-run seed, because they also reach phones that had the app before: `settings.library_version` says which version a phone has, and a phone below the one the build ships is given the library once, at its next launch.
+
+**It only adds, and only by name.** A food or exercise whose name the phone already has — ignoring case and spacing — is left alone, so nobody gains a second "Banana" and nothing a person wrote is changed. A food value the table has no figure for (`–`) is no row, not a 0. **Fiber** and **Sugar** are created if missing, hidden from Today and from Graphs, so Today keeps its four boxes while every food carries all six values. Rows are written a millisecond apart, so the library reads back in the file's order.
+
 ### `foods`
 
 ```
@@ -353,7 +362,7 @@ Seeded with seven rows: Chest, Back, Biceps, Triceps, Shoulders, Forearms, Legs.
 
 ### `exercises`
 
-The personal library. Starts empty on a fresh install — a fake starter library is clutter that would just be deleted.
+The library. **Starts with the 50 exercises of the starting library** (2026-10-03), built from `docs/gym-exercises.md` — see "The starting library" below. It used to start empty, on the grounds that a starter library is someone else's plan; a common fifty, filed by muscle group, turned out to be a running start rather than clutter.
 
 ```
 name                TEXT   NOT NULL   -- 'Weighted Dips'

@@ -34,6 +34,13 @@ First batch, 2026-10-03:
       the bars, and shows a tapped set's `7 × 60 kg` without moving the bars
 - [x] The Cardio tab's activity filter is a row of chips with each activity's
       icon, and every Week / Month / Year switch has a solid sliding pill
+- [x] A fresh install opens with 1,000 foods and 50 exercises, built from the two
+      tables in `docs/` (`npm run make:library`); phones that had the app get
+      them once on update, without duplicating anything they already have
+- [x] Fiber and Sugar are fields, hidden from Today, so every food carries all six values
+- [x] Foods are chosen in a searchable window — pinned and recent first, a card
+      per food with its values and a pin — instead of a chip per food; the
+      Settings "All foods" list draws only what is on screen
 - [x] Switching between light and dark repaints every icon and button at once —
       they kept the old colours until a reload, because the React Compiler
       cached them (see `docs/theming.md`)
