@@ -7,7 +7,8 @@ import {
 import { Button } from '../ui/button';
 import { CentreNotice } from '../ui/centre-notice';
 import { Field } from '../ui/field';
-import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
+import { FoodPicker } from './food-picker';
+import { PortionEditor, choosePortions, toItems, toPortions, type Portion } from './portion-editor';
 import { SectionDivider } from '../layout/section-divider';
 import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
@@ -88,6 +89,8 @@ export function MealEntrySheet({
    * than refusing a press you did not make.
    */
   const [clash, setClash] = useState<MealClash | null>(null);
+  /* The food picker is up. This window hides while it is — one native modal at a time. */
+  const [picking, setPicking] = useState(false);
 
   const items = toItems(portions);
   const portionTotals = totalsForItems(items, foods);
@@ -202,8 +205,9 @@ export function MealEntrySheet({
   const canSave = name.trim().length > 0 || portions.length > 0;
 
   return (
+    <>
     <WindowFrame
-      visible={visible}
+      visible={visible && !picking}
       title={meal ? 'Edit meal' : 'New meal'}
       subtitle="What you ate, and what was in it"
       onClose={onClose}
@@ -372,7 +376,7 @@ export function MealEntrySheet({
           portions={portions}
           onChange={setPortions}
           totals={portionTotals}
-          onAddFood={onAddFood}
+          onChooseFoods={() => setPicking(true)}
           showTotals={false}
         />
       </View>
@@ -382,6 +386,23 @@ export function MealEntrySheet({
         onDismiss={() => setClash(null)}
       />
     </WindowFrame>
+
+    {/*
+      Hidden with this window when the caller hides it — while a new food is
+      being added, say — and back with it afterwards, still open, so the food
+      just made can be ticked.
+    */}
+    <FoodPicker
+      visible={visible && picking}
+      multiple
+      foods={foods}
+      fields={fields}
+      selectedIds={portions.map((portion) => portion.foodId)}
+      onPick={(ids) => { setPortions((current) => choosePortions(current, ids)); setPicking(false); }}
+      onClose={() => setPicking(false)}
+      onAddFood={onAddFood}
+    />
+    </>
   );
 }
 

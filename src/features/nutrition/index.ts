@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useContext, useMemo } from 'react';
 import { Alert } from 'react-native';
 
 import { useRows } from '@/db/live';
@@ -6,11 +6,14 @@ import { guard } from '@/db/write';
 import * as foodImages from '@/db/repositories/food-images';
 import * as nutrition from '@/db/repositories/nutrition';
 import {
-  findMealClash, groupTargetChanges, planImage, round1, todayKey, type MealClash,
+  findMealClash, groupTargetChanges, planImage, recentFoodIds, round1, todayKey, type MealClash,
   type TargetHistory,
 } from '@/lib';
 import { categoryColors } from '@/theme';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
+import { FoodsContext } from './foods-provider';
+
+export { FoodsProvider } from './foods-provider';
 
 /**
  * The nutrition domain, as screens see it.
@@ -45,11 +48,33 @@ export function useArchivedNutritionFields(): NutritionField[] {
 
 /* ------------------------------------------------------------------ foods */
 
-/** The saved food library, with each food's per-100 g values attached. */
+/**
+ * The saved food library, with each food's per-100 g values attached.
+ *
+ * Read from `FoodsProvider`, which loads it once for the whole app — see the
+ * note there for why this no longer runs its own queries.
+ */
 export function useFoods(): Food[] {
-  const rows = useRows(nutrition.foodsQuery());
-  const values = useRows(nutrition.foodNutritionQuery());
-  return useMemo(() => nutrition.assembleFoods(rows, values), [rows, values]);
+  const foods = useContext(FoodsContext);
+  if (foods === null) {
+    throw new Error('useFoods needs a FoodsProvider above it — it is mounted in app/_layout.tsx.');
+  }
+  return foods;
+}
+
+/** How many recently eaten foods the picker lifts to the top, after the pinned ones. */
+const RECENT_FOODS = 12;
+
+/**
+ * The foods eaten most recently, newest first, by id — see `recentFoodIds`.
+ *
+ * Read from the meals and their items rather than from `useAllMeals`, which
+ * also totals every meal: the picker needs which foods, not what they came to.
+ */
+export function useRecentFoodIds(limit: number = RECENT_FOODS): string[] {
+  const meals = useRows(nutrition.mealsQuery());
+  const items = useRows(nutrition.mealItemsQuery());
+  return useMemo(() => recentFoodIds(meals, items, limit), [meals, items, limit]);
 }
 
 /**
@@ -171,6 +196,8 @@ export function useAllMeals(): Record<DateKey, Meal[]> {
 
   return useMemo(() => {
     const byDate = nutrition.assembleMeals(rows, items);
+    // Built once for every meal below, rather than once per meal.
+    const byId = foodsById(foods);
     const out: Record<DateKey, Meal[]> = {};
     for (const [date, meals] of Object.entries(byDate)) {
       // Totals are computed here, never stored. Correcting a food's values
@@ -178,7 +205,7 @@ export function useAllMeals(): Record<DateKey, Meal[]> {
       // meal keeps its items rather than its numbers.
       out[date] = meals.map((meal) => ({
         ...meal,
-        values: totalsForItems(meal.items, foods),
+        values: totalsForItems(meal.items, byId),
       }));
     }
     return out;
@@ -345,6 +372,11 @@ function scaleFood(food: Food, grams: number): Record<string, number> {
   return out;
 }
 
+/** The library keyed by id — see `totalsForItems`. */
+export function foodsById(foods: readonly Food[]): Map<string, Food> {
+  return new Map(foods.map((food) => [food.id, food]));
+}
+
 /**
  * What a list of foods-and-weights adds up to.
  *
@@ -355,14 +387,22 @@ function scaleFood(food: Food, grams: number): Record<string, number> {
  * An item whose food has since been deleted is skipped rather than counted as
  * zero, which keeps a missing ingredient visible instead of silently shrinking
  * the meal.
+ *
+ * **Foods are looked up by id, not searched for.** This found each item's food
+ * by scanning the library, which was nothing at twenty foods and is a
+ * thousand comparisons per item at a thousand — times every item of every
+ * meal ever logged, each time the meals were totalled. Pass a `Map` when
+ * totalling many meals against one library, so it is built once; a list is
+ * turned into one here.
  */
 export function totalsForItems(
-  items: MealItem[],
-  foods: Food[],
+  items: readonly MealItem[],
+  foods: readonly Food[] | ReadonlyMap<string, Food>,
 ): Record<string, number> {
+  const byId = foods instanceof Map ? foods : foodsById(foods as readonly Food[]);
   const totals: Record<string, number> = {};
   for (const item of items) {
-    const food = foods.find((candidate) => candidate.id === item.foodId);
+    const food = byId.get(item.foodId);
     if (!food) continue;
     for (const [fieldId, value] of Object.entries(scaleFood(food, item.grams))) {
       totals[fieldId] = round1((totals[fieldId] ?? 0) + value);

@@ -4,7 +4,8 @@ import { Alert, Text, View } from 'react-native';
 import { Button } from '../ui/button';
 import { TextField } from '../ui/text-field';
 import { FoodFormSheet } from './food-form-sheet';
-import { PortionEditor, toItems, toPortions, type Portion } from './portion-editor';
+import { FoodPicker } from './food-picker';
+import { PortionEditor, choosePortions, toItems, toPortions, type Portion } from './portion-editor';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
 import { formatCount } from '@/lib';
@@ -31,10 +32,8 @@ interface Props {
 /**
  * Add or edit a saved meal: a name, and foods with their weights.
  *
- * **Foods are chosen, never created here.** A meal is an arrangement of things
- * that already exist, and offering "new food" mid-recipe invites a half-filled
- * ingredient saved just to get past this screen. The library is managed one
- * section up; this picks from it.
+ * Foods are chosen in the food picker, which can also add one the library is
+ * missing — composing a recipe is exactly when you find out it is.
  *
  * The running totals are computed from the current draft on every render, so
  * the numbers move as weights are nudged rather than appearing only on save.
@@ -54,6 +53,8 @@ export function MealFormSheet({
     meal ? toPortions(meal.items) : [],
   );
   const [addingFood, setAddingFood] = useState(false);
+  /* The food picker is up. This sheet hides while it is — one native modal at a time. */
+  const [picking, setPicking] = useState(false);
   /** Bumped on each open, so the nested form remounts fresh. See its key. */
   const [foodFormOpens, setFoodFormOpens] = useState(0);
 
@@ -87,7 +88,7 @@ export function MealFormSheet({
     */
     <>
     <SheetFrame
-      visible={visible && !addingFood}
+      visible={visible && !addingFood && !picking}
       title={meal ? 'Edit meal' : 'New meal'}
       subtitle="Foods and weights"
       onClose={onClose}
@@ -140,7 +141,7 @@ export function MealFormSheet({
           onChange={setPortions}
           totals={totals}
           label="WHAT IS IN IT"
-          onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
+          onChooseFoods={() => setPicking(true)}
           showTotals={false}
         />
       </View>
@@ -158,6 +159,17 @@ export function MealFormSheet({
       would swap the mounted sheet for a fresh hidden one and the closing
       animation would never play.
     */}
+    <FoodPicker
+      visible={visible && picking && !addingFood}
+      multiple
+      foods={foods}
+      fields={fields}
+      selectedIds={portions.map((portion) => portion.foodId)}
+      onPick={(ids) => { setPortions((current) => choosePortions(current, ids)); setPicking(false); }}
+      onClose={() => setPicking(false)}
+      onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
+    />
+
     <FoodFormSheet
       key={`nested-food-${foodFormOpens}`}
       visible={addingFood}

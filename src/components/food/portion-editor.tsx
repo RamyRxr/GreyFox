@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
-import { PlusIcon, TrashIcon } from 'phosphor-react-native';
+import { MagnifyingGlassIcon, TrashIcon } from 'phosphor-react-native';
 
 import { TextField } from '../ui/text-field';
 import { formatCount, parseNumber, round1 } from '@/lib';
@@ -23,6 +23,21 @@ const DEFAULT_GRAMS = 100;
 export const toPortions = (items: MealItem[]): Portion[] =>
   items.map((item) => ({ foodId: item.foodId, grams: String(item.grams) }));
 
+/**
+ * The portions after choosing foods in the picker.
+ *
+ * A food still chosen keeps the weight already typed for it — reopening the
+ * picker to add a side must not reset the rice back to 100 g. A food newly
+ * chosen starts at 100 g, after the ones already there; one no longer chosen
+ * is dropped.
+ */
+export const choosePortions = (portions: Portion[], chosenIds: readonly string[]): Portion[] => [
+  ...portions.filter((portion) => chosenIds.includes(portion.foodId)),
+  ...chosenIds
+    .filter((id) => !portions.some((portion) => portion.foodId === id))
+    .map((foodId) => ({ foodId, grams: String(DEFAULT_GRAMS) })),
+];
+
 export const toItems = (portions: Portion[]): MealItem[] =>
   portions
     .map((portion) => ({ foodId: portion.foodId, grams: parseNumber(portion.grams) }))
@@ -37,13 +52,10 @@ interface Props {
   totals: Record<string, number>;
   label?: string;
   /**
-   * Opens the food form, from the end of the chip row.
-   *
-   * Composing a meal is exactly when you notice the library is missing
-   * something. Without this the only way out is to abandon the meal, go and
-   * add the food, then start again.
+   * Opens the food picker — see `FoodPicker`. The window holding this editor
+   * owns the picker, because it has to hide itself while the picker is up.
    */
-  onAddFood?: () => void;
+  onChooseFoods: () => void;
   /**
    * Hide the totals strip when the caller shows a better one.
    *
@@ -64,21 +76,22 @@ interface Props {
  * Foods multi-select rather than being chosen one at a time: a meal is usually
  * several things at once, and one-at-a-time turned a single breakfast into
  * three separate entries.
+ *
+ * **Foods are chosen in the picker, not here.** This used to show every food
+ * in the library as a chip, which was a wall at a thousand foods. A button
+ * opens the searchable picker instead, and the chosen foods come back as the
+ * cards below.
  */
 export function PortionEditor({
   foods, fields, portions, onChange, totals, label = 'FROM YOUR LIBRARY',
-  onAddFood, showTotals = true,
+  onChooseFoods, showTotals = true,
 }: Props) {
   const styles = useStyles();
 
   const foodById = (id: string) => foods.find((food) => food.id === id);
 
-  const toggle = (food: Food) =>
-    onChange(
-      portions.some((portion) => portion.foodId === food.id)
-        ? portions.filter((portion) => portion.foodId !== food.id)
-        : [...portions, { foodId: food.id, grams: String(DEFAULT_GRAMS) }],
-    );
+  const remove = (food: Food) =>
+    onChange(portions.filter((portion) => portion.foodId !== food.id));
 
   const setGrams = (foodId: string, text: string) =>
     onChange(
@@ -91,44 +104,17 @@ export function PortionEditor({
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
 
-      <View style={styles.chips}>
-        {foods.map((food) => {
-          const on = portions.some((portion) => portion.foodId === food.id);
-          return (
-            <Pressable
-              key={food.id}
-              style={[styles.chip, on && styles.chipOn]}
-              onPress={() => toggle(food)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-            >
-              <Text style={[styles.chipLabel, on && { color: colors.accent }]}>
-                {food.name}
-              </Text>
-            </Pressable>
-          );
-        })}
-
-        {/*
-          A plus, not a chip that says "New food".
-
-          It sits at the end of a row of foods, all of which are chips that
-          say a name — so a chip saying "New food" read as a food called New
-          Food. A round + at the end of a list is the one shape that cannot be
-          mistaken for a member of it.
-        */}
-        {onAddFood ? (
-          <Pressable
-            style={styles.addFood}
-            onPress={onAddFood}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel="Add a new food"
-          >
-            <PlusIcon size={14} color={colors.accent} weight="bold" />
-          </Pressable>
-        ) : null}
-      </View>
+      <Pressable
+        style={styles.choose}
+        onPress={onChooseFoods}
+        accessibilityRole="button"
+        accessibilityLabel={portions.length === 0 ? 'Choose foods' : 'Add or remove foods'}
+      >
+        <MagnifyingGlassIcon size={15} color={colors.accent} />
+        <Text style={styles.chooseLabel}>
+          {portions.length === 0 ? 'Choose foods' : 'Add or remove foods'}
+        </Text>
+      </Pressable>
 
       {portions.map((portion) => {
         const food = foodById(portion.foodId);
@@ -154,7 +140,7 @@ export function PortionEditor({
             <View style={styles.portionHead}>
               <Text style={styles.portionName} numberOfLines={1}>{food.name}</Text>
               <Pressable
-                onPress={() => toggle(food)}
+                onPress={() => remove(food)}
                 hitSlop={10}
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${food.name}`}
@@ -212,29 +198,20 @@ export function PortionEditor({
 const useStyles = makeStyles((t) => ({
   wrap: { gap: t.spacing.sm },
   label: { ...typography.caption, fontSize: 12, letterSpacing: 0.6, color: t.colors.textMuted },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  chip: {
+  /* Dashed: a slot to fill, at the head of the foods it fills. */
+  choose: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    paddingHorizontal: 13,
-    borderRadius: t.radius.pill,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-  },
-  chipOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
-  addFood: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: t.radius.pill,
+    gap: 6,
+    minHeight: 44,
+    borderRadius: t.radius.md,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: t.colors.accent + '66',
+    backgroundColor: t.colors.inset,
   },
-  chipLabel: { fontSize: 12.5, color: t.colors.textSecondary },
+  chooseLabel: { ...typography.label, fontSize: 13.5, fontWeight: '600', color: t.colors.accent },
   contribution: {
     flexDirection: 'row',
     flexWrap: 'wrap',

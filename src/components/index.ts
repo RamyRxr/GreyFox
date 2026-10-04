@@ -59,9 +59,13 @@ export { ExercisePicker } from './gym/exercise-picker';
 export { CategoryPicker } from './today/category-picker';
 export { MealsSheet } from './food/meals-sheet';
 export { FoodEntrySheet } from './food/food-entry-sheet';
+export { FoodCard, FoodPickCard, FoodSummary } from './food/food-card';
+export { FoodPicker } from './food/food-picker';
 export { ValueTable } from './food/value-table';
 export { MealEntrySheet } from './food/meal-entry-sheet';
-export { PortionEditor, toItems, toPortions, type Portion } from './food/portion-editor';
+export {
+  PortionEditor, choosePortions, toItems, toPortions, type Portion,
+} from './food/portion-editor';
 export { NutritionFieldsCard } from './food/nutrition-fields-card';
 export { UnitInput } from './ui/unit-input';
 export { UnitPicker } from './ui/unit-picker';

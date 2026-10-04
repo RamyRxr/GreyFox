@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ForkKnifeIcon, PlusIcon, ScalesIcon, SparkleIcon } from 'phosphor-react-native';
+import { ForkKnifeIcon, ScalesIcon, SparkleIcon } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
 import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
+import { FoodSummary } from './food-card';
+import { FoodPicker } from './food-picker';
 import { ValueTable } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
@@ -24,7 +26,7 @@ const DEFAULT_GRAMS = '100';
 interface Props {
   visible: boolean;
   fields: NutritionField[];
-  /** The library. Favourites first — the caller orders it. */
+  /** The library, in its own order. The picker sorts it — pinned, then recent. */
   foods: Food[];
   onClose: () => void;
   /** Logs this one food at this one weight against the day. */
@@ -57,6 +59,13 @@ export function FoodEntrySheet({
 
   const [foodId, setFoodId] = useState<string | null>(null);
   /*
+    The picker opens first. Until a food is chosen there is nothing to do in
+    this window — no weight to type, no values to show — so it would only be
+    a button saying "choose a food" in front of the list that does it. The
+    caller remounts this per open, so every open starts here.
+  */
+  const [picking, setPicking] = useState(true);
+  /*
     Grams as text, not a number: a half-typed value is not one. "" and "12."
     both have to survive a render, and coercing early makes the cursor jump.
   */
@@ -86,8 +95,13 @@ export function FoodEntrySheet({
   const canSave = food !== null && weight !== null && weight > 0;
 
   return (
+    <>
+    {/*
+      One window at a time: this one hides while the picker is up, rather than
+      stacking two native modals — see the note on `MealsSheet`.
+    */}
     <WindowFrame
-      visible={visible}
+      visible={visible && !picking}
       title="What food did you eat?"
       subtitle="One food and its weight — the day adds it up for you."
       onClose={onClose}
@@ -111,49 +125,35 @@ export function FoodEntrySheet({
     >
       <View style={styles.section}>
         <SectionDivider
-          label="Saved foods"
+          label="Food"
           icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
-          value={foods.length > 0 ? String(foods.length) : undefined}
         />
 
         {/*
-          One choice, not several. Tapping a second food replaces the first
-          rather than adding to it — two foods eaten together are a meal, and
-          there is a button for that beside the one that opened this.
-
-          "New food" is always here, never gated on the library having
-          something in it: the window that adds your first food cannot be the
-          one that requires you to already have one.
+          The chosen food, as the card it was chosen from. Tapping it goes back
+          to the picker to change it — one food, not several: two foods eaten
+          together are a meal, and there is a button for that beside the one
+          that opened this.
         */}
-        <View style={styles.chips}>
-          {foods.map((candidate) => {
-            const on = candidate.id === foodId;
-            return (
-              <Pressable
-                key={candidate.id}
-                style={[styles.chip, on && styles.chipOn]}
-                onPress={() => setFoodId(on ? null : candidate.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-              >
-                <Text style={[styles.chipLabel, on && styles.chipLabelOn]}>
-                  {candidate.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-
-          {/* A plus, not a chip saying "New food" — see `PortionEditor`. */}
+        {food ? (
           <Pressable
-            style={styles.addFood}
-            onPress={onAddFood}
-            hitSlop={6}
+            style={styles.chosen}
+            onPress={() => setPicking(true)}
             accessibilityRole="button"
-            accessibilityLabel="Add a new food"
+            accessibilityLabel={`${food.name}. Change the food`}
           >
-            <PlusIcon size={14} color={colors.accent} weight="bold" />
+            <View style={styles.chosenSummary}>
+              <FoodSummary food={food} fields={fields} nameLines={2} />
+            </View>
+            <Text style={styles.change}>Change</Text>
           </Pressable>
-        </View>
+        ) : (
+          <Button
+            variant="secondary"
+            label="Choose a food"
+            onPress={() => setPicking(true)}
+          />
+        )}
       </View>
 
       {/*
@@ -211,39 +211,44 @@ export function FoodEntrySheet({
         </>
       ) : (
         <Text style={styles.hint}>
-          Pick a food above, or add one that is not in your library yet.
+          Choose a food, or add one that is not in your library yet.
         </Text>
       )}
     </WindowFrame>
+
+    <FoodPicker
+      visible={visible && picking}
+      foods={foods}
+      fields={fields}
+      selectedIds={foodId ? [foodId] : []}
+      onPick={([picked]) => { setFoodId(picked); setPicking(false); }}
+      /*
+        Back to the form if a food is already chosen; otherwise closing the
+        picker closes the whole thing, because a form with no food in it is
+        not somewhere anyone was trying to get to.
+      */
+      onClose={() => (food ? setPicking(false) : onClose())}
+      onAddFood={onAddFood}
+    />
+    </>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   section: { gap: t.spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  chip: {
+  /* The chosen food, on the accent edge every chosen thing wears. */
+  chosen: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    paddingHorizontal: 13,
-    borderRadius: t.radius.pill,
+    gap: t.spacing.md,
+    padding: t.spacing.md,
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.accentMuted,
     borderWidth: 1,
-    borderColor: t.colors.divider,
+    borderColor: t.colors.accent,
   },
-  chipOn: { borderColor: t.colors.accent, backgroundColor: t.colors.accentMuted },
-  addFood: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: t.radius.pill,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: t.colors.accent + '66',
-  },
-  chipLabel: { fontSize: 12.5, color: t.colors.textSecondary },
-  chipLabelOn: { color: t.colors.accent },
+  chosenSummary: { flex: 1 },
+  change: { ...typography.label, fontSize: 13, fontWeight: '600', color: t.colors.accent },
   /*
     Sized to what is in it, and centred as a whole.
 

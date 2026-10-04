@@ -38,6 +38,16 @@ interface Props {
    * native window, so an Undo bar left on the page would sit underneath it.
    */
   overlay?: ReactNode;
+  /**
+   * False when the body brings its own scrolling — a `FlatList` of every food
+   * in the library. Inside this sheet's ScrollView a list is given unlimited
+   * height and renders every row at once, which is the one thing a
+   * virtualised list exists not to do. The same switch `WindowFrame` has.
+   *
+   * The body then supplies its own padding, including the room for the
+   * gesture bar and the keyboard this sheet's scroll view would have added.
+   */
+  scroll?: boolean;
   children: ReactNode;
 }
 
@@ -54,7 +64,8 @@ interface Props {
  * not dismiss it.
  */
 export function SheetFrame({
-  visible, title, subtitle, onClose, action, header, footer, inline, overlay, children,
+  visible, title, subtitle, onClose, action, header, footer, inline, overlay, scroll = true,
+  children,
 }: Props) {
   const styles = useStyles();
 
@@ -136,6 +147,7 @@ export function SheetFrame({
         */}
         {header ? <View style={styles.header}>{header}</View> : null}
 
+        {scroll ? (
         <ScrollView
           style={styles.body}
           /*
@@ -166,6 +178,9 @@ export function SheetFrame({
         >
           {children}
         </ScrollView>
+        ) : (
+          <View style={styles.body}>{children}</View>
+        )}
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
         {overlay}

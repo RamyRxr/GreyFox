@@ -20,6 +20,7 @@ import '@/features/cardio/location-task';
 import { useRestTimer } from '@/stores/rest-timer';
 import { hydrateWorkoutDraft, useWorkoutStore } from '@/stores/workout';
 import { navigationTheme, useStackScreenOptions } from '@/components/layout/stack-options';
+import { FoodsProvider } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
 import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme';
 
@@ -86,7 +87,10 @@ export default function RootLayout() {
           first-run seed have both finished — which is exactly what the
           returns above are waiting for.
         */}
-        <Themed />
+        {/* The food library, read once for every screen — see `FoodsProvider`. */}
+        <FoodsProvider>
+          <Themed />
+        </FoodsProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

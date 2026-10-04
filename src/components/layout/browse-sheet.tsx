@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlusIcon } from 'phosphor-react-native';
 
 import { SearchField } from '../ui/search-field';
+import { useKeyboardHeight } from './keyboard-lift';
 import { SheetFrame } from './sheet-frame';
 import { WindowFrame } from './window-frame';
-import { colors, makeStyles, typography } from '@/theme';
+import { matchesQuery, rankMatches } from '@/lib';
+import { colors, makeStyles, spacing, typography } from '@/theme';
 
 interface Props<T> {
   visible: boolean;
@@ -97,6 +100,26 @@ interface Props<T> {
   headActions?: ReactNode;
   /** Floats over the list — the Undo after deleting a row. See `WindowFrame`. */
   overlay?: ReactNode;
+  /**
+   * Draw only the rows on screen.
+   *
+   * For a list that can run to a thousand rows — the food library. Without it
+   * every row is laid out the moment the list opens, and a thousand cards is a
+   * window that freezes before it appears. With it the list is a `FlatList`
+   * that lays out what is visible and a screen or two around it.
+   *
+   * Off for the short lists: an exercise library of fifty is cheap to draw
+   * whole, and drawing it whole is what lets a pinned card *travel* to the top
+   * on its spring — a virtualised row cannot.
+   */
+  virtualized?: boolean;
+  /**
+   * Anything the rows depend on besides the items themselves — which ones are
+   * ticked, which are pinned. A virtualised list only redraws a row when its
+   * data changes, so a tick that lives outside the item has to be named here
+   * or it never appears.
+   */
+  extraData?: unknown;
 }
 
 /**
@@ -107,9 +130,10 @@ interface Props<T> {
  * for something — so looking for something is a different surface, and this is
  * it.
  *
- * Search is a plain case-insensitive substring match. Nothing here is a
- * catalogue of thousands; it is one person's foods, and fuzzy matching on a
- * list that size mostly produces surprises.
+ * Search matches words, in any order, ignoring case and accents — "cheddar
+ * cheese" finds "Cheese, cheddar" — and puts the best matches first. Not
+ * fuzzy: a typo finds nothing rather than something surprising. See
+ * `lib/search.ts`.
  *
  * **Names first, contents only as a fallback.** Searching the name and the
  * contents together looks reasonable and is quietly wrong: typing "arms"
@@ -124,30 +148,30 @@ export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
   placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
   onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit', subtitle,
-  headActions, overlay,
+  headActions, overlay, virtualized, extraData,
 }: Props<T>) {
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
 
   const [query, setQuery] = useState('');
 
-  const needle = query.trim().toLowerCase();
+  const searching = query.trim().length > 0;
 
-  const matches = (text: string) => text.toLowerCase().includes(needle);
-  const byName = needle.length === 0
-    ? items
-    : items.filter((item) => matches(nameText ? nameText(item) : searchText(item)));
+  /* Best name matches first, keeping the list's own order — pinned first — among equals. */
+  const byName = rankMatches(items, nameText ?? searchText, query);
 
   /*
     Widen only when the narrow search found nothing at all. Merging the two
     would put content matches among name matches, which is the behaviour this
     replaced.
   */
-  const shown = needle.length === 0 || byName.length > 0
+  const shown = !searching || byName.length > 0
     ? byName
-    : items.filter((item) => matches(searchText(item)));
+    : items.filter((item) => matchesQuery(searchText(item), query));
 
   /** True when the results are only there because the name search failed. */
-  const widened = needle.length > 0 && byName.length === 0 && shown.length > 0;
+  const widened = searching && byName.length === 0 && shown.length > 0;
 
   const header = (
     <View style={styles.searchWrap}>
@@ -171,26 +195,58 @@ export function BrowseSheet<T>({
     </View>
   );
 
-  const body = (
+  const widenedNote = widened ? (
+    <Text style={styles.widened}>
+      No name matches “{query.trim()}”. Showing what contains it instead.
+    </Text>
+  ) : null;
+
+  const emptyNote = (
+    <View style={styles.emptyWrap}>
+      {emptyIcon ? <View style={styles.emptyIcon}>{emptyIcon}</View> : null}
+      <Text style={styles.empty}>{emptyHint}</Text>
+    </View>
+  );
+
+  /*
+    The virtualised list pads itself the way the frame's own scroll view
+    would have: evenly inside a window, and clear of the gesture bar and the
+    keyboard on a full-screen sheet.
+  */
+  const list = (
+    <FlatList
+      data={shown}
+      extraData={extraData}
+      keyExtractor={keyOf}
+      renderItem={({ item }) => <>{renderItem(item)}</>}
+      ListHeaderComponent={widenedNote}
+      ListEmptyComponent={emptyNote}
+      ItemSeparatorComponent={Separator}
+      contentContainerStyle={[
+        asWindow ? styles.listWindow : styles.listSheet,
+        !asWindow && { paddingBottom: spacing.xxl + insets.bottom + keyboard },
+      ]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      showsVerticalScrollIndicator={false}
+      initialNumToRender={10}
+      maxToRenderPerBatch={10}
+      windowSize={9}
+      removeClippedSubviews
+    />
+  );
+
+  const body = virtualized ? list : (
     <>
       {/*
         Say so when the search widened. A result whose name does not contain
         what you typed looks like a bug unless the screen explains itself.
       */}
-      {widened ? (
-        <Text style={styles.widened}>
-          No name matches “{query.trim()}”. Showing what contains it instead.
-        </Text>
-      ) : null}
+      {widenedNote}
 
-      {shown.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          {emptyIcon ? <View style={styles.emptyIcon}>{emptyIcon}</View> : null}
-          <Text style={styles.empty}>{emptyHint}</Text>
-        </View>
-      ) : (
-        shown.map((item) => <View key={keyOf(item)}>{renderItem(item)}</View>)
-      )}
+      {shown.length === 0
+        ? emptyNote
+        : shown.map((item) => <View key={keyOf(item)}>{renderItem(item)}</View>)}
     </>
   );
 
@@ -208,6 +264,7 @@ export function BrowseSheet<T>({
         header={header}
         footer={footer}
         overlay={overlay}
+        scroll={!virtualized}
       >
         {body}
       </WindowFrame>
@@ -223,14 +280,23 @@ export function BrowseSheet<T>({
       onClose={close}
       header={header}
       overlay={overlay}
+      scroll={!virtualized}
     >
       {body}
     </SheetFrame>
   );
 }
 
+/** The gap between two rows of a virtualised list, as the frames space their contents. */
+function Separator() {
+  return <View style={{ height: spacing.md }} />;
+}
+
 const useStyles = makeStyles((t) => ({
   searchWrap: { paddingBottom: t.spacing.md },
+  /* What `WindowFrame` and `SheetFrame` give their scroll views, for a list that is its own. */
+  listWindow: { padding: t.spacing.lg },
+  listSheet: { paddingHorizontal: t.spacing.xl, paddingTop: t.spacing.lg },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   searchGrow: { flex: 1 },
   /* Square, and exactly as tall as the search field it stands beside. */

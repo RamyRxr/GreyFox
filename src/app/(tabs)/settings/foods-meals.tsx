@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { BowlFoodIcon, ForkKnifeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
+import { Pressable, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { BowlFoodIcon, ForkKnifeIcon } from 'phosphor-react-native';
 
 import {
-  AddButton, BrowseSheet, Card, EmptyState, FoodDetailSheet, FoodFormSheet,
-  MealDetailSheet, MealFormSheet, PinButton, Screen, ScreenHeader, SectionDivider,
-  SeeAllLink, UndoBar,
+  AddButton, BrowseSheet, CARD_MOTION, Card, CardActions, EmptyState, FoodCard,
+  FoodDetailSheet, FoodFormSheet, MealDetailSheet, MealFormSheet, Screen, ScreenHeader,
+  SectionDivider, SeeAllLink, UndoBar,
   useSheet,
 } from '@/components';
 import {
@@ -14,7 +14,7 @@ import {
   useSavedMealActions, useSavedMeals,
 } from '@/features/nutrition';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
-import { formatFieldValue, plural } from '@/lib';
+import { formatCount, formatFieldValue, plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -26,24 +26,6 @@ import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
  * long lists you have to scroll past to reach anything else.
  */
 const PREVIEW = 5;
-
-/**
- * How a card moves when it is pinned, unpinned or deleted.
- *
- * Ported from `animation.jsx`, which does it with Motion's `layout` plus a
- * spring on opacity, scale and y. Reanimated's `LinearTransition.springify()`
- * is the same idea natively: it is what animates the *reorder* when a card
- * jumps to the top of its section, which is the whole point — a list that
- * silently reshuffles leaves you hunting for what you just pinned.
- *
- * Exit is quicker than entry, as everywhere else in this app: arriving should
- * be noticed, leaving should not.
- */
-const CARD_MOTION = {
-  layout: LinearTransition.springify().damping(20).stiffness(380).mass(0.8),
-  entering: FadeIn.duration(200),
-  exiting: FadeOut.duration(140),
-};
 
 /** How many portions a meal card spells out underneath. */
 const DETAILED_PORTIONS = 2;
@@ -155,9 +137,15 @@ export default function FoodsMealsSettingsScreen() {
     mealForm.hide();
   };
 
-  const renderFood = (food: Food) => (
+  /*
+    `animated` only in the preview. The full library draws just the rows on
+    screen, and a row springing in each time it scrolls into view reads as the
+    list loading rather than as a card moving.
+  */
+  const renderFood = (food: Food, animated = true) => (
     <FoodCard
       key={food.id}
+      animated={animated}
       food={food}
       fields={fields}
       pinned={pinnedFoodIds.includes(food.id)}
@@ -235,7 +223,7 @@ export default function FoodsMealsSettingsScreen() {
 
       {foods.length > PREVIEW ? (
         <SeeAllLink
-          label={`See all ${foods.length} foods`}
+          label={`See all ${formatCount(foods.length, 0)} foods`}
           onPress={() => setBrowsing('foods')}
         />
       ) : null}
@@ -301,9 +289,12 @@ export default function FoodsMealsSettingsScreen() {
       items={orderedFoods}
       keyOf={(food) => food.id}
       searchText={(food) => food.name}
-      renderItem={(food) => renderFood(food)}
-      placeholder="Search foods"
+      renderItem={(food) => renderFood(food, false)}
+      subtitle={`${formatCount(foods.length, 0)} ${plural(foods.length, "food")}`}
+      placeholder={`Search ${formatCount(foods.length, 0)} foods`}
       overlay={undoBar}
+      virtualized
+      extraData={pinnedFoodIds}
     />
 
     <BrowseSheet
@@ -375,85 +366,6 @@ export default function FoodsMealsSettingsScreen() {
 }
 
 /* -------------------------------------------------------------------- rows */
-
-/**
- * A food, at a glance.
- *
- * **Content left, controls right, one row.** The controls used to sit on a
- * line of their own under the text, which gave every card a strip of empty
- * space the width of the screen and made a list of five foods twice as tall as
- * it needed to be. A column of three icons beside the text is exactly as tall
- * as the text already is.
- *
- * The values run **two per line, two lines**, for the same reason: four pills
- * on one line either overflow or shrink to nothing on a narrow phone, and four
- * on four lines is the tall card again.
- */
-function FoodCard({
-  food, fields, pinned, onOpen, onTogglePin, onEdit, onDelete,
-}: {
-  food: Food;
-  fields: NutritionField[];
-  pinned: boolean;
-  onOpen: () => void;
-  onTogglePin: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const styles = useStyles();
-
-  // Four values on a card, in the order the fields are defined — usually kcal,
-  // protein, carbs, fat. The rest are one tap away in the detail window.
-  const shown = fields.filter((field) => food.per100g[field.id] !== undefined).slice(0, 4);
-
-  return (
-    <Animated.View {...CARD_MOTION}>
-    <Card>
-      <View style={styles.card}>
-        <Pressable
-          style={styles.cardBody}
-          onPress={onOpen}
-          accessibilityRole="button"
-          accessibilityLabel={`${food.name} details`}
-        >
-          <View style={styles.foodHead}>
-            {food.imageUri ? (
-              <Image source={{ uri: food.imageUri }} style={styles.thumb} />
-            ) : (
-              <View style={[styles.thumb, styles.thumbEmpty]}>
-                <ForkKnifeIcon size={16} color={colors.textFaint} />
-              </View>
-            )}
-            <View style={styles.foodNames}>
-              <Text style={styles.name} numberOfLines={1}>{food.name}</Text>
-              <Text style={styles.per}>per 100 g</Text>
-            </View>
-          </View>
-
-          <View style={styles.pillGrid}>
-            {shown.map((field) => (
-              <View key={field.id} style={styles.pill}>
-                <View style={[styles.pillDot, { backgroundColor: field.color }]} />
-                <Text style={styles.pillText} numberOfLines={1}>
-                  {formatFieldValue(field, food.per100g[field.id])}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Pressable>
-
-        <CardActions
-          name={food.name}
-          pinned={pinned}
-          onTogglePin={onTogglePin}
-          onEdit={onEdit}
-          onDelete={onDelete}
-        />
-      </View>
-    </Card>
-    </Animated.View>
-  );
-}
 
 /**
  * A meal, at a glance: three lines and the controls beside them.
@@ -529,41 +441,6 @@ function MealCard({
   );
 }
 
-/** Pin, edit and delete, stacked in the space beside a card's content. */
-function CardActions({
-  name, pinned, onTogglePin, onEdit, onDelete,
-}: {
-  name: string;
-  pinned: boolean;
-  onTogglePin: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const styles = useStyles();
-
-  return (
-    <View style={styles.actions}>
-      <PinButton pinned={pinned} label={name} onPress={onTogglePin} />
-      <Pressable
-        onPress={onEdit}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit ${name}`}
-      >
-        <PencilSimpleIcon size={16} color={colors.accent} />
-      </Pressable>
-      <Pressable
-        onPress={onDelete}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={`Delete ${name}`}
-      >
-        <TrashIcon size={16} color={colors.warm} />
-      </Pressable>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   card: {
     flexDirection: 'row',
@@ -573,18 +450,7 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.spacing.lg,
   },
   cardBody: { flex: 1, gap: 6 },
-  foodHead: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  foodNames: { flex: 1, gap: 1 },
-  thumb: { width: 34, height: 34, borderRadius: t.radius.sm },
-  thumbEmpty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.colors.inset,
-    borderWidth: 1,
-    borderColor: t.colors.divider,
-  },
   name: { ...typography.row, fontWeight: '500', color: t.colors.text },
-  per: { ...typography.caption, fontSize: 12, color: t.colors.textFaint },
   /*
     Pills sized to their own contents, wrapping as they need to.
 
@@ -615,14 +481,6 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
   },
-  /*
-    One row, beside the content.
-
-    They were stacked in a column, which is only worth its width when the
-    content beside it is tall. Now that the pills no longer stretch to half the
-    card, three icons fit on one line and the card gets shorter again.
-  */
-  actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.lg },
   /* A link, not a button. It goes somewhere; it does not do anything. */
   note: {
     ...typography.caption,

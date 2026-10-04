@@ -106,10 +106,10 @@ export function MealsSheet({
   /** Bumped on each open, so the nested form remounts fresh. See its key. */
   const [foodFormOpens, setFoodFormOpens] = useState(0);
 
-  // Favourites first in both rows. This is the point of pinning: the breakfast
-  // you log four times a week should not be the fifth chip along.
+  // Favourite recipes first. This is the point of pinning: the breakfast you
+  // log four times a week should not be the fifth chip along. Foods are not
+  // sorted here — the food picker orders them itself, pinned and recent first.
   const orderedSavedMeals = usePinFirst('savedMeal', savedMeals);
-  const orderedFoods = usePinFirst('food', foods);
 
   const totals: Record<string, number> = {};
   for (const meal of meals) {
@@ -236,7 +236,7 @@ export function MealsSheet({
       visible={composer.open && !addingFood}
       meal={composer.subject}
       fields={fields}
-      foods={orderedFoods}
+      foods={foods}
       savedMeals={orderedSavedMeals}
       onClose={() => composer.hide()}
       onSave={(mealName, mealDescription, mealItems) => {
@@ -270,7 +270,7 @@ export function MealsSheet({
       key={`food-entry-${foodEntry.opens}`}
       visible={foodEntry.open && !addingFood}
       fields={fields}
-      foods={orderedFoods}
+      foods={foods}
       onClose={() => foodEntry.hide()}
       /*
         A single food is logged as a meal of one, named after the food.
