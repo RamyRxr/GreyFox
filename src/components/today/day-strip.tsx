@@ -3,7 +3,8 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { ArrowUUpLeftIcon, FireIcon } from 'phosphor-react-native';
 
 import { SwipeDeck } from '../ui/swipe-deck';
-import { DayCircle, StripStep, useWeekStripStyles } from './week-strip-parts';
+import { DayCircle, useWeekStripStyles } from './week-strip-parts';
+import { StepButton } from '../ui/step-button';
 import { useWeek } from '@/features/days';
 import { useSettings } from '@/features/settings';
 import { addDays, formatFullDate, todayKey, weekdayInitials } from '@/lib';
@@ -79,7 +80,7 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <StripStep
+        <StepButton
           direction={-1}
           onPress={() => onSelectDay(addDays(selected, -1))}
           label="Previous day"
@@ -98,7 +99,7 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
           {formatFullDate(selected)}
         </Animated.Text>
 
-        <StripStep
+        <StepButton
           direction={1}
           disabled={!canGoForward}
           onPress={() => onSelectDay(addDays(selected, 1))}

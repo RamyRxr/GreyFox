@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
-import { ArrowUUpLeftIcon, CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native';
+import { ArrowUUpLeftIcon } from 'phosphor-react-native';
 
 import { Segmented } from '../ui/segmented';
+import { StepButton } from '../ui/step-button';
 import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
@@ -39,9 +40,9 @@ export function PeriodNav({
       <Segmented options={views} value={period} onChange={onPeriodChange} full />
 
       <View style={styles.nav}>
-        <Step direction={-1} onPress={() => onStep(-1)} label={`Previous ${period}`} />
+        <StepButton direction={-1} onPress={() => onStep(-1)} label={`Previous ${period}`} />
         <Text style={styles.label}>{label}</Text>
-        <Step
+        <StepButton
           direction={1}
           onPress={() => onStep(1)}
           disabled={!canGoForward}
@@ -67,31 +68,6 @@ export function PeriodNav({
         </Pressable>
       ) : null}
     </View>
-  );
-}
-
-function Step({
-  direction, onPress, disabled, label,
-}: {
-  direction: -1 | 1;
-  onPress: () => void;
-  disabled?: boolean;
-  label: string;
-}) {
-  const styles = useStyles();
-
-  const Icon = direction === -1 ? CaretLeftIcon : CaretRightIcon;
-  return (
-    <Pressable
-      onPress={disabled ? undefined : onPress}
-      hitSlop={12}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      style={[styles.step, disabled && styles.stepDisabled]}
-    >
-      <Icon size={15} color={colors.textSecondary} />
-    </Pressable>
   );
 }
 
@@ -121,10 +97,4 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.today + '55',
   },
   nowLabel: { ...typography.label, color: t.colors.today, fontWeight: '500' },
-  step: {
-    width: 32, height: 32, borderRadius: 16,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: t.colors.inset,
-  },
-  stepDisabled: { opacity: 0.3 },
 }));

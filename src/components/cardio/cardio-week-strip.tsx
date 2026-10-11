@@ -2,7 +2,8 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { ArrowUUpLeftIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
-import { DayCircle, StripStep, useWeekStripStyles } from '../today/week-strip-parts';
+import { DayCircle, useWeekStripStyles } from '../today/week-strip-parts';
+import { StepButton } from '../ui/step-button';
 import { SwipeDeck } from '../ui/swipe-deck';
 import { dayState, type Day } from '@/features/days';
 import { formatWeekRange, periodDates, todayKey, weekdayInitials } from '@/lib';
@@ -57,11 +58,11 @@ export function CardioWeekStrip({
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <StripStep direction={-1} onPress={() => step(-1)} label="Previous week" />
+        <StepButton direction={-1} onPress={() => step(-1)} label="Previous week" />
         <Animated.Text key={dates[0]} entering={FadeIn.duration(190)} style={styles.date}>
           {formatWeekRange(dates)}
         </Animated.Text>
-        <StripStep direction={1} disabled={atNow} onPress={() => step(1)} label="Next week" />
+        <StepButton direction={1} disabled={atNow} onPress={() => step(1)} label="Next week" />
       </View>
 
       <SwipeDeck

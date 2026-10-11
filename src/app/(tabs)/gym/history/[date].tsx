@@ -2,12 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretLeftIcon, CaretRightIcon, FloppyDiskIcon,
+  BarbellIcon, CaretRightIcon, FloppyDiskIcon,
 } from 'phosphor-react-native';
 
 import {
   Badge, Card, DetailHero, EmptyState, Screen, ScreenHeader,
-  SectionDivider, StatRow, StatTile,
+  SectionDivider, StatRow, StatTile, StepButton,
 } from '@/components';
 import {
   useExerciseThumbnails, useLoadResolver, useSessionVolume,
@@ -158,7 +158,7 @@ export default function WorkoutSessionScreen() {
       />
 
       <View style={styles.stepper}>
-        <Step
+        <StepButton
           direction={-1}
           disabled={!hasOlder}
           onPress={() => setIndex((current) => current + 1)}
@@ -167,7 +167,7 @@ export default function WorkoutSessionScreen() {
         <Text style={styles.stepperLabel}>
           Session {history.length - index} of {history.length}
         </Text>
-        <Step
+        <StepButton
           direction={1}
           disabled={!hasNewer}
           onPress={() => setIndex((current) => current - 1)}
@@ -275,31 +275,6 @@ export default function WorkoutSessionScreen() {
   );
 }
 
-function Step({
-  direction, onPress, disabled, label,
-}: {
-  direction: -1 | 1;
-  onPress: () => void;
-  disabled: boolean;
-  label: string;
-}) {
-  const styles = useStyles();
-
-  const Icon = direction === -1 ? CaretLeftIcon : CaretRightIcon;
-  return (
-    <Pressable
-      onPress={disabled ? undefined : onPress}
-      hitSlop={12}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      style={[styles.step, disabled && styles.stepDisabled]}
-    >
-      <Icon size={15} color={colors.textSecondary} />
-    </Pressable>
-  );
-}
-
 /*
   `round1` used to live here, because this screen applied the load rule itself
   and had to tidy the float afterwards. Both now happen inside
@@ -349,12 +324,6 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.spacing.md,
   },
   stepperLabel: { ...typography.label, color: t.colors.textSecondary },
-  step: {
-    width: 32, height: 32, borderRadius: 16,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: t.colors.inset,
-  },
-  stepDisabled: { opacity: 0.3 },
   sets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   setChip: {
     flexDirection: 'row',

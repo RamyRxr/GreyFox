@@ -395,6 +395,7 @@ app they are in.
 | `unit-input.tsx` | A number box with its unit inside (`8 h`, `120 g`), sized to the unit. Used for goals in Settings. |
 | `unit-picker.tsx` | A small window that asks "which unit?" (kcal, g, mg, L) — one tap is one decision. Replaced a chip that cycled through units and saved each one on the way. |
 | `stepper.tsx` | − value + control for numbers that are nudged rather than typed (rest time, planned duration). Can show a formatted value like `1m30s`. |
+| `step-button.tsx` | The round ‹ › that steps back or forward through history — on Graphs, both week strips and gym history. One component, so the four places that use it cannot drift apart in size or in how they show "no further". |
 | `toggle.tsx` | An on/off switch. Subscribes to the theme itself, because before it did it kept the old colours after a theme change. |
 | `segmented.tsx` | A row of options with a sliding highlight (Week / Month / Year): a solid accent pill with the chosen label in bold. The pill is placed from the measured segment sizes, not arithmetic. |
 | `chip.tsx` | `Chip`, a small selectable pill, and `ChipRow`, a wrapping row of them. |
@@ -468,7 +469,7 @@ app they are in.
 | File | What it is and why it exists |
 |---|---|
 | `day-strip.tsx` | The date header with arrows and seven day circles, with a way back to today. Also used on Day details. |
-| `week-strip-parts.tsx` | The pieces of a week strip — one day circle (with its three animations: selected, logged, today) and the arrow buttons. |
+| `week-strip-parts.tsx` | The pieces of a week strip — one day circle (with its three animations: selected, logged, today) and the strip's frame styles. The arrows are `StepButton`. |
 | `hero-streak.tsx` | The big streak number at the top of Today, which counts up when the screen opens. |
 | `todo-card.tsx` | The plan: a simple to-do list or a four-box urgent/important matrix, with add, tick, reorder (drag) and delete. |
 | `task-reader.tsx` | Opens one task at full length — a list row only has room for one line. |

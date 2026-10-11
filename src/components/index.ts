@@ -37,6 +37,7 @@ export { DeleteGroupNotice } from './gym/delete-group-notice';
 export { ExerciseDetailPage } from './gym/exercise-detail-page';
 export { CentreNotice } from './ui/centre-notice';
 export { Stepper } from './ui/stepper';
+export { StepButton } from './ui/step-button';
 export { TextField } from './ui/text-field';
 export { ProgressBars, type Ring as ActivityRing } from './charts/progress-bars';
 export { SearchField } from './ui/search-field';
