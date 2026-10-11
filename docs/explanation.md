@@ -12,7 +12,6 @@ This is the **start-here** document. The others go deeper on one thing each:
 | [`architecture.md`](architecture.md) | The layers and the reasoning behind them, in more depth than here. |
 | [`data-model.md`](data-model.md) | Every table and every column, and which screen demanded it. |
 | [`db-explanation.md`](db-explanation.md) | How SQLite works underneath — the file on disk, the page format, why not JSON. |
-| [`roadmap.md`](roadmap.md) | What is done, what is left, and why each step comes when it does. |
 | [`design-system.md`](design-system.md) | Tokens, components, and the visual rules. |
 
 Where this document and one of those disagree, the specific one wins — it is
@@ -724,13 +723,9 @@ the same source, so nothing is lost by waiting.
 
 | | Status |
 |---|---|
-| **GPS route recording** | Deferred to v2. Cardio ships as a data screen — types, sessions, distances and durations all persist and chart. The live recording screen currently advances distance from a simulated steady pace; `cardio_track_points` exists and is empty. Bringing it back needs `expo-location`, a maps library, a background task with an Android foreground-service notification, a Google Maps key as an EAS secret, and a custom development build. |
 | **iOS** | Untested. Same code, not yet run. |
-| **Local reminders** | In scope, late. `expo-notifications` support has shifted across recent SDKs, so it is not the quick win it looks like. |
 | **Heart rate** | Out. A phone cannot read a pulse; that needs a watch. |
 | **Cloud sync, accounts, AI recommendations** | Out of v1. The schema is sync-*ready* — UUIDs, `updated_at`, soft deletes everywhere — because retrofitting those onto a database full of real rows is the expensive version of the same decision. |
-
-Current state and what comes next: [`roadmap.md`](roadmap.md).
 
 ---
 

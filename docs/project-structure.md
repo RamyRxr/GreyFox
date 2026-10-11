@@ -239,12 +239,8 @@ building it.
 | `screens.md` | **Project** | Every screen by name and route — the shared vocabulary. Some routes listed there (`/today/record/…`) are gone since the cardio rebuild. |
 | `design-system.md` | **Project** | The visual rules: the three header types, spacing, what each token means. |
 | `theming.md` | **Project** | The colour values for dark and light mode, and why there are two colour systems. |
-| `roadmap.md` | **Project** | What is done, what is left, and why each step comes when it does. |
 | `idea.md` | **Reference** | The original product brief — the tabs, features and data relationships before any code existed. Still right about *what* the app does, out of date about the stack. |
 | `problems-to-fix.md` | **Reference** | A code audit from 2026-09-16 and which findings were fixed. |
-| `todo.md` | **Reference** | The flat project checklist (last updated 2026-09-17, so behind the code). |
-| `todo-release.md` | **Reference** | The short road to v1 as seen on 2026-09-17 (before GPS came back in). |
-| `ui-todo.md` | **Reference** | The UI audit after the first run on a real phone, with each item's status. |
 
 ### `design/`
 
@@ -852,7 +848,7 @@ They were useful while building; the finished app does not need them.
 
 | File or folder | Note |
 |---|---|
-| `docs/todo.md`, `docs/todo-release.md`, `docs/problems-to-fix.md`, `docs/ui-todo.md` | Working checklists, already behind the code. Delete once every item is closed. |
+| `docs/problems-to-fix.md` | A working checklist, already behind the code. Delete once every item is closed. |
 | `images/` | Reference frames for the tab bar animation. |
 | `design/` | The prototypes. Worth keeping if you want to show how the design evolved (a portfolio piece); otherwise delete. |
 | `docs/idea.md` | The original brief. `README.md` and `docs/explanation.md` link to it — remove those links if you delete it. |
@@ -889,5 +885,5 @@ They were useful while building; the finished app does not need them.
 | `scripts/make-icons.mjs` | Redraws the icons if the logo ever changes. |
 | All `__tests__/` folders | The safety net for the silent maths. |
 | `README.md`, `LICENSE` | The HQP standard: a README with setup and a license. |
-| `docs/principles.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/theming.md`, `docs/explanation.md`, `docs/roadmap.md`, this file | How the project works and why — the part that is hardest to rebuild from the code alone. |
+| `docs/principles.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/theming.md`, `docs/explanation.md`, this file | How the project works and why — the part that is hardest to rebuild from the code alone. |
 | `.gitignore`, `.gitattributes`, `.vscode/extensions.json` | Keep secrets and build files out of git; keep GitHub's language report honest; recommend the Expo extension. |

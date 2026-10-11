@@ -178,16 +178,9 @@ counts.
 
 Recorded so they are decisions rather than omissions:
 
-- **Light mode — no longer "not done", now Phase 2.** It used to say a half-built
-  light mode is worse than none, and that was right while there was no design for
-  one. There is one now: both modes are drawn screen by screen on the design
-  canvas and specified in [`theming.md`](theming.md). What is still true is the
-  cost — 109 module-scope `StyleSheet.create` blocks cannot follow a theme that
-  changes at runtime, so light mode is a provider migration, not a palette swap.
-  Settings still shows Theme = Dark as a static value until that lands.
 - **Odometer digit rolls** on the live recording. Each digit needs its own
   animated column; the tabular figures already stop the layout jumping, which
   was the actual problem.
-- **Auto-pause** when movement stops. Needs real GPS.
-- **Share cards, supersets, bodyweight tracking.** Each needs schema or new
-  native modules — see `ui-todo.md`.
+- **Auto-pause** when movement stops. The clock stops only when you press
+  Pause.
+- **Share cards and supersets.** Each needs schema or new native modules.

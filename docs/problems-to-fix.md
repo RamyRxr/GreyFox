@@ -323,7 +323,7 @@ copy, a write that fails invisibly is the worst failure mode available.
 
 **Why it matters.** The upsert, the clear/re-log cycle, and the week/month/year
 bucketing — the exact areas [`principles.md`](principles.md) lists as "wrong silently" — have nothing
-asserting them. `docs/roadmap.md` already records a shipped bug of this kind:
+asserting them. A bug of this kind had already shipped:
 period goals computed as `dailyTarget × bucket count`, where a bucket is a
 category in the day view and a month in the year view, so an 8 h goal read as
 64 h and as 96 h. It was found by hand.

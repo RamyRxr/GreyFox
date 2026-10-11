@@ -29,7 +29,7 @@ import { updateSettings } from './repositories/settings';
  * consistent, fully checkpointed copy of the whole database to a new path. It
  * is the supported way to back up a live database.
  *
- * ## Why `zod` is not used here, although the roadmap said it would be
+ * ## Why `zod` is not used here, although the plan named it for this
  *
  * The plan called for `zod` because an imported backup is the one genuinely
  * untrusted input this app has. That reasoning holds; the tool does not. A

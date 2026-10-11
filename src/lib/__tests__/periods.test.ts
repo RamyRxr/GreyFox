@@ -3,7 +3,7 @@ import { daysInMonth, monthCursor, monthDates, periodDates, periodLabel } from '
 /**
  * What a Day / Week / Month / Year view actually spans.
  *
- * `docs/roadmap.md` records a bug that shipped from exactly here: a period goal
+ * A bug shipped from exactly here once: a period goal
  * was computed as `dailyTarget × bucket count`, and a "bucket" is a category in
  * the day view but a month in the year view — so an 8 h/day goal read as 64 h
  * in one place and 96 h in another. It was found by hand, because nothing

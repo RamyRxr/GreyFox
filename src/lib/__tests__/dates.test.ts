@@ -28,7 +28,7 @@ describe('isDateKey', () => {
 /**
  * Week and month bucketing.
  *
- * These are the functions the roadmap calls out as "wrong silently": nothing
+ * These are the functions `docs/principles.md` calls out as "wrong silently": nothing
  * throws when a week starts on the wrong day, every rollup built on it is just
  * quietly off by one, forever.
  *
