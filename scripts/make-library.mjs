@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Builds the app's starting library — the foods and exercises a fresh install
- * opens with — from the two tables in `docs/`.
+ * opens with — from the two tables in `db/`.
  *
- *   docs/1000-foods-nutrition.md  →  every food, per 100 g
- *   docs/gym-exercises.md         →  every exercise
+ *   db/1000-foods-nutrition.md  →  every food, per 100 g
+ *   db/50-gym-exercises.md      →  every exercise
  *
  * Writes `src/db/library-data.ts`. Run it whenever either file changes:
  *
@@ -24,8 +24,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FOODS_FILE = 'docs/1000-foods-nutrition.md';
-const EXERCISES_FILE = 'docs/gym-exercises.md';
+const FOODS_FILE = 'db/1000-foods-nutrition.md';
+const EXERCISES_FILE = 'db/50-gym-exercises.md';
 const OUT_FILE = 'src/db/library-data.ts';
 
 /** The value columns, in the order each food's numbers are written out. */

@@ -241,7 +241,7 @@ place:
 
 ### The starting library — 2026-10-03
 
-A fresh install opens with **1,000 foods** (values per 100 g, from `docs/1000-foods-nutrition.md`) and **50 exercises** (from `docs/gym-exercises.md`). `scripts/make-library.mjs` turns the two tables into `src/db/library-data.ts`; edit the Markdown and run `npm run make:library`, never the generated file.
+A fresh install opens with **1,000 foods** (values per 100 g, from `db/1000-foods-nutrition.md`) and **50 exercises** (from `db/50-gym-exercises.md`). `scripts/make-library.mjs` turns the two tables into `src/db/library-data.ts`; edit the Markdown and run `npm run make:library`, never the generated file.
 
 They are written by `db/library.ts`, not by the first-run seed, because they also reach phones that had the app before: `settings.library_version` says which version a phone has, and a phone below the one the build ships is given the library once, at its next launch.
 
@@ -362,7 +362,7 @@ Seeded with seven rows: Chest, Back, Biceps, Triceps, Shoulders, Forearms, Legs.
 
 ### `exercises`
 
-The library. **Starts with the 50 exercises of the starting library** (2026-10-03), built from `docs/gym-exercises.md` — see "The starting library" below. It used to start empty, on the grounds that a starter library is someone else's plan; a common fifty, filed by muscle group, turned out to be a running start rather than clutter.
+The library. **Starts with the 50 exercises of the starting library** (2026-10-03), built from `db/50-gym-exercises.md` — see "The starting library" below. It used to start empty, on the grounds that a starter library is someone else's plan; a common fifty, filed by muscle group, turned out to be a running start rather than clutter.
 
 ```
 name                TEXT   NOT NULL   -- 'Weighted Dips'
