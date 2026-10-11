@@ -32,7 +32,7 @@ export default function WorkoutSessionScreen() {
   const history = useWorkoutHistory();
   const thumbnails = useExerciseThumbnails();
   const templates = useWorkoutTemplates();
-  const { addTemplate, addExerciseToTemplate } = useTemplateActions();
+  const { saveTemplate } = useTemplateActions();
 
   const [index, setIndex] = useState(() => {
     const found = history.findIndex((session) => session.date === params.date);
@@ -100,13 +100,13 @@ export default function WorkoutSessionScreen() {
 
   const saveAsTemplate = () => {
     if (savedAs || shape.length === 0) return;
-    const id = addTemplate({
+    saveTemplate(null, {
       name: session.templateName ?? `Session ${session.date}`,
       description: `Saved from the session on ${session.date}.`,
       restSeconds: null,
       plannedMinutes: session.minutes,
+      exerciseIds: shape,
     });
-    shape.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
   };
 
   // history[0] is the newest, so "newer" means a lower index.

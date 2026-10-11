@@ -604,7 +604,7 @@ components that show the data.
 |---|---|
 | `index.ts` | The barrel: re-exports the hooks below, so screens import from `@/features/gym`. |
 | `library.ts` | Muscle groups, exercises (all, live, by group, one), exercise counts, measurement kinds and `measurementBasis` (which of the three arithmetic shapes a kind follows), media and thumbnails, and their writes (add/rename/move/delete a group, add a measurement kind, add/remove media). |
-| `templates.ts` | Workout templates and their actions (add, rename, delete/restore, add/remove exercises). |
+| `templates.ts` | Workout templates and their actions: save one from the form, delete/restore, add/remove one exercise. |
 | `session.ts` | The workout **in progress**: `useWorkout`, `useWorkoutEntry(exerciseId)` and `useGymActions` — start from a template, add/remove exercises, change sets and notes, mark an exercise done, start/pause/resume the clock, cancel, finish (plus the exercise-library writes). The session lives in memory (`stores/workout.ts`) until Finish writes it to the database. |
 | `entry.ts` | Helpers for one exercise in the session: turn typed drafts into real sets (`toWorkoutSets`), empty set/part factories, "is this exercise done", and a one-line summary. |
 | `history.ts` | Finished workouts: every session, sessions on a day, one exercise's history, last performed, best sets, heaviest load ever, top-set trend, minutes per day, a template's past sessions, and resolvers that score a set's load (bodyweight counts). |
@@ -673,7 +673,7 @@ Feature hooks call these; screens never do.
 | `gym/library.ts` | Muscle groups (add, rename, reorder, delete — its exercises are archived), measurement kinds, exercises (add, update, archive — also removed from every template — restore). |
 | `gym/media.ts` | Exercise photos/clips: copies a picked file into the app's own storage and stores **only its file name** (trap 5 in `docs/principles.md`), removes the file when detached, and rebuilds the full path at render time. |
 | `food-images.ts` | A food's photo, the same way: copied into `food-images/` under a new name each time, so a replaced photo never shows the old one from the image cache. Also `adoptLegacyFoodImages`, run at launch, which copies in photos saved before this — when food photos stored the picker's temporary path — and clears the ones whose file is already gone. |
-| `gym/templates.ts` | Workout templates and the exercises in them. |
+| `gym/templates.ts` | Workout templates and the exercises in them. `saveTemplate` is the only way a template is written — its fields and its exercise list together, in one transaction — used by the Gym tab, the workout builder, Gym settings and "save as template". |
 | `gym/sessions.ts` | Finished workouts, their exercises and sets; `finishWorkout` turns the in-memory session into rows. |
 | `cardio.ts` | Activities, sessions, GPS track points; start a recording (the row is written at Start), append points as they arrive, checkpoint progress, finish, discard, find an unfinished recording. |
 | `body.ts` | Body weights: read all, set a day's weight. |
@@ -735,7 +735,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 | `reminder.ts` | The reminder's time as numbers: the 20:00 default, the quarter-hour step, and minutes after midnight turned into the hour and minute the notification is scheduled at (wrapping round the clock rather than producing an hour of 24). |
 | `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
 | `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |
-| `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed). This is what "times done" counts. |
+| `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed) — this is what "times done" counts — and `templateExerciseChanges`, what saving the template form adds to and takes out of its exercises. |
 | `body.ts` | What the body-weight card should say: the weight in force on a day, the reading before it (for the difference), how many days old it is, and whether it is empty, fresh or getting old. A weight carries forward until it is replaced — and a past day never sees a reading taken after it. |
 
 ### Nutrition

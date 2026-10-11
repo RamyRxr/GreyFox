@@ -1,4 +1,4 @@
-import { templateWasFollowed } from '../templates';
+import { templateExerciseChanges, templateWasFollowed } from '../templates';
 
 /**
  * Whether a session counts as a run of its template.
@@ -50,5 +50,35 @@ describe('templateWasFollowed', () => {
 
   test('is false when nothing at all was performed', () => {
     expect(templateWasFollowed(eight, [])).toBe(false);
+  });
+});
+
+/**
+ * Saving the template form. Wrong here is silent: the form closes as if it
+ * saved, and the template quietly keeps the exercises it had.
+ */
+describe('templateExerciseChanges', () => {
+  test('changes nothing when the form chose what is already stored', () => {
+    expect(templateExerciseChanges(['a', 'b'], ['a', 'b'])).toEqual({ remove: [], add: [] });
+  });
+
+  test('takes out what is no longer chosen', () => {
+    expect(templateExerciseChanges(['a', 'b', 'c'], ['a', 'c'])).toEqual({ remove: ['b'], add: [] });
+  });
+
+  test('adds the newly chosen, in the order they were chosen', () => {
+    expect(templateExerciseChanges(['a'], ['a', 'd', 'c'])).toEqual({ remove: [], add: ['d', 'c'] });
+  });
+
+  test('a new template adds everything chosen', () => {
+    expect(templateExerciseChanges([], ['a', 'b'])).toEqual({ remove: [], add: ['a', 'b'] });
+  });
+
+  test('choosing nothing takes everything out', () => {
+    expect(templateExerciseChanges(['a', 'b'], [])).toEqual({ remove: ['a', 'b'], add: [] });
+  });
+
+  test('an exercise chosen twice is added once', () => {
+    expect(templateExerciseChanges([], ['a', 'a'])).toEqual({ remove: [], add: ['a'] });
   });
 });

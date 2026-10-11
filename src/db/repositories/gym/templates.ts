@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
+import { templateExerciseChanges } from '@/lib';
 import type { WorkoutTemplate } from '@/types';
 import { db } from '../../client';
 import { newEntity, stamp } from '../../entity';
@@ -41,10 +42,15 @@ export function assembleTemplates(
   return rows.map((row) => ({ ...row, exerciseIds: byTemplate.get(row.id) ?? [] }));
 }
 
-export function addTemplate(input: {
-  name: string; description: string;
-  restSeconds: number | null; plannedMinutes: number | null;
-}): string {
+/** What the template form edits, apart from the exercises. */
+export interface TemplateFields {
+  name: string;
+  description: string;
+  restSeconds: number | null;
+  plannedMinutes: number | null;
+}
+
+function addTemplate(input: TemplateFields): string {
   const now = stamp();
   const entity = newEntity(now);
   const existing = templatesQuery().all();
@@ -66,18 +72,11 @@ export function addTemplate(input: {
   return entity.id;
 }
 
-export function updateTemplate(
-  templateId: string,
-  patch: Partial<Pick<WorkoutTemplate, 'name' | 'description' | 'restSeconds' | 'plannedMinutes'>>,
-): void {
+function updateTemplate(templateId: string, patch: TemplateFields): void {
   db.update(workoutTemplates)
     .set({ ...patch, updatedAt: stamp() })
     .where(eq(workoutTemplates.id, templateId))
     .run();
-}
-
-export function renameTemplate(templateId: string, name: string): void {
-  updateTemplate(templateId, { name });
 }
 
 export function deleteTemplate(templateId: string): void {
@@ -164,4 +163,39 @@ export function removeExerciseFromTemplate(templateId: string, exerciseId: strin
       isNull(workoutTemplateExercises.deletedAt),
     ))
     .run();
+}
+
+/**
+ * Saves a template as the form has it — its fields, and its exercises made to
+ * match the list chosen (see `templateExerciseChanges`). `templateId` null
+ * adds a new one. Returns the template's id.
+ *
+ * **Every place that saves a template calls this.** There were four copies —
+ * the Gym tab, the workout builder, Gym settings and "save as template" — and
+ * the Gym settings one had stopped passing the exercises on, so an edit there
+ * kept the old list and said nothing.
+ *
+ * **One transaction**, so a failure halfway leaves the template as it was
+ * rather than renamed with half its exercises. The writes below go through
+ * `db`, which is the same single synchronous connection this transaction
+ * opened, so they commit or roll back with it.
+ */
+export function saveTemplate(
+  templateId: string | null,
+  { exerciseIds, ...fields }: TemplateFields & { exerciseIds: readonly string[] },
+): string {
+  return db.transaction(() => {
+    const id = templateId ?? addTemplate(fields);
+    if (templateId !== null) updateTemplate(templateId, fields);
+
+    const stored = templateId === null
+      ? []
+      : templateExercisesQuery().all()
+        .filter((link) => link.templateId === templateId)
+        .map((link) => link.exerciseId);
+    const { remove, add } = templateExerciseChanges(stored, exerciseIds);
+    for (const exerciseId of remove) removeExerciseFromTemplate(id, exerciseId);
+    for (const exerciseId of add) addExerciseToTemplate(id, exerciseId);
+    return id;
+  });
 }

@@ -72,9 +72,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const pinnedExerciseIds = usePinnedIds('exercise');
   const orderedTemplates = usePinFirst('template', templates);
   const orderedExercises = usePinFirst('exercise', exercises);
-  const {
-    addTemplate, updateTemplate, addExerciseToTemplate, removeExerciseFromTemplate,
-  } = useTemplateActions();
+  const { saveTemplate, removeExerciseFromTemplate } = useTemplateActions();
   const {
     startWorkoutFromTemplate, applyTemplateToWorkout, addExerciseToWorkout,
   } = useGymActions();
@@ -249,28 +247,16 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
           setTemplateForm((c) => ({ ...c, id: null }));
           if (surface === 'newTemplate') closeNested();
         }}
-        onSave={({ exerciseIds, ...fields }) => {
+        onSave={(values) => {
           if (editingTemplate) {
-            updateTemplate(editingTemplate.id, fields);
-            /*
-              The form owns the whole list, so saving means making the stored
-              one match rather than appending to it — otherwise removing an
-              exercise in the form silently does nothing.
-            */
-            for (const id of editingTemplate.exerciseIds) {
-              if (!exerciseIds.includes(id)) removeExerciseFromTemplate(editingTemplate.id, id);
-            }
-            for (const id of exerciseIds) {
-              if (!editingTemplate.exerciseIds.includes(id)) {
-                addExerciseToTemplate(editingTemplate.id, id);
-              }
-            }
+            saveTemplate(editingTemplate.id, values);
             setTemplateForm((c) => ({ ...c, id: null }));
             return;
           }
 
-          const id = addTemplate(fields);
-          exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
+          // A failed save has already said so; there is no template to start.
+          const id = saveTemplate(null, values);
+          if (id === undefined) return;
           startWorkoutFromTemplate(id);
           close();
         }}

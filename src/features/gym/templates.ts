@@ -17,9 +17,7 @@ export function useWorkoutTemplates(): WorkoutTemplate[] {
 export function useTemplateActions() {
   return useMemo(
     () => ({
-      addTemplate: repo.addTemplate,
-      renameTemplate: guard(repo.renameTemplate),
-      updateTemplate: guard(repo.updateTemplate),
+      saveTemplate: guard(repo.saveTemplate),
       deleteTemplate: guard(repo.deleteTemplate),
       restoreTemplate: guard(repo.restoreTemplate),
       addExerciseToTemplate: guard(repo.addExerciseToTemplate),

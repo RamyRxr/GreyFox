@@ -83,7 +83,7 @@ export default function GymSettingsScreen() {
 
   const { archiveExercise, restoreExercise } = useGymActions();
   const {
-    addTemplate, updateTemplate, deleteTemplate, restoreTemplate,
+    saveTemplate, deleteTemplate, restoreTemplate,
     addExerciseToTemplate, removeExerciseFromTemplate,
   } = useTemplateActions();
   const togglePin = useTogglePin();
@@ -205,28 +205,8 @@ export default function GymSettingsScreen() {
     });
   };
 
-  const saveTemplate = (values: {
-    name: string;
-    description: string;
-    restSeconds: number | null;
-    plannedMinutes: number | null;
-    exerciseIds: string[];
-  }) => {
-    const { exerciseIds, ...fields } = values;
-    const target = templateForm.subject;
-    if (target && target !== 'new') {
-      updateTemplate(target.id, fields);
-    } else {
-      /*
-        The exercises chosen on the form go in once the template has an id,
-        which is the same shape as media on a new exercise and for the same
-        reason — a link needs both ends to exist.
-      */
-      const id = addTemplate(fields);
-      exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
-    }
-    templateForm.hide();
-  };
+  /* The template the form is editing — null while it is adding one. */
+  const editingTemplate = templateForm.subject === 'new' ? null : templateForm.subject;
 
   const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 
@@ -512,12 +492,16 @@ export default function GymSettingsScreen() {
       <TemplateFormSheet
         key={`template-form-${templateForm.opens}`}
         visible={formOpen}
-        template={templateForm.subject === 'new' ? null : templateForm.subject}
+        template={editingTemplate}
         defaultRestSeconds={restSeconds}
         exercises={exercises}
         groups={groups}
+        initialExerciseIds={editingTemplate?.exerciseIds ?? []}
         onClose={() => templateForm.hide()}
-        onSave={saveTemplate}
+        onSave={(values) => {
+          saveTemplate(editingTemplate?.id ?? null, values);
+          templateForm.hide();
+        }}
       />
 
       {/* --------------------------------------------------------- exercises */}

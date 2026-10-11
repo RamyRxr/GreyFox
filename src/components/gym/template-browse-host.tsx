@@ -46,10 +46,7 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
   const pinnedTemplateIds = usePinnedIds('template');
   const pinnedExerciseIds = usePinnedIds('exercise');
   const ordered = usePinFirst('template', templates);
-  const {
-    addTemplate, updateTemplate, deleteTemplate,
-    addExerciseToTemplate, removeExerciseFromTemplate,
-  } = useTemplateActions();
+  const { saveTemplate, deleteTemplate, removeExerciseFromTemplate } = useTemplateActions();
 
   /** Which template is being read, and which is being written. */
   const [openId, setOpenId] = useState<string | null>(null);
@@ -150,24 +147,8 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
         groups={groups}
         initialExerciseIds={editing?.exerciseIds ?? []}
         onClose={shutForm}
-        onSave={({ exerciseIds, ...fields }) => {
-          if (editing) {
-            updateTemplate(editing.id, fields);
-            /*
-              The form owns the whole list, so saving means making the stored
-              list match it — not appending to it. Adding only the new ones
-              would make removing an exercise in the form silently do nothing.
-            */
-            for (const id of editing.exerciseIds) {
-              if (!exerciseIds.includes(id)) removeExerciseFromTemplate(editing.id, id);
-            }
-            for (const id of exerciseIds) {
-              if (!editing.exerciseIds.includes(id)) addExerciseToTemplate(editing.id, id);
-            }
-          } else {
-            const id = addTemplate(fields);
-            exerciseIds.forEach((exerciseId) => addExerciseToTemplate(id, exerciseId));
-          }
+        onSave={(values) => {
+          saveTemplate(editing?.id ?? null, values);
           shutForm();
         }}
       />

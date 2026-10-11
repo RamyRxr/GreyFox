@@ -32,3 +32,24 @@ export function templateWasFollowed(
   const kept = templateExerciseIds.filter((id) => performed.has(id)).length;
   return kept / templateExerciseIds.length >= TEMPLATE_CREDIT_RATIO;
 }
+
+/**
+ * What saving the template form changes in a template's exercises: the ones
+ * no longer chosen come out, the newly chosen go in after the ones that stay.
+ *
+ * **The form owns the whole list**, so saving makes the stored list match it.
+ * Appending the new ones and nothing else made removing an exercise in the
+ * form do nothing at all, and saving without the stored list as the starting
+ * point emptied the form and then ignored what was chosen in it.
+ */
+export function templateExerciseChanges(
+  stored: readonly string[],
+  chosen: readonly string[],
+): { remove: string[]; add: string[] } {
+  const keep = new Set(chosen);
+  const have = new Set(stored);
+  return {
+    remove: stored.filter((id) => !keep.has(id)),
+    add: [...keep].filter((id) => !have.has(id)),
+  };
+}
