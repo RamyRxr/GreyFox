@@ -80,6 +80,7 @@ export { CARD_MOTION } from './layout/card-motion';
 export { ExerciseCard } from './gym/exercise-card';
 export { LibraryExerciseCard } from './gym/library-exercise-card';
 export { TemplateCard } from './gym/template-card';
+export { useTemplateDeletes } from './gym/use-template-deletes';
 export { RestTimerSetting } from './gym/rest-timer-setting';
 export { GroupExercisesWindow } from './gym/group-exercises-window';
 export { MuscleGroupGrid } from './gym/muscle-group-grid';

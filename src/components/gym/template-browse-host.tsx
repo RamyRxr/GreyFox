@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 
 import { BrowseSheet } from '../layout/browse-sheet';
+import { useUndo } from '../ui/undo-bar';
 import { TemplateCard } from './template-card';
 import { TemplateDetailSheet } from './template-detail-sheet';
 import { TemplateFormSheet } from './template-form-sheet';
+import { useTemplateDeletes } from './use-template-deletes';
 import {
   useBestSets, useLastPerformedAll, useMuscleGroups,
   useExercises, useTemplateActions, useTemplateHistory, useWorkoutTemplates,
@@ -47,7 +49,8 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
   const pinnedTemplateIds = usePinnedIds('template');
   const pinnedExerciseIds = usePinnedIds('exercise');
   const ordered = usePinFirst('template', templates);
-  const { saveTemplate, deleteTemplate, removeExerciseFromTemplate } = useTemplateActions();
+  const { saveTemplate } = useTemplateActions();
+  const undo = useUndo();
 
   /** Which template is being read, and which is being written. */
   const [openId, setOpenId] = useState<string | null>(null);
@@ -59,6 +62,7 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
     () => new Map(exercises.map((exercise) => [exercise.id, exercise])),
     [exercises],
   );
+  const deletes = useTemplateDeletes(undo, byId);
 
   const open = templates.find((template) => template.id === openId) ?? null;
   const editing = form.subject === 'new'
@@ -90,6 +94,7 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
         }
         onNew={() => setForm((current) => ({ subject: 'new', opens: current.opens + 1 }))}
         newLabel="New template"
+        overlay={undo.bar}
         renderItem={(template) => (
           <TemplateCard
             template={template}
@@ -100,7 +105,7 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
             onTogglePin={() => togglePin('template', template.id)}
             onEdit={() =>
               setForm((current) => ({ subject: template.id, opens: current.opens + 1 }))}
-            onDelete={() => deleteTemplate(template.id)}
+            onDelete={() => deletes.deleteTemplate(template)}
           />
         )}
       />
@@ -122,11 +127,12 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
         onEditExercise={(id) => onOpenExercise?.(id)}
         onTogglePinExercise={(id) => togglePin('exercise', id)}
         onRemoveExercise={(id) => {
-          if (open) removeExerciseFromTemplate(open.id, id);
+          if (open) deletes.removeExercise(open, id);
         }}
         onAddExercises={() => {
           if (open) setForm((current) => ({ subject: open.id, opens: current.opens + 1 }));
         }}
+        overlay={undo.bar}
       />
 
       {/*

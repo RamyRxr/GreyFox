@@ -7,7 +7,7 @@ import {
   ExerciseDetailHost, ExerciseFormHost, ExercisePicker, GroupExercisesWindow, MuscleGroupGrid,
   NameDialog, RestTimerSetting, Screen, ScreenHeader, SectionDivider, SeeAllLink, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet,
-  useSheet, useUndo,
+  useSheet, useTemplateDeletes, useUndo,
 } from '@/components';
 import {
   useAddMuscleGroup, useBestSets, useExerciseThumbnails,
@@ -63,10 +63,7 @@ export default function GymSettingsScreen() {
   const settings = useSettings();
 
   const { archiveExercise, restoreExercise } = useGymActions();
-  const {
-    saveTemplate, deleteTemplate, restoreTemplate,
-    addExerciseToTemplate, removeExerciseFromTemplate,
-  } = useTemplateActions();
+  const { saveTemplate, addExerciseToTemplate } = useTemplateActions();
   const togglePin = useTogglePin();
 
   // Favourites first, here and in the browse windows. This is the point of
@@ -175,15 +172,12 @@ export default function GymSettingsScreen() {
     undo.offer(`${exercise.name} removed`, () => restoreExercise(exercise.id, templateIds));
   };
 
-  const removeTemplate = (template: WorkoutTemplate) => {
-    deleteTemplate(template.id);
-    undo.offer(`${template.name} deleted`, () => restoreTemplate(template.id));
-  };
 
   /* The template the form is editing — null while it is adding one. */
   const editingTemplate = templateForm.subject === 'new' ? null : templateForm.subject;
 
   const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+  const deletes = useTemplateDeletes(undo, exercisesById);
 
   const renderTemplate = (template: WorkoutTemplate) => (
     <TemplateCard
@@ -197,7 +191,7 @@ export default function GymSettingsScreen() {
       onOpen={() => detail.show(template.id)}
       onTogglePin={() => togglePin('template', template.id)}
       onEdit={() => templateForm.show(template)}
-      onDelete={() => removeTemplate(template)}
+      onDelete={() => deletes.deleteTemplate(template)}
     />
   );
 
@@ -348,13 +342,7 @@ export default function GymSettingsScreen() {
         onEditExercise={exerciseForm.show}
         onTogglePinExercise={(exerciseId) => togglePin('exercise', exerciseId)}
         onRemoveExercise={(exerciseId) => {
-          if (!openTemplate) return;
-          const exercise = exercisesById.get(exerciseId);
-          removeExerciseFromTemplate(openTemplate.id, exerciseId);
-          undo.offer(
-            `${exercise?.name ?? 'Exercise'} removed from ${openTemplate.name}`,
-            () => addExerciseToTemplate(openTemplate.id, exerciseId),
-          );
+          if (openTemplate) deletes.removeExercise(openTemplate, exerciseId);
         }}
         onAddExercises={() => setPickerOpen(true)}
         overlay={undo.bar}

@@ -2,12 +2,14 @@ import { useState } from 'react';
 
 import { BrowseSheet } from '../layout/browse-sheet';
 import { Button } from '../ui/button';
+import { useUndo } from '../ui/undo-bar';
 import { ExerciseCard } from './exercise-card';
 import { ExerciseDetailHost } from './exercise-detail-host';
 import { ExerciseFormHost } from './exercise-form-host';
 import { TemplateCard } from './template-card';
 import { TemplateDetailSheet } from './template-detail-sheet';
 import { TemplateFormSheet } from './template-form-sheet';
+import { useTemplateDeletes } from './use-template-deletes';
 import {
   useBestSets, useExercises, useGymActions, useLastPerformedAll, useMuscleGroups,
   useTemplateActions, useTemplateHistory, useWorkout, useWorkoutTemplates,
@@ -73,7 +75,8 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const pinnedExerciseIds = usePinnedIds('exercise');
   const orderedTemplates = usePinFirst('template', templates);
   const orderedExercises = usePinFirst('exercise', exercises);
-  const { saveTemplate, removeExerciseFromTemplate } = useTemplateActions();
+  const { saveTemplate } = useTemplateActions();
+  const undo = useUndo();
   const {
     startWorkoutFromTemplate, applyTemplateToWorkout, addExerciseToWorkout,
   } = useGymActions();
@@ -139,6 +142,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   });
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+  const deletes = useTemplateDeletes(undo, byId);
 
   const close = () => { onChangeSurface(null); setSelected([]); };
 
@@ -179,6 +183,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         }
         onNew={() => openNested('newTemplate')}
         newLabel="New template"
+        overlay={undo.bar}
         renderItem={(template) => (
           <TemplateCard
             template={template}
@@ -217,11 +222,12 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         onEditExercise={(id) => setEditing((c) => ({ id, opens: c.opens + 1 }))}
         onTogglePinExercise={(id) => togglePin('exercise', id)}
         onRemoveExercise={(id) => {
-          if (open) removeExerciseFromTemplate(open.id, id);
+          if (open) deletes.removeExercise(open, id);
         }}
         onAddExercises={() => {
           if (open) setTemplateForm((c) => ({ id: open.id, opens: c.opens + 1 }));
         }}
+        overlay={undo.bar}
       />
 
       {/*

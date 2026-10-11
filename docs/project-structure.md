@@ -527,6 +527,7 @@ app they are in.
 | `template-detail-sheet.tsx` | Read a template before running it; edit mode adds or removes exercises. |
 | `template-form-sheet.tsx` | Add or edit a template: name, exercises, planned duration, rest (which inherits the default unless overridden). |
 | `template-browse-host.tsx` | Browse templates from the Gym tab without leaving it. |
+| `use-template-deletes.ts` | Deleting a template, or taking an exercise out of one, with five seconds to undo it. Gym settings, the Gym tab's template window and the workout builder all delete through it, so none of them can do it without the Undo. |
 | `workout-start-screen.tsx` | Today's workout before any exercise is added: start empty, from a template, or pick exercises. |
 | `workout-builder-host.tsx` | Every way of putting exercises into today's workout (picker, templates, new exercise), in one place. |
 | `to-points.ts` | Splits an exercise's cue text into the separate points it was written as. |
