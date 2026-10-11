@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import Animated from 'react-native-reanimated';
 import {
   CaretDownIcon, CheckIcon, ForkKnifeIcon, ImageIcon, PlusIcon, ScalesIcon, XIcon,
@@ -14,6 +13,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
 import { PANEL_MOTION } from '../layout/card-motion';
 import { WindowFrame } from '../layout/window-frame';
+import { pickFromLibrary } from '@/features/media';
 import { parseNumber } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
@@ -111,30 +111,12 @@ export function FoodFormSheet({
         : [...current, fieldId],
     );
 
-  /*
-    The library is another app, and another app can fail. A rejection escaping
-    an `onPress` handler is nothing at all in a release build — the picker
-    would not open and the form would say nothing — so it is caught and named,
-    the same way the exercise photos are (see `pickMedia`).
-  */
+  /* One photo of the food. Permission and failures are handled in `pickFromLibrary`. */
   const pickImage = async () => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Permission needed', 'GreyFox needs access to your photos.');
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.7,
-      });
-      if (!result.canceled && result.assets.length > 0) setImageUri(result.assets[0].uri);
-    } catch (cause) {
-      Alert.alert(
-        'Could not open your library',
-        cause instanceof Error ? cause.message : String(cause),
-      );
-    }
+    const [picked] = await pickFromLibrary({
+      kinds: ['image'], multiple: false, quality: 0.7, reason: 'to add one to a food',
+    });
+    if (picked) setImageUri(picked.uri);
   };
 
   const commitField = () => {

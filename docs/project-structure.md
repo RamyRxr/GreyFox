@@ -595,6 +595,7 @@ components that show the data.
 | `todos/index.ts` | The day's tasks: read, add, tick, remove, move up/down. |
 | `pins/index.ts` | Pinned favourites (exercises, foods, recipes, templates): toggle a pin, the pinned ids, and helpers that sort pinned items first. |
 | `editing/index.ts` | `useEditSession` — makes an edit mode undoable. The app saves on every keystroke (so nothing is lost to a forgotten Save); this takes a snapshot when editing opens and can put it back. Used by the Today panels' undo. |
+| `media/index.ts` | `pickFromLibrary` — opens the phone's photo library for a food photo or an exercise's photos and clips. The permission request and the "could not open your library" alert are written once here; the picker hands back a temporary file, which the caller then copies in (`db/media-files.ts`). |
 
 ### `gym/`
 

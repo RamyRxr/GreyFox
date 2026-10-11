@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
-import * as ImagePicker from 'expo-image-picker';
 import {
   ImageIcon, PlayCircleIcon, PlusIcon, TrashIcon, VideoCameraIcon,
 } from 'phosphor-react-native';
 
 import { MediaViewer } from './media-viewer';
+import { pickFromLibrary, type PickedMedia } from '@/features/media';
 import { plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
@@ -30,58 +30,22 @@ interface Props {
  * button on its rule need it, and the only thing it closes over is the
  * picker.
  */
-async function pickMedia(
+function pickMedia(
   restrictTo?: 'image' | 'video',
-): Promise<{ kind: 'image' | 'video'; uri: string }[]> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) {
-    Alert.alert(
-      'Permission needed',
-      'GreyFox needs access to your photos to attach them to an exercise.',
-    );
-    return [];
-  }
+): Promise<PickedMedia[]> {
+  return pickFromLibrary({
+    kinds: restrictTo ? [restrictTo] : ['image', 'video'],
+    /*
+      Several at once.
 
-  /*
-    The library is another app, and another app can fail.
-
-    Both callers are `onPress` handlers, so a rejection escaping here is an
-    unhandled promise: a warning in development and **nothing at all** in a
-    release build. You would tap Add, the picker would not open, and the app
-    would have no opinion about it. `db/write.ts` makes this same argument
-    about writes and wraps them in `guard`; this is the read half of it.
-
-    Cancelling is not a failure and is already handled below.
-  */
-  try {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: restrictTo
-        ? [restrictTo === 'image' ? 'images' : 'videos']
-        : ['images', 'videos'],
-      /*
-        Several at once.
-
-        An exercise is allowed as many photos and clips as you like, and
-        picking them one at a time meant one round trip through the library
-        per file — six photos of a setup was six trips. The picker already
-        does multi-select; it was simply not being asked for.
-      */
-      allowsMultipleSelection: true,
-      quality: 0.8,
-    });
-    if (result.canceled) return [];
-
-    return result.assets.map((asset) => ({
-      kind: (asset.type === 'video' ? 'video' : 'image') as 'image' | 'video',
-      uri: asset.uri,
-    }));
-  } catch (cause) {
-    Alert.alert(
-      'Could not open your library',
-      cause instanceof Error ? cause.message : String(cause),
-    );
-    return [];
-  }
+      An exercise is allowed as many photos and clips as you like, and
+      picking them one at a time meant one round trip through the library
+      per file — six photos of a setup was six trips.
+    */
+    multiple: true,
+    quality: 0.8,
+    reason: 'to attach them to an exercise',
+  });
 }
 
 /**
