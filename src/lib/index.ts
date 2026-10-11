@@ -15,6 +15,7 @@ export * from './library-import';
 export * from './media-files';
 export * from './period-data';
 export * from './periods';
+export * from './portions';
 export * from './records';
 export * from './reminder';
 export * from './search';

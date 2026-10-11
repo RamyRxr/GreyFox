@@ -1,4 +1,4 @@
-import { choosePortions } from '../portion-editor';
+import { choosePortions } from '../portions';
 
 describe('choosePortions', () => {
   const portions = [

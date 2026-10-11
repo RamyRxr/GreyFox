@@ -5,10 +5,10 @@ import { Button } from '../ui/button';
 import { TextField } from '../ui/text-field';
 import { FoodFormSheet } from './food-form-sheet';
 import { FoodPicker } from './food-picker';
-import { PortionEditor, choosePortions, toItems, toPortions, type Portion } from './portion-editor';
+import { PortionEditor } from './portion-editor';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
-import { formatCount } from '@/lib';
+import { choosePortions, formatCount, toItems, toPortions, type Portion } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 

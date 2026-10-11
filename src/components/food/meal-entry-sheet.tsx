@@ -8,14 +8,17 @@ import { Button } from '../ui/button';
 import { CentreNotice } from '../ui/centre-notice';
 import { Field } from '../ui/field';
 import { FoodPicker } from './food-picker';
-import { PortionEditor, choosePortions, toItems, toPortions, type Portion } from './portion-editor';
+import { PortionEditor } from './portion-editor';
 import { SectionDivider } from '../layout/section-divider';
 import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 
 import { totalsForItems } from '@/features/nutrition';
 import { colors, makeStyles } from '@/theme';
-import { describeMealClash, parseNumber, round1, sameMealContents, type MealClash } from '@/lib';
+import {
+  choosePortions, describeMealClash, parseNumber, round1, sameMealContents, toItems, toPortions,
+  type MealClash, type Portion,
+} from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 
 interface Props {
