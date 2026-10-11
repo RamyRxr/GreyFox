@@ -1,3 +1,5 @@
+import type { Exercise, WorkoutTemplate } from '@/types';
+
 /**
  * How much of a template has to survive for the session to count as that
  * template having been done.
@@ -52,4 +54,21 @@ export function templateExerciseChanges(
     remove: stored.filter((id) => !keep.has(id)),
     add: [...keep].filter((id) => !have.has(id)),
   };
+}
+
+/**
+ * What a template is found by in a search: its name, its description, and
+ * the names of the exercises in it — you remember the one with the deadlifts
+ * before you remember what you called it. An exercise no longer in the
+ * library adds nothing.
+ */
+export function templateSearchText(
+  template: Pick<WorkoutTemplate, 'name' | 'description' | 'exerciseIds'>,
+  exercisesById: ReadonlyMap<string, Pick<Exercise, 'name'>>,
+): string {
+  return [
+    template.name,
+    template.description,
+    ...template.exerciseIds.map((id) => exercisesById.get(id)?.name ?? ''),
+  ].join(' ');
 }

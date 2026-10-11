@@ -355,7 +355,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | `settings/nutrition.tsx` | Nutrition **fields** (Kcal, Protein…): add, edit, set goals, archive. |
 | `settings/foods-meals.tsx` | The food library and saved recipes: add, edit, pin, delete with undo. |
 | `settings/graphs.tsx` | Which categories and fields each chart draws, whether their goal lines show, and their names and colours. |
-| `settings/gym.tsx` | Templates, the default rest time, measurement kinds, and the exercise library by group — everything opens as a window over this page. |
+| `settings/gym.tsx` | Templates, the default rest time, and the exercise library by group — everything opens as a window over this page. The page decides which window shows, because only one can be open at a time; the rest row and a group's window are their own components. |
 | `settings/cardio.tsx` | The list of activities, and the GPS recording facts (the accuracy filter, route storage). |
 
 ---
@@ -516,6 +516,8 @@ app they are in.
 | `exercise-form-values.ts` | The TypeScript shape of what the form produces. |
 | `exercise-picker.tsx` | Pick several exercises from the library at once (to add to a workout or template). |
 | `muscle-group-grid.tsx` | Every muscle group, two per row, with up/down buttons to reorder and an "Add group" cell. |
+| `group-exercises-window.tsx` | One muscle group's exercises in a searchable window, with "add an exercise" beside the search and a delete button that asks first. Opened from a tile in Gym settings. |
+| `rest-timer-setting.tsx` | The default rest between sets, as one row with a stepper (in fives, up to an hour). |
 | `delete-group-notice.tsx` | The one question asked before a muscle group is removed. |
 | `media-manager.tsx` | An exercise's photos and clips, with empty slots that are themselves the way to add one. Opens the phone's photo library. |
 | `media-viewer.tsx` | One photo or clip shown large enough to actually see. |
@@ -735,7 +737,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 | `reminder.ts` | The reminder's time as numbers: the 20:00 default, the quarter-hour step, and minutes after midnight turned into the hour and minute the notification is scheduled at (wrapping round the clock rather than producing an hour of 24). |
 | `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
 | `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |
-| `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed) — this is what "times done" counts — and `templateExerciseChanges`, what saving the template form adds to and takes out of its exercises. |
+| `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed) — this is what "times done" counts — `templateExerciseChanges`, what saving the template form adds to and takes out of its exercises, and `templateSearchText`, what a template is found by in a search (its name, description and exercises). |
 | `body.ts` | What the body-weight card should say: the weight in force on a day, the reading before it (for the difference), how many days old it is, and whether it is empty, fresh or getting old. A weight carries forward until it is replaced — and a past day never sees a reading taken after it. |
 
 ### Nutrition

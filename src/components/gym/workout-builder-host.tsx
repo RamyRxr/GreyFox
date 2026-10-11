@@ -14,6 +14,7 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
+import { templateSearchText } from '@/lib';
 
 import { BarbellIcon, CheckCircleIcon, PlusCircleIcon } from 'phosphor-react-native';
 import { colors, makeStyles } from '@/theme';
@@ -169,13 +170,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         items={orderedTemplates}
         keyOf={(template) => template.id}
         nameText={(template) => template.name}
-        searchText={(template) =>
-          [
-            template.name,
-            template.description,
-            ...template.exerciseIds.map((id) => byId.get(id)?.name ?? ''),
-          ].join(' ')
-        }
+        searchText={(template) => templateSearchText(template, byId)}
         placeholder="Search templates"
         emptyHint={
           templates.length === 0

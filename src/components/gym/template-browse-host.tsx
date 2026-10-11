@@ -10,6 +10,7 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
+import { templateSearchText } from '@/lib';
 
 interface Props {
   visible: boolean;
@@ -80,13 +81,7 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
         items={ordered}
         keyOf={(template) => template.id}
         nameText={(template) => template.name}
-        searchText={(template) =>
-          [
-            template.name,
-            template.description,
-            ...template.exerciseIds.map((id) => byId.get(id)?.name ?? ''),
-          ].join(' ')
-        }
+        searchText={(template) => templateSearchText(template, byId)}
         placeholder="Search templates"
         emptyHint={
           templates.length === 0

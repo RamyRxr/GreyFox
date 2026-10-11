@@ -1,4 +1,4 @@
-import { templateExerciseChanges, templateWasFollowed } from '../templates';
+import { templateExerciseChanges, templateSearchText, templateWasFollowed } from '../templates';
 
 /**
  * Whether a session counts as a run of its template.
@@ -80,5 +80,22 @@ describe('templateExerciseChanges', () => {
 
   test('an exercise chosen twice is added once', () => {
     expect(templateExerciseChanges([], ['a', 'a'])).toEqual({ remove: [], add: ['a'] });
+  });
+});
+
+describe('templateSearchText', () => {
+  const exercises = new Map([['dl', { name: 'Deadlift' }], ['row', { name: 'Barbell row' }]]);
+
+  test('finds a template by its name, its description and what is in it', () => {
+    const text = templateSearchText(
+      { name: 'Pull A', description: 'Heavy back day', exerciseIds: ['dl', 'row'] },
+      exercises,
+    );
+    expect(text).toBe('Pull A Heavy back day Deadlift Barbell row');
+  });
+
+  test('an exercise no longer in the library adds nothing', () => {
+    const text = templateSearchText({ name: 'Pull A', description: '', exerciseIds: ['gone'] }, exercises);
+    expect(text).toBe('Pull A  ');
   });
 });

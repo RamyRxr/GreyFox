@@ -1,14 +1,11 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import {
-  BarbellIcon, ClipboardTextIcon,
-  SquaresFourIcon, TimerIcon, TrashIcon,
-} from 'phosphor-react-native';
+import { Text } from 'react-native';
+import { ClipboardTextIcon, SquaresFourIcon, TimerIcon } from 'phosphor-react-native';
 
 import {
   AddButton, BrowseSheet, Card, DeleteGroupNotice, EmptyState, ExerciseCard,
-  ExerciseDetailHost, ExerciseFormHost, ExercisePicker, MuscleGroupGrid, NameDialog,
-  Screen, ScreenHeader, SectionDivider, SeeAllLink, Stepper, TemplateCard,
+  ExerciseDetailHost, ExerciseFormHost, ExercisePicker, GroupExercisesWindow, MuscleGroupGrid,
+  NameDialog, RestTimerSetting, Screen, ScreenHeader, SectionDivider, SeeAllLink, TemplateCard,
   TemplateDetailSheet, TemplateFormSheet, UndoBar,
   useSheet,
 } from '@/components';
@@ -20,8 +17,8 @@ import {
   useTemplateActions, useTemplateHistory, useWorkoutTemplates, useDeleteMuscleGroup,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
-import { useSettings, useUpdateSettings } from '@/features/settings';
-import { formatRestTight, plural } from '@/lib';
+import { useSettings } from '@/features/settings';
+import { plural, templateSearchText } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -35,21 +32,6 @@ import type { Exercise, WorkoutTemplate } from '@/types';
  * second screen. They all show, as a grid — see `MuscleGroupGrid`.
  */
 const PREVIEW = 3;
-
-/** One tap of the stepper. Rest is adjusted in fives, never in ones. */
-const REST_STEP_SECONDS = 5;
-/** Zero is no rest; longer than an hour is not a rest. */
-const REST_MIN_SECONDS = 0;
-const REST_MAX_SECONDS = 60 * 60;
-/**
- * The stepper's width beside the rest label: two 34-wide buttons and room for
- * the widest figure the range produces, `59m55s`.
- *
- * It needs a fixed width here because the stepper's figure grows to fill
- * whatever it is given — right inside a template's half-card, wrong in a row,
- * where it took the whole width and left the label none at all.
- */
-const REST_STEPPER_WIDTH = 150;
 
 /**
  * `settings-gym` — templates, the rest timer, and the exercise library.
@@ -79,7 +61,6 @@ export default function GymSettingsScreen() {
   const addGroup = useAddMuscleGroup();
   const deleteMuscleGroup = useDeleteMuscleGroup();
   const settings = useSettings();
-  const updateSettings = useUpdateSettings();
 
   const { archiveExercise, restoreExercise } = useGymActions();
   const {
@@ -305,33 +286,7 @@ export default function GymSettingsScreen() {
           icon={<TimerIcon size={13} color={colors.textSecondary} />}
         />
 
-        {/*
-          One row: the question on the left, the answer and its two buttons on
-          the right.
-
-          It was a card label, a centred stepper on its own line, and three
-          lines of explanation — a section's worth of chrome around a single
-          number you change about twice. Everything that block said is either
-          obvious from watching it once (it counts down after a set) or
-          belongs where it applies (a template keeps its own rest, which the
-          template form says at the point you set it).
-        */}
-        <Card>
-          <View style={styles.rest}>
-            <Text style={styles.restLabel}>Rest time between sets :</Text>
-            <View style={styles.restStepper}>
-              <Stepper
-                value={restSeconds}
-                display={formatRestTight(restSeconds)}
-                min={REST_MIN_SECONDS}
-                max={REST_MAX_SECONDS}
-                step={REST_STEP_SECONDS}
-                onChange={(next) => updateSettings({ restTimerSeconds: next })}
-                label="rest"
-              />
-            </View>
-          </View>
-        </Card>
+        <RestTimerSetting />
 
         {/* ----------------------------------------------- groups & exercises */}
 
@@ -368,72 +323,23 @@ export default function GymSettingsScreen() {
         onClose={() => setBrowsingTemplates(false)}
         items={orderedTemplates}
         keyOf={(template) => template.id}
-        // Searchable by what is in it, not only what it is called — you
-        // remember the one with the deadlifts before you remember its name.
+        // Searchable by what is in it, not only what it is called.
         nameText={(template) => template.name}
-        searchText={(template) =>
-          [
-            template.name,
-            template.description,
-            ...template.exerciseIds.map((id) => exercisesById.get(id)?.name ?? ''),
-          ].join(' ')
-        }
+        searchText={(template) => templateSearchText(template, exercisesById)}
         renderItem={(template) => renderTemplate(template)}
         placeholder="Search templates or exercises"
         overlay={undoBar}
       />
 
-      {/*
-        A window over the settings page, not a screen instead of it.
-
-        Opening a group is a step inside managing the library — you tapped a
-        tile to see what is filed under it and you want to be back on the grid
-        a moment later. As a full-screen push it replaced the page it came
-        from, so closing it felt like navigating rather than like putting
-        something down.
-
-        `tall` rather than `fit`, because this one is a list you search: a
-        window that resizes itself to however many exercises happen to match
-        what you have typed would move under your thumb as you type.
-      */}
-      <BrowseSheet
-        window
-        size="tall"
+      <GroupExercisesWindow
         visible={exercisesOpen && !overExercise}
-        title={openGroup?.name ?? 'Exercises'}
-        subtitle={`${groupExercises.length} ${plural(groupExercises.length, 'exercise')}`}
+        group={openGroup}
+        exercises={orderedGroupExercises}
+        renderExercise={renderExercise}
         onClose={() => groupSheet.hide()}
-        items={orderedGroupExercises}
-        keyOf={(exercise) => exercise.id}
-        nameText={(exercise) => exercise.name}
-        searchText={(exercise) => `${exercise.name} ${exercise.equipment ?? ''}`}
-        renderItem={(exercise) => renderExercise(exercise)}
-        placeholder="Search exercises"
-        emptyHint="No exercise in this group matches that."
-        emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
-        overlay={undoBar}
-        /*
-          Beside the search, not under the list.
-
-          The moment you find out the exercise you want is missing is while
-          you are searching for it and not finding it — so the way to add one
-          belongs level with the field you are typing in, which is where
-          `onNew` puts it. Under the list it was a full-width button you had
-          to scroll past every result to reach.
-        */
         onNew={() => exerciseForm.show('new')}
-        newLabel="Add an exercise to this group"
-        headActions={
-          <Pressable
-            style={styles.headAction}
-            onPress={() => setConfirmDeleteGroup(groupSheet.subject)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={`Delete ${openGroup?.name ?? 'this group'}`}
-          >
-            <TrashIcon size={16} color={colors.warm} />
-          </Pressable>
-        }
+        onDelete={() => setConfirmDeleteGroup(groupSheet.subject)}
+        overlay={undoBar}
       />
 
       {/*
@@ -562,29 +468,6 @@ export default function GymSettingsScreen() {
 }
 
 const useStyles = makeStyles((t) => ({
-  /* --- rest timer --- */
-  rest: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.md,
-    paddingHorizontal: t.spacing.lg,
-    paddingVertical: t.spacing.lg,
-  },
-  /* Takes the room left over, so the stepper sits hard against the right. */
-  restLabel: { flex: 1, ...typography.row, color: t.colors.text },
-  restStepper: { width: REST_STEPPER_WIDTH },
-  headAction: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.inset,
-    borderWidth: 1,
-    borderColor: t.colors.warm + '44',
-  },
-
-  /* --- shared --- */
   note: {
     ...typography.caption,
     color: t.colors.textFaint,
