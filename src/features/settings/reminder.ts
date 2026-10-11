@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { readSettings } from '@/db/repositories/settings';
 import { reminderClock } from '@/lib';
 import type { Settings } from '@/types';
 
@@ -108,4 +110,18 @@ export function syncReminder(
   return settings.reminderEnabled
     ? scheduleReminder(settings.reminderMinutes)
     : cancelReminder();
+}
+
+/**
+ * The daily reminder rescheduled from the settings row, so the phone's copy of
+ * it cannot drift — a restored backup, or cleared app data, would otherwise
+ * leave the switch and the schedule saying different things. See
+ * `syncReminder`. Quiet on failure: the next launch tries again, and nothing
+ * here is worth an alert before the app has even opened.
+ */
+export function useReminderSync(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    syncReminder(readSettings()).catch(() => undefined);
+  }, [ready]);
 }

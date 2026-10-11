@@ -2,25 +2,23 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack, ThemeProvider as NavigationThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
-import { adoptLegacyFoodImages } from '@/db/repositories/food-images';
-import { readSettings } from '@/db/repositories/settings';
-import { syncReminder } from '@/features/settings/reminder';
-import { flushRecording, reconcileLocation, recoverRecording } from '@/features/cardio/recorder';
+import { useReminderSync } from '@/features/settings/reminder';
+import { useCardioRecovery } from '@/features/cardio/recovery';
 /*
   For its side effect: defines the background location task before anything
   renders. See the file for why that has to be module scope.
 */
 import '@/features/cardio/location-task';
-import { useRestTimer } from '@/stores/rest-timer';
+import { useRestTimerTick } from '@/stores/rest-timer';
 import { hydrateWorkoutDraft, useWorkoutStore } from '@/stores/workout';
 import { navigationTheme, useStackScreenOptions } from '@/components/layout/stack-options';
-import { FoodsProvider } from '@/features/nutrition';
+import { FoodsProvider, useFoodImageAdoption } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
 import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme';
 
@@ -214,87 +212,3 @@ const useStyles = makeStyles((t) => ({
   },
   gateRetryText: { ...typography.row, color: t.colors.bg },
 }));
-
-/**
- * Drives the rest timer from the root, so it keeps counting no matter which
- * screen is mounted — the whole point of a rest timer is that you can leave
- * the set-logger and come back to it.
- *
- * The interval only exists while a timer is actually running.
- */
-function useRestTimerTick() {
-  const running = useRestTimer((state) => state.remaining !== null && !state.paused);
-  const tick = useRestTimer((state) => state.tick);
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [running, tick]);
-}
-
-/**
- * Food photos saved before the app kept its own copy, copied in now — while
- * the picker's temporary files they point at may still be there.
- *
- * After the gate rather than in it, the same as cardio recovery: a photo that
- * cannot be copied is not a reason to keep anyone out of their data. Said,
- * though, not swallowed.
- */
-function useFoodImageAdoption(ready: boolean) {
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      adoptLegacyFoodImages();
-    } catch (error) {
-      Alert.alert(
-        'Some food photos could not be moved into the app',
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  }, [ready]);
-}
-
-/**
- * The daily reminder rescheduled from the settings row, so the phone's copy of
- * it cannot drift — a restored backup, or cleared app data, would otherwise
- * leave the switch and the schedule saying different things. See
- * `syncReminder`. Quiet on failure: the next launch tries again, and nothing
- * here is worth an alert before the app has even opened.
- */
-function useReminderSync(ready: boolean) {
-  useEffect(() => {
-    if (!ready) return;
-    syncReminder(readSettings()).catch(() => undefined);
-  }, [ready]);
-}
-
-/**
- * A cardio session the app was killed in the middle of, put back paused —
- * and, while one runs, the unflushed route written the moment the app leaves
- * the foreground, which is when Android is most likely to reclaim it.
- *
- * Recovery failing does **not** close the gate. The row stays in the
- * database, where a later launch can try again; locking the whole app out
- * over one unreadable run would be the larger loss. It is said, though, not
- * swallowed.
- */
-function useCardioRecovery(ready: boolean) {
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      recoverRecording();
-    } catch (error) {
-      Alert.alert(
-        'An unfinished cardio session could not be restored',
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') flushRecording();
-      if (state === 'active') reconcileLocation();
-    });
-    return () => subscription.remove();
-  }, [ready]);
-}

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo } from 'react';
+import { useCallback, useContext, useEffect, useMemo } from 'react';
 import { Alert } from 'react-native';
 
 import { useRows } from '@/db/live';
@@ -409,4 +409,26 @@ export function totalsForItems(
     }
   }
   return totals;
+}
+
+/**
+ * Food photos saved before the app kept its own copy, copied in now — while
+ * the picker's temporary files they point at may still be there.
+ *
+ * After the gate rather than in it, the same as cardio recovery: a photo that
+ * cannot be copied is not a reason to keep anyone out of their data. Said,
+ * though, not swallowed.
+ */
+export function useFoodImageAdoption(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      foodImages.adoptLegacyFoodImages();
+    } catch (error) {
+      Alert.alert(
+        'Some food photos could not be moved into the app',
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }, [ready]);
 }

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 
 interface RestTimer {
@@ -63,3 +64,21 @@ export const useRestTimer = create<RestTimer>((set, get) => ({
     set({ remaining: remaining <= 1 ? null : remaining - 1 });
   },
 }));
+
+/**
+ * Drives the rest timer from the root, so it keeps counting no matter which
+ * screen is mounted — the whole point of a rest timer is that you can leave
+ * the set-logger and come back to it.
+ *
+ * The interval only exists while a timer is actually running.
+ */
+export function useRestTimerTick() {
+  const running = useRestTimer((state) => state.remaining !== null && !state.paused);
+  const tick = useRestTimer((state) => state.tick);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [running, tick]);
+}
