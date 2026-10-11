@@ -373,7 +373,7 @@ function scaleFood(food: Food, grams: number): Record<string, number> {
 }
 
 /** The library keyed by id — see `totalsForItems`. */
-export function foodsById(foods: readonly Food[]): Map<string, Food> {
+function foodsById(foods: readonly Food[]): Map<string, Food> {
   return new Map(foods.map((food) => [food.id, food]));
 }
 

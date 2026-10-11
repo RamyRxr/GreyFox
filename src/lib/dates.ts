@@ -80,10 +80,6 @@ export function dayNumber(date: DateKey): number {
   return Number(date.split('-')[2]);
 }
 
-export function isFuture(date: DateKey): boolean {
-  return date > todayKey();
-}
-
 /** "Aug 12 – 18", or "Aug 28 – Sep 3" when the week straddles a month. */
 export function formatWeekRange(dates: DateKey[]): string {
   if (dates.length === 0) return '';

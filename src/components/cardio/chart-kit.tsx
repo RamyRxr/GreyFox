@@ -74,7 +74,6 @@ export const useChartStyles = makeStyles((t) => ({
   table: { flexDirection: 'row', flexWrap: 'wrap', paddingLeft: Y_LABEL_WIDTH, paddingTop: 8, rowGap: 2 },
   tableCell: { width: '33%', fontVariant: ['tabular-nums'] },
   tableFigure: { fontWeight: '600', color: t.colors.text },
-  wrapGap: { gap: t.spacing.md },
   chartWrap: {
     paddingVertical: t.spacing.md,
     paddingRight: t.spacing.sm,
