@@ -1,5 +1,5 @@
 import {
-  formatCount, formatFieldValue, formatKcal, formatKg, formatMinutes, formatPace, formatSpeed,
+  formatAxisTick, formatCount, formatFieldValue, formatKcal, formatKg, formatMinutes, formatPace, formatSpeed,
   formatTimeOfDay, paceSecondsPerKm, parseNumber, parseSubmittedNumber, plural, round1,
   unsignedText,
 } from '../format';
@@ -177,6 +177,26 @@ describe('round1', () => {
     expect(round1(82.3 + 0.1)).toBe(82.4);
     expect(round1(12.34)).toBe(12.3);
     expect(round1(7)).toBe(7);
+  });
+});
+
+describe('formatAxisTick', () => {
+  test('whole ticks read whole, halves keep their decimal', () => {
+    expect(formatAxisTick(0)).toBe('0');
+    expect(formatAxisTick(20)).toBe('20');
+    expect(formatAxisTick(2.5)).toBe('2.5');
+  });
+
+  test('a tick a hair off whole does not read "20.0"', () => {
+    expect(formatAxisTick(20.000000001)).toBe('20');
+    expect(formatAxisTick(0.1 + 0.2)).toBe('0.3');
+  });
+
+  test('thousands shorten to k, to one decimal', () => {
+    expect(formatAxisTick(999)).toBe('999');
+    expect(formatAxisTick(1000)).toBe('1k');
+    expect(formatAxisTick(1250)).toBe('1.3k');
+    expect(formatAxisTick(16800)).toBe('16.8k');
   });
 });
 

@@ -8,7 +8,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { formatKg, monthName, plural, setAxisTicks } from '@/lib';
+import { formatAxisTick, formatKg, monthName, plural, setAxisTicks } from '@/lib';
 import { makeStyles, springs, typography } from '@/theme';
 
 /** One piece of work: a weight, and the reps done at it. */
@@ -162,7 +162,7 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
         <View style={[styles.gutter, { height }]} pointerEvents="none">
           {ticks.map((tick) => (
             <Text key={tick} style={[styles.tickLabel, { top: yOf(tick) - 8 }]}>
-              {formatTick(tick)}
+              {formatAxisTick(tick)}
             </Text>
           ))}
         </View>
@@ -454,11 +454,6 @@ function toBands(parts: SetBarPart[], ceiling: number, area: number): BandSpec[]
     */
     return { part, height: Math.max(MIN_BAND, (span / ceiling) * area) };
   });
-}
-
-/** Axis figures without a trailing `.0` — 2.5 stays, 20 does not become 20.0. */
-function formatTick(value: number): string {
-  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(1)));
 }
 
 /** 'YYYY-MM-DD' -> 'Aug 19'. */

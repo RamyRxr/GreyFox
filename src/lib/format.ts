@@ -18,6 +18,21 @@ export function formatNumber(value: number): string {
 }
 
 /**
+ * A figure on a chart's y-axis: `20`, `2.5`, `1.2k`.
+ *
+ * No unit — it is named once, in the section heading — and short, because the
+ * gutter it sits in is narrow: thousands become `k`, and a whole tick never
+ * reads `20.0`, even when floating point leaves it a hair off whole.
+ *
+ * Was written twice, in the trend charts and the set chart, and the two had
+ * drifted: one shortened thousands, the other dropped the stray `.0`.
+ */
+export function formatAxisTick(value: number): string {
+  if (value >= 1000) return `${Math.round(value / 100) / 10}k`;
+  return String(Number(value.toFixed(1)));
+}
+
+/**
  * One decimal place, as a number: `82.3 + 0.1` is `82.4`, not the
  * `82.39999999999999` binary floating point produces.
  *

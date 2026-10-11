@@ -711,7 +711,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 
 | File | What it does and why |
 |---|---|
-| `format.ts` | How numbers read on screen: kg, km, clocks (`1:02:15`), rest (`1m30s`), minutes (`2h 25m`), speed, kcal, pace, durations. And the input rules: `parseNumber` (a trailing `5.` is still being typed, not 5), `parseSubmittedNumber` (on Save, `5.` means 5), `unsignedText` (no minus signs). Storage is always canonical — kilograms, metres, seconds (trap 2) — and this file only decides how a stored value is *shown*. |
+| `format.ts` | How numbers read on screen: chart axis figures (`1.2k`), kg, km, clocks (`1:02:15`), rest (`1m30s`), minutes (`2h 25m`), speed, kcal, pace, durations. And the input rules: `parseNumber` (a trailing `5.` is still being typed, not 5), `parseSubmittedNumber` (on Save, `5.` means 5), `unsignedText` (no minus signs). Storage is always canonical — kilograms, metres, seconds (trap 2) — and this file only decides how a stored value is *shown*. |
 | `delta.ts` | The difference between this period and the last — up, down or flat — and whether that direction is good for this measure (more protein is good, more weight may not be). Feeds `DeltaChip`. |
 
 ### Goals (targets)

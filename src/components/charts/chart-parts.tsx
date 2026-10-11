@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { G, Path, Text as SvgText } from 'react-native-svg';
 
+import { formatAxisTick } from '@/lib';
 import { makeStyles, typography, useTheme } from '@/theme';
 
 /**
@@ -21,12 +22,6 @@ export const PAD_RIGHT = 8;
 export const PAD_TOP = 12;
 /** Height of the strip under the plot that carries the x-axis labels. */
 export const LABEL_H = 20;
-
-/** Axis figures carry no unit — it is named once, in the section heading. */
-function formatTick(value: number): string {
-  if (value >= 1000) return `${Math.round(value / 100) / 10}k`;
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
 
 interface YAxisProps {
   /** The value of each rule, top first. The last is the baseline, at zero. */
@@ -71,7 +66,7 @@ export function YAxis({ ticks, yAt, width }: YAxisProps) {
           fontSize={12}
           textAnchor="end"
         >
-          {formatTick(tick)}
+          {formatAxisTick(tick)}
         </SvgText>
       ))}
       <Path
