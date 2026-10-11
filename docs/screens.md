@@ -2,7 +2,7 @@
 
 The 24 screens of the app, by name. Every other document refers to them this way.
 
-The prototype (`design/Final UI.dc.html`) labels its artboards `1a`–`1x`, which are stable ids but say nothing about what the screen is. The **Name** column is the vocabulary used everywhere else — in `data-model.md`, in `architecture.md`, and in the route files themselves, so a screen name and its route are the same word. The **Prototype** column is only for finding the artboard in the canvas.
+The prototype the app was designed from (`Final UI.dc.html`, removed from the repository on 2026-10-11 and still in git history) labelled its artboards `1a`–`1x`, which are stable ids but say nothing about what the screen is. The **Name** column is the vocabulary used everywhere else — in `data-model.md`, in `architecture.md`, and in the route files themselves, so a screen name and its route are the same word. The **Prototype** column is only for finding the artboard in that file.
 
 ---
 

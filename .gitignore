@@ -81,13 +81,3 @@ tools-explanation.md
 # Certificates and keys of any kind
 *.key
 *.pem
-
-# Bundled design-canvas pages.
-#
-# Generated: the editor bundled around the .dc.html sources beside it,
-# regenerable from those at any time. The artboards and canvas.json ARE the
-# source and are committed; these bundles are the build output, each larger
-# than the whole app it describes. `greyfox-*.html` catches both of them — the
-# build notebook and the screen redesign — and none of the .dc.html sources,
-# whose names never start with "greyfox-".
-design/**/greyfox-*.html

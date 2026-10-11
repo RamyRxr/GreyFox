@@ -4,7 +4,7 @@ The database is a single SQLite file on the device. This document is the source 
 
 It is written before any code, because migrations are permanent: version 1.2 must open a database that version 1.0 created on a real phone, full of real data. There is no reset. Everything here should be settled before the first migration ships.
 
-Derived from the 24-screen prototype in `Final UI.dc.html`. Where the prototype implies something the schema needs, the screen is cited by name (`set-logger`, `stats-gym`, …) so the reasoning can be traced back. [`screens.md`](screens.md) maps every name to its prototype id and route.
+Derived from the 24-screen prototype the app was designed from (`Final UI.dc.html`, removed from the repository on 2026-10-11 and still in git history). Where the prototype implies something the schema needs, the screen is cited by name (`set-logger`, `stats-gym`, …) so the reasoning can be traced back. [`screens.md`](screens.md) maps every name to its prototype id and route.
 
 ---
 

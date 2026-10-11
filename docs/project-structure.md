@@ -17,7 +17,7 @@ it answers "what is this file, and can I delete it?"
 4. [Generated and hidden folders](#4--generated-and-hidden-folders)
 5. [`assets/` — icons and splash](#5--assets)
 6. [`drizzle/` — the database migrations](#6--drizzle--the-database-migrations)
-7. [`docs/`, `design/`, `images/` — reference material](#7--docs-design-images)
+7. [`docs/` — reference material](#7--docs)
 8. [`scripts/`](#8--scripts)
 9. [`src/app/` — the screens (routes)](#9--srcapp--the-screens)
 10. [`src/components/` — the building blocks of the UI](#10--srccomponents)
@@ -135,7 +135,7 @@ without a phone.
 | `README.md` | **Project** | The front page on GitHub: what the app is, how to run it, where the docs are. Part of the HQP standard. |
 | `LICENSE` | **Project** | Proprietary license: all rights reserved, the code may be read but not reused. |
 | `.gitignore` | **Project** | The list of files git must never save: `node_modules/`, `android/`, build files (`*.apk`), signing keys, `.env` files, local databases (`*.db`), coverage reports, editor settings, your personal working notes (`prompt*.md`, `tools-explanation.md`) and the bundled design pages. Each block has a comment saying why. It only affects files git is not already tracking — a file committed before its rule was added has to be untracked with `git rm --cached` as well. |
-| `.gitattributes` | **Project** | Tells GitHub that `design/` is documentation (so the repo is not reported as "70% HTML") and that `.png`/`.jpg` are binary (never merged as text). |
+| `.gitattributes` | **Project** | Marks `.png`/`.jpg` as binary, so git never tries to merge or diff them as text. |
 | `docs/tools-explanation.md` | **Delete** | Personal notes about the development tools installed on this computer. Nothing to do with the app. Gitignored and untracked, so it stays on your disk but is not in the repository; delete it whenever you like. |
 | `prompts/` | **Delete** | Task briefs written for earlier work sessions (the cardio rebuild, the run alerts). Gitignored and untracked; the work they describe is done. |
 
@@ -221,12 +221,9 @@ snapshot, the journal line and `migrations.js`. Then add a test in
 
 ---
 
-## 7 · `docs/`, `design/`, `images/`
+## 7 · `docs/`
 
-None of these are in the app. They are what was written and drawn while
-building it.
-
-### `docs/`
+Not in the app. What was written while building it.
 
 | File | Label | What it is |
 |---|---|---|
@@ -240,29 +237,6 @@ building it.
 | `design-system.md` | **Project** | The visual rules: the three header types, spacing, what each token means. |
 | `theming.md` | **Project** | The colour values for dark and light mode, and why there are two colour systems. |
 | `idea.md` | **Reference** | The original product brief — the tabs, features and data relationships before any code existed. Still right about *what* the app does, out of date about the stack. |
-| `problems-to-fix.md` | **Reference** | A code audit from 2026-09-16 and which findings were fixed. |
-
-### `design/`
-
-**Label: Reference.** The design prototypes the screens were built from. The
-`.dc.html` files are design-canvas pages (open them in a browser); none of them
-are code the app runs.
-
-| Path | What it is |
-|---|---|
-| `Final UI.dc.html` | The original 24-screen prototype — the source of the app's *structure* (what data exists, what each screen is for). |
-| `Final UI-selection.png` | A screenshot of that prototype. |
-| `canvas/*.dc.html`, `canvas/canvas.json` | Later redesign artboards: workout session, cardio launchpad, Gym tab, Cardio tab. `canvas.json` says where each artboard sits on the canvas. |
-| `canvas/greyfox-screen-redesign.html` | **Generated.** Those artboards bundled into one page. Gitignored — rebuilt from the files beside it. |
-| `notebook/*.dc.html`, `notebook/canvas.json` | A visual "build notebook": diagrams of the architecture, schema, data flow, navigation, lifecycle, traps and roadmap. |
-| `notebook/greyfox-build-notebook.html` | **Generated.** The notebook bundled into one 2.5 MB page. Gitignored — rebuilt from the files beside it. |
-
-### `images/`
-
-**Label: Reference.** `1.jpg` … `9.jpg` are frames from a video of an animated
-"liquid" tab bar — the reference that `src/components/layout/liquid-tab-bar.tsx`
-was built to match. Nothing in the app loads them. Delete once the tab bar is
-final.
 
 ---
 
@@ -430,7 +404,7 @@ app they are in.
 | `sheet-frame.tsx` | The other shell: a full-screen page with a back caret, for places you *go* rather than things you do. Can also render without its own modal, so one surface can be a window in Settings and a whole page elsewhere, and can hand its scrolling to a list inside it. |
 | `browse-sheet.tsx` | "See all": the whole list of something (foods, meals, exercises) with a search bar over it. Search matches words in any order, ignoring case and accents, best matches first. `virtualized` draws only the rows on screen, for the thousand-food library. |
 | `period-nav.tsx` | The Day/Week/Month/Year switch together with ‹ › arrows to step through history and a "back to now" button. |
-| `liquid-tab-bar.tsx` | The bottom tab bar: a disc that slides with your swipe and a curved cut in the bar's edge that follows it (the "liquid" effect from the reference video in `images/`). |
+| `liquid-tab-bar.tsx` | The bottom tab bar: a disc that slides with your swipe and a curved cut in the bar's edge that follows it (the "liquid" effect). |
 | `stack-options.ts` | The shared settings for every stack (no built-in header — the app draws its own — a slide-from-right animation, the page background) and the navigation theme. Without the theme, React Navigation painted a white flash between screens. |
 | `keyboard-lift.ts` | Helpers that measure the keyboard and work out how far a window must rise to stay clear of it. Needed because Android shrinks a modal when the keyboard opens. |
 | `auto-height.tsx` | A box that animates smoothly to the height of whatever is inside it, so content below slides instead of jumping. |
@@ -830,7 +804,7 @@ describe what it must do. Run `npm test`.
 
 **Deleting a file does not make the app on your phone smaller unless the app
 imports it.** Metro only packs code reachable from `expo-router/entry`, plus the
-images `app.json` names. `docs/`, `design/`, `images/`, the tests and the
+images `app.json` names. `docs/`, the tests and the
 config tools are never inside the app. Deleting them only tidies the
 repository. And everything that was ever committed stays in **git history**, so
 you can always get a deleted file back.
@@ -841,7 +815,6 @@ you can always get a deleted file back.
 |---|---|
 | `docs/tools-explanation.md` | Notes about the tools on this computer, not about the app. Already out of the repository (gitignored and untracked), so deleting it only tidies your disk. |
 | `prompts/` | Old task briefs; the work is done. Gitignored and untracked, so deleting them only tidies your disk. |
-| `coverage/` | An old test-coverage report. Regenerated by `npx jest --coverage` whenever you want one. |
 
 ### Delete when the app is finished (optional)
 
@@ -849,9 +822,6 @@ They were useful while building; the finished app does not need them.
 
 | File or folder | Note |
 |---|---|
-| `docs/problems-to-fix.md` | A working checklist, already behind the code. Delete once every item is closed. |
-| `images/` | Reference frames for the tab bar animation. |
-| `design/` | The prototypes. Worth keeping if you want to show how the design evolved (a portfolio piece); otherwise delete. |
 | `docs/idea.md` | The original brief. `README.md` and `docs/explanation.md` link to it — remove those links if you delete it. |
 
 ### Delete any time — tools recreate them
@@ -861,7 +831,6 @@ They were useful while building; the finished app does not need them.
 | `node_modules/` | `npm install` |
 | `android/` | `npx expo prebuild` or `npm run android` (cloud builds do not use it at all) |
 | `.expo/` | `npx expo start` |
-| `design/notebook/greyfox-build-notebook.html`, `design/canvas/greyfox-screen-redesign.html` | the design tool (both are gitignored) |
 
 ### Never delete — the app needs these
 

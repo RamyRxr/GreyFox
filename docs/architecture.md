@@ -255,7 +255,6 @@ GreyFox/
 │   ├── types/                domain types, written from data-model.md
 │   └── mocks/                fake data for the UI pass; deleted afterward
 ├── assets/                   icon, splash, fonts
-├── design/                   the prototype and its exports
 └── docs/                     this file, data-model.md
 ```
 
