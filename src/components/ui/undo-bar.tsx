@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { ArrowUUpLeftIcon } from 'phosphor-react-native';
@@ -64,6 +64,40 @@ export function UndoBar({ message, onUndo, onDismiss }: Props) {
       </View>
     </Animated.View>
   );
+}
+
+/** What `useUndo` hands back. */
+export interface Undo {
+  /** Offers "message · Undo" for five seconds; tapping Undo runs `restore`. */
+  offer: (message: string, restore: () => void) => void;
+  /** The bar itself, to draw on the page and on every window a delete can happen in. */
+  bar: ReactNode;
+}
+
+/**
+ * One delete's way back: the state behind an `UndoBar`, and the bar.
+ *
+ * **Draw `bar` on the page and pass it as `overlay` to every window a delete
+ * can happen in.** Each window is its own native layer, so a bar left only on
+ * the page sat underneath whichever one was open — dimmed, and out of reach.
+ * Handed to those windows as well, it is drawn on top of the one you are in.
+ *
+ * A second delete replaces the first offer: only the latest can be undone, the
+ * same as everywhere else in the app.
+ */
+export function useUndo(): Undo {
+  const [pending, setPending] = useState<{ message: string; restore: () => void } | null>(null);
+
+  return {
+    offer: (message, restore) => setPending({ message, restore }),
+    bar: (
+      <UndoBar
+        message={pending?.message ?? null}
+        onUndo={() => { pending?.restore(); setPending(null); }}
+        onDismiss={() => setPending(null)}
+      />
+    ),
+  };
 }
 
 const useStyles = makeStyles((t) => ({

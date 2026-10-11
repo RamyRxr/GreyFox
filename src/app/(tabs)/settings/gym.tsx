@@ -6,8 +6,8 @@ import {
   AddButton, BrowseSheet, Card, DeleteGroupNotice, EmptyState, ExerciseCard,
   ExerciseDetailHost, ExerciseFormHost, ExercisePicker, GroupExercisesWindow, MuscleGroupGrid,
   NameDialog, RestTimerSetting, Screen, ScreenHeader, SectionDivider, SeeAllLink, TemplateCard,
-  TemplateDetailSheet, TemplateFormSheet, UndoBar,
-  useSheet,
+  TemplateDetailSheet, TemplateFormSheet,
+  useSheet, useUndo,
 } from '@/components';
 import {
   useAddMuscleGroup, useBestSets, useExerciseThumbnails,
@@ -161,7 +161,7 @@ export default function GymSettingsScreen() {
     accidental one, and asks before you can see what happens. Deleting and
     offering the way back for five seconds costs nothing until it is needed.
   */
-  const [undo, setUndo] = useState<{ message: string; restore: () => void } | null>(null);
+  const undo = useUndo();
 
   const restSeconds = settings.restTimerSeconds;
 
@@ -172,18 +172,12 @@ export default function GymSettingsScreen() {
     // The repository reports which templates it pulled the exercise out of, so
     // the undo puts it back in exactly those and not in every template.
     const templateIds = archiveExercise(exercise.id);
-    setUndo({
-      message: `${exercise.name} removed`,
-      restore: () => restoreExercise(exercise.id, templateIds),
-    });
+    undo.offer(`${exercise.name} removed`, () => restoreExercise(exercise.id, templateIds));
   };
 
   const removeTemplate = (template: WorkoutTemplate) => {
     deleteTemplate(template.id);
-    setUndo({
-      message: `${template.name} deleted`,
-      restore: () => restoreTemplate(template.id),
-    });
+    undo.offer(`${template.name} deleted`, () => restoreTemplate(template.id));
   };
 
   /* The template the form is editing — null while it is adding one. */
@@ -219,20 +213,6 @@ export default function GymSettingsScreen() {
       onTogglePin={() => togglePin('exercise', exercise.id)}
       onEdit={() => exerciseForm.show(exercise.id)}
       onDelete={() => deleteExercise(exercise)}
-    />
-  );
-
-  /*
-    One Undo, shown wherever the delete happened. Each window below is its own
-    native layer, so a bar left only on the page sat underneath whichever one
-    was open — dimmed, and out of reach. Handed to those windows as well, it
-    is drawn on top of the one you are in.
-  */
-  const undoBar = (
-    <UndoBar
-      message={undo?.message ?? null}
-      onUndo={() => { undo?.restore(); setUndo(null); }}
-      onDismiss={() => setUndo(null)}
     />
   );
 
@@ -328,7 +308,7 @@ export default function GymSettingsScreen() {
         searchText={(template) => templateSearchText(template, exercisesById)}
         renderItem={(template) => renderTemplate(template)}
         placeholder="Search templates or exercises"
-        overlay={undoBar}
+        overlay={undo.bar}
       />
 
       <GroupExercisesWindow
@@ -339,7 +319,7 @@ export default function GymSettingsScreen() {
         onClose={() => groupSheet.hide()}
         onNew={() => exerciseForm.show('new')}
         onDelete={() => setConfirmDeleteGroup(groupSheet.subject)}
-        overlay={undoBar}
+        overlay={undo.bar}
       />
 
       {/*
@@ -371,13 +351,13 @@ export default function GymSettingsScreen() {
           if (!openTemplate) return;
           const exercise = exercisesById.get(exerciseId);
           removeExerciseFromTemplate(openTemplate.id, exerciseId);
-          setUndo({
-            message: `${exercise?.name ?? 'Exercise'} removed from ${openTemplate.name}`,
-            restore: () => addExerciseToTemplate(openTemplate.id, exerciseId),
-          });
+          undo.offer(
+            `${exercise?.name ?? 'Exercise'} removed from ${openTemplate.name}`,
+            () => addExerciseToTemplate(openTemplate.id, exerciseId),
+          );
         }}
         onAddExercises={() => setPickerOpen(true)}
-        overlay={undoBar}
+        overlay={undo.bar}
       />
 
       <ExercisePicker
@@ -462,7 +442,7 @@ export default function GymSettingsScreen() {
         onDismiss={() => setConfirmDeleteGroup(null)}
       />
 
-      {undoBar}
+      {undo.bar}
     </>
   );
 }

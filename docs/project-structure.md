@@ -401,7 +401,7 @@ app they are in.
 | `animated-digits.tsx` | Numbers whose digits roll when they change (timers). Every digit is fixed-width so the number does not wobble. |
 | `matrix-clock.tsx` | A clock drawn as a dot-matrix panel. Each character is memoised so a ticking clock only redraws the digits that changed. |
 | `empty-state.tsx` | What a list shows when it has nothing in it — an icon, a title, and one line saying what to do. |
-| `undo-bar.tsx` | The "Deleted · Undo" bar that floats above the tab bar for five seconds after a delete. Deleting immediately with an undo replaces "are you sure?" dialogs. |
+| `undo-bar.tsx` | The "Deleted · Undo" bar that floats above the tab bar for five seconds after a delete. Deleting immediately with an undo replaces "are you sure?" dialogs. `useUndo` holds the one pending undo and hands back the bar, which a screen draws on the page and on each of its windows. |
 | `centre-notice.tsx` | A small notice in the middle of the screen, used to say "that already exists" (e.g. a duplicate meal). Gold, because it is not an error. |
 | `card-actions.tsx` | Pin, edit and delete icons in one row beside a card's content. |
 | `pin-button.tsx` | `PinButton`, a pin icon that tilts when pinned (readable without colour). |

@@ -6,8 +6,8 @@ import { BowlFoodIcon, ForkKnifeIcon } from 'phosphor-react-native';
 import {
   AddButton, BrowseSheet, CARD_MOTION, Card, CardActions, EmptyState, FoodCard,
   FoodDetailSheet, FoodFormSheet, MealDetailSheet, MealFormSheet, Screen, ScreenHeader,
-  SectionDivider, SeeAllLink, UndoBar,
-  useSheet,
+  SectionDivider, SeeAllLink,
+  useSheet, useUndo,
 } from '@/components';
 import {
   totalsForItems, useAddNutritionField, useFoodActions, useFoods, useNutritionFields,
@@ -95,7 +95,7 @@ export default function FoodsMealsSettingsScreen() {
     offering the way back for five seconds costs nothing until it is needed —
     and unlike a dialog, it is still there after you notice the mistake.
   */
-  const [undo, setUndo] = useState<{ message: string; restore: () => void } | null>(null);
+  const undo = useUndo();
 
   /*
     Undo restores by id, not by array position.
@@ -107,18 +107,12 @@ export default function FoodsMealsSettingsScreen() {
   */
   const deleteFood = (food: Food) => {
     removeFood(food.id);
-    setUndo({
-      message: `${food.name} deleted`,
-      restore: () => restoreFood(food.id),
-    });
+    undo.offer(`${food.name} deleted`, () => restoreFood(food.id));
   };
 
   const deleteMeal = (meal: SavedMeal) => {
     removeSavedMeal(meal.id);
-    setUndo({
-      message: `${meal.name} deleted`,
-      restore: () => restoreSavedMeal(meal.id),
-    });
+    undo.offer(`${meal.name} deleted`, () => restoreSavedMeal(meal.id));
   };
 
   const saveFood = (
@@ -167,20 +161,6 @@ export default function FoodsMealsSettingsScreen() {
       onTogglePin={() => togglePin('savedMeal', meal.id)}
       onEdit={() => mealForm.show(meal)}
       onDelete={() => deleteMeal(meal)}
-    />
-  );
-
-  /*
-    One Undo, shown wherever the delete happened. Each window below is its own
-    native layer, so a bar left only on the page sat underneath whichever one
-    was open — dimmed, and out of reach. Handed to those windows as well, it
-    is drawn on top of the one you are in.
-  */
-  const undoBar = (
-    <UndoBar
-      message={undo?.message ?? null}
-      onUndo={() => { undo?.restore(); setUndo(null); }}
-      onDismiss={() => setUndo(null)}
     />
   );
 
@@ -292,7 +272,7 @@ export default function FoodsMealsSettingsScreen() {
       renderItem={(food) => renderFood(food, false)}
       subtitle={`${formatCount(foods.length, 0)} ${plural(foods.length, "food")}`}
       placeholder={`Search ${formatCount(foods.length, 0)} foods`}
-      overlay={undoBar}
+      overlay={undo.bar}
       virtualized
       extraData={pinnedFoodIds}
     />
@@ -316,7 +296,7 @@ export default function FoodsMealsSettingsScreen() {
       }
       renderItem={(meal) => renderMeal(meal)}
       placeholder="Search meals or ingredients"
-      overlay={undoBar}
+      overlay={undo.bar}
     />
 
     <FoodDetailSheet
@@ -360,7 +340,7 @@ export default function FoodsMealsSettingsScreen() {
       onAddField={addField}
     />
 
-    {undoBar}
+    {undo.bar}
     </>
   );
 }

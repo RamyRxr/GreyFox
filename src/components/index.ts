@@ -30,7 +30,7 @@ export { FoodDetailSheet } from './food/food-detail-sheet';
 export { MealDetailSheet } from './food/meal-detail-sheet';
 export { FoodFormSheet } from './food/food-form-sheet';
 export { MealFormSheet } from './food/meal-form-sheet';
-export { UndoBar } from './ui/undo-bar';
+export { UndoBar, useUndo, type Undo } from './ui/undo-bar';
 export { EditSeriesDialog } from './ui/edit-series-dialog';
 export { CardioRouteMap } from './cardio/route-map';
 export { DeleteGroupNotice } from './gym/delete-group-notice';
