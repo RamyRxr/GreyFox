@@ -34,7 +34,7 @@ function chunks<T>(rows: T[]): T[][] {
 
 /**
  * Puts the starting library onto this phone, once — the foods and exercises
- * built from `docs/` by `scripts/make-library.mjs`.
+ * built from the tables in `db/` by `scripts/make-library.mjs`.
  *
  * Runs on every launch and returns at once if the phone already has this
  * version. A fresh install meets it straight after the first-run seed; a phone

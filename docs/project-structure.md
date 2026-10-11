@@ -808,12 +808,12 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **36 test files, 680 tests.**
+not the look of the screens. Today: **43 test files, 739 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (25 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, sets, set drafts, records, volume, templates, meals, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
-| `src/db/__tests__/` (9 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration` each test one migration (the last also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules. |
+| `src/lib/__tests__/` (30 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/db/__tests__/` (11 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |
 

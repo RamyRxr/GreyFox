@@ -49,7 +49,7 @@ import {
  * ## What is *not* seeded here, and why
  *
  * **Foods and exercises come from the starting library, not from here.** A
- * thousand foods and fifty exercises, built from `docs/` — see `library.ts`.
+ * thousand foods and fifty exercises, built from the tables in `db/` — see `library.ts`.
  * It is separate because it reaches phones this seed never runs on again:
  * a phone that had the app before is given the library once, on update, and
  * the seed is for first launches only. (Both used to be left empty on purpose,

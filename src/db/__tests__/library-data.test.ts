@@ -3,7 +3,7 @@ import { LIBRARY_FIELDS } from '../library-types';
 import { nameKey } from '@/lib/library-import';
 
 /**
- * The starting library, as generated from `docs/`.
+ * The starting library, as generated from the tables in `db/`.
  *
  * `scripts/make-library.mjs` already refuses a malformed table; this guards
  * the output it wrote, so a hand edit to the generated file — or a generator
