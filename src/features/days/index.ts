@@ -60,7 +60,14 @@ export function useWeek(anchor: DateKey, weekStartsOn: 0 | 1): Day[] {
   }, [anchor, weekStartsOn, logged]);
 }
 
-function dayState(date: DateKey, today: DateKey, hasEntries: boolean): DayState {
+/**
+ * How a day's circle renders, given whether it has what the strip counts.
+ *
+ * One rule for both strips. Today's counts anything logged; the Cardio tab's
+ * counts only a session — they differ in what they pass as `hasEntries`, not
+ * in what a lit, outlined, gap or dim circle means.
+ */
+export function dayState(date: DateKey, today: DateKey, hasEntries: boolean): DayState {
   if (hasEntries) return 'completed';
   if (date === today) return 'today-empty';
   return date > today ? 'future' : 'past-empty';

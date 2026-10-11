@@ -4,8 +4,8 @@ import { ArrowUUpLeftIcon, SneakerMoveIcon } from 'phosphor-react-native';
 
 import { DayCircle, StripStep, useWeekStripStyles } from '../today/week-strip-parts';
 import { SwipeDeck } from '../ui/swipe-deck';
-import type { Day, DayState } from '@/features/days';
-import { formatWeekRange, isFuture, periodDates, todayKey, weekdayInitials } from '@/lib';
+import { dayState, type Day } from '@/features/days';
+import { formatWeekRange, periodDates, todayKey, weekdayInitials } from '@/lib';
 import { colors } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -41,10 +41,11 @@ export function CardioWeekStrip({
 
   const initials = weekdayInitials(weekStartsOn);
   const atNow = offset >= 0;
+  const today = todayKey();
   const weekOf = (step: number): Day[] =>
     periodDates('week', offset + step, weekStartsOn).map((date) => ({
       date,
-      state: dayState(date, sessionsOn.get(date) ?? 0),
+      state: dayState(date, today, (sessionsOn.get(date) ?? 0) > 0),
     }));
   const dates = periodDates('week', offset, weekStartsOn);
 
@@ -98,12 +99,6 @@ export function CardioWeekStrip({
       ) : null}
     </View>
   );
-}
-
-function dayState(date: DateKey, sessions: number): DayState {
-  if (sessions > 0) return 'completed';
-  if (isFuture(date)) return 'future';
-  return date === todayKey() ? 'today-empty' : 'past-empty';
 }
 
 function describeCount(count: number): string {
