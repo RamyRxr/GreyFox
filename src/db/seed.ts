@@ -48,14 +48,14 @@ import {
  *
  * ## What is *not* seeded here, and why
  *
- * **Foods and exercises come from the starting library, not from here.** A
- * thousand foods and fifty exercises, built from the tables in `db/` — see `library.ts`.
+ * **Foods and exercises come from the starting library, not from here.** Two
+ * hundred foods and fifty exercises, built from the tables in `db/` — see `library.ts`.
  * It is separate because it reaches phones this seed never runs on again:
  * a phone that had the app before is given the library once, on update, and
  * the seed is for first launches only. (Both used to be left empty on purpose,
- * on the grounds that a library is personal. A thousand foods with their
- * values is a running start rather than someone else's plan, and searching
- * one beats typing labels in by hand.)
+ * on the grounds that a library is personal. The foods people actually eat,
+ * with their values, are a running start rather than someone else's plan, and
+ * searching them beats typing labels in by hand.)
  *
  * **Templates: nothing.** A template is a training plan, and the app cannot
  * know yours.

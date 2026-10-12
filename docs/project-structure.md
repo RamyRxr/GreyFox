@@ -245,7 +245,7 @@ Not in the app. What was written while building it.
 | File | Label | What it is |
 |---|---|---|
 | `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
-| `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the two tables in `db/` — `1000-foods-nutrition.md` and `50-gym-exercises.md` — and writes `src/db/library-data.ts`, the starting library a fresh install opens with. Columns are found by their header, and anything it cannot read stops it with the line number. Run it whenever either file changes. |
+| `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the two tables in `db/` — `200-foods-nutrition.md` and `50-gym-exercises.md` — and writes `src/db/library-data.ts`, the starting library a fresh install opens with. Columns are found by their header, and anything it cannot read stops it with the line number. Run it whenever either file changes. |
 | `make-test-data.mjs` | **Project** | Writes `greyfox-test-data.db`, a backup holding eight weeks of believable data — hours, foods, meals, workouts, cardio sessions with routes, weights, to-dos — to import on a phone for testing or screenshots (Settings → Backup → Import, then reopen the app). It builds the file by running every migration in `drizzle/`, so it always matches the current schema. `--end`, `--weeks` and `--out` change what it writes. Needs only Node. |
 | `make-icons.mjs` | **Project** | Draws every app icon in `assets/images/` from the fox in `logo.tsx` (see [§5](#5--assets)). Run it only after changing the logo or its colours: `npm install --no-save @resvg/resvg-js`, then `node scripts/make-icons.mjs`. `--no-save` installs the SVG renderer for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
 
@@ -618,9 +618,10 @@ it has more files.
 | `write.ts` | `guard()` — wraps a write so a failure shows "That did not save" instead of crashing the app and losing the typed value. |
 | `dated-write.ts` | The rule behind every "one value per day" write: `datedWrite` decides between *ignore*, *clear*, *revive* and *insert*; `targetWrite` does the same for setting a goal from a day onward (refuses a past day, removes a change that repeats the previous goal). Only the decision is shared; each repository writes its own SQL. |
 | `seed.ts` | **The first-run seed**: what a fresh install starts with — hours categories Dev, Gym, Sleep; nutrition fields Kcal, Protein, Carbs, Fat; seven muscle groups; the three measurement kinds (kg, Bodyweight, Bodyweight + kg); four activities (Walking, Running, Trail running, Cycling). Runs once, in one transaction, guarded by `settings.seeded_at`, then hands over to the starting library. No templates and no goals, because those are yours. |
-| `library.ts` | **The starting library**: puts the 1,000 foods and 50 exercises onto a phone once — a fresh install straight after the seed, a phone that had the app on its next launch — guarded by `settings.library_version`. Adds only names the phone does not already have, creates Fiber and Sugar hidden from Today, and writes everything in one transaction. |
+| `library.ts` | **The starting library**: puts the 200 foods and 50 exercises onto a phone once per version — a fresh install straight after the seed, a phone that had the app on its next launch — guarded by `settings.library_version` (now 2). Adds only names the phone does not already have, creates Fiber and Sugar hidden from Today, and on a phone that had version 1 takes back the old 1,000 foods nobody used. One transaction. |
 | `library-data.ts` | The library itself, **generated** by `scripts/make-library.mjs` from the tables in `db/`. Never edited by hand. |
 | `library-types.ts` | The shapes of the library's foods and exercises, and which nutrition field each value column belongs to. |
+| `library-v1-names.ts` | The names of the 1,000 foods version 1 put on phones, **frozen**: version 2 needs them to recognise which foods to take back. Never edited. |
 | `migrations.d.ts` | Tells TypeScript what `drizzle/migrations.js` and `.sql` imports look like, so the migration import is type-checked too. |
 
 ### Backup and restore
@@ -704,7 +705,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 | `volume.ts` | Training volume: reps × load, where the **load** of a pull-up is your body weight on that day and a weighted dip is your body weight plus the belt (hence the weight log). Also the weight in force on a date, a set's load, and the heaviest set. |
 | `search.ts` | Searching a list by name: every word typed must appear, in any order, ignoring case and accents ("cheddar cheese" finds "Cheese, cheddar"), and the best matches come first — names that start with what you typed, then words that do. |
 | `food-picking.ts` | The order the food picker opens in: foods by the day they were last eaten (not the day logged), and pinned → recent → the rest. |
-| `library-import.ts` | What the starting library adds to a phone, decided by name before anything is written: foods, exercises, fields and groups the phone does not already have, each once. |
+| `library-import.ts` | What the starting library adds to a phone, decided by name before anything is written: foods, exercises, fields and groups the phone does not already have, each once. And `planLibraryRetirement`: which foods an earlier library put there that nobody used, logged, pinned, edited or photographed — the ones a new version takes back. |
 | `reminder.ts` | The reminder's time as numbers: the 20:00 default, the quarter-hour step, and minutes after midnight turned into the hour and minute the notification is scheduled at (wrapping round the clock rather than producing an hour of 24). |
 | `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
 | `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |
@@ -783,7 +784,7 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **43 test files, 739 tests.**
+not the look of the screens. Today: **43 test files, 747 tests.**
 
 | Folder | What is tested |
 |---|---|

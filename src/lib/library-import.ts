@@ -1,9 +1,9 @@
 /**
- * What the starting library adds to a phone, decided before anything is
- * written.
+ * What the starting library adds to a phone — and, when a new library replaces
+ * an old one, what it takes back — decided before anything is written.
  *
- * The library — a thousand foods and fifty exercises — goes onto fresh
- * installs and, once, onto phones that already have the app. On those it has
+ * The library — two hundred foods and fifty exercises — goes onto fresh
+ * installs and, once per version, onto phones that already have the app. On those it has
  * to sit beside whatever the person already made: a food they called
  * "Banana" must not gain a second "Banana", and an exercise they deleted
  * must not be the reason a group they deleted comes back.
@@ -81,4 +81,77 @@ export function planLibraryImport({
     fields: newOnes(fieldNames, existing.fieldNames).map((index) => fieldNames[index]),
     groups: groupIndexes.map((index) => neededGroups[index]),
   };
+}
+
+/** A food on the phone, as `planLibraryRetirement` needs to see it. */
+export interface PhoneFood {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  imageUri: string | null;
+}
+
+/**
+ * How far apart one import's foods can be. It writes them in one transaction,
+ * a millisecond apart, so even a thousand of them span about a second.
+ */
+const IMPORT_SPAN_MS = 5_000;
+
+/**
+ * The foods an earlier library put on this phone that the person never made
+ * their own — the ones a new library takes back. Ids, in no order.
+ *
+ * A food is taken back only when **all** of these hold:
+ *
+ * - **The earlier library shipped its name** (`previousNames`).
+ * - **The library's import wrote it, not the person.** The import writes every
+ *   food within a few seconds, so a food with a library name made at any other
+ *   time — someone's own "Banana" from before the library — is theirs.
+ * - **It was never touched since**: `updated_at` is still `created_at`, and it
+ *   has no photo.
+ * - **Nothing keeps it** (`keepIds`): not logged in a meal, not in a saved
+ *   meal, not pinned. Taking back a food someone ate would break their history.
+ *
+ * Wrong in the other direction is silent too — a hundred foods nobody wanted,
+ * still in the picker — but it costs nothing; wrong in this direction deletes
+ * something a person chose. So every doubt keeps the food.
+ */
+export function planLibraryRetirement({ previousNames, foods, keepIds }: {
+  previousNames: readonly string[];
+  foods: readonly PhoneFood[];
+  keepIds: ReadonlySet<string>;
+}): string[] {
+  const shipped = new Set(previousNames.map(nameKey));
+  const candidates = foods.filter((food) => shipped.has(nameKey(food.name)));
+  const window = importWindow(candidates.map((food) => Date.parse(food.createdAt)));
+  if (!window) return [];
+
+  return candidates
+    .filter((food) => {
+      const at = Date.parse(food.createdAt);
+      return at >= window.from && at <= window.to
+        && food.updatedAt === food.createdAt
+        && food.imageUri === null
+        && !keepIds.has(food.id);
+    })
+    .map((food) => food.id);
+}
+
+/** The `IMPORT_SPAN_MS` stretch holding the most of `times`: where the import wrote. */
+function importWindow(times: readonly number[]): { from: number; to: number } | null {
+  const sorted = times.filter(Number.isFinite).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+
+  let from = sorted[0];
+  let most = 0;
+  let start = 0;
+  for (let end = 0; end < sorted.length; end += 1) {
+    while (sorted[end] - sorted[start] > IMPORT_SPAN_MS) start += 1;
+    if (end - start + 1 > most) {
+      most = end - start + 1;
+      from = sorted[start];
+    }
+  }
+  return { from, to: from + IMPORT_SPAN_MS };
 }

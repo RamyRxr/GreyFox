@@ -113,7 +113,7 @@ seeded_at             TEXT      -- nullable; guards the first-run seed
 last_backup_at        TEXT      -- nullable; ISO timestamp of the last export (0011)
 reminder_enabled      INTEGER   -- 0/1, default 0: the daily log reminder (0013)
 reminder_minutes      INTEGER   -- default 1200 (20:00), minutes after midnight (0013)
-library_version       INTEGER   -- default 0: which starting library this phone has been given (0014)
+library_version       INTEGER   -- default 0: which starting library this phone has been given (0014); 2 since 2026-10-12
 ```
 
 `last_backup_at` is written by the export, into the live row **and into the
@@ -241,11 +241,13 @@ place:
 
 ### The starting library — 2026-10-03
 
-A fresh install opens with **1,000 foods** (values per 100 g, from `db/1000-foods-nutrition.md`) and **50 exercises** (from `db/50-gym-exercises.md`). `scripts/make-library.mjs` turns the two tables into `src/db/library-data.ts`; edit the Markdown and run `npm run make:library`, never the generated file.
+A fresh install opens with **200 foods** — the ones eaten most in Algeria, values per 100 g, from `db/200-foods-nutrition.md` — and **50 exercises** (from `db/50-gym-exercises.md`). `scripts/make-library.mjs` turns the two tables into `src/db/library-data.ts`; edit the Markdown and run `npm run make:library`, never the generated file.
 
 They are written by `db/library.ts`, not by the first-run seed, because they also reach phones that had the app before: `settings.library_version` says which version a phone has, and a phone below the one the build ships is given the library once, at its next launch.
 
-**It only adds, and only by name.** A food or exercise whose name the phone already has — ignoring case and spacing — is left alone, so nobody gains a second "Banana" and nothing a person wrote is changed. A food value the table has no figure for (`–`) is no row, not a 0. **Fiber** and **Sugar** are created if missing, hidden from Today and from Graphs, so Today keeps its four boxes while every food carries all six values. Rows are written a millisecond apart, so the library reads back in the file's order.
+**It adds by name.** A food or exercise whose name the phone already has — ignoring case and spacing — is left alone, so nobody gains a second "Banana" and nothing a person wrote is changed. A food value the table has no figure for (`–`) is no row, not a 0. **Fiber** and **Sugar** are created if missing, hidden from Today and from Graphs, so Today keeps its four boxes while every food carries all six values. Rows are written a millisecond apart, so the library reads back in the file's order.
+
+**Versions.** **1** (2026-10-04) was 1,000 foods from a USDA table; **2** (2026-10-12) replaced them with the 200. A phone moving from 1 to 2 has the version-1 foods taken back — soft-deleted, like the trash can — but only those the import wrote (created inside the few seconds it ran, so a person's own food with a library name is theirs), never edited, with no photo, and not logged in a meal, saved in one, or pinned. Every doubt keeps the food. The version-1 names are frozen in `src/db/library-v1-names.ts`; the decision is `planLibraryRetirement` in `lib/library-import.ts`, with tests.
 
 ### `foods`
 

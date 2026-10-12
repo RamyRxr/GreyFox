@@ -1,13 +1,15 @@
-import { isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { db } from './client';
 import { newEntity } from './entity';
 import { LIBRARY_EXERCISES, LIBRARY_FOODS } from './library-data';
 import { LIBRARY_FIELDS } from './library-types';
+import { LIBRARY_V1_FOOD_NAMES } from './library-v1-names';
 import {
-  exercises, foodNutrition, foods, muscleGroups, nutritionFields, settings,
+  exercises, foodNutrition, foods, mealItems, muscleGroups, nutritionFields, pins,
+  savedMealItems, settings,
 } from './schema';
-import { nameKey, planLibraryImport } from '@/lib/library-import';
+import { nameKey, planLibraryImport, planLibraryRetirement } from '@/lib/library-import';
 import { dataPalette } from '@/theme';
 
 /**
@@ -16,13 +18,29 @@ import { dataPalette } from '@/theme';
  * A phone whose `settings.library_version` is lower is given the library once,
  * at its next launch. Raise it only to give existing phones something new: the
  * import adds by name, so a raised version adds what a phone does not already
- * have and touches nothing it does.
+ * have.
+ *
+ * - **1** (2026-10-04): 1,000 foods from the USDA table, and the 50 exercises.
+ * - **2** (2026-10-12): 200 foods eaten in Algeria replace them. The version-1
+ *   foods nobody used are taken back — see `EARLIER_LIBRARIES`.
  */
-export const LIBRARY_VERSION = 1;
+export const LIBRARY_VERSION = 2;
 
 /**
- * Rows per insert. SQLite caps the values one statement may bind, and a
- * thousand foods' values in one statement would pass it.
+ * The food names each earlier version put on phones, by version.
+ *
+ * A phone at version 1 has the 1,000 foods; moving it on takes back the ones
+ * the person never made their own (`planLibraryRetirement`). A phone at version
+ * 0 never had them, so nothing is taken from it — even a food of its own that
+ * shares a name with one of them.
+ */
+const EARLIER_LIBRARIES: Readonly<Record<number, readonly string[]>> = {
+  1: LIBRARY_V1_FOOD_NAMES,
+};
+
+/**
+ * Rows per insert, and ids per delete. SQLite caps the values one statement
+ * may bind, and a whole library's values in one statement would pass it.
  */
 const CHUNK = 200;
 
@@ -40,11 +58,16 @@ function chunks<T>(rows: T[]): T[][] {
  * version. A fresh install meets it straight after the first-run seed; a phone
  * that had the app before meets it on the launch after it updates.
  *
- * **It only adds.** What to add is decided by `planLibraryImport`, by name:
- * a food or exercise the phone already has is left alone, so someone who made
- * their own "Banana" keeps exactly that one, and nothing a person has written
- * is ever changed or removed. Fiber and Sugar are created if missing and start
- * hidden from Today, so Today keeps its four boxes.
+ * **It adds by name.** What to add is decided by `planLibraryImport`: a food or
+ * exercise the phone already has is left alone, so someone who made their own
+ * "Banana" keeps exactly that one. Fiber and Sugar are created if missing and
+ * start hidden from Today, so Today keeps its four boxes.
+ *
+ * **It takes back only what an earlier library put there and nobody used.**
+ * Moving a phone on from a version that shipped other foods first deletes
+ * those foods — the same soft delete as the trash can — unless they were logged,
+ * saved in a meal, pinned, edited or given a photo (`planLibraryRetirement`).
+ * Nothing a person has written is ever changed or removed.
  *
  * One transaction, with the version written inside it, so a launch killed
  * halfway leaves nothing behind and the next one simply tries again.
@@ -73,12 +96,41 @@ export function runLibraryImport(): void {
     .from(muscleGroups)
     .where(isNull(muscleGroups.deletedAt))
     .all();
-  const foodNames = db
-    .select({ name: foods.name })
+  const phoneFoods = db
+    .select({
+      id: foods.id,
+      name: foods.name,
+      createdAt: foods.createdAt,
+      updatedAt: foods.updatedAt,
+      imageUri: foods.imageUri,
+    })
     .from(foods)
     .where(isNull(foods.deletedAt))
-    .all()
-    .map((food) => food.name);
+    .all();
+
+  /*
+    What keeps an old library food: being in any meal or saved meal — deleted
+    ones too, since their Undo or a restored backup could bring them back — or
+    being pinned now.
+  */
+  const keepIds = new Set([
+    ...db.select({ id: mealItems.foodId }).from(mealItems).all().map((row) => row.id),
+    ...db.select({ id: savedMealItems.foodId }).from(savedMealItems).all().map((row) => row.id),
+    ...db
+      .select({ id: pins.itemId })
+      .from(pins)
+      .where(and(eq(pins.kind, 'food'), isNull(pins.deletedAt)))
+      .all()
+      .map((row) => row.id),
+  ]);
+  const retireIds = planLibraryRetirement({
+    previousNames: EARLIER_LIBRARIES[row.version] ?? [],
+    foods: phoneFoods,
+    keepIds,
+  });
+  const retiring = new Set(retireIds);
+  // A food being taken back no longer holds its name: the new library may add it fresh.
+  const foodNames = phoneFoods.filter((food) => !retiring.has(food.id)).map((food) => food.name);
   const exerciseNames = db
     .select({ name: exercises.name })
     .from(exercises)
@@ -102,8 +154,8 @@ export function runLibraryImport(): void {
     One moment for the import, with each row a millisecond after the one
     before it.
 
-    Foods and exercises are read back ordered by `created_at`, and a thousand
-    rows sharing one timestamp come back in whatever order SQLite's sort
+    Foods and exercises are read back ordered by `created_at`, and hundreds
+    of rows sharing one timestamp come back in whatever order SQLite's sort
     leaves ties in. A millisecond apart, they come back in the order the
     library file lists them.
   */
@@ -112,6 +164,18 @@ export function runLibraryImport(): void {
   const now = at(0);
 
   db.transaction((tx) => {
+    /* ------------------------------------------------- the old library */
+    for (const part of chunks(retireIds)) {
+      tx.update(foods)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(inArray(foods.id, part))
+        .run();
+      tx.update(foodNutrition)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(and(inArray(foodNutrition.foodId, part), isNull(foodNutrition.deletedAt)))
+        .run();
+    }
+
     /* ------------------------------------------------------------ fields */
     const fieldIdByName = new Map(fieldRows.map((field) => [nameKey(field.name), field.id]));
     let nextFieldOrder = Math.max(-1, ...fieldRows.map((field) => field.sortOrder)) + 1;

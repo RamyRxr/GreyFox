@@ -10,8 +10,8 @@
 /**
  * One food as [name, kcal, protein, carbs, fat, fiber, sugar], per 100 g.
  *
- * A tuple rather than an object: a thousand of these are bundled into the
- * app, and repeating six key names a thousand times is most of the file.
+ * A tuple rather than an object: hundreds of these are bundled into the app,
+ * and repeating six key names on every one would be most of the file.
  * `null` is "no data", which is stored as no row at all — a different fact
  * from a measured 0.
  */
