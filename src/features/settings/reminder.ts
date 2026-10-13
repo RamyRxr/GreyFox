@@ -1,8 +1,8 @@
-import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { readSettings } from '@/db/repositories/settings';
+import { notificationsModule as Notifications } from '@/features/native';
 import { reminderClock } from '@/lib';
 import type { Settings } from '@/types';
 
@@ -16,6 +16,10 @@ import type { Settings } from '@/types';
  *
  * **One notification, under one identifier.** Every schedule replaces the last,
  * so changing the time can never leave yesterday's time firing as well.
+ *
+ * Inside Expo Go there is no notifications module (see `features/native`):
+ * nothing is scheduled or cancelled, and switching the reminder on is answered
+ * `unavailable`.
  */
 
 const CHANNEL_ID = 'daily-reminder';
@@ -36,7 +40,7 @@ function serial<T>(operation: () => Promise<T>): Promise<T> {
 
 /** Its own channel, so it can be silenced on the phone without silencing the run alerts. */
 async function ensureChannel(): Promise<void> {
-  if (Platform.OS !== 'android') return;
+  if (Platform.OS !== 'android' || Notifications === null) return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Daily reminder',
     description: 'A nudge to log the day, once a day at the time you set.',
@@ -50,14 +54,17 @@ async function ensureChannel(): Promise<void> {
  *
  * `blocked` means it will not ask again — the answer is in the phone's own
  * settings now, and the screen says so rather than asking into a void.
+ * `unavailable` means this app cannot schedule notifications at all: it is
+ * running inside Expo Go.
  */
-export type ReminderPermission = 'granted' | 'denied' | 'blocked';
+export type ReminderPermission = 'granted' | 'denied' | 'blocked' | 'unavailable';
 
 /**
  * Asks to post notifications — when the switch is turned on, never at launch.
  * A reminder nobody asked for is not one to request permission for.
  */
 export async function allowReminder(): Promise<ReminderPermission> {
+  if (Notifications === null) return 'unavailable';
   await ensureChannel();
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return 'granted';
@@ -70,6 +77,7 @@ export async function allowReminder(): Promise<ReminderPermission> {
 /** Schedules the reminder for every day at `minutes` after midnight, replacing any other. */
 export function scheduleReminder(minutes: number): Promise<void> {
   return serial(async () => {
+    if (Notifications === null) return;
     await ensureChannel();
     await Notifications.cancelScheduledNotificationAsync(REMINDER_ID);
     const { hour, minute } = reminderClock(minutes);
@@ -91,7 +99,10 @@ export function scheduleReminder(minutes: number): Promise<void> {
 
 /** Stops the reminder. */
 export function cancelReminder(): Promise<void> {
-  return serial(() => Notifications.cancelScheduledNotificationAsync(REMINDER_ID));
+  return serial(async () => {
+    if (Notifications === null) return;
+    await Notifications.cancelScheduledNotificationAsync(REMINDER_ID);
+  });
 }
 
 /**

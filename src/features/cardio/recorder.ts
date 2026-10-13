@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import * as bodyRepo from '@/db/repositories/body';
 import * as repo from '@/db/repositories/cardio';
 import type { RecordedPoint } from '@/db/repositories/cardio';
+import { IN_EXPO_GO } from '@/features/native';
 import {
   acceptFix, buildTimeline, DEFAULT_BODY_WEIGHT_KG, EMPTY_LEDGER, EMPTY_TRACK, fixMovingSeconds,
   movingSecondsAt, pauseClock, resumeClock, startClock, targetColumns,
@@ -230,35 +231,38 @@ async function startLocation(typeName: string): Promise<void> {
   }
 
   setGps('searching');
-  try {
-    const started = await serial(async () => {
-      // Checked inside the queue: a Pause queued ahead of this has already run.
-      if (stale()) return false;
-      await Location.startLocationUpdatesAsync(CARDIO_LOCATION_TASK, {
-        ...LOCATION_OPTIONS,
-        activityType: Location.ActivityType.Fitness,
-        pausesUpdatesAutomatically: false,
-        showsBackgroundLocationIndicator: true,
-        foregroundService: {
-          notificationTitle: `${typeName} in progress`,
-          notificationBody: 'GreyFox is recording your route.',
-          /*
-            Swiping the app away ends the service with it. The session is not
-            lost — the row and the route so far are on disk, and the next launch
-            puts it back paused — but a service outliving its app would keep
-            collecting fixes nothing is there to use.
-          */
-          killServiceOnDestroy: true,
-        },
+  // Expo Go has no background location (see `features/native`): straight to the watcher.
+  if (!IN_EXPO_GO) {
+    try {
+      const started = await serial(async () => {
+        // Checked inside the queue: a Pause queued ahead of this has already run.
+        if (stale()) return false;
+        await Location.startLocationUpdatesAsync(CARDIO_LOCATION_TASK, {
+          ...LOCATION_OPTIONS,
+          activityType: Location.ActivityType.Fitness,
+          pausesUpdatesAutomatically: false,
+          showsBackgroundLocationIndicator: true,
+          foregroundService: {
+            notificationTitle: `${typeName} in progress`,
+            notificationBody: 'GreyFox is recording your route.',
+            /*
+              Swiping the app away ends the service with it. The session is not
+              lost — the row and the route so far are on disk, and the next launch
+              puts it back paused — but a service outliving its app would keep
+              collecting fixes nothing is there to use.
+            */
+            killServiceOnDestroy: true,
+          },
+        });
+        return true;
       });
-      return true;
-    });
-    if (!started) return;
-    if (stale()) void stopUpdates();
-    else update({ foregroundOnly: false });
-    return;
-  } catch {
-    // The service would not start. Fall through to the foreground watcher.
+      if (!started) return;
+      if (stale()) void stopUpdates();
+      else update({ foregroundOnly: false });
+      return;
+    } catch {
+      // The service would not start. Fall through to the foreground watcher.
+    }
   }
 
   try {
@@ -278,6 +282,8 @@ async function startLocation(typeName: string): Promise<void> {
 }
 
 async function stopUpdates(): Promise<void> {
+  // Inside Expo Go the service is never started, and asking about it only logs a warning.
+  if (IN_EXPO_GO) return;
   try {
     await serial(async () => {
       /*

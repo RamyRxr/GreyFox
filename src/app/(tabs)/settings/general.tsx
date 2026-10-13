@@ -69,6 +69,13 @@ export default function GeneralSettingsScreen() {
     setAsking(true);
     try {
       const permission = await allowReminder();
+      if (permission === 'unavailable') {
+        Alert.alert(
+          'Not available in Expo Go',
+          'Expo Go cannot schedule notifications. The reminder works in the installed app.',
+        );
+        return;
+      }
       if (permission === 'blocked') {
         Alert.alert(
           'Notifications are off for GreyFox',

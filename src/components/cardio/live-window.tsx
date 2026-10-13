@@ -15,6 +15,7 @@ import {
   discardRecording, finishRecording, pauseRecording, resumeRecording,
   useLiveFigures, useNow,
 } from '@/features/cardio';
+import { IN_EXPO_GO } from '@/features/native';
 import { formatClock, formatKcal, formatKm, formatSpeed, MAX_ACCURACY_M } from '@/lib';
 import type { ActiveRecording } from '@/stores/cardio-recording';
 import { colors, makeStyles, motion, typography } from '@/theme';
@@ -153,15 +154,19 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
           kept in memory and saved on Finish — finish soon if this stays.
         </Text>
       ) : null}
+      {/* Inside Expo Go the phone is not the reason, and its settings cannot change it. */}
       {active.alertsOnlyInApp ? (
         <Text style={styles.note}>
-          Alerts show and speak in the app only: GreyFox cannot post notifications on this
-          phone. Allow them in the phone&apos;s settings to hear them with the screen off.
+          {IN_EXPO_GO
+            ? 'Alerts show and speak in the app only: Expo Go cannot post notifications. The installed app can.'
+            : "Alerts show and speak in the app only: GreyFox cannot post notifications on this phone. Allow them in the phone's settings to hear them with the screen off."}
         </Text>
       ) : null}
       {active.foregroundOnly ? (
         <Text style={styles.note}>
-          Keep the screen on: this phone would not let GreyFox record in the background.
+          {IN_EXPO_GO
+            ? 'Keep the screen on: Expo Go cannot record in the background. The installed app can.'
+            : 'Keep the screen on: this phone would not let GreyFox record in the background.'}
         </Text>
       ) : null}
       {active.weightIsDefault ? (

@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
+import { MapTrifoldIcon } from 'phosphor-react-native';
 
+import { mapLibreModule } from '@/features/native';
 import type { SeriesPoint } from '@/lib';
 import { makeStyles, typography, useTheme } from '@/theme';
 
@@ -42,6 +43,10 @@ interface Props {
  *
  * Renders nothing with fewer than two points: the caller shows why instead
  * (location refused, still searching), which says more than an empty map.
+ *
+ * **Inside Expo Go there is no MapLibre** (see `features/native`), so the same
+ * space says where the map can be seen instead. The route itself is recorded
+ * and saved either way; only the drawing needs the installed app.
  */
 export function CardioRouteMap({
   points, mode, interactive = true, height = 260, children,
@@ -52,6 +57,19 @@ export function CardioRouteMap({
   const geometry = useMemo(() => routeGeometry(points), [points]);
   if (geometry === null) return null;
 
+  if (mapLibreModule === null) {
+    return (
+      <View style={[styles.wrap, styles.unavailable, { height }]}>
+        <MapTrifoldIcon size={22} color={colors.textFaint} />
+        <Text style={styles.unavailableText}>
+          The map shows in the installed app. Expo Go cannot draw it.
+        </Text>
+        {children}
+      </View>
+    );
+  }
+
+  const { Camera, GeoJSONSource, Layer, Map } = mapLibreModule;
   const latest = points[points.length - 1];
 
   return (
@@ -195,6 +213,17 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.inset,
     borderWidth: 1,
     borderColor: t.colors.divider,
+  },
+  unavailable: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.spacing.sm,
+    paddingHorizontal: t.spacing.xl,
+  },
+  unavailableText: {
+    ...typography.caption,
+    color: t.colors.textFaint,
+    textAlign: 'center',
   },
   credit: {
     position: 'absolute',

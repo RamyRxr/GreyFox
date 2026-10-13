@@ -1,7 +1,8 @@
-import * as Notifications from 'expo-notifications';
+import type { NotificationContentInput } from 'expo-notifications';
 import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 
+import { notificationsModule as Notifications } from '@/features/native';
 import { alertSpeech, alertText, type CardioAlert } from '@/lib';
 import { useCardioRecording } from '@/stores/cardio-recording';
 
@@ -23,6 +24,10 @@ import { useCardioRecording } from '@/stores/cardio-recording';
  * still produces no GPS fixes, so no JavaScript runs to notice the moment,
  * and a scheduled notification is delivered by the OS whether or not any
  * does. It is cancelled at Pause, Finish and Discard.
+ *
+ * Inside Expo Go there is no notifications module (see `features/native`):
+ * every post reports that it could not be posted, so the live window says the
+ * alerts are in the app only — and they are still spoken.
  */
 
 const CHANNEL_ID = 'cardio-alerts';
@@ -77,7 +82,7 @@ function targetAlertStillDue(): boolean {
   delivered silently. Alerts should sound whether the screen is on or off —
   except a duration alert that is no longer due, which is dropped whole.
 */
-Notifications.setNotificationHandler({
+Notifications?.setNotificationHandler({
   handleNotification: async (notification) => {
     const show = notification.request.identifier !== TARGET_ID || targetAlertStillDue();
     return {
@@ -99,6 +104,7 @@ Notifications.setNotificationHandler({
  * here is reported the same way, as "in the app only".
  */
 export async function prepareAlerts(): Promise<boolean> {
+  if (Notifications === null) return false;
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
@@ -132,13 +138,14 @@ export function alertsPrepared(): boolean {
   return prepared;
 }
 
-function content(title: string, alert: CardioAlert): Notifications.NotificationContentInput {
+function content(title: string, alert: CardioAlert): NotificationContentInput {
   return {
     title,
     body: alertText(alert),
     sound: 'default',
     vibrate: VIBRATION,
-    priority: Notifications.AndroidNotificationPriority.HIGH,
+    // `AndroidNotificationPriority.HIGH`, written out so building the content needs no module.
+    priority: 'high',
   };
 }
 
@@ -147,6 +154,7 @@ function content(title: string, alert: CardioAlert): Notifications.NotificationC
  * not be posted, so the caller can say alerts are in the app only.
  */
 export async function notify(title: string, alert: CardioAlert): Promise<boolean> {
+  if (Notifications === null) return false;
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: ALERT_ID,
@@ -182,6 +190,7 @@ export function scheduleTargetAlert(
   return serialTarget(async () => {
     const seconds = secondsFromNow();
     if (seconds === null) return true;
+    if (Notifications === null) return false;
     try {
       await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
       await Notifications.scheduleNotificationAsync({
@@ -211,6 +220,8 @@ export function scheduleTargetAlert(
  */
 export function cancelTargetAlert(): Promise<boolean> {
   return serialTarget(async () => {
+    // Nothing can have been scheduled without the module.
+    if (Notifications === null) return true;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
@@ -232,8 +243,8 @@ export function cancelTargetAlert(): Promise<boolean> {
 export async function clearAlerts(): Promise<void> {
   await cancelTargetAlert();
   try {
-    await Notifications.dismissNotificationAsync(ALERT_ID);
-    await Notifications.dismissNotificationAsync(TARGET_ID);
+    await Notifications?.dismissNotificationAsync(ALERT_ID);
+    await Notifications?.dismissNotificationAsync(TARGET_ID);
   } catch {
     // Already gone, or never shown.
   }
