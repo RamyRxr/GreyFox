@@ -36,6 +36,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
+    "react-native-body-highlighter": "^3.2.0",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-gifted-charts": "^1.4.80",
     "react-native-pager-view": "8.0.2",

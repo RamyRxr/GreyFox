@@ -2,7 +2,7 @@ import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   ArrowSquareOutIcon, CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
-  FireIcon, ImagesIcon, LinkSimpleIcon, PencilSimpleIcon, PushPinIcon,
+  FireIcon, ImagesIcon, LinkSimpleIcon, PencilSimpleIcon, PersonSimpleIcon, PushPinIcon,
   ReadCvLogoIcon, TrashIcon,
 } from 'phosphor-react-native';
 
@@ -10,6 +10,7 @@ import { Card } from '../layout/card';
 import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
 import { MediaManager } from './media-manager';
+import { MuscleMap } from './muscle-map';
 import { toPoints } from './to-points';
 import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
@@ -267,6 +268,25 @@ export function ExerciseDetailSheet({
         )}
       </Card>
 
+      {/* --------------------------------------------------- muscles worked */}
+
+      {/*
+        Only where the exercise knows its muscles — every starting-library
+        exercise does; one someone made themselves does not, and an empty map
+        would only say nothing at length.
+      */}
+      {exercise.primaryMuscles.length + exercise.secondaryMuscles.length > 0 ? (
+        <>
+          <SectionDivider
+            label="Muscles worked"
+            icon={<PersonSimpleIcon size={13} color={colors.textSecondary} />}
+          />
+          <Card>
+            <MuscleMap primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} />
+          </Card>
+        </>
+      ) : null}
+
       {/* ------------------------------------------------------ how to do it */}
 
       <SectionDivider
@@ -287,9 +307,15 @@ export function ExerciseDetailSheet({
           */
           <View style={styles.points}>
             {toPoints(exercise.description).map((point, index) => (
-              <View key={`${index}-${point}`} style={styles.point}>
-                <View style={styles.pointDot} />
-                <Text style={styles.pointText}>{point}</Text>
+              <View key={`${index}-${point.text}`} style={styles.point}>
+                <View style={styles.pointMarker}>
+                  {point.step === null ? (
+                    <View style={styles.pointDot} />
+                  ) : (
+                    <Text style={styles.pointStep}>{point.step}</Text>
+                  )}
+                </View>
+                <Text style={styles.pointText}>{point.text}</Text>
               </View>
             ))}
           </View>
@@ -484,13 +510,22 @@ const useStyles = makeStyles((t) => ({
   chartWrap: { paddingVertical: t.spacing.lg },
 
   points: { padding: t.spacing.lg, gap: t.spacing.sm },
-  point: { flexDirection: 'row', gap: t.spacing.md },
+  point: { flexDirection: 'row', gap: t.spacing.sm },
+  /* One width for a dot and a two-digit step, so every line's text starts on the same edge. */
+  pointMarker: { width: 18, alignItems: 'center' },
   pointDot: {
     width: 5,
     height: 5,
     borderRadius: 3,
     marginTop: 8,
     backgroundColor: t.colors.accent,
+  },
+  pointStep: {
+    ...typography.row,
+    color: t.colors.accent,
+    fontWeight: '700',
+    lineHeight: 21,
+    fontVariant: ['tabular-nums'],
   },
   pointText: { flex: 1, ...typography.row, color: t.colors.text, lineHeight: 21 },
   descriptionEmpty: {
