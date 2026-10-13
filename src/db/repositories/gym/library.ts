@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
+import { parseMuscles } from '@/lib/muscles';
 import type { Exercise, MeasurementKind } from '@/types';
 import { db } from '../../client';
 import { newEntity, stamp } from '../../entity';
@@ -171,7 +172,12 @@ export function assembleExercises(
     list.push(link.url);
     byExercise.set(link.exerciseId, list);
   }
-  return rows.map((row) => ({ ...row, links: byExercise.get(row.id) ?? [] }));
+  return rows.map((row) => ({
+    ...row,
+    links: byExercise.get(row.id) ?? [],
+    primaryMuscles: parseMuscles(row.primaryMuscles),
+    secondaryMuscles: parseMuscles(row.secondaryMuscles),
+  }));
 }
 
 function writeLinks(

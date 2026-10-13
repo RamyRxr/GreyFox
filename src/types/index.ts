@@ -217,13 +217,22 @@ export interface Exercise extends Entity {
    */
   measurementKind: string;
   archivedAt: Timestamp | null;
+  /**
+   * The muscles it works most and as helpers, as anatomical slugs
+   * (`pectoralis_major`) — see `lib/muscles.ts` for their names and where each
+   * sits on the body map. Empty on an exercise someone made themselves.
+   */
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
 }
 
 /**
  * A photo or clip attached to an exercise, while the app still holds it in
  * memory.
  *
- * `uri` is what the picker hands back — a temporary location the OS may purge.
+ * `uri` is what the picker hands back — a temporary location the OS may purge —
+ * or, for a starting-library picture, its `library:` name: a picture inside
+ * the app, never a file (see `lib/library-media.ts`; show it with `mediaSource`).
  * When the exercise is saved, the file is copied into the app's document
  * directory and only the filename is kept, because iOS changes the container
  * path between updates and an absolute path silently breaks every image —

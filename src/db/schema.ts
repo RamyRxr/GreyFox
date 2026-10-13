@@ -449,6 +449,15 @@ export const exercises = sqliteTable('exercises', {
   archivedAt: text('archived_at'),
   muscleGroupName: nameCopy('muscle_group_name'),
   measurementName: nameCopy('measurement_name'),
+  /**
+   * The muscles the exercise works most, as comma-separated anatomical slugs
+   * (`gluteus_maximus,quadriceps`) — what the "Muscles worked" map colours in
+   * strongest. Filled from the starting library; `null` on an exercise someone
+   * made themselves, which simply shows no map (0015).
+   */
+  primaryMuscles: text('primary_muscles'),
+  /** The muscles it works as helpers, the same way, coloured in lighter (0015). */
+  secondaryMuscles: text('secondary_muscles'),
 }, (t) => [
   index('ix_exercises_muscle_group').on(t.muscleGroupId),
 ]);
