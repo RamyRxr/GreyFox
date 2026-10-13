@@ -1,8 +1,10 @@
+import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { VideoPlayer } from 'expo-video';
 
 import { WindowFrame } from '../layout/window-frame';
+import { mediaSource } from '@/features/gym';
 import { makeStyles, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
 
@@ -108,7 +110,7 @@ function Viewed({ item }: { item: DraftMedia }) {
   const styles = useStyles();
 
   if (item.kind === 'image') {
-    return <Image source={{ uri: item.uri }} style={styles.image} resizeMode="contain" />;
+    return <Image source={mediaSource(item.uri)} style={styles.image} contentFit="contain" />;
   }
   /*
     Split in two so `Clip` can call hooks unconditionally. Whether the native

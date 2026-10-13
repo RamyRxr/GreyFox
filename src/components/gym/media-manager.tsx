@@ -1,11 +1,13 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import {
   ImageIcon, PlayCircleIcon, PlusIcon, TrashIcon, VideoCameraIcon,
 } from 'phosphor-react-native';
 
 import { MediaViewer } from './media-viewer';
+import { mediaSource } from '@/features/gym';
 import { pickFromLibrary, type PickedMedia } from '@/features/media';
 import { plural } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
@@ -132,7 +134,7 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
               accessibilityLabel={`Open this ${item.kind}`}
             >
               {item.kind === 'image' ? (
-                <Image source={{ uri: item.uri }} style={styles.image} resizeMode="cover" />
+                <Image source={mediaSource(item.uri)} style={styles.image} contentFit="cover" />
               ) : (
                 <View style={styles.videoTile}>
                   <PlayCircleIcon size={24} color={colors.accentBright} weight="fill" />

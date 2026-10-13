@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
   BarbellIcon, CaretRightIcon, FloppyDiskIcon,
 } from 'phosphor-react-native';
@@ -10,7 +11,7 @@ import {
   SectionDivider, StatRow, StatTile, StepButton,
 } from '@/components';
 import {
-  useExerciseThumbnails, useLoadResolver, useSessionVolume,
+  mediaSource, useExerciseThumbnails, useLoadResolver, useSessionVolume,
   useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
 import { countSets, formatKg, groupSets, plural, relativeDay } from '@/lib';
@@ -207,7 +208,7 @@ export default function WorkoutSessionScreen() {
           <Card key={entry.exerciseId}>
             <View style={styles.row}>
               {thumb ? (
-                <Image source={{ uri: thumb }} style={styles.thumb} resizeMode="cover" />
+                <Image source={mediaSource(thumb)} style={styles.thumb} contentFit="cover" />
               ) : (
                 <View style={[styles.thumb, styles.thumbEmpty]}>
                   <BarbellIcon size={18} color={colors.textFaint} />

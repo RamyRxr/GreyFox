@@ -30,6 +30,8 @@ export {
   useAddMuscleGroup, useRenameMuscleGroup, useMoveMuscleGroup, useDeleteMuscleGroup,
 } from './library';
 
+export { mediaSource } from './media-source';
+
 export { useWorkoutTemplates, useTemplateActions } from './templates';
 
 export { useWorkout, useWorkoutEntry, useGymActions } from './session';

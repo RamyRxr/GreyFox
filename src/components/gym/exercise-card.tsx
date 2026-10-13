@@ -1,12 +1,13 @@
+import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BarbellIcon, FireIcon } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
 import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
-import type { BestSet, LastPerformed } from '@/features/gym';
+import { mediaSource, type BestSet, type LastPerformed } from '@/features/gym';
 import { formatKg, relativeDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise } from '@/types';
@@ -155,7 +156,7 @@ export function ExerciseCardHead({ exercise, thumbUri }: { exercise: Exercise; t
         read what it is called.
       */}
       {thumbUri ? (
-        <Image source={{ uri: thumbUri }} style={styles.thumb} resizeMode="cover" />
+        <Image source={mediaSource(thumbUri)} style={styles.thumb} contentFit="cover" />
       ) : (
         <View style={[styles.thumb, styles.thumbEmpty]}>
           <BarbellIcon size={16} color={colors.textFaint} />

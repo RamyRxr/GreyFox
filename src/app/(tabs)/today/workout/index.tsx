@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   BarbellIcon, ChartLineUpIcon, CheckIcon, ClipboardTextIcon, PauseIcon,
   PlayIcon, PlusIcon, StopIcon, TimerIcon, TrashIcon, XCircleIcon,
@@ -12,7 +13,7 @@ import {
   WorkoutStartScreen,
 } from '@/components';
 import {
-  isEntryComplete, measurementBasis, summariseEntry, toWorkoutSets,
+  isEntryComplete, measurementBasis, mediaSource, summariseEntry, toWorkoutSets,
   useExerciseThumbnails, useExercises, useGymActions, useLastSessionSummary,
   useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
@@ -377,7 +378,7 @@ function WorkoutRow({
     <View style={[styles.card, complete && styles.cardDone]}>
       <Pressable style={styles.body} onPress={onOpen} accessibilityRole="button">
         {thumbnail ? (
-          <Image source={{ uri: thumbnail }} style={styles.thumb} resizeMode="cover" />
+          <Image source={mediaSource(thumbnail)} style={styles.thumb} contentFit="cover" />
         ) : (
           <View style={[styles.thumb, styles.thumbEmpty]}>
             {complete ? (

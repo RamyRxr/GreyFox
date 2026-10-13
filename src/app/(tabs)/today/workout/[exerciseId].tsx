@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import {
   ArrowUUpRightIcon, BarbellIcon, CaretRightIcon, CheckCircleIcon,
   ClockCounterClockwiseIcon, FireIcon, NoteIcon, PlusIcon, TimerIcon,
@@ -13,7 +14,7 @@ import { MarkPanel, measure } from '@/components/gym/mark-panel';
 import { SetCard } from '@/components/gym/set-card';
 import { useWeightResolver } from '@/features/body';
 import {
-  toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
+  mediaSource, toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
   useMeasurementBasis, useMuscleGroups, useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
@@ -375,7 +376,7 @@ export default function SetLoggerScreen() {
           accessibilityLabel={`Open ${exercise.name} details`}
         >
           {thumb ? (
-            <Image source={{ uri: thumb.uri }} style={styles.detailThumb} resizeMode="cover" />
+            <Image source={mediaSource(thumb.uri)} style={styles.detailThumb} contentFit="cover" />
           ) : (
             <View style={[styles.detailThumb, styles.detailThumbEmpty]}>
               <BarbellIcon size={19} color={colors.textFaint} />
