@@ -29,3 +29,5 @@ export * from './body';
 export * from './meals';
 export * from './templates';
 export * from './volume';
+export * from './muscles';
+export * from './library-media';

@@ -1,6 +1,11 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { LIBRARY_EXERCISES, LIBRARY_FOODS } from '../library-data';
 import { LIBRARY_FIELDS } from '../library-types';
+import { LIBRARY_V1_EXERCISES } from '../library-v1-names';
 import { nameKey } from '@/lib/library-import';
+import { MUSCLES } from '@/lib/muscles';
 
 /**
  * The starting library, as generated from the tables in `db/`.
@@ -11,8 +16,12 @@ import { nameKey } from '@/lib/library-import';
  */
 
 const MEASUREMENT_KINDS = ['weight_reps', 'bodyweight', 'bodyweight_plus'];
-/** The groups a fresh install has. An exercise outside them would create one. */
-const SEEDED_GROUPS = ['Chest', 'Back', 'Biceps', 'Triceps', 'Shoulders', 'Forearms', 'Legs'];
+/** The groups a fresh install has, then the four the library adds. Any other would be a typo. */
+const GROUPS = [
+  'Chest', 'Back', 'Biceps', 'Triceps', 'Shoulders', 'Forearms', 'Legs',
+  'Core', 'Full body', 'Stretching', 'Cardio',
+];
+const ROOT = join(__dirname, '..', '..', '..');
 
 describe('the starting foods', () => {
   it('has foods in it', () => {
@@ -63,14 +72,58 @@ describe('the starting exercises', () => {
     }
   });
 
-  it('files every exercise under a group a fresh install already has', () => {
+  it('files every exercise under a group the app knows', () => {
     for (const exercise of LIBRARY_EXERCISES) {
-      expect(SEEDED_GROUPS).toContain(exercise.group);
+      expect(GROUPS).toContain(exercise.group);
     }
   });
 
   it('never lists one name twice', () => {
     const keys = LIBRARY_EXERCISES.map((exercise) => nameKey(exercise.name));
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('gives every exercise how to do it, and at least one main muscle', () => {
+    for (const exercise of LIBRARY_EXERCISES) {
+      expect(exercise.description.trim()).not.toBe('');
+      expect(exercise.primary.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('only names muscles the body map knows where to put', () => {
+    for (const exercise of LIBRARY_EXERCISES) {
+      for (const slug of [...exercise.primary, ...exercise.secondary]) {
+        expect(MUSCLES[slug]).toBeDefined();
+      }
+    }
+  });
+
+  it('opens every exercise on a picture of the movement, then its main muscles', () => {
+    for (const exercise of LIBRARY_EXERCISES) {
+      expect(exercise.images[0]).toMatch(/^flat\//);
+      expect(exercise.images.filter((key) => key.startsWith('flat/')).length).toBeLessThanOrEqual(2);
+      expect(exercise.images.filter((key) => key.startsWith('muscles/')).length)
+        .toBeLessThanOrEqual(exercise.primary.length);
+    }
+  });
+
+  it('points every picture at a file that ships, and bundles exactly those', () => {
+    const used = new Set(LIBRARY_EXERCISES.flatMap((exercise) => exercise.images));
+    for (const key of used) {
+      expect(existsSync(join(ROOT, 'db', 'exercises-dataset', 'images', `${key}.webp`))).toBe(true);
+    }
+    // Read as text: requiring a thousand pictures is not what a test is for.
+    const bundled = readFileSync(join(ROOT, 'src', 'db', 'library-images.ts'), 'utf8');
+    const keys = [...bundled.matchAll(/^ {2}"([^"]+)": require\(/gm)].map((match) => match[1]);
+    expect(new Set(keys)).toEqual(used);
+  });
+});
+
+describe('the old 50 exercises', () => {
+  it('each name an exercise the library still ships', () => {
+    const names = new Set(LIBRARY_EXERCISES.map((exercise) => nameKey(exercise.name)));
+    for (const [, libraryName] of LIBRARY_V1_EXERCISES) {
+      expect(names.has(nameKey(libraryName))).toBe(true);
+    }
   });
 });

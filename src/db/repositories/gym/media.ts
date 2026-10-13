@@ -7,6 +7,7 @@ import {
   EXERCISE_MEDIA_FOLDER, copyIntoFolder, deleteFromFolder, mediaUri,
 } from '../../media-files';
 import { exerciseMedia } from '../../schema';
+import { libraryMediaKey } from '@/lib/library-media';
 
 /* ------------------------------------------------------------------ media */
 
@@ -79,7 +80,10 @@ export function removeExerciseMedia(mediaId: string): void {
     .where(eq(exerciseMedia.id, mediaId))
     .run();
 
-  if (rows.length > 0) deleteFromFolder(EXERCISE_MEDIA_FOLDER, rows[0].filename);
+  // A library picture is part of the app, not a file in the folder: there is nothing to delete.
+  if (rows.length > 0 && libraryMediaKey(rows[0].filename) === null) {
+    deleteFromFolder(EXERCISE_MEDIA_FOLDER, rows[0].filename);
+  }
 }
 
 export function groupMedia(
@@ -90,7 +94,10 @@ export function groupMedia(
     (byExercise[row.exerciseId] ??= []).push({
       id: row.id,
       kind: row.kind as 'image' | 'video',
-      uri: mediaUri(EXERCISE_MEDIA_FOLDER, row.filename),
+      // A library picture keeps its `library:` name; `mediaSource` turns it into the bundled image.
+      uri: libraryMediaKey(row.filename) === null
+        ? mediaUri(EXERCISE_MEDIA_FOLDER, row.filename)
+        : row.filename,
     });
   }
   return byExercise;

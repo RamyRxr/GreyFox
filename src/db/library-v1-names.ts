@@ -1009,3 +1009,65 @@ export const LIBRARY_V1_FOOD_NAMES: readonly string[] = [
   "Taro chips",
   "Cassava chips",
 ];
+
+/**
+ * The 50 exercises versions 1 and 2 put on phones, each beside the starting
+ * library exercise it is — by the same name, or by a different one
+ * ("Deadlift" is "Barbell Deadlift"). **Frozen**, for the same reason.
+ *
+ * Version 3 uses it twice: to recognise which of these a phone was given, so
+ * the unused ones can be taken back, and to know that a kept "Deadlift" already
+ * is "Barbell Deadlift", so the library does not add it a second time.
+ */
+export const LIBRARY_V1_EXERCISES: readonly (readonly [name: string, libraryName: string])[] = [
+  ["Barbell Bench Press", "Barbell Bench Press"],
+  ["Incline Barbell Bench Press", "Incline Barbell Bench Press"],
+  ["Dumbbell Bench Press", "Dumbbell Bench Press"],
+  ["Incline Dumbbell Press", "Incline Dumbbell Press"],
+  ["Dumbbell Fly", "Dumbbell Fly"],
+  ["Cable Crossover", "Cable Fly"],
+  ["Low-to-High Cable Fly", "Cable Fly"],
+  ["Push-Up", "Push-Up"],
+  ["Deadlift", "Barbell Deadlift"],
+  ["Barbell Bent-Over Row", "Bent-Over Barbell Row"],
+  ["One-Arm Dumbbell Row", "Single-Arm Dumbbell Row"],
+  ["Lat Pulldown", "Lat Pulldown"],
+  ["Seated Cable Row", "Seated Cable Row"],
+  ["Straight-Arm Pulldown", "Straight-Arm Pulldown"],
+  ["Pull-Up", "Pull-Up"],
+  ["Inverted Row", "Inverted Row"],
+  ["Barbell Curl", "Barbell Curl"],
+  ["EZ-Bar Curl", "EZ-Bar Curl"],
+  ["Dumbbell Curl", "Dumbbell Bicep Curl"],
+  ["Hammer Curl", "Dumbbell Hammer Curl"],
+  ["Incline Dumbbell Curl", "Incline Dumbbell Curl"],
+  ["Cable Curl", "Cable Curl"],
+  ["Chin-Up", "Chin-Ups"],
+  ["Close-Grip Bench Press", "Close-Grip Bench Press"],
+  ["Skull Crusher", "Skull Crusher"],
+  ["Overhead Dumbbell Extension", "Overhead Tricep Extension"],
+  ["Dumbbell Kickback", "Dumbbell Tricep Kickback"],
+  ["Rope Pushdown", "Cable Tricep Pushdown"],
+  ["Overhead Cable Extension", "Cable Overhead Tricep Extension"],
+  ["Dips", "Chest Dips"],
+  ["Overhead Barbell Press", "Barbell Overhead Press"],
+  ["Barbell Upright Row", "Barbell Upright Row"],
+  ["Seated Dumbbell Shoulder Press", "Seated Dumbbell Shoulder Press"],
+  ["Arnold Press", "Arnold Press"],
+  ["Dumbbell Lateral Raise", "Dumbbell Lateral Raise"],
+  ["Cable Lateral Raise", "Cable Lateral Raise"],
+  ["Face Pull", "Cable Face Pull"],
+  ["Barbell Wrist Curl", "Barbell Wrist Curl"],
+  ["Reverse Barbell Curl", "Reverse Curl"],
+  ["Dumbbell Wrist Curl", "Dumbbell Wrist Curl"],
+  ["Dumbbell Reverse Wrist Curl", "Dumbbell Reverse Wrist Curl"],
+  ["Farmer's Walk", "Dumbbell Farmer's Walk"],
+  ["Dead Hang", "Dead Hang"],
+  ["Barbell Back Squat", "Barbell Back Squat"],
+  ["Romanian Deadlift", "Romanian Deadlift"],
+  ["Barbell Hip Thrust", "Barbell Hip Thrust"],
+  ["Dumbbell Walking Lunge", "Dumbbell Lunge"],
+  ["Bulgarian Split Squat", "Bulgarian Split Squat"],
+  ["Goblet Squat", "Goblet Squat"],
+  ["Cable Pull-Through", "Cable Pull-Through"],
+];

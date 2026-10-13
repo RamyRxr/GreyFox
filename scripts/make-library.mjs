@@ -1,41 +1,73 @@
 #!/usr/bin/env node
 /**
  * Builds the app's starting library — the foods and exercises a fresh install
- * opens with — from the two tables in `db/`.
+ * opens with — from the sources in `db/`.
  *
- *   db/200-foods-nutrition.md   →  every food, per 100 g
- *   db/50-gym-exercises.md      →  every exercise
+ *   db/200-foods-nutrition.md           →  every food, per 100 g
+ *   db/exercises-dataset/exercises.json →  every exercise, with its pictures
  *
- * Writes `src/db/library-data.ts`. Run it whenever either file changes:
+ * Writes `src/db/library-data.ts` and `src/db/library-images.ts`. Run it
+ * whenever a source changes:
  *
  *   npm run make:library
  *
- * **The Markdown files are the source; the TypeScript is output.** Editing the
- * generated file by hand would be undone the next time this runs, so it says
- * so at the top.
+ * **The sources are the source; the TypeScript is output.** Editing a
+ * generated file by hand would be undone the next time this runs, so each
+ * says so at the top.
  *
  * Columns are found by their header, not by position, so a table can gain or
  * reorder columns without this misreading it. Anything it cannot read — a
  * number that is not a number, a load it does not know — stops the run with
  * the line it was on, rather than shipping a food with a wrong value.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOODS_FILE = 'db/200-foods-nutrition.md';
-const EXERCISES_FILE = 'db/50-gym-exercises.md';
+const DATASET_DIR = 'db/exercises-dataset';
+const EXERCISES_FILE = `${DATASET_DIR}/exercises.json`;
 const OUT_FILE = 'src/db/library-data.ts';
+const IMAGES_FILE = 'src/db/library-images.ts';
 
 /** The value columns, in the order each food's numbers are written out. */
 const FOOD_COLUMNS = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugar'];
 
-/** How the exercise table's "Load" column maps onto the app's measurement kinds. */
-const LOADS = {
-  kg: 'weight_reps',
-  bodyweight: 'bodyweight',
-  'bodyweight + kg': 'bodyweight_plus',
+/**
+ * The order exercise groups appear in: the seven a fresh install has, then
+ * the four the library adds. Exercises are written group by group, so the
+ * groups are created in this order too.
+ */
+const GROUP_ORDER = [
+  'Chest', 'Back', 'Biceps', 'Triceps', 'Shoulders', 'Forearms', 'Legs',
+  'Core', 'Full body', 'Stretching', 'Cardio',
+];
+
+/** The dataset's body parts, as the app's groups. Upper arms are split below. */
+const BODY_PART_GROUPS = {
+  chest: 'Chest',
+  back: 'Back',
+  shoulders: 'Shoulders',
+  lower_arms: 'Forearms',
+  upper_legs: 'Legs',
+  lower_legs: 'Legs',
+  core: 'Core',
+  full_body: 'Full body',
+};
+
+/** Movement families whose "Weighted" version is body weight plus a belt or vest. */
+const WEIGHTED_BODYWEIGHT_FAMILIES = new Set(['pull-up', 'chin-up', 'dips', 'push-up']);
+
+/** Equipment whose name is not just its slug with spaces. */
+const EQUIPMENT_NAMES = {
+  ez_bar: 'EZ bar',
+  pull_up_bar: 'Pull-up bar',
+  assisted_pullup_machine: 'Assisted pull-up machine',
+  glute_ham_developer: 'Glute-ham developer',
+  plyo_box: 'Plyo box',
+  ski_erg: 'SkiErg',
+  trap_bar: 'Trap bar',
 };
 
 /** "No data" in the tables. Different from 0, which is a measured nothing. */
@@ -107,36 +139,100 @@ function readFoods() {
   return { foods, duplicates };
 }
 
-function readExercises() {
-  const lines = readFileSync(join(ROOT, EXERCISES_FILE), 'utf8').split(/\r?\n/);
-  const exercises = [];
-  const seen = new Set();
-  let at = null;
+/** A dataset picture's path (`images/flat/x.webp`) as its key (`flat/x`). */
+function imageKey(path) {
+  return path.replace(/^images\//, '').replace(/\.webp$/, '');
+}
 
-  lines.forEach((line, index) => {
-    const row = cells(line);
-    if (!row || isRule(row)) return;
-    const header = columnsOf(row, ['exercise', 'muscle group', 'load', 'equipment']);
-    if (header) { at = header; return; }
-    if (!at || !/^\d+$/.test(row[0])) return;
+function groupOf(exercise) {
+  if (exercise.category === 'stretching') return 'Stretching';
+  if (exercise.category === 'cardio') return 'Cardio';
+  if (exercise.body_part === 'upper_arms') {
+    return exercise.primary_muscles.includes('triceps_brachii') ? 'Triceps' : 'Biceps';
+  }
+  const group = BODY_PART_GROUPS[exercise.body_part];
+  if (!group) fail(EXERCISES_FILE, 0, `${exercise.id}: unknown body part "${exercise.body_part}"`);
+  return group;
+}
 
-    const name = row[at.exercise].replace(/\s+/g, ' ').trim();
-    const group = row[at['muscle group']].trim();
-    const load = row[at.load].trim().toLowerCase();
-    const equipment = row[at.equipment].trim();
-    if (!name || !group) fail(EXERCISES_FILE, index + 1, 'an exercise needs a name and a group');
-    const kind = LOADS[load];
-    if (!kind) {
-      fail(EXERCISES_FILE, index + 1, `unknown load "${row[at.load]}" — use kg, Bodyweight or Bodyweight + kg`);
+/**
+ * How a set of it is measured. Stretches and cardio carry no load worth
+ * weighing, so they are counted like any bodyweight move — the way the app
+ * has always logged a dead hang.
+ */
+function kindOf(exercise) {
+  if (exercise.category === 'stretching' || exercise.category === 'cardio') return 'bodyweight';
+  if (/^weighted\b/i.test(exercise.name_en) && WEIGHTED_BODYWEIGHT_FAMILIES.has(exercise.variation_group)) {
+    return 'bodyweight_plus';
+  }
+  return exercise.is_bodyweight ? 'bodyweight' : 'weight_reps';
+}
+
+function equipmentOf(exercise) {
+  if (!exercise.equipment) return null;
+  const named = EQUIPMENT_NAMES[exercise.equipment];
+  if (named) return named;
+  const words = exercise.equipment.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * "How to do it", one point per line — the exercise page shows each line as a
+ * point. The summary first, then the steps in order, then the form tips.
+ */
+function descriptionOf(exercise) {
+  const clean = (line) => line.replace(/\s+/g, ' ').trim();
+  const steps = exercise.instructions_en.map(clean).filter(Boolean);
+  const tips = (exercise.tips_en ?? []).map(clean).filter(Boolean);
+  return [
+    clean(exercise.description_en ?? ''),
+    ...steps.map((step, index) => `${index + 1}. ${step}`),
+    ...tips.map((tip) => `Tip: ${tip}`),
+  ].filter((line) => line.length > 0).join('\n');
+}
+
+/**
+ * Its pictures, in the order they show: the start and end of the movement
+ * (or the one pose a stretch has), then one picture of each muscle it works
+ * most. A muscle the dataset has no picture of is left out; the body map on
+ * the exercise page still shows it.
+ */
+function imagesOf(exercise) {
+  const flat = exercise.images?.flat ?? {};
+  const poses = flat.main ? [flat.main] : [flat.start, flat.peak];
+  for (const path of poses) {
+    if (!path || !existsSync(join(ROOT, DATASET_DIR, path))) {
+      fail(EXERCISES_FILE, 0, `${exercise.id}: missing picture ${path}`);
     }
+  }
+  const muscles = exercise.primary_muscles
+    .map((slug) => `images/muscles/${slug.replace(/_/g, '-')}.webp`)
+    .filter((path) => existsSync(join(ROOT, DATASET_DIR, path)));
+  return [...poses, ...muscles].map(imageKey);
+}
 
+function readExercises() {
+  const dataset = JSON.parse(readFileSync(join(ROOT, EXERCISES_FILE), 'utf8'));
+  const seen = new Set();
+  const exercises = dataset.exercises.map((exercise) => {
+    const name = exercise.name_en.replace(/\s+/g, ' ').trim();
+    if (!name) fail(EXERCISES_FILE, 0, `${exercise.id}: no English name`);
     const key = name.toLowerCase();
-    if (seen.has(key)) fail(EXERCISES_FILE, index + 1, `"${name}" is listed twice`);
+    if (seen.has(key)) fail(EXERCISES_FILE, 0, `"${name}" is listed twice`);
     seen.add(key);
-    exercises.push({ name, group, kind, equipment: equipment || null });
+    return {
+      name,
+      group: groupOf(exercise),
+      kind: kindOf(exercise),
+      equipment: equipmentOf(exercise),
+      description: descriptionOf(exercise),
+      images: imagesOf(exercise),
+      primary: exercise.primary_muscles,
+      secondary: exercise.secondary_muscles ?? [],
+    };
   });
-
-  return exercises;
+  return exercises.sort((a, b) =>
+    GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.name.localeCompare(b.name, 'en'));
 }
 
 const { foods, duplicates } = readFoods();
@@ -162,7 +258,7 @@ export const LIBRARY_FOODS: readonly LibraryFood[] = [
 ${foodLines}
 ];
 
-/** ${exercises.length} exercises. */
+/** ${exercises.length} exercises, group by group. */
 export const LIBRARY_EXERCISES: readonly LibraryExercise[] = [
 ${exerciseLines}
 ];
@@ -170,6 +266,31 @@ ${exerciseLines}
 
 writeFileSync(join(ROOT, OUT_FILE), output);
 console.log(`Wrote ${OUT_FILE}: ${foods.length} foods, ${exercises.length} exercises.`);
+
+/*
+  The pictures, as bundled images.
+
+  Each `require` puts one picture inside the app, so a phone has them from the
+  moment it is installed — no download, no copy into its own storage. Only the
+  pictures some exercise uses are listed, so nothing unused is bundled.
+*/
+const keys = [...new Set(exercises.flatMap((exercise) => exercise.images))].sort();
+const imageLines = keys
+  .map((key) => `  ${JSON.stringify(key)}: require('../../${DATASET_DIR}/images/${key}.webp'),`)
+  .join('\n');
+writeFileSync(join(ROOT, IMAGES_FILE), `/*
+ * GENERATED by scripts/make-library.mjs — do not edit by hand.
+ *
+ * Every picture the starting exercises use, by key, from ${DATASET_DIR}/images.
+ * An exercise's media stores "library:<key>" for these — see lib/library-media.ts.
+ */
+
+/** ${keys.length} pictures. */
+export const LIBRARY_IMAGES: Readonly<Record<string, number>> = {
+${imageLines}
+};
+`);
+console.log(`Wrote ${IMAGES_FILE}: ${keys.length} pictures.`);
 if (duplicates.length > 0) {
   console.log(`Skipped ${duplicates.length} repeated food name(s) — the first of each is kept:`);
   for (const duplicate of duplicates) console.log(`  ${duplicate}`);

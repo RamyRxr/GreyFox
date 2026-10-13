@@ -1,5 +1,5 @@
 import {
-  nameKey, planLibraryImport, planLibraryRetirement, type PhoneFood,
+  nameKey, planLibraryImport, planLibraryRetirement, type LibraryRow,
 } from '../library-import';
 
 const NOTHING = { foodNames: [], exerciseNames: [], fieldNames: [], groupNames: [] };
@@ -103,17 +103,17 @@ describe('planLibraryImport', () => {
 });
 
 /**
- * Taking back an old library. Wrong one way leaves foods nobody wanted; wrong
- * the other way deletes one somebody ate — so these pin every reason to keep.
+ * Taking back an old library. Wrong one way leaves rows nobody wanted; wrong
+ * the other way deletes one somebody used — so these pin every reason to keep.
  */
 describe('planLibraryRetirement', () => {
-  /** The moment the old library was imported, its foods a millisecond apart. */
+  /** The moment the old library was imported, its rows a millisecond apart. */
   const IMPORTED = Date.parse('2026-10-07T09:00:00.000Z');
   const at = (ms: number) => new Date(ms).toISOString();
 
-  function imported(id: string, name: string, order: number): PhoneFood {
+  function imported(id: string, name: string, order: number): LibraryRow {
     const stamp = at(IMPORTED + order);
-    return { id, name, createdAt: stamp, updatedAt: stamp, imageUri: null };
+    return { id, name, createdAt: stamp, updatedAt: stamp, personal: false };
   }
 
   const previousNames = ['Banana', 'Queso añejo cheese', 'Skim milk', 'Oats'];
@@ -123,48 +123,53 @@ describe('planLibraryRetirement', () => {
     imported('skim', 'Skim milk', 2),
     imported('oats', 'Oats', 3),
   ];
-  const plan = (foods: PhoneFood[], keep: string[] = []) =>
-    planLibraryRetirement({ previousNames, foods, keepIds: new Set(keep) }).sort();
+  const plan = (rows: LibraryRow[], keep: string[] = []) => {
+    const result = planLibraryRetirement({ previousNames, rows, keepIds: new Set(keep) });
+    return { retire: result.retire.sort(), kept: result.kept.sort() };
+  };
 
-  it('takes back every food the import wrote that nobody used', () => {
-    expect(plan(library)).toEqual(['banana', 'oats', 'queso', 'skim']);
+  it('takes back every row the import wrote that nobody used', () => {
+    expect(plan(library)).toEqual({ retire: ['banana', 'oats', 'queso', 'skim'], kept: [] });
   });
 
-  it('keeps a food logged in a meal, in a saved meal, or pinned', () => {
-    expect(plan(library, ['banana', 'oats'])).toEqual(['queso', 'skim']);
+  it('keeps a row that is used or pinned, and says it kept it', () => {
+    expect(plan(library, ['banana', 'oats'])).toEqual({ retire: ['queso', 'skim'], kept: ['banana', 'oats'] });
   });
 
-  it('keeps a food changed since it was imported', () => {
+  it('keeps a row changed since it was imported', () => {
     const edited = { ...imported('skim', 'Skim milk', 2), updatedAt: at(IMPORTED + 86_400_000) };
-    expect(plan([...library.filter((food) => food.id !== 'skim'), edited]))
-      .toEqual(['banana', 'oats', 'queso']);
+    const result = plan([...library.filter((row) => row.id !== 'skim'), edited]);
+    expect(result.retire).toEqual(['banana', 'oats', 'queso']);
+    expect(result.kept).toEqual(['skim']);
   });
 
-  it('keeps a food given a photo', () => {
-    const photo = { ...imported('queso', 'Queso añejo cheese', 1), imageUri: 'queso.jpg' };
-    expect(plan([...library.filter((food) => food.id !== 'queso'), photo]))
-      .toEqual(['banana', 'oats', 'skim']);
+  it('keeps a row given something personal — a photo, a clip, a link', () => {
+    const photo = { ...imported('queso', 'Queso añejo cheese', 1), personal: true };
+    const result = plan([...library.filter((row) => row.id !== 'queso'), photo]);
+    expect(result.retire).toEqual(['banana', 'oats', 'skim']);
+    expect(result.kept).toEqual(['queso']);
   });
 
-  it("keeps the person's own food that happens to have a library name", () => {
+  it("leaves the person's own row with a library name alone, in neither list", () => {
     // Made a week before the library arrived, so the import skipped that name.
     const stamp = at(IMPORTED - 7 * 86_400_000);
-    const own: PhoneFood = { id: 'my-banana', name: 'banana', createdAt: stamp, updatedAt: stamp, imageUri: null };
-    expect(plan([own, ...library.slice(1)])).toEqual(['oats', 'queso', 'skim']);
+    const own: LibraryRow = { id: 'my-banana', name: 'banana', createdAt: stamp, updatedAt: stamp, personal: false };
+    expect(plan([own, ...library.slice(1)])).toEqual({ retire: ['oats', 'queso', 'skim'], kept: [] });
   });
 
-  it('never touches a food the old library did not ship', () => {
+  it('never touches a row the old library did not ship', () => {
     const stamp = at(IMPORTED + 1);
-    const other: PhoneFood = { id: 'kesra', name: 'Kesra', createdAt: stamp, updatedAt: stamp, imageUri: null };
-    expect(plan([other, ...library])).not.toContain('kesra');
+    const other: LibraryRow = { id: 'kesra', name: 'Kesra', createdAt: stamp, updatedAt: stamp, personal: false };
+    const result = plan([other, ...library]);
+    expect(result.retire).not.toContain('kesra');
+    expect(result.kept).not.toContain('kesra');
   });
 
   it('matches names whatever their case or spacing', () => {
-    const shouting = { ...imported('oats', '  OATS ', 3) };
-    expect(plan([shouting])).toEqual(['oats']);
+    expect(plan([imported('oats', '  OATS ', 3)])).toEqual({ retire: ['oats'], kept: [] });
   });
 
   it('takes nothing back from a phone that never had the old library', () => {
-    expect(plan([])).toEqual([]);
+    expect(plan([])).toEqual({ retire: [], kept: [] });
   });
 });

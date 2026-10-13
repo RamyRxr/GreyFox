@@ -83,59 +83,67 @@ export function planLibraryImport({
   };
 }
 
-/** A food on the phone, as `planLibraryRetirement` needs to see it. */
-export interface PhoneFood {
+/**
+ * A food or exercise on the phone, as `planLibraryRetirement` needs to see it.
+ *
+ * `personal` is whatever the person added to it that the library did not:
+ * a photo on a food; photos, clips or links on an exercise.
+ */
+export interface LibraryRow {
   id: string;
   name: string;
   createdAt: string;
   updatedAt: string;
-  imageUri: string | null;
+  personal: boolean;
 }
 
 /**
- * How far apart one import's foods can be. It writes them in one transaction,
+ * How far apart one import's rows can be. It writes them in one transaction,
  * a millisecond apart, so even a thousand of them span about a second.
  */
 const IMPORT_SPAN_MS = 5_000;
 
 /**
- * The foods an earlier library put on this phone that the person never made
- * their own — the ones a new library takes back. Ids, in no order.
+ * What an earlier library put on this phone, split in two: the rows the
+ * person never made their own, which a new library takes back (`retire`), and
+ * the ones they did, which stay (`kept`). Rows the library did not write are in
+ * neither. Ids, in no order.
  *
- * A food is taken back only when **all** of these hold:
+ * A row is taken back only when **all** of these hold:
  *
  * - **The earlier library shipped its name** (`previousNames`).
  * - **The library's import wrote it, not the person.** The import writes every
- *   food within a few seconds, so a food with a library name made at any other
+ *   row within a few seconds, so one with a library name made at any other
  *   time — someone's own "Banana" from before the library — is theirs.
- * - **It was never touched since**: `updated_at` is still `created_at`, and it
- *   has no photo.
- * - **Nothing keeps it** (`keepIds`): not logged in a meal, not in a saved
- *   meal, not pinned. Taking back a food someone ate would break their history.
+ * - **It was never touched since**: `updated_at` is still `created_at`, and
+ *   nothing personal was added to it.
+ * - **Nothing keeps it** (`keepIds`): a food logged in a meal or saved in one,
+ *   an exercise in a workout, a template or the workout in progress, or either
+ *   pinned. Taking back something used would break the history that uses it.
  *
- * Wrong in the other direction is silent too — a hundred foods nobody wanted,
- * still in the picker — but it costs nothing; wrong in this direction deletes
- * something a person chose. So every doubt keeps the food.
+ * Wrong in the other direction is silent too — rows nobody wanted, still in
+ * the picker — but it costs nothing; wrong in this direction deletes something
+ * a person chose. So every doubt keeps the row.
  */
-export function planLibraryRetirement({ previousNames, foods, keepIds }: {
+export function planLibraryRetirement({ previousNames, rows, keepIds }: {
   previousNames: readonly string[];
-  foods: readonly PhoneFood[];
+  rows: readonly LibraryRow[];
   keepIds: ReadonlySet<string>;
-}): string[] {
+}): { retire: string[]; kept: string[] } {
   const shipped = new Set(previousNames.map(nameKey));
-  const candidates = foods.filter((food) => shipped.has(nameKey(food.name)));
-  const window = importWindow(candidates.map((food) => Date.parse(food.createdAt)));
-  if (!window) return [];
+  const candidates = rows.filter((row) => shipped.has(nameKey(row.name)));
+  const window = importWindow(candidates.map((row) => Date.parse(row.createdAt)));
+  if (!window) return { retire: [], kept: [] };
 
-  return candidates
-    .filter((food) => {
-      const at = Date.parse(food.createdAt);
-      return at >= window.from && at <= window.to
-        && food.updatedAt === food.createdAt
-        && food.imageUri === null
-        && !keepIds.has(food.id);
-    })
-    .map((food) => food.id);
+  const retire: string[] = [];
+  const kept: string[] = [];
+  for (const row of candidates) {
+    const at = Date.parse(row.createdAt);
+    if (at < window.from || at > window.to) continue;
+    const untouched = row.updatedAt === row.createdAt && !row.personal && !keepIds.has(row.id);
+    (untouched ? retire : kept).push(row.id);
+  }
+  return { retire, kept };
 }
 
 /** The `IMPORT_SPAN_MS` stretch holding the most of `times`: where the import wrote. */

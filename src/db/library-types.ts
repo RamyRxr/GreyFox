@@ -32,6 +32,17 @@ export interface LibraryExercise {
   /** A measurement option id: 'weight_reps', 'bodyweight' or 'bodyweight_plus'. */
   kind: string;
   equipment: string | null;
+  /** "How to do it": the summary, the numbered steps, then the form tips, one per line. */
+  description: string;
+  /**
+   * Its pictures, as keys of `LIBRARY_IMAGES`, in the order they show: the
+   * start and end of the movement (or a stretch's one pose), then each muscle
+   * it works most.
+   */
+  images: readonly string[];
+  /** The muscles it works most and as helpers, as anatomical slugs — see `lib/muscles.ts`. */
+  primary: readonly string[];
+  secondary: readonly string[];
 }
 
 /**
