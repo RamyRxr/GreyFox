@@ -268,11 +268,15 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
 
         Picking exercises is a step inside starting a session, not somewhere
         you go — and as a full-screen push it covered the workout it was
-        adding to. It takes the height of what is in it: an empty library is a
-        small window, and a long list fills the screen.
+        adding to. Tall, and drawn a screen at a time: the library is hundreds
+        of exercises, and the ticks and pins the rows read are named in
+        `extraData` so a tapped row redraws.
       */}
       <BrowseSheet
         window
+        size="tall"
+        virtualized
+        extraData={[selected, pinnedExerciseIds, lastPerformed, bestSets]}
         visible={surface === 'exercises' && reading === null}
         title="Pick exercises"
         onClose={close}

@@ -21,6 +21,8 @@ interface Props {
   onDelete: () => void;
   /** Drawn over the window — the Undo bar for a delete made inside it. */
   overlay?: ReactNode;
+  /** What the rows read besides the exercise — pins, history — so they redraw when it changes. */
+  extraData?: unknown;
 }
 
 /**
@@ -37,7 +39,7 @@ interface Props {
  * have typed would move under your thumb as you type.
  */
 export function GroupExercisesWindow({
-  visible, group, exercises, renderExercise, onClose, onNew, onDelete, overlay,
+  visible, group, exercises, renderExercise, onClose, onNew, onDelete, overlay, extraData,
 }: Props) {
   const styles = useStyles();
 
@@ -54,6 +56,9 @@ export function GroupExercisesWindow({
       nameText={(exercise) => exercise.name}
       searchText={(exercise) => `${exercise.name} ${exercise.equipment ?? ''}`}
       renderItem={renderExercise}
+      // A group can hold well over a hundred exercises: drawn a screen at a time.
+      virtualized
+      extraData={extraData}
       placeholder="Search exercises"
       emptyHint="No exercise in this group matches that."
       emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}

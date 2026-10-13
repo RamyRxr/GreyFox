@@ -341,6 +341,9 @@ export function TemplateFormSheet({
         title="Choose exercises"
         onClose={() => setChoosing(false)}
         items={exercises}
+        // Hundreds of rows, drawn a screen at a time; a tick redraws its row.
+        virtualized
+        extraData={chosen}
         keyOf={(exercise) => exercise.id}
         nameText={(exercise) => exercise.name}
         searchText={(exercise) =>

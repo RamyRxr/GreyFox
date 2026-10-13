@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, SectionList, Text, View } from 'react-native';
 import { CaretRightIcon, CheckIcon } from 'phosphor-react-native';
 
 import { Button } from '../ui/button';
@@ -86,6 +86,8 @@ export function ExercisePicker({
     [groups, available],
   );
 
+  const sections = byGroup.map(({ group, items }) => ({ key: group.id, title: group.name, data: items }));
+
   const toggle = (id: string) =>
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
@@ -110,72 +112,90 @@ export function ExercisePicker({
           style={[styles.confirm, selected.length === 0 && styles.disabled]}
         />
       }
+      scroll={false}
     >
-      <>
-          {byGroup.length === 0 ? (
-            <EmptyState
-              title={query ? 'Nothing matches' : 'Nothing left to add'}
-              hint={
-                query
-                  ? 'Try a different search.'
-                  : 'Every exercise in your library is already here.'
-              }
-            />
-          ) : (
-            byGroup.map(({ group, items }) => (
-              <View key={group.id} style={styles.section}>
-                <Text style={styles.sectionLabel}>{group.name.toUpperCase()}</Text>
-                {items.map((exercise) => {
-                  const on = selected.includes(exercise.id);
-                  return (
-                    <View key={exercise.id} style={[styles.row, on && styles.rowOn]}>
-                      {/*
-                        Two targets in one row: the box on the left selects, the
-                        rest opens. Selecting and reading are different
-                        intentions and were fighting over the same tap.
-                      */}
-                      <Pressable
-                        onPress={() => toggle(exercise.id)}
-                        hitSlop={8}
-                        style={styles.checkTarget}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: on }}
-                        accessibilityLabel={`Select ${exercise.name}`}
-                      >
-                        <View style={[styles.check, on && styles.checkOn]}>
-                          {on ? (
-                            <CheckIcon size={12} color={colors.onAccent} weight="bold" />
-                          ) : null}
-                        </View>
-                      </Pressable>
+      {/*
+        Drawn a screen at a time. The library is hundreds of exercises, and a
+        window that lays every row out before it appears is a window that
+        freezes on the way in. `extraData` is what redraws a row when its tick
+        changes — the selection lives outside the rows.
+      */}
+      <SectionList
+        sections={sections}
+        extraData={selected}
+        keyExtractor={(exercise) => exercise.id}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => (
+          <Text style={[styles.sectionLabel, section.key !== sections[0]?.key && styles.sectionGap]}>
+            {section.title.toUpperCase()}
+          </Text>
+        )}
+        renderItem={({ item: exercise }) => {
+          const on = selected.includes(exercise.id);
+          return (
+            <View style={[styles.row, on && styles.rowOn]}>
+              {/*
+                Two targets in one row: the box on the left selects, the
+                rest opens. Selecting and reading are different intentions
+                and were fighting over the same tap.
+              */}
+              <Pressable
+                onPress={() => toggle(exercise.id)}
+                hitSlop={8}
+                style={styles.checkTarget}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`Select ${exercise.name}`}
+              >
+                <View style={[styles.check, on && styles.checkOn]}>
+                  {on ? <CheckIcon size={12} color={colors.onAccent} weight="bold" /> : null}
+                </View>
+              </Pressable>
 
-                      <Pressable
-                        style={styles.rowText}
-                        onPress={() => onOpenExercise(exercise.id)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Open ${exercise.name}`}
-                      >
-                        <Text style={styles.rowName}>{exercise.name}</Text>
-                        {exercise.equipment ? (
-                          <Text style={styles.rowSub}>{exercise.equipment}</Text>
-                        ) : null}
-                      </Pressable>
+              <Pressable
+                style={styles.rowText}
+                onPress={() => onOpenExercise(exercise.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${exercise.name}`}
+              >
+                <Text style={styles.rowName}>{exercise.name}</Text>
+                {exercise.equipment ? <Text style={styles.rowSub}>{exercise.equipment}</Text> : null}
+              </Pressable>
 
-                      <CaretRightIcon size={14} color={colors.textFaint} />
-                    </View>
-                  );
-                })}
-              </View>
-            ))
-          )}
-      </>
+              <CaretRightIcon size={14} color={colors.textFaint} />
+            </View>
+          );
+        }}
+        ItemSeparatorComponent={RowGap}
+        ListEmptyComponent={
+          <EmptyState
+            title={query ? 'Nothing matches' : 'Nothing left to add'}
+            hint={query ? 'Try a different search.' : 'Every exercise in your library is already here.'}
+          />
+        }
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={9}
+        removeClippedSubviews
+      />
     </WindowFrame>
   );
 }
 
+/** The gap between two rows, as the list drew it before it was virtualised. */
+function RowGap() {
+  return <View style={{ height: 6 }} />;
+}
+
 const useStyles = makeStyles((t) => ({
-  section: { gap: 6 },
-  sectionLabel: { ...typography.cardLabel, color: t.colors.textMuted },
+  /* What `WindowFrame` gives its own scroll view, for a list that is its own. */
+  list: { padding: t.spacing.lg },
+  sectionLabel: { ...typography.cardLabel, color: t.colors.textMuted, paddingBottom: 6 },
+  sectionGap: { paddingTop: t.spacing.lg },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

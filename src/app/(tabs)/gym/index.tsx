@@ -307,6 +307,10 @@ export default function MuscleGroupsScreen() {
         title="Search exercises"
         onClose={() => setSearching(false)}
         items={exercises}
+        // Hundreds of exercises: drawn a screen at a time. The rows also read
+        // pins and history, so those are named for the list to redraw on.
+        virtualized
+        extraData={[pinnedExerciseIds, lastPerformed, bestSets, thumbnails]}
         keyOf={(exercise) => exercise.id}
         nameText={(exercise) => exercise.name}
         searchText={(exercise) =>

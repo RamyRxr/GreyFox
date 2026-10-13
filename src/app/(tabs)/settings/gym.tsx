@@ -314,6 +314,7 @@ export default function GymSettingsScreen() {
         onNew={() => exerciseForm.show('new')}
         onDelete={() => setConfirmDeleteGroup(groupSheet.subject)}
         overlay={undo.bar}
+        extraData={[pinnedExerciseIds, lastPerformed, bestSets, thumbnails]}
       />
 
       {/*
