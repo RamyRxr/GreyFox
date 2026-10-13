@@ -135,7 +135,8 @@ without a phone.
 | `README.md` | **Project** | The front page on GitHub: what the app is, how to run it, where the docs are. Part of the HQP standard. |
 | `LICENSE` | **Project** | Proprietary license: all rights reserved, the code may be read but not reused. |
 | `.gitignore` | **Project** | The list of files git must never save: `node_modules/`, `android/`, build files (`*.apk`), signing keys, `.env` files, local databases (`*.db`), coverage reports, editor settings, your personal working notes (`prompt*.md`, `tools-explanation.md`) and the bundled design pages. Each block has a comment saying why. It only affects files git is not already tracking — a file committed before its rule was added has to be untracked with `git rm --cached` as well. |
-| `.gitattributes` | **Project** | Marks `.png`/`.jpg` as binary, so git never tries to merge or diff them as text. |
+| `.gitattributes` | **Project** | Marks `.png`/`.jpg`/`.webp` as binary, so git never tries to merge or diff them as text. |
+| `db/` | **Project** | The sources of the starting library, read by `scripts/make-library.mjs`: `200-foods-nutrition.md`, the food table, and `exercises-dataset/` — `exercises.json` (the 643 exercises: names, steps, tips, equipment, muscles), its pictures in `images/flat/` (the start and end of each movement) and `images/muscles/` (one per muscle), and the dataset's licence. Only the pictures the library uses are bundled into the app, about 19 MB of it. |
 | `docs/tools-explanation.md` | **Delete** | Personal notes about the development tools installed on this computer. Nothing to do with the app. Gitignored and untracked, so it stays on your disk but is not in the repository; delete it whenever you like. |
 | `prompts/` | **Delete** | Task briefs written for earlier work sessions (the cardio rebuild, the run alerts). Gitignored and untracked; the work they describe is done. |
 
@@ -207,6 +208,7 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0009_goal_history.sql` | Turns each goal from one number into a **history** of changes, so a past day keeps the goal it had. Copies the old goals across before dropping the old columns. |
 | `0010_cardio_kinds.sql` | Gives each cardio activity a *kind* (walking, running, trail, cycling) for the calorie model, and gives each GPS point its moving time and segment. |
 | `0011_last_backup_at.sql` | Adds `settings.last_backup_at`, the date of the last export. |
+| `0015_exercise_muscles.sql` | Adds `exercises.primary_muscles` and `exercises.secondary_muscles`, the muscles each exercise works, for the "Muscles worked" map. Empty on every existing exercise until the starting library fills them in. |
 | `0014_starting_library.sql` | Adds `settings.library_version` (0), which says which starting library a phone has been given. 0 on every existing phone, so each is given the library once on its next launch. |
 | `0013_daily_reminder.sql` | Adds `settings.reminder_enabled` (off) and `settings.reminder_minutes` (1200, which is 20:00) for the daily log reminder. Off on every existing phone, so nobody starts getting notifications after an update. |
 | `0012_readable_names.sql` | Adds a copy of the name beside every id that points at a named row (`hour_entries.category_name`, `meal_items.food_name`, …) so an exported backup is readable in any SQLite viewer, plus the 44 **triggers** that keep those copies right: the database fills a copy when a row is written and rewrites every copy on a rename, so the app never has to. See `docs/data-model.md` → "Names copied for reading". |
@@ -245,7 +247,7 @@ Not in the app. What was written while building it.
 | File | Label | What it is |
 |---|---|---|
 | `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
-| `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the two tables in `db/` — `200-foods-nutrition.md` and `50-gym-exercises.md` — and writes `src/db/library-data.ts`, the starting library a fresh install opens with. Columns are found by their header, and anything it cannot read stops it with the line number. Run it whenever either file changes. |
+| `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the food table `db/200-foods-nutrition.md` and the exercise dataset `db/exercises-dataset/`, and writes `src/db/library-data.ts` — the starting library a fresh install opens with — and `src/db/library-images.ts`, one `require` per picture it uses. Exercises are filed into the app's groups, given a measurement kind, steps written as numbered lines, and their pictures (the movement, then each main muscle). Anything it cannot read stops it and says where. Run it whenever a source changes. |
 | `make-test-data.mjs` | **Project** | Writes `greyfox-test-data.db`, a backup holding eight weeks of believable data — hours, foods, meals, workouts, cardio sessions with routes, weights, to-dos — to import on a phone for testing or screenshots (Settings → Backup → Import, then reopen the app). It builds the file by running every migration in `drizzle/`, so it always matches the current schema. `--end`, `--weeks` and `--out` change what it writes. Needs only Node. |
 | `make-icons.mjs` | **Project** | Draws every app icon in `assets/images/` from the fox in `logo.tsx` (see [§5](#5--assets)). Run it only after changing the logo or its colours: `npm install --no-save @resvg/resvg-js`, then `node scripts/make-icons.mjs`. `--no-save` installs the SVG renderer for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
 
@@ -402,7 +404,7 @@ app they are in.
 | `logo.tsx` | The GreyFox logo mark (optionally with the name). |
 | `window-frame.tsx` | **The standard window**: title, subtitle, close X, scrolling body, pinned footer for Save/Cancel, and four sizes (`fit`, `tall`, `large`, `full`). Rises above the keyboard. A tap on the backdrop does *not* close it, so a stray tap never throws away typing. |
 | `sheet-frame.tsx` | The other shell: a full-screen page with a back caret, for places you *go* rather than things you do. Can also render without its own modal, so one surface can be a window in Settings and a whole page elsewhere, and can hand its scrolling to a list inside it. |
-| `browse-sheet.tsx` | "See all": the whole list of something (foods, meals, exercises) with a search bar over it. Search matches words in any order, ignoring case and accents, best matches first. `virtualized` draws only the rows on screen, for the thousand-food library. |
+| `browse-sheet.tsx` | "See all": the whole list of something (foods, meals, exercises) with a search bar over it. Search matches words in any order, ignoring case and accents, best matches first. `virtualized` draws only the rows on screen, for the 200 foods and 643 exercises. |
 | `period-nav.tsx` | The Day/Week/Month/Year switch together with ‹ › arrows to step through history and a "back to now" button. |
 | `liquid-tab-bar.tsx` | The bottom tab bar: a disc that slides with your swipe and a curved cut in the bar's edge that follows it (the "liquid" effect). |
 | `stack-options.ts` | The shared settings for every stack (no built-in header — the app draws its own — a slide-from-right animation, the page background) and the navigation theme. Without the theme, React Navigation painted a white flash between screens. |
@@ -451,7 +453,7 @@ app they are in.
 | `body-weight-card.tsx` | Your weight for the day (and height), with the trend since the last weigh-in. Weight is on Today because bodyweight exercises need it to count volume. |
 | `category-picker.tsx` | "Which muscle group?" — asked before a new exercise is created, with a way to add a new group. |
 | `celebration.tsx` | The personal-record moment: a burst and a gold pulse when you beat your best weight. Closes itself. |
-| `pinned-groups.tsx` | A list split into a pinned half and the rest, each under a labelled rule, both always shown (an empty half says how to fill it). One flat keyed list, so a pinned card visibly travels between the halves instead of being remounted. |
+| `pinned-groups.tsx` | A list split into a pinned half and the rest, each under a labelled rule, both always shown (an empty half says how to fill it). One flat keyed list, so a pinned card visibly travels between the halves instead of being remounted. The cards already there when the page opens do not each fade in — 142 fades at once made React Native abort the app (see the comment in the file). |
 
 ### `food/` — nutrition windows
 
@@ -477,19 +479,20 @@ app they are in.
 | `exercise-card.tsx` | One exercise in a list: photo, name, what you did last time, your best set (only when it beats last time), and pin/edit/delete. Also exports `ExerciseCardHead` — the photo, name and equipment both exercise cards lead with. |
 | `library-exercise-card.tsx` | One exercise in a muscle group's library: the same head as `exercise-card.tsx`, then the heaviest load and the best set as pills, and a "Details" link that becomes pin/edit/archive in edit mode. |
 | `exercise-detail-page.tsx` | One exercise as a whole page (used by both the Gym tab and Today routes). |
-| `exercise-detail-sheet.tsx` | The exercise's content: media, the user's own "How to do it" points (nothing is added to them), records, history by day. Records are always calculated from the sets, never stored. |
+| `exercise-detail-sheet.tsx` | The exercise's content: records, the "Muscles worked" map, the "How to do it" points (a numbered step shows its number instead of a dot), media, history by day. Records are always calculated from the sets, never stored. |
 | `exercise-detail-host.tsx` | Opens the detail window from just an exercise id — it gathers the eleven values the sheet needs — and owns the past-session window its history rows open, so every screen that shows the window gets working history rows. |
 | `exercise-form-sheet.tsx` | Add or edit an exercise in a window. |
 | `exercise-form-fields.tsx` | The form's fields (name, group, measurement kind, equipment, cues, links, media), separated so both the form window and edit-in-place can use them. |
 | `exercise-form-host.tsx` | Opens the form from an id, and waits until the exercise has loaded before mounting it (otherwise Edit opened blank). |
 | `use-exercise-form.ts` | The form's state without the form: every field's draft value and whether it can be saved. |
 | `exercise-form-values.ts` | The TypeScript shape of what the form produces. |
-| `exercise-picker.tsx` | Pick several exercises from the library at once (to add to a workout or template). |
+| `exercise-picker.tsx` | Pick several exercises from the library at once (to add to a template), under a heading per muscle group. A section list, so only what is on screen is drawn. |
+| `muscle-map.tsx` | "Muscles worked": a front and a back figure with the main muscles in the accent and the helpers lighter, and their names below. Drawn with `react-native-body-highlighter` (SVG), every part coloured from the theme; `lib/muscles.ts` decides where each muscle goes. |
 | `muscle-group-grid.tsx` | Every muscle group, two per row, with up/down buttons to reorder and an "Add group" cell. |
 | `group-exercises-window.tsx` | One muscle group's exercises in a searchable window, with "add an exercise" beside the search and a delete button that asks first. Opened from a tile in Gym settings. |
 | `rest-timer-setting.tsx` | The default rest between sets, as one row with a stepper (in fives, up to an hour). |
 | `delete-group-notice.tsx` | The one question asked before a muscle group is removed. |
-| `media-manager.tsx` | An exercise's photos and clips, with empty slots that are themselves the way to add one. Opens the phone's photo library. |
+| `media-manager.tsx` | An exercise's photos and clips, with empty slots that are themselves the way to add one. Opens the phone's photo library. A starting-library picture shows and can be removed like any other. |
 | `media-viewer.tsx` | One photo or clip shown large enough to actually see. |
 | `set-card.tsx` | In the set logger: one set as a card — reps and load boxes, drop sets, repeat last numbers, remove. |
 | `mark-panel.tsx` | The two record panels at the top of the set logger ("what to beat"). |
@@ -504,7 +507,7 @@ app they are in.
 | `use-template-deletes.ts` | Deleting a template, or taking an exercise out of one, with five seconds to undo it. Gym settings, the Gym tab's template window and the workout builder all delete through it, so none of them can do it without the Undo. |
 | `workout-start-screen.tsx` | Today's workout before any exercise is added: start empty, from a template, or pick exercises. |
 | `workout-builder-host.tsx` | Every way of putting exercises into today's workout (picker, templates, new exercise), in one place. |
-| `to-points.ts` | Splits an exercise's cue text into the separate points it was written as. |
+| `to-points.ts` | Splits an exercise's cue text into the separate points it was written as, keeping a line's own step number (`1. …`) as its marker. |
 
 ### `cardio/` — recording and reviewing cardio
 
@@ -577,6 +580,7 @@ components that show the data.
 |---|---|
 | `index.ts` | The barrel: re-exports the hooks below, so screens import from `@/features/gym`. |
 | `library.ts` | Muscle groups, exercises (all, live, by group, one), exercise counts, measurement kinds and `measurementBasis` (which of the three arithmetic shapes a kind follows), media and thumbnails, and their writes (add/rename/move/delete a group, add a measurement kind, add/remove media). |
+| `media-source.ts` | What an image shows for one of an exercise's pictures: a file someone added, or a starting-library picture built into the app (`library:<key>`). Passes a library picture as its bare address so `expo-image` decodes it at the size of its box — a 512 px picture in a 40 px thumbnail, not 1 MB of pixels per card. |
 | `templates.ts` | Workout templates and their actions: save one from the form, delete/restore, add/remove one exercise. |
 | `session.ts` | The workout **in progress**: `useWorkout`, `useWorkoutEntry(exerciseId)` and `useGymActions` — start from a template, add/remove exercises, change sets and notes, mark an exercise done, start/pause/resume the clock, cancel, finish (plus the exercise-library writes). The session lives in memory (`stores/workout.ts`) until Finish writes it to the database. |
 | `entry.ts` | Helpers for one exercise in the session: turn typed drafts into real sets (`toWorkoutSets`), empty set/part factories, "is this exercise done", and a one-line summary. |
@@ -618,10 +622,11 @@ it has more files.
 | `write.ts` | `guard()` — wraps a write so a failure shows "That did not save" instead of crashing the app and losing the typed value. |
 | `dated-write.ts` | The rule behind every "one value per day" write: `datedWrite` decides between *ignore*, *clear*, *revive* and *insert*; `targetWrite` does the same for setting a goal from a day onward (refuses a past day, removes a change that repeats the previous goal). Only the decision is shared; each repository writes its own SQL. |
 | `seed.ts` | **The first-run seed**: what a fresh install starts with — hours categories Dev, Gym, Sleep; nutrition fields Kcal, Protein, Carbs, Fat; seven muscle groups; the three measurement kinds (kg, Bodyweight, Bodyweight + kg); four activities (Walking, Running, Trail running, Cycling). Runs once, in one transaction, guarded by `settings.seeded_at`, then hands over to the starting library. No templates and no goals, because those are yours. |
-| `library.ts` | **The starting library**: puts the 200 foods and 50 exercises onto a phone once per version — a fresh install straight after the seed, a phone that had the app on its next launch — guarded by `settings.library_version` (now 2). Adds only names the phone does not already have, creates Fiber and Sugar hidden from Today, and on a phone that had version 1 takes back the old 1,000 foods nobody used. One transaction. |
-| `library-data.ts` | The library itself, **generated** by `scripts/make-library.mjs` from the tables in `db/`. Never edited by hand. |
+| `library.ts` | **The starting library**: puts the 200 foods and 643 exercises onto a phone once per version — a fresh install straight after the seed, a phone that had the app on its next launch — guarded by `settings.library_version` (now 3). Adds only names the phone does not already have, creates Fiber and Sugar and the new muscle groups, and writes each exercise's steps, muscles and pictures. On a phone with an earlier version it takes back that library's rows nobody used, and fills in the old exercises that stay — muscles always, a description or pictures only where there were none. One transaction. |
+| `library-data.ts` | The library itself, **generated** by `scripts/make-library.mjs` from the sources in `db/`. Never edited by hand. |
+| `library-images.ts` | Every picture the library uses, as one `require` per file so Metro bundles it into the app — **generated** alongside `library-data.ts`. Never edited by hand. |
 | `library-types.ts` | The shapes of the library's foods and exercises, and which nutrition field each value column belongs to. |
-| `library-v1-names.ts` | The names of the 1,000 foods version 1 put on phones, **frozen**: version 2 needs them to recognise which foods to take back. Never edited. |
+| `library-v1-names.ts` | The names of the 1,000 foods and 50 exercises version 1 put on phones, **frozen**: later versions need them to recognise what to take back. Each old exercise is paired with the name the library ships it as now (`Deadlift` → `Barbell Deadlift`), so one that stays is not given a twin. Never edited. |
 | `migrations.d.ts` | Tells TypeScript what `drizzle/migrations.js` and `.sql` imports look like, so the migration import is type-checked too. |
 
 ### Backup and restore
@@ -705,7 +710,9 @@ in `lib/__tests__/` that runs in Node in seconds.
 | `volume.ts` | Training volume: reps × load, where the **load** of a pull-up is your body weight on that day and a weighted dip is your body weight plus the belt (hence the weight log). Also the weight in force on a date, a set's load, and the heaviest set. |
 | `search.ts` | Searching a list by name: every word typed must appear, in any order, ignoring case and accents ("cheddar cheese" finds "Cheese, cheddar"), and the best matches come first — names that start with what you typed, then words that do. |
 | `food-picking.ts` | The order the food picker opens in: foods by the day they were last eaten (not the day logged), and pinned → recent → the rest. |
-| `library-import.ts` | What the starting library adds to a phone, decided by name before anything is written: foods, exercises, fields and groups the phone does not already have, each once. And `planLibraryRetirement`: which foods an earlier library put there that nobody used, logged, pinned, edited or photographed — the ones a new version takes back. |
+| `library-import.ts` | What the starting library adds to a phone, decided by name before anything is written: foods, exercises, fields and groups the phone does not already have, each once. And `planLibraryRetirement`: which foods or exercises an earlier library put there that nobody used, logged, pinned, edited or photographed — the ones a new version takes back. |
+| `muscles.ts` | The muscles an exercise can name, each with the word a lifter uses (`pectoralis_major` is "Chest") and the region of the body map it is drawn on, plus how the map colours a region (main beats helper) and how a list of muscles is stored. |
+| `library-media.ts` | The one place that tells a starting-library picture (`library:<key>`) from a file someone added — so a library picture is never copied, deleted as a file, or packed into a backup. |
 | `reminder.ts` | The reminder's time as numbers: the 20:00 default, the quarter-hour step, and minutes after midnight turned into the hour and minute the notification is scheduled at (wrapping round the clock rather than producing an hour of 24). |
 | `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
 | `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |
@@ -784,13 +791,14 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **43 test files, 747 tests.**
+not the look of the screens. Today: **47 test files, 770 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (30 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
-| `src/db/__tests__/` (11 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on. |
+| `src/lib/__tests__/` (32 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, the muscle map's placement, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/db/__tests__/` (12 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
+| `src/components/gym/__tests__/to-points.test.ts` | Splitting cue text into points, and keeping a step's own number as its marker. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |
 
 **How to add one:** put a file ending in `.test.ts` inside a `__tests__`

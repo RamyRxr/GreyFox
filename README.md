@@ -38,7 +38,7 @@ Five tabs, four data domains.
 - **Cardio** — record a walk, run or ride with the phone's GPS: time, distance, pace and route, drawn live on a map and kept afterwards. Recording carries on with the screen off and when its window is closed, comes back paused rather than lost if the app is killed, and announces each kilometre and a reached target out loud. Sessions, a week strip, per-activity history and charts; calories from a MET model per kind of activity. Pace is always derived, never stored.
 - **Settings** — light, dark or follow the system, colours, targets, graph visibility, templates, muscle-group order, the food and meal libraries, cardio activities, and backup.
 
-A fresh install seeds a sensible default setup — three starter hour categories, the four standard nutrition fields, seven muscle groups, three ways of measuring an exercise, and four activities (Walking, Running, Trail running, Cycling) — so it is usable before you configure anything. It seeds no exercises and no targets, because those are yours.
+A fresh install seeds a sensible default setup — three starter hour categories, the four standard nutrition fields, seven muscle groups, three ways of measuring an exercise, and four activities (Walking, Running, Trail running, Cycling) — so it is usable before you configure anything. It also comes with a starting library: 200 everyday foods with their values per 100 g, and 643 exercises in eleven groups, each with how to do it, the muscles it works and pictures of the movement. It sets no targets, because those are yours.
 
 ---
 

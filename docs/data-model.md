@@ -113,7 +113,7 @@ seeded_at             TEXT      -- nullable; guards the first-run seed
 last_backup_at        TEXT      -- nullable; ISO timestamp of the last export (0011)
 reminder_enabled      INTEGER   -- 0/1, default 0: the daily log reminder (0013)
 reminder_minutes      INTEGER   -- default 1200 (20:00), minutes after midnight (0013)
-library_version       INTEGER   -- default 0: which starting library this phone has been given (0014); 2 since 2026-10-12
+library_version       INTEGER   -- default 0: which starting library this phone has been given (0014); 3 since 2026-10-13
 ```
 
 `last_backup_at` is written by the export, into the live row **and into the
@@ -241,13 +241,17 @@ place:
 
 ### The starting library — 2026-10-03
 
-A fresh install opens with **200 foods** — the ones eaten most in Algeria, values per 100 g, from `db/200-foods-nutrition.md` — and **50 exercises** (from `db/50-gym-exercises.md`). `scripts/make-library.mjs` turns the two tables into `src/db/library-data.ts`; edit the Markdown and run `npm run make:library`, never the generated file.
+A fresh install opens with **200 foods** — the ones eaten most in Algeria, values per 100 g, from `db/200-foods-nutrition.md` — and **643 exercises** in eleven groups, from the exercise dataset in `db/exercises-dataset/` (`exercises.json` and its pictures). `scripts/make-library.mjs` turns them into `src/db/library-data.ts` and `src/db/library-images.ts`; change the sources and run `npm run make:library`, never the generated files.
+
+Each exercise arrives with how to do it (a one-line summary, numbered steps, then tips), its equipment, the muscles it works — main and helpers, see `exercises` — and its pictures as `exercise_media` rows: the start and end of the movement (or the one position, for a hold or a stretch), then a picture of each main muscle the dataset has one for. The dataset's body parts become the groups: the seven a fresh install already had, plus **Core**, **Full body**, **Stretching** and **Cardio**, created by the import when missing. The measurement follows the dataset: the weighted dip and pull-up are `bodyweight_plus`, stretches, cardio and whatever the dataset marks as bodyweight are `bodyweight`, and the rest `weight_reps`.
 
 They are written by `db/library.ts`, not by the first-run seed, because they also reach phones that had the app before: `settings.library_version` says which version a phone has, and a phone below the one the build ships is given the library once, at its next launch.
 
 **It adds by name.** A food or exercise whose name the phone already has — ignoring case and spacing — is left alone, so nobody gains a second "Banana" and nothing a person wrote is changed. A food value the table has no figure for (`–`) is no row, not a 0. **Fiber** and **Sugar** are created if missing, hidden from Today and from Graphs, so Today keeps its four boxes while every food carries all six values. Rows are written a millisecond apart, so the library reads back in the file's order.
 
-**Versions.** **1** (2026-10-04) was 1,000 foods from a USDA table; **2** (2026-10-12) replaced them with the 200. A phone moving from 1 to 2 has the version-1 foods taken back — soft-deleted, like the trash can — but only those the import wrote (created inside the few seconds it ran, so a person's own food with a library name is theirs), never edited, with no photo, and not logged in a meal, saved in one, or pinned. Every doubt keeps the food. The version-1 names are frozen in `src/db/library-v1-names.ts`; the decision is `planLibraryRetirement` in `lib/library-import.ts`, with tests.
+**Versions.** **1** (2026-10-04) was 1,000 foods from a USDA table and the 50 exercises; **2** (2026-10-12) replaced the foods with the 200; **3** (2026-10-13) replaced the 50 exercises with the 643. A phone moving up has the earlier library's rows taken back — soft-deleted, like the trash can — but only those the import wrote (created inside the few seconds it ran, so a person's own row with a library name is theirs), never edited, with no photo or link of their own, and not in use: a food logged in a meal, saved in one, or pinned; an exercise in any workout, any template, the workout being built, or pinned. Every doubt keeps the row. The earlier names are frozen in `src/db/library-v1-names.ts`; the decision is `planLibraryRetirement` in `lib/library-import.ts`, with tests.
+
+**An old exercise that stays is filled in, not duplicated.** Eighteen of the fifty ship in the new library under another name — `Deadlift` is `Barbell Deadlift`, `Dips` is `Chest Dips` — so `library-v1-names.ts` pairs each old name with the one it ships as, and a kept `Deadlift` stops the import adding a `Barbell Deadlift` beside it. The kept row gains its muscles; a description or equipment only where it had none, so cues a person wrote are never touched; and the library's pictures only if it has no picture of its own.
 
 ### `foods`
 
@@ -364,7 +368,7 @@ Seeded with seven rows: Chest, Back, Biceps, Triceps, Shoulders, Forearms, Legs.
 
 ### `exercises`
 
-The library. **Starts with the 50 exercises of the starting library** (2026-10-03), built from `db/50-gym-exercises.md` — see "The starting library" below. It used to start empty, on the grounds that a starter library is someone else's plan; a common fifty, filed by muscle group, turned out to be a running start rather than clutter.
+The library. **Starts with the 643 exercises of the starting library** (version 3, 2026-10-13) — see "The starting library" above. It used to start empty, on the grounds that a starter library is someone else's plan; a common fifty, filed by muscle group, turned out to be a running start rather than clutter, and the fifty became 643 once each could come with pictures and steps.
 
 ```
 name                TEXT   NOT NULL   -- 'Weighted Dips'
@@ -373,7 +377,11 @@ description         TEXT              -- 'Lean forward, elbows ~45°...'
 equipment           TEXT              -- 'Bodyweight + belt', 'Barbell'
 measurement_kind    TEXT   NOT NULL   -- see below
 archived_at         TEXT
+primary_muscles     TEXT              -- 'gluteus_maximus,quadriceps' (0015)
+secondary_muscles   TEXT              -- 'hamstrings,erector_spinae' (0015)
 ```
+
+**`primary_muscles` / `secondary_muscles`** (0015, 2026-10-13) are the muscles the exercise works most and the ones that help, as comma-separated anatomical names. They draw the "Muscles worked" map on the exercise's page — main muscles in the accent, helpers lighter — and `lib/muscles.ts` decides where each one sits on the figure and what it is called (`pectoralis_major` is "Chest"). Comma-separated text rather than a child table because they are only ever read whole, with the exercise, and never queried by muscle. `null` on an exercise someone made themselves, which simply shows no map.
 
 `equipment` and `measurement_kind` are both new — `exercise-new` has a field for each.
 
@@ -399,6 +407,8 @@ sort_order    INTEGER   NOT NULL
 ```
 
 **`filename` is relative, never an absolute path.** This is native-specific and it will bite otherwise. The image picker returns a *temporary* URI the OS is free to purge, so the file must be copied into the app's permanent document directory first. And iOS changes the app's container path between updates, so an absolute path silently breaks every image after an app update. Store the filename only; resolve the full path at render time from the document directory.
+
+**Or `library:<key>`, for a starting-library picture** (2026-10-13). Those pictures are built into the app, so there is no file to copy and none on the phone: the row names the bundled image (`library:flat/bench-press-start`), `features/gym/media-source.ts` resolves it, and removing it soft-deletes the row without touching any file. A backup carries the row and not the picture, which every install already has. `lib/library-media.ts` is the one place that tells the two kinds apart.
 
 ### `workout_templates` and `workout_template_exercises`
 
