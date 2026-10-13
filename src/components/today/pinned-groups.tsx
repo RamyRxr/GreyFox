@@ -1,6 +1,6 @@
 import { Fragment, ReactNode } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 import { PushPinIcon } from 'phosphor-react-native';
 
 import { CARD_MOTION } from '../layout/card-motion';
@@ -96,7 +96,21 @@ export function PinnedGroups<T extends { id: string }>({
       : []),
   ];
 
-  return <View style={styles.list}>{rows}</View>;
+  /*
+    The cards already on the list when the page opens arrive with the page,
+    not one by one. Each card fades in as it mounts, which is right for a card
+    that joins a list you are looking at — and fatal for the whole list at once.
+    A group of 142 exercises started 142 fades together; every frame of them
+    is a commit from the UI thread, and React's own commit of a tree that size
+    kept losing the race to them until React Native gave up after 1,024 tries
+    and aborted the app. `skipEntering` applies only to what is here when the
+    list first mounts, so a card added later still fades in.
+  */
+  return (
+    <LayoutAnimationConfig skipEntering>
+      <View style={styles.list}>{rows}</View>
+    </LayoutAnimationConfig>
+  );
 }
 
 /** The line standing in for an empty half. */
