@@ -111,7 +111,12 @@ export async function prepareAlerts(): Promise<boolean> {
         name: 'Run alerts',
         description: 'Each kilometre, and a reached target, while a cardio session records.',
         importance: Notifications.AndroidImportance.HIGH,
-        sound: 'default',
+        /*
+          No `sound`: a channel without one already plays the phone's default
+          notification sound. Given 'default', Android looks for a sound file of
+          that name, logs an error when there is none, and only then falls back
+          to the same default.
+        */
         enableVibrate: true,
         vibrationPattern: VIBRATION,
         lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
