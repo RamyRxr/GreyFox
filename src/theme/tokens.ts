@@ -48,12 +48,19 @@ const darkPalette = {
     Neutral ramp — higher number is darker, matching the prototype's usage.
     The semantic names below are what components should use; these are here
     because a handful of places need a step between two of them.
+
+    500 and 600 are `textMuted` and `textFaint`, and both were lifted on
+    2026-10-14 (from #828ca3 and #6b7589). Small text needs 4.5:1, and they
+    gave 4.13:1 and 3.00:1 on a window — `textFaint` failed on every ground,
+    3.63:1 even on a card. Each moved toward the heading colour only as far as
+    clearing 4.5:1 on all four grounds takes, so the ramp keeps its hue and
+    its order; the theme tests hold the line.
   */
   neutral200: '#e8ebf2',
   neutral300: '#c3cad8',
   neutral400: '#a6afc2',
-  neutral500: '#828ca3',
-  neutral600: '#6b7589',
+  neutral500: '#99a2b5',
+  neutral600: '#8c95a5',
   neutral700: '#464f63',
   neutral800: '#2b3242',
 
@@ -65,7 +72,7 @@ const darkPalette = {
    * The accent as a **large fill** rather than as text or a line.
    *
    * Equal to `accent` in dark, and that is not an oversight — it is the token
-   * light mode needs. There, `#00679f` is the only azure readable as a word
+   * light mode needs. There, `#006199` is the only azure readable as a word
    * and `#00a1f1` the only one right as a 40px disc, and the two are not
    * interchangeable. Naming the job now means Phase 2 changes a value rather
    * than hunting for every filled shape.
@@ -97,10 +104,17 @@ const darkPalette = {
    *
    * A third meaning needed a third colour: purple is active/selected and gold
    * is achieved, so neither could also mean "today" without carrying two jobs.
-   * It is data-palette slot 1, which is the one reserved colour that is
+   * It is the blue of data-palette slot 1, which is the one reserved colour
    * allowed to be a hue from that set — nothing plots "today" as a series.
+   *
+   * **Two tokens, like `accent` and `accentFill`.** `today` is for what has to
+   * be read — the day number, the ring, the "back to today" label and arrow —
+   * and is slot 1 lifted to clear 4.5:1 on every ground (slot 1 itself is
+   * 3.83:1 on a window). `todayFill` is slot 1 unchanged, for a filled bar,
+   * where contrast with text is not the question.
    */
-  today: '#3987e5',
+  today: '#5397e8',
+  todayFill: '#3987e5',
 
   /** A wash for the selected day, light enough to keep the number legible. */
   selectedWash: 'rgba(255,255,255,0.13)',
@@ -178,8 +192,9 @@ export type Colors = { [K in keyof typeof darkColors]: string };
  * **The two azures are not interchangeable and this is the easiest thing here
  * to get wrong.** `accentFill` (`#00a1f1`) is 2.3:1 against the ground — fine
  * as a 40px disc, unreadable as a word or a 2px line. Anything text-sized
- * takes `accent` (`#00679f`). Anything filled takes `accentFill`, with
+ * takes `accent` (`#006199`). Anything filled takes `accentFill`, with
  * `#000031` on top of it, which is why `onAccent` differs from dark's.
+ * `today` and `todayFill` are the same pair, for the same reason.
  *
  * The ground is `#dee8ef` rather than white on purpose: that is what makes an
  * `#e7fcff` card lift without a shadow doing all the work.
@@ -216,17 +231,30 @@ export const lightColors: Colors = Object.freeze({
   neutral700: '#5c87a6',
   neutral800: '#7ba3c0',
 
-  accent: '#00679f',
+  /*
+    `accent` and `gold` were each a shade lighter before 2026-10-14 (#00679f,
+    #8a5a00): as words on `inset` they gave 4.28:1 and 4.15:1, under the 4.5:1
+    small text needs. Darkened toward the heading navy and black only as far
+    as clearing it takes.
+  */
+  accent: '#006199',
   accentBright: '#0090d8',
   accentMuted: 'rgba(0,161,241,0.14)',
   accentFill: '#00a1f1',
   accentDeep: '#00a1f1',
 
-  gold: '#8a5a00',
+  gold: '#805400',
   goldBright: '#a86e00',
-  goldMuted: 'rgba(138,90,0,0.12)',
+  goldMuted: 'rgba(128,84,0,0.12)',
 
-  today: '#00a1f1',
+  /*
+    `today` was the fill azure, and it was drawn as words: the day number in
+    every week strip, the "back to today" label and its arrow, all at 2.0–2.8:1
+    — the exact mistake the note above warns about for `accent`. Now the
+    readable azure for those, and `todayFill` keeps the bright one for a bar.
+  */
+  today: '#005fa3',
+  todayFill: '#00a1f1',
   selectedWash: 'rgba(0,0,49,0.10)',
   warm: '#b3003c',
 

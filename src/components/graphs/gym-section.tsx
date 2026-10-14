@@ -30,7 +30,7 @@ export function GymSection({
   const exerciseBars = data.gym.map((day, index) => ({
     value: day.exercises,
     label: labels[index],
-    frontColor: day.exercises === 0 ? colors.inset : colors.today,
+    frontColor: day.exercises === 0 ? colors.inset : colors.todayFill,
   }));
 
   // Counted over the period's dates, not added up from the bars — see

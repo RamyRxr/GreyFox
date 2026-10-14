@@ -113,24 +113,41 @@ function lightness(colour: string, ground: string): number {
 }
 
 const RAMPS = [['dark', darkColors], ['light', lightColors]] as const;
-const GROUNDS = ['bg', 'surface', 'inset'] as const;
+
+/** Every token a style uses as `color:` — the colours the app writes words in. */
+const TEXT_TOKENS = [
+  'text', 'textSecondary', 'textMuted', 'textFaint', 'accent', 'gold', 'warm', 'today',
+] as const;
+/** Every ground text sits on: the page, a card, a recessed cell, and a window. */
+const TEXT_GROUNDS = ['bg', 'surface', 'inset', 'raised'] as const;
 
 describe('tokens that have to stay readable', () => {
   /*
-    `textFaint` is the quietest thing the app is allowed to write words in,
-    and three styles had reached past it into `neutral700` instead — a raw
-    ramp step, which lands between 1.8:1 and 2.4:1 on these grounds and is
-    not a text colour in either scheme.
+    WCAG's 4.5:1 for normal-size text, for every word-colour on every ground,
+    in both schemes.
 
-    3:1 rather than 4.5:1 because that is what the *dark* ramp actually
-    gives (3.63:1 on a card) and dark is the mode that has been looked at.
-    The bar is here to catch a token sliding below usable, not to relitigate
-    a ramp nobody has complained about.
+    This used to hold only `textFaint`, and only to 3:1 — chosen because that
+    is what the dark ramp gave (3.63:1 on a card), so the bar fitted the
+    colour rather than the reader. Measured properly it was failing far more
+    widely: `textFaint` on every dark ground, `textMuted` and `today` on a
+    dark window, light `accent` and `gold` on `inset`, and light `today` —
+    the fill azure, drawn as the day number — at 2.0:1. Each was moved only
+    as far as clearing this takes (2026-10-14).
+
+    The *Fill* tokens are left out on purpose: they are for shapes, and
+    `onAccent` is checked against the fill it sits on instead.
   */
-  test.each(RAMPS)('%s: textFaint clears 3:1 on every ground', (_name, ramp) => {
-    for (const ground of GROUNDS) {
-      expect(contrast(ramp.textFaint, ramp[ground])).toBeGreaterThanOrEqual(3);
-    }
+  test.each(RAMPS)('%s: every text colour clears 4.5:1 on every ground', (_name, ramp) => {
+    // Collected rather than asserted one by one, so a failure names every pair at once.
+    const failing = TEXT_TOKENS.flatMap((token) => TEXT_GROUNDS
+      .map((ground) => ({ token, ground, ratio: contrast(ramp[token], ramp[ground]) }))
+      .filter(({ ratio }) => ratio < 4.5)
+      .map(({ token: name, ground, ratio }) => `${name} on ${ground}: ${ratio.toFixed(2)}:1`));
+    expect(failing).toEqual([]);
+  });
+
+  test.each(RAMPS)('%s: text on an accent fill clears 4.5:1', (_name, ramp) => {
+    expect(contrast(ramp.onAccent, ramp.accentFill)).toBeGreaterThanOrEqual(4.5);
   });
 
   test.each(RAMPS)('%s: textMuted is louder than textFaint', (_name, ramp) => {

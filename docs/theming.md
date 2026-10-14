@@ -46,8 +46,8 @@ means one of four things; colour in a chart means identity and nothing else.**
 | `edgeHighlight` | `rgba(255,255,255,0.05)` | the lit top edge of a raised surface |
 | `text` | `#e8ebf2` | headings and figures |
 | `textSecondary` | `#a6afc2` | body |
-| `textMuted` | `#828ca3` | captions |
-| `textFaint` | `#6b7589` | hints, axis labels |
+| `textMuted` | `#99a2b5` | captions |
+| `textFaint` | `#8c95a5` | hints, axis labels |
 | `accent` | `#9384f7` | active · in progress · selected |
 | `accentBright` | `#b3a8fa` | hover, links |
 | `accentMuted` | `rgba(147,132,247,0.16)` | accent fills behind text |
@@ -55,7 +55,8 @@ means one of four things; colour in a chart means identity and nothing else.**
 | `gold` | `#e3b55f` | achievement — streak, PR, milestone |
 | `goldMuted` | `rgba(227,181,95,0.14)` | achievement fills |
 | `warm` | `#f2657e` | destructive — discard, delete |
-| `today` | `#3987e5` | "this is the current day" |
+| `today` | `#5397e8` | "this is the current day" — the day number, its ring, the back-to-today label |
+| `todayFill` | `#3987e5` | the same blue as a **filled shape** (data slot 1) |
 
 Four elevation steps — `inset` → `bg` → `surface` → `raised` — lifted by the
 top edge and a two-layer shadow (`0 1px 2px rgba(0,0,0,.45)`, `0 10px 28px
@@ -71,23 +72,26 @@ as a box; a shadow reads as lift.
 | `inset` | `#cbdae6` | recessed cells — a step *below* the ground, so it reads on the page as well as on a card |
 | `raised` | `#f4feff` + shadow | sheets and windows; near white already, so it lifts by going whiter |
 | `barTrack` | `#cbdae6` | the split bar's empty track — the same as `inset` |
-| `divider` | `#94b8d2` | every line, and the full outline on a card |
+| `divider` | `#7ba3c0` | every line, and the full outline on a card |
 | `text` | `#000031` | headings and figures |
-| `textSecondary` | `rgba(0,0,49,0.72)` | body |
-| `textMuted` | `rgba(0,0,49,0.66)` | captions |
-| `textFaint` | `rgba(0,0,49,0.54)` | hints, axis labels |
-| `accent` | `#00679f` | accent as **text or a thin line** |
+| `textSecondary` | `rgba(0,0,49,0.86)` | body |
+| `textMuted` | `rgba(0,0,49,0.78)` | captions |
+| `textFaint` | `rgba(0,0,49,0.68)` | hints, axis labels |
+| `accent` | `#006199` | accent as **text or a thin line** |
 | `accentFill` | `#00a1f1` | accent as a **large fill** — the tab disc, a button, a bar |
 | `onAccent` | `#e7fcff` | text on `accent`; on `accentFill` it must be `#000031` |
 | `accentMuted` | `rgba(0,161,241,0.14)` | accent fills behind text |
-| `gold` | `#8a5a00` | achievement |
+| `gold` | `#805400` | achievement |
 | `warm` | `#b3003c` | destructive |
-| `today` | `#00a1f1` | the current day |
+| `today` | `#005fa3` | the current day, as text or a line |
+| `todayFill` | `#00a1f1` | the current day as a **filled shape** — a bar |
 
 **The two azures are not interchangeable and this is the single easiest thing to
 get wrong.** `#00a1f1` is 2.3:1 against the ground — fine as a 40px disc,
-unreadable as a word or a 2px line. Anything text-sized takes `#00679f`.
-Anything filled takes `#00a1f1`, with `#000031` on top of it.
+unreadable as a word or a 2px line. Anything text-sized takes `#006199`.
+Anything filled takes `#00a1f1`, with `#000031` on top of it. `today` and
+`todayFill` are the same pair: `today` was once the fill azure, drawn as the
+day number at 2.0:1, until the contrast pass of 2026-10-14.
 
 Light mode's ground is `#dee8ef`, not white, because that is what makes a
 `#e7fcff` card lift without a shadow doing all the work.
@@ -237,8 +241,10 @@ flash, and neither mode has a hard-coded colour left.
 
 ### Phase 3 — hold the line
 
-1. Keep `scripts/check-contrast.mjs` (below) in the repo and run it whenever a
-   token changes.
+1. ~~Keep a contrast script and run it whenever a token changes.~~ **A test
+   now** — `src/theme/__tests__/scheme.test.ts` fails if any colour the app
+   writes words in drops under 4.5:1 on the page, a card, a cell or a window,
+   in either scheme. `npm test` runs it; nobody has to remember to.
 2. ~~Add a lint rule, or a grep in CI, that fails on a hex literal outside
    `src/theme/`.~~ **Done** — `npm run check:theme`, and it now guards five
    things rather than one. See below.
@@ -326,8 +332,8 @@ without help.
 
 `src/theme/__tests__/scheme.test.ts` covers what a grep cannot: that
 `applyColorScheme` actually reaches `chart.grid`, that the two ramps carry the
-same token names, and that `textFaint` and `divider` still clear their
-thresholds in both schemes.
+same token names, that every text colour clears 4.5:1 on every ground in
+both schemes, and that `divider` still draws a visible edge.
 
 ---
 
@@ -346,9 +352,15 @@ validated with the `dataviz` skill's own validator against **this** ground and
 ```
 
 Text contrast, dark mode, measured: heading on a card **14.1:1**, body **7.7:1**,
-caption **5.0:1**, accent as text **5.5:1**, label on an accent fill **6.4:1**.
-Caption on a *window* is 4.1:1 — fine for the 14px labels that live there, but a
-genuinely small caption inside a window steps up to `textSecondary`.
+caption **6.6:1**, hint **5.6:1**, accent as text **5.5:1**, label on an accent
+fill **6.4:1**. A window is the hardest ground, and every text colour clears
+4.5:1 there too: the lowest pair in either scheme is a hint on a dark window,
+**4.61:1**; in light it is `today` or `gold` on a recessed cell, **4.6:1**.
+
+This paragraph used to say a caption on a window was 4.1:1 and that was fine.
+It was not: measured against the 4.5:1 that small text needs, the dark hint
+colour failed on every ground (3.63:1 on a card) and light `today` sat at
+2.0–2.8:1. The fix moved each token only as far as clearing 4.5:1 takes.
 
 The three rejected palettes all failed on exactly one number: **caption on a
 card**, between 2.0:1 and 4.4:1. If a future palette is proposed, that is the
