@@ -11,11 +11,15 @@
  * read it from on a phone. Without this plugin the import resolves to nothing
  * and migrations silently do not run, which is the worst possible failure mode
  * for the one mechanism that protects existing data.
+ *
+ * `.md` goes the same way, for the privacy policy: `docs/privacy-policy.md`
+ * is the one copy, and the app shows that very file rather than a second
+ * version of it that would drift.
  */
 module.exports = function babel(api) {
   api.cache(true);
   return {
     presets: ['babel-preset-expo'],
-    plugins: [['inline-import', { extensions: ['.sql'] }]],
+    plugins: [['inline-import', { extensions: ['.sql', '.md'] }]],
   };
 };

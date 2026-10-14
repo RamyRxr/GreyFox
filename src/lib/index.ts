@@ -26,6 +26,7 @@ export * from './targets';
 export * from './target-history';
 export * from './backup-files';
 export * from './erase';
+export * from './document';
 export * from './body';
 export * from './meals';
 export * from './templates';
