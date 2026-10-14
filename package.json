@@ -85,7 +85,8 @@
     "lint": "expo lint",
     "test": "jest",
     "check:theme": "node scripts/check-theme.mjs",
-    "make:library": "node scripts/make-library.mjs"
+    "make:library": "node scripts/make-library.mjs",
+    "make:licences": "node scripts/make-licences.mjs"
   },
   "private": true,
   "jest": {

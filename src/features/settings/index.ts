@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { useMemo } from 'react';
 
 import { useRows } from '@/db/live';
@@ -6,6 +7,14 @@ import * as repo from '@/db/repositories/settings';
 import { useLoggedDates } from '@/features/days';
 import { calculateStreak, todayKey } from '@/lib';
 import type { Settings } from '@/types';
+
+/**
+ * The app's version, as `app.json` gives it to the build.
+ *
+ * It was typed into the Settings screen as "1.0.0", which is right until the
+ * day the version changes and nothing on that screen does.
+ */
+export const APP_VERSION: string = Constants.expoConfig?.version ?? '—';
 
 /**
  * Preferences, as screens see them.

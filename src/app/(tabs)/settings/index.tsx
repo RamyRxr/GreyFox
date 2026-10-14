@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import {
   BarbellIcon, BowlFoodIcon, CarrotIcon, ChartLineUpIcon, ClockIcon, DownloadSimpleIcon,
-  GearSixIcon, InfoIcon, SneakerMoveIcon, SquaresFourIcon,
+  GearSixIcon, InfoIcon, ShieldCheckIcon, SneakerMoveIcon, SquaresFourIcon,
 } from 'phosphor-react-native';
 
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
-import { useSettings, useStreak } from '@/features/settings';
+import { APP_VERSION, useSettings, useStreak } from '@/features/settings';
 import { backupAge, plural } from '@/lib';
 import { useTheme } from '@/theme';
 
@@ -48,7 +48,7 @@ export default function SettingsScreen() {
       />
 
       <Card>
-        <Row label="Version" value="1.0.0" />
+        <Row label="Version" value={APP_VERSION} />
         <Row label="Current streak" value={`${streak} ${plural(streak, 'day')}`} />
         <Row
           label="Last backup"
@@ -76,6 +76,18 @@ export default function SettingsScreen() {
           sub="Export or import everything"
           icon={<DownloadSimpleIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/backup')}
+        />
+        <Row
+          label="About & credits"
+          sub="Where the exercises, foods and maps come from, and the licences"
+          icon={<InfoIcon size={17} color={colors.textSecondary} />}
+          onPress={() => router.push('/settings/about')}
+        />
+        <Row
+          label="Privacy policy"
+          sub="What stays on your phone, and what goes online"
+          icon={<ShieldCheckIcon size={17} color={colors.textSecondary} />}
+          onPress={() => router.push('/settings/privacy')}
         />
       </Card>
 

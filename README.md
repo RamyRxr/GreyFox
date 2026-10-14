@@ -127,6 +127,7 @@ Never edit them by hand; change `app.json` instead.
 | `npm test` | Jest |
 | `npx tsc --noEmit` | Typecheck |
 | `npm run check:theme` | Fail if any file outside `src/theme/` holds a raw colour |
+| `npm run make:licences` | Rebuild the open-source licences the app shows, after a dependency changes |
 | `npx drizzle-kit generate` | Generate a migration after editing the schema |
 | `node scripts/make-test-data.mjs` | Write `greyfox-test-data.db`: eight weeks of test data to import on a phone (Settings → Backup → Import). It replaces what the app holds |
 | `node scripts/make-icons.mjs` | Redraw the app icons from the logo (see the script for its one-off install) |
@@ -211,6 +212,17 @@ The app goes online for two things, and neither carries anything you have logged
 - **iOS requires an Apple Developer account** ($99/year) for any install that lasts longer than 7 days. Android has no such restriction.
 
 Screenshots and a demo video land with the first release build.
+
+---
+
+## Credits
+
+- **Exercise data by RepDB ([repdb.co](https://repdb.co)).** The 643 exercises in the starting library, with their steps, muscles and pictures, used under RepDB's free-tier licence ([`db/exercises-dataset/LICENSE-DATA.md`](db/exercises-dataset/LICENSE-DATA.md)), which asks for this credit and does not allow the dataset to be redistributed — one reason this repository is private. Exercise information is for general guidance, not medical advice.
+- **Food values:** USDA FoodData Central for 184 of the 200 starting foods; the rest are worked out in [`db/200-foods-nutrition.md`](db/200-foods-nutrition.md).
+- **Maps:** © OpenStreetMap contributors, tiles by OpenFreeMap, map style © OpenMapTiles.
+- **Open-source packages:** the app lists every one it ships with, and its licence, under Settings → About → Open-source licences.
+
+The app shows the same credits under **Settings → About**, and its privacy policy — [`docs/privacy-policy.md`](docs/privacy-policy.md), the one copy — under **Settings → Privacy policy**.
 
 ---
 

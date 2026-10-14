@@ -128,8 +128,8 @@ without a phone.
 | `app.json` | **App** | The app's configuration for Expo: name ("GreyFox"), package id (`com.ramyrxr.greyfox`), icons, splash screen, Android **permissions** (location while the app is in use, the location foreground service, notifications, `RECEIVE_BOOT_COMPLETED`; background location is blocked outright, since recording through a foreground service does not need it), the **update** settings (Expo's update server, checked when the app opens, and a `fingerprint` runtime version so a JavaScript update only reaches builds with the same native side), and **plugins** — setup steps that native modules (location, notifications, maps, SQLite…) apply when the native project is generated. Change native settings here, never in `android/`. |
 | `eas.json` | **App** | Settings for **EAS Build**, Expo's cloud build service. Three profiles: `development` (the dev-client APK you install to work with Metro), `preview` (a normal APK to share, its build number counting up by itself so each one installs over the last) and `production` (the Play Store bundle). Each listens on the update channel of the same name, which is what `eas update --channel preview` publishes to. |
 | `tsconfig.json` | **App** | TypeScript settings: `strict` mode, and the **`@/` alias** — `@/lib` means `src/lib`. Metro also reads this alias to find files, so the app does not bundle without it. |
-| `babel.config.js` | **App** | Babel turns modern TypeScript/JSX into code the phone runs. This file exists for one reason: the `inline-import` plugin, which turns each migration `.sql` file into a text string inside the app. A phone has no project folder to read files from, so without this the migrations would silently never run. |
-| `metro.config.js` | **App** | Metro is the bundler (it packs all code into one file for the phone). This file tells it that `.sql` files are source code, so the migrations above can be imported at all. |
+| `babel.config.js` | **App** | Babel turns modern TypeScript/JSX into code the phone runs. This file exists for one reason: the `inline-import` plugin, which turns each migration `.sql` file — and the privacy policy's `.md` — into a text string inside the app. A phone has no project folder to read files from, so without this the migrations would silently never run. |
+| `metro.config.js` | **App** | Metro is the bundler (it packs all code into one file for the phone). This file tells it that `.sql` and `.md` files are source code, so the migrations and the privacy policy can be imported at all. |
 | `drizzle.config.ts` | **Project** | Settings for `drizzle-kit`, the tool that **writes new migrations**: where the schema is (`src/db/schema.ts`), where migrations go (`drizzle/`), and `driver: 'expo'` so it also writes `migrations.js`. Needed every time you change a table. |
 | `eslint.config.js` | **Project** | Settings for ESLint (`npm run lint`), which warns about mistakes such as unused variables or broken hook rules. Uses Expo's standard rules. |
 | `README.md` | **Project** | The front page on GitHub: what the app is, how to run it, where the docs are. Part of the HQP standard. |
@@ -237,6 +237,7 @@ Not in the app. What was written while building it.
 | `db-explanation.md` | **Project** | How SQLite works underneath — the file, the page format, why not JSON. |
 | `screens.md` | **Project** | Every screen by name and route — the shared vocabulary. Some routes listed there (`/today/record/…`) are gone since the cardio rebuild. |
 | `design-system.md` | **Project** | The visual rules: the three header types, spacing, what each token means. |
+| `privacy-policy.md` | **App** | The privacy policy, and its **only** copy: the app shows this very file (Settings → Privacy policy), read in at build time, and it is what a store listing will link to. What the app keeps, the two things that go online, each permission, and how to delete everything. A test fails if `app.json` gains a permission the policy does not explain, or turns Android backup back on. |
 | `theming.md` | **Project** | The colour values for dark and light mode, and why there are two colour systems. |
 | `idea.md` | **Reference** | The original product brief — the tabs, features and data relationships before any code existed. Still right about *what* the app does, out of date about the stack. |
 
@@ -247,6 +248,7 @@ Not in the app. What was written while building it.
 | File | Label | What it is |
 |---|---|---|
 | `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
+| `make-licences.mjs` | **Project** | Run with `npm run make:licences`. Writes `src/features/settings/licences-data.ts`: every package that ships with the app (`npm ls --omit=dev --all`) and its licence text — its own file, rejoined into paragraphs for a phone screen, or the standard text of the licence it declares when it publishes none. Run it whenever a dependency changes; a test fails if one is missing. |
 | `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the food table `db/200-foods-nutrition.md` and the exercise dataset `db/exercises-dataset/`, and writes `src/db/library-data.ts` — the starting library a fresh install opens with — and `src/db/library-images.ts`, one `require` per picture it uses. Exercises are filed into the app's groups, given a measurement kind, steps written as numbered lines, and their pictures (the movement, then each main muscle). Anything it cannot read stops it and says where. Run it whenever a source changes. |
 | `make-test-data.mjs` | **Project** | Writes `greyfox-test-data.db`, a backup holding eight weeks of believable data — hours, foods, meals, workouts, cardio sessions with routes, weights, to-dos — to import on a phone for testing or screenshots (Settings → Backup → Import, then reopen the app). It builds the file by running every migration in `drizzle/`, so it always matches the current schema. `--end`, `--weeks` and `--out` change what it writes. Needs only Node. |
 | `make-icons.mjs` | **Project** | Draws every app icon in `assets/images/` from the fox in `logo.tsx` (see [§5](#5--assets)). Run it only after changing the logo or its colours: `npm install --no-save @resvg/resvg-js`, then `node scripts/make-icons.mjs`. `--no-save` installs the SVG renderer for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
@@ -321,6 +323,9 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | File | What it does and why |
 |---|---|
 | `settings/index.tsx` | The hub: version, streak, last backup, and a row into each settings page. |
+| `settings/about.tsx` | The version, who made it, the **credits** — the exercise dataset's required credit with its link, the food values' source, the map's attribution — the not-medical-advice line, and links to the privacy policy and the licences. |
+| `settings/privacy.tsx` | The privacy policy, drawn from `docs/privacy-policy.md` itself rather than a second copy. |
+| `settings/licences.tsx` | Every open-source package GreyFox ships with and its licence, a screen at a time; a package's full text opens under it on a tap. |
 | `settings/general.tsx` | Theme (dark/light/system), week start, default graph period, language, and the **daily log reminder**: a switch that asks for notification permission when it is turned on, and a time stepper in quarter hours that appears while it is on. |
 | `settings/backup.tsx` | Export and import a backup, when the last one was made, and **Delete all data** — confirmed with what goes and when the last export was, offered an export first, and refused while a cardio session records. |
 | `settings/home.tsx` | **Hours categories** (the name is left over from when hours lived on Home): add, rename, recolour, set goals, archive and restore. Goals must fit in 24 hours; archiving keeps every past chart intact. |
@@ -564,6 +569,7 @@ components that show the data.
 | `hours/index.ts` | Hours categories (live, all, archived), the day's entries, every entry ever (for charts), the goal history — and every write: set a day's hours, add/rename/recolour/archive/restore a category, set a goal, chart visibility, and the snapshot pair used by edit-mode undo. |
 | `nutrition/index.ts` | The same for nutrition fields, plus the food library, saved recipes and logged meals: `useFoods`, `useSavedMeals`, `useMeals(date)`, `useNutritionTotals(date)` (the day's totals, *computed* from its meals), `useRecentFoodIds` (foods by when they were last eaten), their actions, `useFoodImageAdoption` (run at launch: copies in food photos saved before the app kept its own copy), and `totalsForItems` (what a list of foods adds up to — foods looked up by id, so totalling every meal against a thousand foods stays cheap). |
 | `nutrition/foods-provider.tsx` | Reads the food library **once** for the whole app; every `useFoods` reads that one copy. It used to be read separately in about eighteen places at launch, which with a thousand foods held Today's figures up by over a second. Mounted in `app/_layout.tsx`. |
+| `settings/licences-data.ts` | The open-source licences, **generated** by `scripts/make-licences.mjs`. Never edited by hand. |
 | `settings/erase.ts` | "Delete all data" end to end: clears the image loader's photo cache and the map's tile cache (a rough record of where the runs were), deletes the database and every photo and clip, and restarts the app as a fresh install. |
 | `settings/reminder.ts` | The daily reminder as the phone schedules it: its own notification channel, the permission request, one repeating notification under one identifier (so a new time replaces the old), and `syncReminder`, run at launch by `useReminderSync` so the phone's schedule always matches the settings row — after a restored backup, say. Inside Expo Go nothing is scheduled and switching it on answers `unavailable`. |
 | `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
@@ -746,6 +752,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 |---|---|
 | `split-bar.ts` | Splits the 24-hour bar into its coloured parts, clamping so the parts never spill past the bar. |
 | `media-files.ts` | The pure half of stored media: the extension a copy keeps (strict, so its name always passes the restore's check), telling a stored photo from one just picked, and spotting a value saved as a full path before photos were copied in. |
+| `document.ts` | Reads a plain Markdown document — a title, `##` sections, paragraphs and `-` points — into the parts the privacy screen draws. Anything else is kept as text rather than dropped. |
 | `erase.ts` | What "Delete all data" has to know: the marker's name, every file one SQLite database is made of (the `-wal` holds the latest writes), and the export file name, built and recognised in one place. |
 | `backup-files.ts` | The backup rules that are pure: how a file is cut into 1 MB chunks, whether a file name from a backup is safe to write, what a launch should do about an interrupted restore, and turning a plain path into a `file://` URI. |
 
@@ -785,6 +792,7 @@ mode, can change here without touching anything else.
 | File | What it does and why |
 |---|---|
 | `index.ts` | **The shared shapes** of the app's data in TypeScript — `HourCategory`, `Meal`, `Exercise`, `WorkoutSet`, `CardioSession`, `Settings`, `TodoItem` and the rest — plus small types like `DateKey` (a `'YYYY-MM-DD'` string) and `GraphView`. The contract between screens and data: a screen knows what an `Exercise` looks like without knowing it came from SQLite. |
+| `markdown.d.ts` | Tells TypeScript that importing a `.md` file gives its text, as the build makes it do. |
 
 ---
 
@@ -795,13 +803,14 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **48 test files, 775 tests.**
+not the look of the screens. Today: **51 test files, 785 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (33 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, the muscle map's placement, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/lib/__tests__/` (34 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, reading a Markdown document, the muscle map's placement, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
 | `src/db/__tests__/` (12 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
+| `src/features/settings/__tests__/` (2 files) | That the privacy policy explains every permission in `app.json` and says backup is off only while it is; and that the licences list every direct dependency, each with its text, and nothing available only under a copyleft licence. |
 | `src/components/gym/__tests__/to-points.test.ts` | Splitting cue text into points, and keeping a step's own number as its marker. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |
 
@@ -854,8 +863,9 @@ They were useful while building; the finished app does not need them.
 | `assets/` | The build fails. To change an icon, redraw it with `scripts/make-icons.mjs` and keep the file names. |
 | `app.json` | No app name, icons, permissions or native plugins — location, notifications and maps stop working. |
 | `package.json`, `package-lock.json` | Nothing installs; versions drift between your machine and the cloud build. |
-| `babel.config.js` | Migrations silently stop running on the phone (the `.sql` imports become empty). |
+| `babel.config.js` | Migrations silently stop running on the phone (the `.sql` imports become empty), and the privacy policy screen is empty. |
 | `metro.config.js` | The bundler cannot import the migrations at all. |
+| `docs/privacy-policy.md` | The app does not build: the privacy screen imports it. Edit it freely; do not move or delete it. |
 | `tsconfig.json` | Every `@/…` import stops resolving. |
 | `eas.json` | Cloud builds (the APK you install) have no profiles. |
 
