@@ -4,9 +4,9 @@ What the file is, where it lives on the phone, how it stores a number without
 JSON anywhere in sight, and what happens between typing `7.5` and the bytes
 changing on disk.
 
-Every number in this document was measured against a real database built from
-[`drizzle/0000_special_ultron.sql`](../drizzle/0000_special_ultron.sql) — the
-migration that ships in the app — not quoted from documentation.
+Every number in this document was measured against a real database built by
+replaying all sixteen migrations in [`drizzle/`](../drizzle/) — the ones that
+ship in the app — not quoted from documentation. Re-measured 2026-10-14.
 
 Companion to [`data-model.md`](data-model.md), which says *what* the tables
 are. This one says *how a table is a thing that exists on a disk*.
@@ -21,7 +21,7 @@ are. This one says *how a table is a thing that exists on a disk*.
 | What is it called? | `greyfox.db` |
 | Where on Android? | `/data/data/com.ramyrxr.greyfox/files/SQLite/greyfox.db` |
 | Where on iOS? | `<app container>/Documents/SQLite/greyfox.db` |
-| How big? | 268 KB empty. About 0.76 MB after a year of hours. |
+| How big? | 368 KB with no rows. About 2 MB on a fresh install, starting library included. A year of hours adds about 0.5 MB. |
 | Is it JSON? | No. It is a binary format built from fixed-size 4 KB pages. |
 | Is it encrypted? | **No.** Anyone holding the file can read it. |
 | Can I open it on my laptop? | Yes — §12. |
@@ -102,12 +102,16 @@ readable only by the app itself — other apps cannot see it, and neither can
 you without root or `adb`. This is also why uninstalling deletes everything:
 the OS removes that directory with the app.
 
-Exercise photos and videos do *not* go in the database. They are real files in
-a sibling directory, and only their filenames are stored in rows:
+Photos and videos do *not* go in the database. They are real files in sibling
+directories, and only their filenames are stored in rows:
 
 ```
-<document dir>/exercise-media/0199a1f2-....jpg
+<document dir>/exercise-media/0199a1f2-....jpg     your exercise photos and clips
+<document dir>/food-images/0199b3c4-....jpg        your food photos
 ```
+
+The starting library's exercise pictures are neither: they are built into the
+app itself, and their rows hold `library:<key>` instead of a filename.
 
 ### The first sixteen bytes
 
@@ -145,13 +149,13 @@ sees a leftover journal, copies those original pages back, and the database is
 exactly as it was before the write started. On success the journal file is
 deleted — which is what the mode is named after.
 
-> **Worth knowing:** the comment in [`src/db/backup.ts`](../src/db/backup.ts)
-> describes a *write-ahead log* (`-wal` and `-shm` files). That is WAL mode,
-> and it is **not** currently on — nothing in the app or in `expo-sqlite` sets
-> `PRAGMA journal_mode = WAL`. The conclusion in that comment still holds
-> (copying a live database file is unsafe, use `VACUUM INTO`), but the
-> mechanism it names is the other one. WAL is generally a good idea on mobile
-> — better concurrency, fewer disk syncs — and switching to it is one PRAGMA.
+> **Worth knowing:** SQLite's other mode, the *write-ahead log* (`-wal` and
+> `-shm` files), is **not** on — nothing in the app or in `expo-sqlite` sets
+> `PRAGMA journal_mode = WAL`, and the emulator's database folder has no
+> `-wal` file. WAL is generally a good idea on mobile — better concurrency,
+> fewer disk syncs — and switching to it is one PRAGMA. **Delete all data**
+> already removes the `-wal` and `-shm` names along with the journal, so that
+> switch could never leave one behind.
 
 ---
 
@@ -178,23 +182,26 @@ reused.
 
 This explains two measurements that otherwise look strange.
 
-**An empty GreyFox database is already 268 KB:**
+**A GreyFox database with no rows in it is already 368 KB:**
 
 ```
-empty size   : 274432 bytes     (= 67 pages of 4096)
-tables       : 25
-indexes      : 37
+empty size   : 376832 bytes     (= 92 pages of 4096)
+tables       : 31
+indexes      : 50               (31 for the primary keys, 19 named)
+triggers     : 44
 ```
 
-25 tables and 37 indexes, and **every one of them needs its own root page**
-before it holds a single row. 62 root pages plus the header and bookkeeping is
-67 pages. The schema itself has a size.
+31 tables and 50 indexes, and **every one of them needs its own root page**
+before it holds a single row. 81 root pages, plus the header and the schema's
+own text — 44 triggers written out in full take room — is 92 pages. The schema
+itself has a size. (When `0000` was the only migration it was 25 tables, 37
+indexes and 67 pages: 268 KB.)
 
-**Adding two rows changed nothing:**
+**Adding five categories and two entries changed nothing:**
 
 ```
-empty size   : 274432 bytes
-with 2 rows  : 274432 bytes
+empty size           : 376832 bytes
+with 7 rows          : 376832 bytes
 ```
 
 The rows went into pages that were already allocated and mostly empty. The
@@ -282,7 +289,8 @@ no punctuation.
   ┌────────────────────────────┬──────────────────────────────────────────┐
   │ header: a type code per col│ values, concatenated                     │
   └────────────────────────────┴──────────────────────────────────────────┘
-     TEXT(36) TEXT(24) TEXT(24) NULL TEXT(36) TEXT(10) REAL
+     TEXT(36) TEXT(24) TEXT(24) NULL TEXT(36) TEXT(10) REAL TEXT(5)
+     │        │        │        │    │        │        │    └ "Sleep" — the name copy (0012)
      │        │        │        │    │        │        └ 8 bytes: 7.5
      │        │        │        │    │        └ "2026-09-19"
      │        │        │        │    └ the category's UUID
@@ -360,7 +368,7 @@ WHERE deleted_at IS NULL AND entry_date BETWEEN '2026-01-01' AND '2026-12-31'
 GROUP BY category_id;
 ```
 ```
-0.572 ms
+0.53 ms
 ```
 
 And SQLite's own explanation of how it did it:
@@ -371,7 +379,7 @@ USE TEMP B-TREE FOR GROUP BY
 ```
 
 It used the date index to jump straight to the range, never touching rows
-outside it. The Home tab does several of these per screen.
+outside it. The Graphs tab does several of these per screen.
 
 ### 5.2 · Every write is the whole file
 
@@ -443,17 +451,17 @@ GreyFox does use it — exactly once, in the `workout_draft` table, which stores
 the whole in-progress workout as one serialised string. That is consistent
 rather than contradictory, and the test is the five points above:
 
-| | `meal_values` | `workout_draft` |
+| | `nutrition_entries` | `workout_draft` |
 |---|---|---|
 | Queried? | Yes — summed and grouped by field | Never |
-| Filtered? | Yes | Never |
-| Joined? | Yes | Never |
+| Filtered? | Yes — by day, by period | Never |
+| Joined? | Yes — to its field | Never |
 | Read in parts? | Yes | Always read whole |
 | Has a sane column type? | Yes, `REAL` | No — it holds `weightKg: '77.'`, half-typed text |
 
-So `meal_values` is a row per value, and `workout_draft` is one blob. **JSON is
-right for opaque state that is always read and written whole, and wrong for
-anything you want to ask questions about.**
+So `nutrition_entries` is a row per value, and `workout_draft` is one blob.
+**JSON is right for opaque state that is always read and written whole, and
+wrong for anything you want to ask questions about.**
 
 ---
 
@@ -467,7 +475,7 @@ The cost is real and worth knowing: an index makes reads fast and writes
 slower, because every insert must also insert into every index on that table.
 In this database `hour_entries` carries three index entries per row (the
 primary key, the unique pair, and the date index), which is most of why a row
-costs ~285 bytes on disk when its own data is closer to 110.
+costs ~290 bytes on disk when its own data is closer to 140.
 
 ### Proving the partial index
 
@@ -510,9 +518,11 @@ SQLite is fully ACID, and unusually for an embedded database it means it — on
 Two places in GreyFox lean on this directly:
 
 - **The first-run seed** — one transaction, as above.
-- **`reorderHourCategories`** — writes a new `sort_order` to every category in
-  one transaction, so a kill mid-reorder cannot leave the list with two
-  categories claiming position 3.
+- **`moveMuscleGroup`** — swaps two groups' `sort_order` in one transaction,
+  so a kill mid-move cannot leave the list with two groups claiming the same
+  place.
+- **`restoreHoursSnapshot`** — Today's Discard puts every category, goal and
+  entry back at once; it either happens or does not.
 
 The driver is **synchronous** — `drizzle-orm/expo-sqlite` runs statements
 inline, so `db.transaction()` takes a synchronous callback. Handing it an
@@ -528,10 +538,10 @@ is why [`seed.ts`](../src/db/seed.ts) says so in a comment.
   you type 7.5 in the Sleep cell
         │
         ▼
-  today/index.tsx           calls setHourEntry(sleepId, '2026-09-19', 7.5)
+  HoursPanel (Today)        calls the setter from useSetHourEntry()
         │
         ▼
-  features/hours            guard() wraps it so a failure alerts, not crashes
+  features/hours            guard() wraps setHourEntry so a failure alerts, not crashes
         │
         ▼
   repositories/hours.ts     Drizzle builds: UPDATE hour_entries SET hours = ?...
@@ -604,7 +614,7 @@ fire the hook anyway.
 
 ## 9 · How migrations are recorded
 
-The app ships five `.sql` files. Which of them a given phone has already run is
+The app ships sixteen `.sql` files. Which of them a given phone has already run is
 recorded **in that phone's own database**, in a table Drizzle creates:
 
 ```sql
@@ -648,7 +658,7 @@ it. The copy would be silently corrupt, and you would find out when you needed
 it.
 
 ```ts
-sqlite.execSync(`VACUUM INTO '${path}'`);
+sqlite.execSync(`VACUUM INTO '${path.replace(/'/g, "''")}'`);
 ```
 
 `VACUUM INTO` asks SQLite to write a **consistent snapshot** of the whole
@@ -658,10 +668,17 @@ database to a new path, as a transaction. Three things come free with it:
 - compactness — it rebuilds the file page by page, dropping free space,
 - correctness — it is SQLite's own supported way to back up a live database.
 
+Then every photo and clip is packed **into that copy** — a `backup_media`
+table that exists only in the export, never in the live database
+([`backup-media.ts`](../src/db/backup-media.ts)) — so one file carries
+everything, and moving to a new phone is one file too.
+
 The result is a single `.db` file that any SQLite tool anywhere can open, which
-is why restore can verify it properly: open it read-only, ask whether the tables
-a GreyFox database must have are present, count the rows, and only replace the
-live file once the user has agreed to actual numbers.
+is why restore can verify it properly: open a staged copy, ask whether the
+tables a GreyFox database must have are present, count the entries, meals,
+workouts, sessions and photos, and only replace the live file once the user has
+agreed to actual numbers. A restore the app is killed in the middle of is
+finished or undone at the next launch, before the database is opened.
 
 ---
 
@@ -671,25 +688,36 @@ Measured, not estimated:
 
 | State | Size |
 |---|---|
-| Empty (25 tables, 37 indexes) | 274,432 B — 268 KB |
-| + 1,825 hour entries (a year × 5 categories) | 794,624 B — 0.76 MB |
-| Cost per row, indexes included | ~285 B |
+| No rows (31 tables, 50 indexes, 44 triggers) | 376,832 B — 368 KB |
+| + 1,825 hour entries (a year × 5 categories) | 909,312 B — 0.87 MB |
+| Cost per row, indexes included | ~290 B |
+| A fresh install: seed + 200 foods + 643 exercises | about 2.1 MB |
 
 Extrapolating honestly: hours, nutrition and todos together might reach **5–10
 MB after five years**. Gym sets are the largest table by row count and still
-small. The database is not going to be a problem.
+small; a run's GPS points are the fastest-growing, at one row per accepted fix.
+The database is not going to be a problem.
 
-**Exercise media is a different story** and is the reason it is not in the
-database. Ten photos and a couple of clips per exercise across a real library
-is hundreds of megabytes — which is fine as files on disk, and would be
-miserable as BLOBs inside a file that gets copied whole on every backup.
+**Media is a different story** and is the reason it is not in the database.
+Ten photos and a couple of clips per exercise across a real library is
+hundreds of megabytes — fine as files on disk, and miserable as BLOBs inside a
+file every write touches. The export does pack them into its copy, but that
+happens once, at export time, to a file nothing writes to afterwards.
 
 **On privacy:** the file is not encrypted (§4). On the device, app-private
-storage is the protection. Once exported, the backup is an ordinary readable
-file — and it contains everything the app knows. If GreyFox ever holds anything
+storage is the protection — and Android's automatic backup is switched off
+(`allowBackup: false` in `app.json`), so the live file is never copied to a
+Google account behind your back. Once exported, the backup is an ordinary
+readable file containing everything the app knows, and who can see it depends
+on where you send it — which is what the [privacy policy](privacy-policy.md)
+tells you. If GreyFox ever holds anything
 genuinely sensitive, the options are SQLCipher (an encrypted SQLite build) or
-encrypting the export; neither is needed today, but the export is worth
-labelling clearly when the app ships.
+encrypting the export; neither is needed today.
+
+**Delete all data** (Settings → Backup & restore) removes the database file
+and every name SQLite could leave beside it, every photo and clip, and old
+exports; the next launch builds a new database from the migrations, exactly as
+on a fresh install.
 
 ---
 

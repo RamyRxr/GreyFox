@@ -21,10 +21,18 @@ works in a gym basement with no signal; and the data is genuinely yours.
 No server means no backup. Lose the phone and months of logging are gone. An
 export is also the only way to move to a new phone.
 
-So **Settings → Backup → Export** writes one file — a consistent copy of the
-database with every photo and clip packed inside it — and hands it to the share
-sheet; **Import** restores one. It was built straight after the first domain
-worked, because from that moment real data existed and had no other copy.
+So **Settings → Backup & restore → Export** writes one file — a consistent copy
+of the database with every photo and clip packed inside it — and hands it to
+the share sheet; **Import** restores one. It was built straight after the first
+domain worked, because from that moment real data existed and had no other
+copy.
+
+That stays true on purpose. **Android's automatic backup is off**
+(`allowBackup: false`): it was Expo's default, and had been copying the live
+database to the user's Google account and restoring it on reinstall — a copy
+the user never chose and the app never mentioned. The export is the only copy,
+and **Delete all data** (same screen) is final: database, media, caches and old
+exports, finished at the next launch if the phone dies halfway.
 
 ### 2. Migrations are permanent
 
@@ -34,9 +42,9 @@ full of real data**. There is no reset.
 
 Drizzle writes a versioned migration for every schema change, and the app
 applies the pending ones at launch. **A migration that has shipped is never
-edited** — a fix is always a new migration — and every migration gets a test
-in `src/db/__tests__/` that replays it against data shaped like a phone that
-has not upgraded yet.
+edited** — a fix is always a new migration — and every migration that changes
+existing data gets a test in `src/db/__tests__/` that replays it against data
+shaped like a phone that has not upgraded yet (every one since `0007`, so far).
 
 ### 3. Distribution costs money on one platform
 
@@ -96,7 +104,13 @@ The image picker returns a *temporary* file the operating system may delete at
 any time. The file is copied into the app's own document folder, and only its
 **file name** is stored. iOS moves the app's folder between updates, so an
 absolute path would silently break every image after an update. The full path
-is rebuilt at render time from the document folder plus the stored name.
+is rebuilt at render time from the document folder plus the stored name —
+`exercise-media/` for an exercise's photos and clips, `food-images/` for a
+food's.
+
+**The one other kind of name:** a starting-library picture is built into the
+app, so its row stores `library:<key>` and there is no file at all.
+`lib/library-media.ts` is the one place that tells the two apart.
 
 ---
 
@@ -112,10 +126,17 @@ number is quietly wrong, forever:
 - the calorie model, and the curve that must end on the stored total
 - the recording clock
 - one value per day — the upsert on `(category_id, entry_date)`
+- goals as a history — the goal for a day is the latest change on or before it
+- what the starting library adds to a phone, and what it may take back
+- what Delete all data deletes
 - every migration, replayed against data that existed before it
+- every text colour against every surface, in both themes — 4.5:1 or the test
+  fails
+- the privacy policy against `app.json`, so a permission cannot be added
+  without the policy saying why, and the licences list against `package.json`
 
-These are pure functions or plain SQL, so they are cheap to test. Form
-components are not chased for coverage.
+These are pure functions, plain SQL or plain files, so they are cheap to test.
+Form components are not chased for coverage.
 
 ---
 

@@ -1,26 +1,34 @@
 # GreyFox — data model
 
-The database is a single SQLite file on the device. This document is the source of truth for its shape.
+The database is a single SQLite file on the device. This document is the source of truth for its shape: **31 tables**, after sixteen migrations (`0000`–`0015`). Up to date as of 2026-10-14.
 
-It is written before any code, because migrations are permanent: version 1.2 must open a database that version 1.0 created on a real phone, full of real data. There is no reset. Everything here should be settled before the first migration ships.
+It was first written before any code, because migrations are permanent: version 1.2 must open a database that version 1.0 created on a real phone, full of real data. There is no reset. It has been kept up with every migration since.
 
-Derived from the 24-screen prototype the app was designed from (`Final UI.dc.html`, removed from the repository on 2026-10-11 and still in git history). Where the prototype implies something the schema needs, the screen is cited by name (`set-logger`, `stats-gym`, …) so the reasoning can be traced back. [`screens.md`](screens.md) maps every name to its prototype id and route.
+Derived from the 24-screen prototype the app was designed from (`Final UI.dc.html`, removed from the repository on 2026-10-11 and still in git history). Where the prototype implies something the schema needs, the screen is cited by name (`set-logger`, `exercise-detail`, …) so the reasoning can be traced back. [`screens.md`](screens.md) has every current name, and the retired ones (`stats-gym`, `workout-active`, …) with where each went.
 
 ---
 
 ## Built — and what changed on the way
 
-The schema is live as of migration `0000`. [`src/db/schema.ts`](../src/db/schema.ts)
-is the executable form of this document; where the two disagree, this one is
-right and the code is a bug.
+The schema went live with migration `0000` and is at `0015`.
+[`src/db/schema.ts`](../src/db/schema.ts) is the executable form of this
+document; where the two disagree, this one is right and the code is a bug.
 
-Nine months of UI work happened between this document and the first migration,
-and the app grew past it in places. Those are folded in below rather than left
-to be found, because a source of truth that quietly disagrees with the code is
-worse than no document:
+The app grew past the first draft in places. Those are folded in below rather
+than left to be found, because a source of truth that quietly disagrees with
+the code is worse than no document:
 
 | Addition | Why |
 |---|---|
+| `pins` table; `title` on `cardio_sessions` (`0002`) | Things held at the top of their list; what a recording is called. `title` had been set and read by screens before the column existed. |
+| `workout_draft` table (`0003`) | The workout in progress, parked so a killed app does not lose an hour of sets. See [`workout_draft`](#workout_draft--added-in-0003). |
+| `show_on_today` on `nutrition_fields` (`0004`) | Today shows four boxes; the starting library carries six values. |
+| `body_weights` table (`0005`), `height_m` on `settings` (`0006`) | Bodyweight volume and cardio calories need what you weighed **on the day**. See [Body](#body). |
+| Colours remapped (`0007`) | Stored colours moved onto the new palette — a colour is a column, so the theme file cannot reach it. |
+| `part_number` on `workout_sets` (`0008`) | Drop sets. See [`workout_sets`](#workout_sets). |
+| `last_backup_at`, `reminder_*`, `library_version` on `settings` (`0011`, `0013`, `0014`) | The hub's "last backup", the daily reminder, and which starting library a phone has. |
+| `primary_muscles`, `secondary_muscles` on `exercises` (`0015`) | The "Muscles worked" map. |
+| `name` beside `description` on `meals` | The name is how you find it in a list; the description is what was in it. Merged, every meal was titled with its own ingredients. |
 | `show_target_on_graph` on categories and fields | The dashed target line became a per-series switch. One global "all goals or none" was the wrong control for a chart where one of five is the one worth seeing. |
 | `color`, `show_on_graph`, `show_target_on_graph` on `nutrition_fields` | Nutrition reached parity with hours: a value is a colour on Today, a slice of a bar and a line on a chart, not just a number. |
 | `note` on `foods` | Brand, shop, how it is cooked. |
@@ -54,10 +62,10 @@ SQLite has a small type system, so several conventions do the work that column t
 | Timestamp | `TEXT` ISO 8601 UTC | Same reason |
 | Decimal | `REAL` | Only arithmetic is summation; error is ~1e-13 over a year |
 | Duration | `INTEGER` seconds | No ambiguity, no parsing |
-| Distance | `INTEGER` meters | One canonical unit |
+| Distance | metres — `REAL` when recorded, `INTEGER` for a goal | One canonical unit; GPS adds fractions of a metre per fix |
 | Weight | `REAL` kilograms | One canonical unit |
 
-**Every table carries these four columns**, and they are omitted from the listings below to avoid repeating them fifteen times:
+**Every table carries these four columns**, and they are omitted from the listings below to avoid repeating them thirty times. So are the `…_name` copies added in `0012`, which the database keeps and the app never touches — see [Names copied for reading](#names-copied-for-reading--added-in-0012):
 
 ```
 id          TEXT     PRIMARY KEY     -- UUID
@@ -108,7 +116,10 @@ theme                 TEXT      -- 'dark' | 'light' | 'system'
 language              TEXT      -- 'en' | ...
 start_of_week         INTEGER   -- 0 = Sunday, 1 = Monday
 default_graph_view    TEXT      -- 'week' | 'month' | 'year'
+todo_mode             TEXT      -- 'simple' | 'matrix': which task list Plan shows
+show_hour_targets     INTEGER   -- 0/1; written by the seed, read by no screen at present
 rest_timer_seconds    INTEGER   -- default 90
+height_m              REAL      -- nullable; metres (0006)
 seeded_at             TEXT      -- nullable; guards the first-run seed
 last_backup_at        TEXT      -- nullable; ISO timestamp of the last export (0011)
 reminder_enabled      INTEGER   -- 0/1, default 0: the daily log reminder (0013)
@@ -118,13 +129,19 @@ library_version       INTEGER   -- default 0: which starting library this phone 
 
 `last_backup_at` is written by the export, into the live row **and into the
 copy being exported**, so a phone restored from a backup says when the data it
-holds was backed up. It is the only column here the user never sets.
+holds was backed up. It and `library_version` are the columns here the user
+never sets.
+
+**Height is a setting, weight is a log.** An adult's height does not move, so
+versioning it would guard against a change that does not happen; weight moves,
+and a session has to be scored against what you weighed at the time — so it
+has a table of its own, [`body_weights`](#body_weights--added-in-0005).
 
 **The app is metric-only.** Kilograms, grams, meters, kilometres, hours, min/km. No pounds, no miles, no imperial anything — so there are no unit-preference columns here, and the "Unit preferences" row on `settings-general`, "Default weight unit" on `settings-gym`, and "Distance unit" / "Pace format" on `settings-cardio` all come out of Settings.
 
 This costs nothing to reverse later, and that is entirely because of the storage convention above. Values are already canonical kg and meters, so adding a display toggle one day is three nullable columns and some formatting code — no data migration, no historical values to reinterpret. Storing "whatever unit was active at logging time" is what would have made this expensive, and we are not doing that.
 
-Screens: `settings-general`, `settings-gym`, `settings-cardio`, `settings-home`.
+Screens: `settings-general`, `settings-gym`, `settings-cardio`, `settings-home`, `settings-backup`, and `today` for height.
 
 ---
 
@@ -134,13 +151,14 @@ Screens: `settings-general`, `settings-gym`, `settings-cardio`, `settings-home`.
 
 ```
 name                    TEXT     NOT NULL
-color                   TEXT     NOT NULL   -- '#9184d9'
+color                   TEXT     NOT NULL   -- '#3987e5', one of the data palette's hues
 show_on_graph           INTEGER  NOT NULL   -- 0/1
+show_target_on_graph    INTEGER  NOT NULL   -- 0/1: the dashed goal line
 sort_order              INTEGER  NOT NULL
 archived_at             TEXT
 ```
 
-Maps 1:1 onto `settings-home` — an on-graph toggle, a color, and a target per day. The target is not on this row any more: it has a date, so it lives in `hour_category_targets` below. `target_hours_per_day` was dropped in `0009`.
+Maps 1:1 onto `settings-home` — an on-graph toggle, a goal-line toggle, a color, and a target per day. The target is not on this row any more: it has a date, so it lives in `hour_category_targets` below. `target_hours_per_day` was dropped in `0009`.
 
 ### `hour_category_targets` — added in `0009`
 
@@ -181,15 +199,21 @@ Deliberately separate from hours. The two look similar — user-defined list, on
 ### `nutrition_fields`
 
 ```
-name           TEXT      NOT NULL   -- 'Protein'
-unit           TEXT      NOT NULL   -- 'g', 'kcal'
-sort_order     INTEGER   NOT NULL
-archived_at    TEXT
+name                   TEXT      NOT NULL   -- 'Protein'
+unit                   TEXT      NOT NULL   -- 'g', 'kcal'
+color                  TEXT      NOT NULL
+show_on_graph          INTEGER   NOT NULL   -- 0/1
+show_target_on_graph   INTEGER   NOT NULL   -- 0/1
+show_on_today          INTEGER   NOT NULL   -- 0/1, default 1 (0004)
+sort_order             INTEGER   NOT NULL
+archived_at            TEXT
 ```
 
 > **Note:** the goal — `daily_target` until `0009` — is not on this row any more. It lives in `nutrition_field_targets`, with the same shape and the same reasons as `hour_category_targets`.
->
-> **Where fields are edited, as of 2026-08-25:** at the bottom of `settings-food`, under the ingredient list. There is no `settings-nutrition` screen any more. A field is a *column on a food*; on a screen of its own it never explained what it was for.
+
+**`show_on_today`** keeps Today to the values you check every day. Fiber and Sugar arrive with the starting library hidden from Today and from Graphs, so every food carries six values while Today keeps its four boxes.
+
+Fields are edited on `settings-nutrition`. (From 2026-08-25 they sat under the food library instead, on the argument that a field is a column on a food; once foods and meals moved to `settings-foods-meals`, the values came back to a screen of their own — what you measure and what you eat are different jobs.)
 
 ### `nutrition_field_targets` — added in `0009`
 
@@ -258,12 +282,13 @@ They are written by `db/library.ts`, not by the first-run seed, because they als
 ```
 name          TEXT      NOT NULL
 image_uri     TEXT                 -- the copy's file name in food-images/, never a path
+note          TEXT                 -- brand, shop, how it is cooked
 ```
 
 Values live in a child table so a field added later needs no migration:
 
 ```
--- food_values
+-- food_nutrition
 food_id       TEXT      NOT NULL   -> foods.id
 field_id      TEXT      NOT NULL   -> nutrition_fields.id
 per_100g      REAL      NOT NULL
@@ -310,7 +335,8 @@ recipe was edited afterwards.
 ```
 -- meals
 entry_date    TEXT      NOT NULL   -- 'YYYY-MM-DD'
-description   TEXT      NOT NULL   -- 'Usual breakfast'
+name          TEXT      NOT NULL   -- 'Breakfast'
+description   TEXT      NOT NULL   -- 'Usual breakfast, extra eggs'
 
 -- meal_items
 meal_id       TEXT      NOT NULL   -> meals.id
@@ -318,34 +344,29 @@ food_id       TEXT      NOT NULL   -> foods.id
 grams         REAL      NOT NULL
 ```
 
-Unlike a saved meal, a logged meal **does** keep its computed values, in the
-same child-table shape as `food_values`. That is not a contradiction of "never
-store derived values" — it is the opposite requirement. A recipe should follow
-its ingredients forever; a day already lived must not move because a food was
-corrected next month. So the recipe stores only items, and the day stores both
-the items *copied in* and the numbers as they stood.
+**A meal stores its items, never its totals.** Its values are the sum of its
+foods at their weights, computed on read from `meal_items` and
+`food_nutrition`, so correcting the values on Oats corrects every meal
+containing oats. (This section once said the opposite — that a logged meal
+kept its numbers as they stood, and a typed figure could override them. That
+was a misreading of the prototype, undone on 2026-09-18; see
+[`meal_values`](#meal_values--added-in-0001-and-no-longer-used).)
 
-Keeping the items on the meal is also what makes it editable: before, a meal
-could only be reopened as four numbers, so "a bit more rice" meant redoing the
-sum by hand.
+Keeping the items on the meal is also what makes it editable: "a bit more
+rice" is one weight changed, not a sum redone by hand.
 
-A value typed over the computed figure wins and is stored as typed. A weighed
-portion is rarely exactly what the label says.
+`name` and `description` are two questions: the name is how you recognise it
+in a list, the description is what was in it.
 
-### What this replaces
-
-The `settings-nutrition` screen is gone. Fields are edited where they are used —
-under the food library — rather than on a screen of their own that never
-explained what a field was for. Two screens took its place, and neither of them
-is about fields:
+### Where they are edited
 
 | Screen | Route | What it is |
 |---|---|---|
-| `settings-food` | `/settings/food` | The ingredient library. Per 100 g, and which values each food carries. Fields are managed at the bottom. |
-| `settings-meals` | `/settings/meals` | The saved recipes. Create, edit, delete. |
+| `settings-nutrition` | `/settings/nutrition` | The values — Kcal, Protein, anything added — and where each shows. |
+| `settings-foods-meals` | `/settings/foods-meals` | The food library (per 100 g, and which values each food carries) and the saved meals. |
 
 Saved meals are reachable where they are used too: the meals sheet on `today`
-lists them as chips, and composing a plate offers to save it as one.
+lists them, and composing a plate offers to save it as one.
 
 ---
 
@@ -360,11 +381,11 @@ name          TEXT      NOT NULL
 sort_order    INTEGER   NOT NULL
 ```
 
-Seeded with seven rows: Chest, Back, Biceps, Triceps, Shoulders, Forearms, Legs.
+Seeded with seven rows: Chest, Back, Biceps, Triceps, Shoulders, Forearms, Legs. The starting library adds four more when missing — Core, Full body, Stretching, Cardio — so a fresh install has eleven.
 
-> **Decision — this was previously a hardcoded list, not a table.** `settings-gym` has a "Manage / reorder categories" row, and `muscle-groups` shows them in a specific order. Reordering needs a `sort_order` that lives somewhere, and a hardcoded array cannot hold one.
+> **Decision — this was previously a hardcoded list, not a table.** `settings-gym` reorders them, and `muscle-groups` shows them in that order. Reordering needs a `sort_order` that lives somewhere, and a hardcoded array cannot hold one. A table gives ordering and renaming for free, and `exercises` gets a real foreign key.
 >
-> A table gives ordering and renaming for free, and `exercises` gets a real foreign key. The list stays closed in v1 — **reorder and rename, no add or delete** — which is exactly what the prototype shows. Anatomy does not change; the ordering preference does.
+> **Seeded, not fixed** (reversed 2026-09-06). The list was first closed — reorder and rename, no add — on the grounds that anatomy does not change. But the group you are missing is discovered exactly while filing an exercise into it, so a group can be added from the exercise form. Removing one soft-deletes it and *archives* its exercises, so the sets logged against them stay in history.
 
 ### `exercises`
 
@@ -383,17 +404,30 @@ secondary_muscles   TEXT              -- 'hamstrings,erector_spinae' (0015)
 
 **`primary_muscles` / `secondary_muscles`** (0015, 2026-10-13) are the muscles the exercise works most and the ones that help, as comma-separated anatomical names. They draw the "Muscles worked" map on the exercise's page — main muscles in the accent, helpers lighter — and `lib/muscles.ts` decides where each one sits on the figure and what it is called (`pectoralis_major` is "Chest"). Comma-separated text rather than a child table because they are only ever read whole, with the exercise, and never queried by muscle. `null` on an exercise someone made themselves, which simply shows no map.
 
-`equipment` and `measurement_kind` are both new — `exercise-new` has a field for each.
+`equipment` and `measurement_kind` both have a field on the exercise form (`ExerciseFormSheet`).
 
-**`measurement_kind`** is the important one, and the easiest to get quietly wrong. `set-logger` logs Dips as **`+10 kg`** and Bench Press as **`75 kg`**. Those are different meanings sharing one column. Values:
+**`measurement_kind`** is the important one, and the easiest to get quietly wrong. `set-logger` logs Dips as **`+10 kg`** and Bench Press as **`75 kg`**. Those are different meanings sharing one column. It holds the id of a [`measurement_options`](#measurement_options) row, whose `basis` is one of three:
 
-| Value | Meaning | `weight_kg` holds |
+| Basis | Meaning | `weight_kg` holds |
 |---|---|---|
 | `weight_reps` | Barbell, dumbbell, machine | The weight lifted |
 | `bodyweight` | Push-ups, pull-ups | `0` |
 | `bodyweight_plus` | Weighted dips, weighted pull-ups | The **added** weight only |
 
-Without this, the "12.4 tonnes this week" on `stats-gym` silently mixes two different quantities and nothing reports an error.
+Without this, the week's tonnage on Graphs silently mixes two different quantities and nothing reports an error.
+
+### `measurement_options`
+
+How a set is measured — rows, not a hardcoded union (reversed 2026-09-06).
+
+```
+name        TEXT      NOT NULL   -- 'kg', 'Bodyweight', 'Bodyweight + kg', or your own
+hint        TEXT      NOT NULL   -- 'Barbell, dumbbell, machine'
+basis       TEXT      NOT NULL   -- 'weight_reps' | 'bodyweight' | 'bodyweight_plus'
+built_in    INTEGER   NOT NULL   -- 0/1
+```
+
+The three built-ins ship with the seed; the user can add named kinds of their own. The *arithmetic* still has only three shapes, so a custom kind carries a `basis` saying which one it follows. The built-ins' ids are their basis strings rather than UUIDs — see [First-run seed](#first-run-seed).
 
 ### `exercise_media`
 
@@ -410,13 +444,26 @@ sort_order    INTEGER   NOT NULL
 
 **Or `library:<key>`, for a starting-library picture** (2026-10-13). Those pictures are built into the app, so there is no file to copy and none on the phone: the row names the bundled image (`library:flat/bench-press-start`), `features/gym/media-source.ts` resolves it, and removing it soft-deletes the row without touching any file. A backup carries the row and not the picture, which every install already has. `lib/library-media.ts` is the one place that tells the two kinds apart.
 
+### `exercise_links`
+
+```
+exercise_id   TEXT      NOT NULL   -> exercises.id
+url           TEXT      NOT NULL
+sort_order    INTEGER   NOT NULL
+```
+
+Reference URLs on an exercise — a video, an article. A table rather than a delimited string, because the first URL containing the delimiter breaks the parser nobody wanted to write.
+
 ### `workout_templates` and `workout_template_exercises`
 
 ```
 -- workout_templates
-name          TEXT      NOT NULL   -- 'Push Day'
-sort_order    INTEGER   NOT NULL
-archived_at   TEXT
+name             TEXT      NOT NULL   -- 'Push Day'
+description      TEXT      NOT NULL   -- what the session is for
+rest_seconds     INTEGER              -- nullable; overrides the global rest timer while it runs
+planned_minutes  INTEGER              -- nullable; how long it should take
+sort_order       INTEGER   NOT NULL
+archived_at      TEXT
 
 -- workout_template_exercises   (join table, own UUID id, not a composite key)
 template_id    TEXT      NOT NULL   -> workout_templates.id
@@ -435,15 +482,18 @@ workout_date   TEXT   NOT NULL   -- 'YYYY-MM-DD'
 template_id    TEXT              -- nullable -> workout_templates.id
 notes          TEXT              -- whole-session note
 finished_at    TEXT              -- nullable; null = still in progress
+minutes        INTEGER           -- banked at Finish, time paused excluded
 ```
 
-`stats-gym` colors bars as *"purple = planned session · grey = extra"*. Since templates carry no weekday schedule, **planned simply means `template_id IS NOT NULL`** — the session came from a saved template rather than being assembled ad hoc.
+The gym section of Graphs colours bars *"Planned session"* or *"Extra"*. Since templates carry no weekday schedule, **planned simply means the session came from a template** rather than being assembled ad hoc.
+
+`minutes` is stored rather than computed because the clock that measured it — paused and resumed between sets — exists only while the session runs.
 
 ### `workout_exercises`
 
 **A new table, and the one most likely to be questioned.**
 
-`workout-active` lists six exercises for today's session, and three of them have **no sets logged yet** — Dips shows "Tap to log", Overhead Press shows "Last: 3×8 · 40 kg". If a workout's exercises existed only implicitly through `workout_sets`, an exercise with zero sets could not appear on the screen at all. The workout needs its own ordered list, independent of whether anything has been logged.
+`workout` (then called `workout-active`) lists six exercises for today's session, and three of them have **no sets logged yet** — Dips shows "Tap to log", Overhead Press shows "Last: 3×8 · 40 kg". If a workout's exercises existed only implicitly through `workout_sets`, an exercise with zero sets could not appear on the screen at all. The workout needs its own ordered list, independent of whether anything has been logged.
 
 ```
 workout_id    TEXT      NOT NULL   -> workouts.id
@@ -456,7 +506,7 @@ UNIQUE (workout_id, exercise_id) WHERE deleted_at IS NULL
 
 It also solves the second problem: `set-logger` writes a note — *"Felt strong — try +12.5 kg next session."* — and `exercise-detail` shows that note against **one exercise within one session** (*"Paused reps, felt solid"*). That note has no home on `workouts` (whole session) or `workout_sets` (single set). It belongs here.
 
-The "3/6 done" progress on `workout-active` is derived: exercises in this workout that have at least one set, over the total.
+The "3/6 done" progress on `workout` is derived: exercises in this workout that have at least one set, over the total.
 
 ### `workout_sets`
 
@@ -478,17 +528,27 @@ Hanging off `workout_exercises` rather than carrying both `workout_id` and `exer
 
 The distinction only matters in two places. Anything that **sums or maximises** — volume, top set, total reps, personal records — reads the flat list of rows and is correct without knowing a set was split, because the rows are exactly the pieces of work. Anything that **counts sets or draws one** has to group first; `countSets` and `groupSets` in `src/lib/sets.ts` are that grouping, and every `sets.length` that meant "how many sets" now goes through them.
 
+### `workout_draft` — added in `0003`
+
+```
+state   TEXT   NOT NULL   -- the whole stores/workout.ts state, as JSON
+```
+
+One row, ever: the workout in progress, parked so it survives Android reclaiming the app while the phone sits in a gym bag. Written on every change, read once at launch, and turned into real `workouts` rows at Finish.
+
+**The one JSON column in the database, and the right place for it.** It is opaque client state — read and written whole, never filtered, summed or joined — and it holds half-typed text like `weightKg: '77.'`, which has no honest column type. Rows would mean discarding the half-typed value, which is what makes a decimal impossible to type, or storing `'77.'` in a `REAL`.
+
 ---
 
 ## Cardio
 
 ### `cardio_types`
 
-Called "sections" in the prototype (`cardio-types`, `cardio-type-new`).
+Called "sections" in the prototype, "activities" in the app (`cardio`, `cardio-type-new`).
 
 ```
 name                       TEXT      NOT NULL   -- 'Running'
-description                TEXT                 -- new; 1l has a field for it
+description                TEXT                 -- 'Road or track, flat ground'
 kind                       TEXT      NOT NULL   -- 'walking' | 'running' | 'trail' | 'cycling' (0010)
 is_default                 INTEGER   NOT NULL   -- 0/1
 weekly_distance_goal_m     INTEGER              -- nullable
@@ -514,6 +574,7 @@ creates the same four itself.
 
 ```
 cardio_type_id              TEXT      NOT NULL   -> cardio_types.id
+title                       TEXT                 -- 'Morning run'; nullable (0002)
 session_date                TEXT      NOT NULL   -- 'YYYY-MM-DD', local day of start
 status                      TEXT      NOT NULL   -- 'recording' | 'paused' | 'completed'
 started_at                  TEXT      NOT NULL   -- ISO 8601
@@ -615,6 +676,61 @@ when none is — said on the live window, with a hint to log one on Today.
 
 ---
 
+## Body
+
+### `body_weights` — added in `0005`
+
+```
+entry_date   TEXT   NOT NULL   -- 'YYYY-MM-DD'
+kg           REAL   NOT NULL
+
+UNIQUE (entry_date) WHERE deleted_at IS NULL
+```
+
+One weigh-in per day, logged on Today. **A dated log, not one number in
+`settings`**: bodyweight volume and cardio calories are only right against what
+you weighed at the time, and a single current figure would rescore every past
+session the next time you stepped on the scales. The weight for a day is the
+latest on or before it (`weightOn` in `lib/volume.ts`). Same shape as
+`hour_entries`, for the same reasons.
+
+---
+
+## Plan and pins
+
+### `todos`
+
+```
+entry_date   TEXT      NOT NULL   -- 'YYYY-MM-DD'
+text         TEXT      NOT NULL
+done         INTEGER   NOT NULL   -- 0/1
+quadrant     TEXT                 -- null | 'urgent-important' | 'urgent-only' | 'important-only' | 'neither'
+sort_order   INTEGER   NOT NULL
+```
+
+The day's tasks, in Today's Plan section. Per day rather than a rolling list:
+the app is organised around calendar days. `quadrant` is null for a task in the
+simple list and set for one in the focus matrix; the two lists are separate, so
+null is a real value rather than "not yet sorted". `settings.todo_mode` says
+which list Plan shows.
+
+### `pins` — added in `0002`
+
+```
+kind         TEXT      NOT NULL   -- 'exercise' | 'food' | 'savedMeal' | 'template'
+item_id      TEXT      NOT NULL   -- no foreign key: the table depends on kind
+sort_order   INTEGER   NOT NULL   -- pin order, newest last
+
+UNIQUE (kind, item_id) WHERE deleted_at IS NULL
+```
+
+Things held at the top of their own list. **`item_id` has no foreign key on
+purpose** — SQLite cannot express a reference whose target table varies — so a
+pin can outlive what it points at, and the reader skips an id it cannot
+resolve rather than drawing a gap.
+
+---
+
 ## Names copied for reading — added in `0012`
 
 Decided 2026-09-26: the exported `.db` should be readable on its own. Open a
@@ -683,44 +799,56 @@ why they are safe.)
 | Average speed (`9.1 km/h`) | cardio summary, details, week | total distance ÷ total **moving** time — never an average of speeds |
 | Speed per minute, calorie curve, per-km splits | session details | Rebuilt from the saved points (`lib/cardio-series.ts`) |
 | Week totals, average per cardio day | Cardio tab | `lib/cardio-stats.ts`; the per-day average divides by distinct days, not sessions |
-| Gym volume (`12.4 t`) | `home`, `stats-gym` | `Σ reps × weight_kg` |
+| Gym volume (`12.4 t`) | `graphs`, `workout`, `gym-history` | `Σ reps × load` — see below |
 | Times done / best weight / avg reps | `exercise-detail` | Aggregates over that exercise's sets |
-| "Last: 3×8 · 40 kg" | `workout-active`, `set-logger` | Most recent prior session for that exercise |
-| "3/6 done" | `today`, `workout-active` | Exercises with ≥1 set, over total |
+| "Last: 3×8 · 40 kg" | `workout`, `set-logger` | Most recent prior session for that exercise |
+| "3/6 done" | `today`, `workout` | Exercises with ≥1 set, over total |
 | Live speed | live window | Distance over the last 30 s of moving time |
-| Streak (🔥 12) | every root screen | See below |
+| A meal's totals | `today`, meal sheets | `meal_items` × `food_nutrition`, per 100 g |
+| Streak (🔥 12) | `today`, `settings` | See below |
 
 ### Two of these need a rule, not just a formula
 
-**Volume, for bodyweight exercises.** `weight_kg` holds the *external* load: the plates on the belt for `bodyweight_plus`, and zero for `bodyweight`. So volume undercounts bodyweight work — thirty push-ups contribute nothing to the weekly tonnage.
+**Volume, for bodyweight exercises.** `weight_kg` holds the *external* load: the plates on the belt for `bodyweight_plus`, and zero for `bodyweight`. Counted as stored, thirty push-ups would contribute nothing to the weekly tonnage.
 
-The alternative is storing the user's body weight in `settings` and folding it in. That is more accurate but introduces a number that changes over time and would have to be versioned to keep history correct.
+**Decided: body weight is counted.** The load of a set is the weight for `weight_reps`, your body weight for `bodyweight`, and body weight plus the belt for `bodyweight_plus` (`loadKg` in `lib/volume.ts`), with the body weight in force on the session's own date from [`body_weights`](#body_weights--added-in-0005). This used to be "external load only", because a weight that changes over time would need versioning to keep history honest — and once `body_weights` versioned it, the objection was paid for. With no weigh-in recorded, the body weight counts as zero, which reproduces the old number exactly.
 
-**Recommendation for v1: count external load only**, and label the stat "volume" rather than implying it is total work moved. It is at least *consistent*, which a half-applied body weight would not be. Revisit if the number feels wrong in use.
+**Streak.** The prototype shows `🔥 12` but never defines it.
 
-**Streak.** The prototype shows `🔥 12` on every root screen but never defines it. It needs a product decision before it can be computed.
-
-**Recommendation:** a day counts if **any** entry exists for it in any domain — hours, nutrition, a workout, or a cardio session. The streak is the run of consecutive counting days ending today, or ending yesterday if today has nothing logged yet (so it does not read as broken at 9am).
+**Decided** (`lib/streak.ts`): a day counts if anything is logged on it, and the streak is the run of consecutive counting days ending today — or ending yesterday if today has nothing yet, so it does not read as broken at 9am. Which domains count is decided once, in `useLoggedDates` (`features/days`), so the streak and every day circle agree. **As built, that is hours, meals and cardio sessions.** A workout and a value typed without a meal do not make a day count, although the comment in `lib/streak.ts` names workouts as counting — the two disagree, and the code is what the app does.
 
 ---
 
 ## Indexes
 
-Beyond the primary keys and the partial unique indexes already listed:
+50 in all: one automatic index per table for its `TEXT` primary key (31), and these 19 named ones.
 
 ```
-hour_entries          (entry_date)
-nutrition_entries     (entry_date)
-exercises             (muscle_group_id)
-workouts              (workout_date)
-workout_exercises     (workout_id)
-workout_sets          (workout_exercise_id, set_number, part_number)
-cardio_sessions       (session_date)
-cardio_sessions       (cardio_type_id, session_date)
-cardio_track_points   (session_id, recorded_at)
+-- unique, scoped to live rows
+ux_hour_entries_category_date            hour_entries (category_id, entry_date)
+ux_hour_category_targets_category_from   hour_category_targets (category_id, effective_from)
+ux_nutrition_entries_field_date          nutrition_entries (field_id, entry_date)
+ux_nutrition_field_targets_field_from    nutrition_field_targets (field_id, effective_from)
+ux_food_nutrition_food_field             food_nutrition (food_id, field_id)
+ux_meal_values_meal_field                meal_values (meal_id, field_id)
+ux_workout_exercises_workout_exercise    workout_exercises (workout_id, exercise_id)
+ux_body_weights_date                     body_weights (entry_date)
+ux_pins_kind_item                        pins (kind, item_id)
+
+-- lookups
+ix_hour_entries_date                     hour_entries (entry_date)
+ix_nutrition_entries_date                nutrition_entries (entry_date)
+ix_meals_date                            meals (entry_date)
+ix_body_weights_date                     body_weights (entry_date)
+ix_todos_date                            todos (entry_date)
+ix_exercises_muscle_group                exercises (muscle_group_id)
+ix_workouts_date                         workouts (workout_date)
+ix_workout_sets_entry                    workout_sets (workout_exercise_id, set_number, part_number)
+ix_cardio_sessions_date                  cardio_sessions (session_date)
+ix_cardio_track_points_session           cardio_track_points (session_id)
 ```
 
-Everything is read by date range — Home rolls up a week, a month, or a year — so the date columns carry the load.
+Everything is read by date range — Graphs rolls up a week, a month, or a year — so the date columns carry the load. `workout_exercises` needs no separate index on `workout_id`: it is the leading column of the unique pair, which serves the lookup. (An earlier draft listed `cardio_sessions (cardio_type_id, session_date)` and `cardio_track_points (session_id, recorded_at)`; neither was built, and nothing has been slow without them.)
 
 ---
 
@@ -764,10 +892,12 @@ A fresh install must be usable immediately. Guarded by `settings.seeded_at`.
 | `measurement_options` | The three built-ins, keyed by their `MeasurementKind` |
 | `hour_categories` | Dev, Gym, Sleep — with colors |
 | `nutrition_fields` | Kcal, Protein (g), Carbs (g), Fat (g) |
-| `cardio_types` | Walking and Running, both `is_default` |
-| `exercises`, `foods`, `workout_templates` | **Nothing.** These libraries are personal. |
+| `cardio_types` | Walking, Running, Trail running, Cycling — one per calorie kind, all `is_default` |
+| `workout_templates`, targets | **Nothing.** A plan and a goal are yours. |
 
-Implemented in [`src/db/seed.ts`](../src/db/seed.ts), run by the gate in `app/_layout.tsx` once migrations report success.
+Then, separately, the [starting library](#the-starting-library--2026-10-03): 200 foods (adding Fiber and Sugar, hidden), 643 exercises with their pictures, and the four extra muscle groups. It is not part of the seed because it also reaches phones that already had the app, once per `settings.library_version`.
+
+Implemented in [`src/db/seed.ts`](../src/db/seed.ts) and [`src/db/library.ts`](../src/db/library.ts), run by the gate in `app/_layout.tsx` once migrations report success.
 
 Seeding is a normal insert on first run, **not a migration**. Migrations must stay idempotent across versions; seed content is allowed to change between releases without rewriting history.
 
@@ -779,12 +909,12 @@ Seeding is a normal insert on first run, **not a migration**. Migrations must st
 
 ---
 
-## What this schema does not cover yet
+## Gaps this document once listed
 
-Known gaps, recorded so they are not rediscovered as surprises:
+Recorded when the schema was new, so they would not be rediscovered as surprises. All five are closed:
 
-1. **Logging a past day.** Every entry table supports any `entry_date`, so the data side is fine — but no screen offers it. `today` is always today and `day-details` is read-only. This will be wanted.
-2. **Nutrition configuration.** No Settings screen; `daily_target`, `unit` and ordering have nowhere to be edited.
-3. **Backup and restore.** ~~A row with nothing behind it.~~ Done: the export is one SQLite file with every media file inside it, in a `backup_media` table that exists only in the copy — see `db/backup-media.ts`. `cardio_track_points` and exercise clips are the parts that dominate its size.
-4. **Empty states.** On day one the library is empty, the charts have no data, and `muscle-groups` shows seven groups with zero exercises each. Undesigned.
-5. **Map tiles.** `cardio_track_points` stores the route; drawing it needs a maps library and a Google Maps Android API key, which is a build-time concern rather than a schema one.
+1. **Logging a past day** — `today?date=` is the write surface for any date; the stepper and the week strip reach it.
+2. **Nutrition configuration** — `settings-nutrition` edits the values, their units, order, goals and where each shows.
+3. **Backup and restore** — the export is one SQLite file with every media file inside it, in a `backup_media` table that exists only in the copy (`db/backup-media.ts`). `cardio_track_points` and exercise clips dominate its size.
+4. **Empty states** — the library no longer starts empty: a fresh install has 643 exercises in eleven groups and 200 foods.
+5. **Map tiles** — the route is drawn with MapLibre over OpenFreeMap tiles, which need no API key at all.

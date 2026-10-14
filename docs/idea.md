@@ -1,80 +1,137 @@
-# Project Brief: Personal Life Tracker App
+# GreyFox — the product
 
-Use this as context for the project we're about to build. This describes the full product idea — tabs, features, and data relationships. No UI/wireframe details here, just what the app does and how its pieces relate.
+What the app does: its tabs, its features, and how its pieces relate. No
+screens or code here — [`screens.md`](screens.md) has every screen, and
+[`explanation.md`](explanation.md) how it is built.
+
+This began as the brief the app was built from, before any code. It has been
+brought up to date with what the app became (2026-10-14); where the original
+idea was changed on the way, the change is said rather than silently
+rewritten.
 
 ---
 
 ## Overview
 
-A personal, single-user mobile-first app for tracking daily hours across custom life categories (Dev, Design, Gym, French, English, Drawing, Gaming, Sleep, etc.), nutrition (kcal, protein, carbs, fat), gym/strength workouts, and cardio activities (running, walking, and custom types). Everything is logged daily and rolled up into weekly/monthly/yearly stats.
+A personal, single-user mobile app for tracking a day: **the hours** spent
+across your own categories (Dev, Sleep, French, Gym…), **what you ate** (kcal,
+protein, carbs, fat and anything else you track), **strength training**, and
+**cardio** — rolled up into day, week, month and year trends.
 
-> **Note:** this file is the source of truth for *what the app does*. The stack was later
-> changed to a native, local-first app — see [`README.md`](../README.md) and [`docs/architecture.md`](architecture.md), which override this
-> file on anything technical.
+It is a native app for Android and iOS (Expo and React Native), and it is
+**local-first**: everything lives in one SQLite database on the phone. No
+server, no account, no login. It works with no signal, and the data is yours.
+Android first; iOS comes once the Apple developer fee is worth paying.
 
-**Stack:** React Native + Expo + TypeScript, with on-device SQLite (Drizzle ORM). No server, no accounts — all data lives on the phone.
+**Navigation:** five bottom tabs — **Today, Gym, Graphs, Cardio, Settings**.
+(Graphs was called Home until 2026-09-21.)
 
-**Navigation:** 5 bottom tabs — **Today, Gym, Home, Cardio, Settings**.
-
----
-
-## 1. Today — daily logging hub
-
-The main screen for logging the current day. Three independent data groups live here:
-
-- **Hours tracking**: user-defined categories (Dev, Sleep, French, Design, etc.), each logged as a number of hours for today. Categories are fully custom — user can add, rename, or delete them at any time. This is the same category set that powers the Home tab's hour graphs.
-- **Nutrition tracking**: user-defined nutrition fields (Kcal, Protein, Carbs, Fat, or others the user adds), logged as numeric values for today. Kept as a separate data domain from hours — different units/scale, not part of the same category system.
-- **Quick access to Gym/Cardio**: shortcuts into today's gym session and today's cardio session (see sections 2 and 4). Today doesn't duplicate gym/cardio logging UI — it just links into those tabs' "today" context.
-
-Both hours and nutrition entries need to support: add new field, delete a field, edit/save values — the user's category/field list isn't fixed, it evolves over time.
-
-## 2. Gym — strength training
-
-- Exercises are organized under fixed muscle-group categories: Chest, Back, Biceps, Triceps, Shoulders, Forearms, Legs.
-- Each exercise has: name, category, description, and media (image and/or video), all user-added — this becomes the user's personal exercise library.
-- Logging a workout means picking exercises for the day and recording sets, where each set has reps + weight.
-- **Workout Day Templates**: users can group a set of exercises into a named template (e.g. "Push Day") so they don't have to re-pick exercises each time — templates get selected from Today's Gym shortcut.
-- Historical data per exercise (past sets/weights) should be retrievable to show progress over time.
-
-## 3. Home — stats and trends
-
-- Aggregates the **hours categories** from Today into line-graph trends, viewable by Week (grouped by 7-day windows), Month (daily, 1-30), or Year (monthly averages, 1-12).
-- Each category has its own color, consistent across the whole app (assigned in Settings).
-- A day can be drilled into to see that specific day's hour breakdown across all categories (a single day's total split by category).
-- Nutrition stats are tracked and displayed separately from hours (different unit/scale) — still part of Home, but not mixed into the same hours graph.
-- Categories can be goal-targeted (target hours/day or week) — actual vs goal should be comparable in the stats.
-- Users can choose which categories appear in the Home stats (some categories might be excluded from the graph even if logged elsewhere).
-
-## 4. Cardio — cardio activity logging
-
-- Default activity types: Walking, Running. Users can add custom types (Jump Rope, Cycling, Swimming, etc.) — fully extensible, similar pattern to Today's hours categories.
-- Each cardio session logs: duration, distance, and derived pace. Calories burned optionally.
-- Each cardio type keeps its own session history.
-- Optional per-type weekly goals (distance or session count).
-
-## 5. Settings — configuration
-
-Organized into 4 groups:
-
-- **General**: language, theme, unit preferences, start-of-week, notifications/reminders, data export/backup.
-- **Gym settings**: manage Workout Day Templates (create/edit/delete, built from the exercise library), default weight unit (kg/lb), default rest timer, manage/reorder muscle-group categories.
-- **Cardio settings**: manage custom cardio types (rename/reorder/delete), distance unit, pace format, per-type goals.
-- **Home settings**: toggle which hours categories show on the graph, assign colors per category, set target hours per category (used as goal reference on graphs), default graph view (Week/Month/Year), start-of-week.
+**Units:** metric only — kilograms, kilometres, metres, minutes. The original
+brief had a kg/lb choice; it went, because nobody using the app needs pounds
+and every stored value is canonical anyway, so a toggle could come back later
+without touching data.
 
 ---
 
-## Core data relationships to keep in mind
+## 1. Today — the write surface
 
-- **Hours categories** (Today) → feed → **Home hour graphs**, and are configured in **Home settings** (visibility, color, goals).
-- **Nutrition fields** (Today) → feed → **Home nutrition stats**, tracked separately from hours.
-- **Exercise library** (Gym) → grouped into → **Workout Day Templates** (Gym settings) → selected from → **Today's Gym shortcut**.
-- **Cardio types** (Cardio tab, extensible) → managed in → **Cardio settings**.
-- All "categories"/"types" across the app (hours categories, nutrition fields, cardio types) follow the same underlying pattern: user-definable, addable, deletable, editable — not hardcoded lists (except Gym's 7 muscle groups, which are fixed).
+Where everything about a day is logged, for **any** day: the date stepper and
+the week strip move to past days (to fill a gap) and future ones (to prepare).
+
+- **Streak and week.** The streak — consecutive days with anything logged —
+  and a strip of the week's days, each showing whether it was logged.
+- **Plan.** The day's to-dos, as a simple list or sorted into a focus matrix
+  (urgent / important).
+- **Hours.** Your categories, each a number of hours for the day, with an
+  optional daily target. Categories are yours: add, rename, recolour, archive.
+- **Nutrition.** Your values (Kcal, Protein…), logged directly or through
+  **meals** built from **foods** stored per 100 g. Saved meals are recipes you
+  log in one tap.
+- **Body.** Your weight on the day (and your height), which the gym volume and
+  the cardio calories use.
+- **Training.** Today's workout and today's cardio, one tap away — the logging
+  for both happens under Today, even though the exercises and activities they
+  refer to live in the Gym and Cardio tabs.
+
+## 2. Gym — the library and the record
+
+- **The exercise library.** Exercises filed under muscle groups. A fresh
+  install starts with **643 exercises in eleven groups** — Chest, Back, Biceps,
+  Triceps, Shoulders, Forearms, Legs, Core, Full body, Stretching, Cardio —
+  each with how to do it, its equipment, the muscles it works (drawn on a body
+  map) and pictures of the movement. Groups and exercises are yours to add,
+  rename, reorder and archive.
+- **Your own media.** Any number of photos and videos per exercise, and links.
+- **Measurement.** How an exercise is weighed: by the weight lifted, by
+  bodyweight, or bodyweight plus added weight — so volume means something.
+- **Workout templates.** A named list of exercises ("Push Day"), with a
+  description, a planned length and its own rest time. Start today's workout
+  from one, or pick exercises as you go.
+- **Logging.** In today's workout: sets of reps × weight, a set can hold drop
+  parts, a note per exercise, a rest timer that keeps counting across tabs.
+- **History.** Every session, every exercise's sets by day, personal bests
+  (always worked out, never stored).
+
+## 3. Graphs — read-only trends
+
+- **Every domain on one page** — hours, nutrition, gym, cardio — each section
+  with its own period: day, week, month or year.
+- Each hours category and nutrition value has **its own colour**, the same
+  everywhere in the app, and can show its **target as a dashed line**.
+- Tap a point to open that day across all four domains.
+- Settings chooses what is drawn.
+
+## 4. Cardio — recorded runs, walks and rides
+
+- **Activities.** Walking, Running, Trail running and Cycling to start with;
+  add your own. Each has a *kind*, which decides how its calories are worked
+  out.
+- **Recording.** Start from Today: pick an activity and a target (calories,
+  distance, duration, or none). The phone records the route by GPS — with the
+  screen off — draws it live on a map, and shows distance, time, speed and
+  calories. Alerts at each kilometre and at the target, shown and spoken. A
+  run the phone kills comes back paused, not lost.
+- **The record.** Each session keeps its route, its figures, and charts of
+  speed, time per km and calories. The Cardio tab shows the week, each
+  activity's history, and every session.
+- **Weekly goals** per activity, by distance or number of sessions.
+
+## 5. Settings
+
+- **App:** General (theme — dark, light or system — language, week start,
+  default graph period, a daily reminder to log), Backup & restore (export,
+  import, delete everything), About & credits, Privacy policy.
+- **Domains:** Hours (categories), Nutrition (the values), Foods & Meals,
+  Graphs (what is drawn), Gym (templates, rest timer, muscle groups), Cardio
+  (activities and goals).
 
 ---
 
-## Explicitly out of scope for now
+## How the pieces relate
 
-- No social/multi-user features — single user only.
-- No GPS/route mapping for cardio (may be considered later).
-- No AI/recommendation features — this is a manual logging and stats tool.
+- **Hours categories** (Today) → feed → **Graphs**, configured in Settings →
+  Hours (colour, visibility, target).
+- **Nutrition values** (Today) → feed → **Graphs**, separately from hours;
+  **foods** carry values per 100 g, **meals** are foods at a weight, **saved
+  meals** are reusable recipes.
+- **Exercise library** (Gym) → grouped into → **templates** → used to start →
+  **today's workout** (Today) → finished into → **history** (Gym) and Graphs.
+- **Activities** (Cardio) → recorded as → **sessions** (Today) → shown in →
+  the Cardio tab and Graphs.
+- Every list the app lets you shape — categories, values, foods, groups,
+  exercises, activities — follows the same pattern: add, rename, reorder,
+  archive. Archiving hides a thing from Today and the pickers while every past
+  chart keeps it. (The original brief fixed the seven muscle groups; they are
+  only the starting seven now.)
+
+---
+
+## Out of scope
+
+- **Heart rate.** A phone cannot read a pulse; that needs a watch.
+- **Accounts, cloud sync, sharing.** Single user, one phone. (The database is
+  built so sync could be added later without a rewrite.)
+- **AI or recommendations.** A logging and trends tool.
+
+The original brief also ruled out GPS route mapping. It came in
+(2026-09-23), because cardio was not finished without it.

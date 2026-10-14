@@ -195,10 +195,12 @@ The app goes online for two things, and neither carries anything you have logged
 | [`docs/architecture.md`](docs/architecture.md) | The layers, and the reasoning behind them. |
 | [`docs/data-model.md`](docs/data-model.md) | Every table and column, and which screen demanded it. |
 | [`docs/db-explanation.md`](docs/db-explanation.md) | How SQLite actually works here — the file, the format, why not JSON. |
-| [`docs/screens.md`](docs/screens.md) | Every screen by name, with its route. |
+| [`docs/principles.md`](docs/principles.md) | The rules the code follows: the five traps, what the tests must cover, what "done" means. |
+| [`docs/screens.md`](docs/screens.md) | Every screen and window by name, with its route. |
 | [`docs/design-system.md`](docs/design-system.md) | Tokens, headers, and the visual rules. |
 | [`docs/theming.md`](docs/theming.md) | The light and dark palettes, the data colours, and the contrast figures behind them. |
-| [`docs/idea.md`](docs/idea.md) | The original product scope. Right about the product, out of date about the stack. |
+| [`docs/idea.md`](docs/idea.md) | The product: the tabs, the features, and how they relate. |
+| [`docs/privacy-policy.md`](docs/privacy-policy.md) | The privacy policy — the same file the app shows in Settings. |
 
 ---
 

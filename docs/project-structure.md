@@ -64,15 +64,18 @@ Two words used everywhere below:
    in it. The outermost file is **`src/app/_layout.tsx`**.
 3. `_layout.tsx` does four things **before any screen appears**:
    - runs the database **migrations** (creates or updates the tables);
-   - runs the **first-run seed** (default categories, fields, muscle groups…);
+   - runs the **first-run seed** (default categories, fields, muscle groups…)
+     and, once per library version, the **starting library** (200 foods, 643
+     exercises);
    - puts back a **workout** or a **cardio session** that was running when the
      app was last closed;
    - wraps everything in the **theme** (dark or light colours).
 4. Then **`src/app/index.tsx`** sends you to **`/today`**, and the five tabs
    in **`src/app/(tabs)/_layout.tsx`** appear at the bottom.
 
-Before any of that, when `src/db/client.ts` is first loaded, it checks whether
-a backup restore was interrupted and repairs it, then opens the SQLite file.
+Before any of that, when `src/db/client.ts` is first loaded, it finishes a
+**Delete all data** the phone died in the middle of, checks whether a backup
+restore was interrupted and repairs it, then opens the SQLite file.
 
 ### How data travels — the layers
 
@@ -123,9 +126,9 @@ without a phone.
 
 | File | Label | What it is |
 |---|---|---|
-| `package.json` | **App** | The project's identity card. Lists every library the app uses (`dependencies`) and the ones only used while developing (`devDependencies`), the shortcut commands (`npm start`, `npm test`, `npm run lint`, `npm run check:theme`), and the Jest test settings. `"main": "expo-router/entry"` is the app's starting point. The `//devDependencies` note explains why two odd packages (`@emnapi/*`) must stay: without them the cloud build fails on install. |
+| `package.json` | **App** | The project's identity card. Lists every library the app uses (`dependencies`) and the ones only used while developing (`devDependencies`), the shortcut commands (`npm start`, `npm test`, `npm run lint`, `npm run check:theme`, `npm run make:library`, `npm run make:licences`), and the Jest test settings. `"main": "expo-router/entry"` is the app's starting point. The `//devDependencies` note explains why two odd packages (`@emnapi/*`) must stay: without them the cloud build fails on install. |
 | `package-lock.json` | **App** | The exact version of every library *and every library's library*, so every install — yours and the cloud build's — gets identical code. Written by `npm install`. Never edit by hand, always commit it. |
-| `app.json` | **App** | The app's configuration for Expo: name ("GreyFox"), package id (`com.ramyrxr.greyfox`), icons, splash screen, Android **permissions** (location while the app is in use, the location foreground service, notifications, `RECEIVE_BOOT_COMPLETED`; background location is blocked outright, since recording through a foreground service does not need it), the **update** settings (Expo's update server, checked when the app opens, and a `fingerprint` runtime version so a JavaScript update only reaches builds with the same native side), and **plugins** — setup steps that native modules (location, notifications, maps, SQLite…) apply when the native project is generated. Change native settings here, never in `android/`. |
+| `app.json` | **App** | The app's configuration for Expo: name ("GreyFox"), package id (`com.ramyrxr.greyfox`), icons, splash screen, Android **permissions** (location while the app is in use, the location foreground service, notifications, `RECEIVE_BOOT_COMPLETED`; background location is blocked outright, since recording through a foreground service does not need it), `allowBackup: false` (Android must not copy the database to a Google account on its own — the export is the only copy), the **update** settings (Expo's update server, checked when the app opens, and a `fingerprint` runtime version so a JavaScript update only reaches builds with the same native side), and **plugins** — setup steps that native modules (location, notifications, maps, SQLite…) apply when the native project is generated. Change native settings here, never in `android/`. |
 | `eas.json` | **App** | Settings for **EAS Build**, Expo's cloud build service. Three profiles: `development` (the dev-client APK you install to work with Metro), `preview` (a normal APK to share, its build number counting up by itself so each one installs over the last) and `production` (the Play Store bundle). Each listens on the update channel of the same name, which is what `eas update --channel preview` publishes to. |
 | `tsconfig.json` | **App** | TypeScript settings: `strict` mode, and the **`@/` alias** — `@/lib` means `src/lib`. Metro also reads this alias to find files, so the app does not bundle without it. |
 | `babel.config.js` | **App** | Babel turns modern TypeScript/JSX into code the phone runs. This file exists for one reason: the `inline-import` plugin, which turns each migration `.sql` file — and the privacy policy's `.md` — into a text string inside the app. A phone has no project folder to read files from, so without this the migrations would silently never run. |
@@ -197,7 +200,7 @@ has shipped must never change** — a fix is always a *new* migration.
 | File | What it does |
 |---|---|
 | `0000_special_ultron.sql` | Creates every table the app started with. (drizzle-kit gives generated files a random second name; the number is what matters.) |
-| `0001_cultured_mentallo.sql` | Adds `meal_values` — the nutrition totals stored on each logged meal. |
+| `0001_cultured_mentallo.sql` | Adds `meal_values` — nutrition totals typed over a logged meal's. Unused since 2026-09-18: a meal's totals are always the sum of its foods. The table stays because a shipped migration is never edited. |
 | `0002_conscious_tana_nile.sql` | Adds `pins` (favourite exercises, foods, recipes, templates) and a title on cardio sessions. |
 | `0003_uneven_killraven.sql` | Adds `workout_draft` — where a workout in progress is parked, so killing the app does not lose it. |
 | `0004_calm_krista_starr.sql` | Adds `show_on_today` to nutrition fields (hide a field from the Today grid without archiving it). |
@@ -208,12 +211,12 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0009_goal_history.sql` | Turns each goal from one number into a **history** of changes, so a past day keeps the goal it had. Copies the old goals across before dropping the old columns. |
 | `0010_cardio_kinds.sql` | Gives each cardio activity a *kind* (walking, running, trail, cycling) for the calorie model, and gives each GPS point its moving time and segment. |
 | `0011_last_backup_at.sql` | Adds `settings.last_backup_at`, the date of the last export. |
-| `0015_exercise_muscles.sql` | Adds `exercises.primary_muscles` and `exercises.secondary_muscles`, the muscles each exercise works, for the "Muscles worked" map. Empty on every existing exercise until the starting library fills them in. |
-| `0014_starting_library.sql` | Adds `settings.library_version` (0), which says which starting library a phone has been given. 0 on every existing phone, so each is given the library once on its next launch. |
-| `0013_daily_reminder.sql` | Adds `settings.reminder_enabled` (off) and `settings.reminder_minutes` (1200, which is 20:00) for the daily log reminder. Off on every existing phone, so nobody starts getting notifications after an update. |
 | `0012_readable_names.sql` | Adds a copy of the name beside every id that points at a named row (`hour_entries.category_name`, `meal_items.food_name`, …) so an exported backup is readable in any SQLite viewer, plus the 44 **triggers** that keep those copies right: the database fills a copy when a row is written and rewrites every copy on a rename, so the app never has to. See `docs/data-model.md` → "Names copied for reading". |
+| `0013_daily_reminder.sql` | Adds `settings.reminder_enabled` (off) and `settings.reminder_minutes` (1200, which is 20:00) for the daily log reminder. Off on every existing phone, so nobody starts getting notifications after an update. |
+| `0014_starting_library.sql` | Adds `settings.library_version` (0), which says which starting library a phone has been given. 0 on every existing phone, so each is given the library once on its next launch. |
+| `0015_exercise_muscles.sql` | Adds `exercises.primary_muscles` and `exercises.secondary_muscles`, the muscles each exercise works, for the "Muscles worked" map. Empty on every existing exercise until the starting library fills them in. |
 | `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
-| `meta/0000_snapshot.json` … `0012_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
+| `meta/0000_snapshot.json` … `0015_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
 | `migrations.js` | Imports every `.sql` file and the journal into one object. `src/app/_layout.tsx` hands it to `useMigrations`, which applies them on the phone. Written by `drizzle-kit`, never by hand. |
 
 **How you make a new one:** edit `src/db/schema.ts`, then run
@@ -231,15 +234,15 @@ Not in the app. What was written while building it.
 |---|---|---|
 | `project-structure.md` | **Project** | This document. |
 | `principles.md` | **Project** | The rules the code follows and why: the costs of being local-first, the **five traps** (local dates, one unit, nothing derived stored, archive not delete, relative media paths), what the tests must cover, and what "done" means. Code comments that say "trap 2" point here. |
-| `explanation.md` | **Project** | The start-here explanation: what the app does, how it is built, how a value travels from a keystroke to a chart. |
-| `architecture.md` | **Project** | The layers and the reasoning behind them, route by route. |
+| `explanation.md` | **Project** | The start-here explanation: what the app does, how it is built, how a value travels from a keystroke to a chart, and what every tool in it is for. |
+| `architecture.md` | **Project** | The layers and the reasoning behind them: where state lives, the start-up order, the GPS recording, the folder tree. |
 | `data-model.md` | **Project** | **The** source of truth for the database: every table, every column, and which screen needed it. Update it whenever the schema changes. |
 | `db-explanation.md` | **Project** | How SQLite works underneath — the file, the page format, why not JSON. |
-| `screens.md` | **Project** | Every screen by name and route — the shared vocabulary. Some routes listed there (`/today/record/…`) are gone since the cardio rebuild. |
-| `design-system.md` | **Project** | The visual rules: the three header types, spacing, what each token means. |
+| `screens.md` | **Project** | Every screen by name and route, every window by component, and the retired names with where each went — the shared vocabulary. |
+| `design-system.md` | **Project** | The visual rules: the three header types, what each colour means, motion, the day circles, the shared components. |
 | `privacy-policy.md` | **App** | The privacy policy, and its **only** copy: the app shows this very file (Settings → Privacy policy), read in at build time, and it is what a store listing will link to. What the app keeps, the two things that go online, each permission, and how to delete everything. A test fails if `app.json` gains a permission the policy does not explain, or turns Android backup back on. |
-| `theming.md` | **Project** | The colour values for dark and light mode, and why there are two colour systems. |
-| `idea.md` | **Reference** | The original product brief — the tabs, features and data relationships before any code existed. Still right about *what* the app does, out of date about the stack. |
+| `theming.md` | **Project** | The colour values for dark and light mode, measured, and why there are two colour systems. |
+| `idea.md` | **Project** | The product brief: the tabs, the features and how they relate. Began as the brief the app was built from, before any code; brought up to date with what the app became on 2026-10-14. |
 
 ---
 
@@ -250,7 +253,7 @@ Not in the app. What was written while building it.
 | `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
 | `make-licences.mjs` | **Project** | Run with `npm run make:licences`. Writes `src/features/settings/licences-data.ts`: every package that ships with the app (`npm ls --omit=dev --all`) and its licence text — its own file, rejoined into paragraphs for a phone screen, or the standard text of the licence it declares when it publishes none. Run it whenever a dependency changes; a test fails if one is missing. |
 | `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the food table `db/200-foods-nutrition.md` and the exercise dataset `db/exercises-dataset/`, and writes `src/db/library-data.ts` — the starting library a fresh install opens with — and `src/db/library-images.ts`, one `require` per picture it uses. Exercises are filed into the app's groups, given a measurement kind, steps written as numbered lines, and their pictures (the movement, then each main muscle). Anything it cannot read stops it and says where. Run it whenever a source changes. |
-| `make-test-data.mjs` | **Project** | Writes `greyfox-test-data.db`, a backup holding eight weeks of believable data — hours, foods, meals, workouts, cardio sessions with routes, weights, to-dos — to import on a phone for testing or screenshots (Settings → Backup → Import, then reopen the app). It builds the file by running every migration in `drizzle/`, so it always matches the current schema. `--end`, `--weeks` and `--out` change what it writes. Needs only Node. |
+| `make-test-data.mjs` | **Project** | Writes `greyfox-test-data.db`, a backup holding eight weeks of believable data — hours, foods, meals, workouts, cardio sessions with routes, weights, to-dos — to import on a phone for testing or screenshots (Settings → Backup & restore → Import; the app restarts itself on it). It builds the file by running every migration in `drizzle/`, so it always matches the current schema. `--end`, `--weeks` and `--out` change what it writes. Needs only Node. |
 | `make-icons.mjs` | **Project** | Draws every app icon in `assets/images/` from the fox in `logo.tsx` (see [§5](#5--assets)). Run it only after changing the logo or its colours: `npm install --no-save @resvg/resvg-js`, then `node scripts/make-icons.mjs`. `--no-save` installs the SVG renderer for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
 
 ---
@@ -753,7 +756,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 | `split-bar.ts` | Splits the 24-hour bar into its coloured parts, clamping so the parts never spill past the bar. |
 | `media-files.ts` | The pure half of stored media: the extension a copy keeps (strict, so its name always passes the restore's check), telling a stored photo from one just picked, and spotting a value saved as a full path before photos were copied in. |
 | `document.ts` | Reads a plain Markdown document — a title, `##` sections, paragraphs and `-` points — into the parts the privacy screen draws. Anything else is kept as text rather than dropped. |
-| `erase.ts` | What "Delete all data" has to know: the marker's name, every file one SQLite database is made of (the `-wal` holds the latest writes), and the export file name, built and recognised in one place. |
+| `erase.ts` | What "Delete all data" has to know: the marker's name, every file name one SQLite database can leave on disk (the `-journal` while a write is in progress, and `-wal` / `-shm` should write-ahead logging ever be turned on), and the export file name, built and recognised in one place. |
 | `backup-files.ts` | The backup rules that are pure: how a file is cut into 1 MB chunks, whether a file name from a backup is safe to write, what a launch should do about an interrupted restore, and turning a plain path into a `file://` URI. |
 
 ---
@@ -785,7 +788,7 @@ mode, can change here without touching anything else.
 | `tokens.ts` | Every design value: the **dark and light colour ramps**, the eight-hue **data palette** (the only colours that mean identity — Dev's colour, Protein's colour), category and to-do quadrant colours, spacing, corner radii, typography, animation timings and springs, layout sizes, chart settings. `applyColorScheme` switches the live colours between dark and light. |
 | `provider.tsx` | `ThemeProvider` resolves "system" to dark or light and shares the theme; `useTheme` reads it; `makeStyles` creates a stylesheet that is rebuilt when the theme changes. A plain `StyleSheet.create` runs once at import and would keep the old colours forever — that difference is the whole work light mode needed. |
 | `index.ts` | Re-exports both, so everything imports from `@/theme`. |
-| `__tests__/scheme.test.ts` | Tests the live palette switch, that both ramps have the same colours, and that text colours stay readable. |
+| `__tests__/scheme.test.ts` | Tests the live palette switch, that both ramps have the same colours, and that every text colour clears 4.5:1 on every surface in both themes. |
 
 ### `types/`
 
@@ -812,7 +815,7 @@ not the look of the screens. Today: **51 test files, 785 tests.**
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
 | `src/features/settings/__tests__/` (2 files) | That the privacy policy explains every permission in `app.json` and says backup is off only while it is; and that the licences list every direct dependency, each with its text, and nothing available only under a copyleft licence. |
 | `src/components/gym/__tests__/to-points.test.ts` | Splitting cue text into points, and keeping a step's own number as its marker. |
-| `src/theme/__tests__/scheme.test.ts` | The palette switch and colour readability. |
+| `src/theme/__tests__/scheme.test.ts` | The palette switch, and every text colour at 4.5:1 or better on every surface, in both themes. |
 
 **How to add one:** put a file ending in `.test.ts` inside a `__tests__`
 folder (that is the pattern in `package.json`), import the function, and
@@ -840,11 +843,9 @@ you can always get a deleted file back.
 
 ### Delete when the app is finished (optional)
 
-They were useful while building; the finished app does not need them.
-
-| File or folder | Note |
-|---|---|
-| `docs/idea.md` | The original brief. `README.md` and `docs/explanation.md` link to it — remove those links if you delete it. |
+Nothing, at the moment. `docs/idea.md` used to be listed here as the original
+brief; since 2026-10-14 it is the current description of the product, so it
+moved to the list below.
 
 ### Delete any time — tools recreate them
 
@@ -876,7 +877,10 @@ They were useful while building; the finished app does not need them.
 | `drizzle.config.ts` | Needed to generate every future migration. |
 | `eslint.config.js`, `scripts/check-theme.mjs` | The lint and colour checks. |
 | `scripts/make-icons.mjs` | Redraws the icons if the logo ever changes. |
+| `scripts/make-library.mjs`, `db/` | Regenerate the starting library; `db/` holds its sources. |
+| `scripts/make-licences.mjs` | Regenerates the licences screen when a dependency changes. |
+| `scripts/make-test-data.mjs` | Builds a test backup with eight weeks of data. |
 | All `__tests__/` folders | The safety net for the silent maths. |
 | `README.md`, `LICENSE` | The HQP standard: a README with setup and a license. |
-| `docs/principles.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/theming.md`, `docs/explanation.md`, this file | How the project works and why — the part that is hardest to rebuild from the code alone. |
+| `docs/principles.md`, `docs/data-model.md`, `docs/architecture.md`, `docs/theming.md`, `docs/explanation.md`, `docs/idea.md`, `docs/screens.md`, `docs/design-system.md`, `docs/db-explanation.md`, this file | How the project works and why — the part that is hardest to rebuild from the code alone. |
 | `.gitignore`, `.gitattributes`, `.vscode/extensions.json` | Keep secrets and build files out of git; keep GitHub's language report honest; recommend the Expo extension. |
