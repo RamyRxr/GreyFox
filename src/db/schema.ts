@@ -434,7 +434,7 @@ export const measurementOptions = sqliteTable('measurement_options', {
   ...entity,
   name: text('name').notNull(),
   hint: text('hint').notNull(),
-  /** 'kg' | 'bodyweight' | 'bodyweight-plus' — which arithmetic it follows. */
+  /** 'weight_reps' | 'bodyweight' | 'bodyweight_plus' — which arithmetic it follows. */
   basis: text('basis').notNull(),
   builtIn: integer('built_in', { mode: 'boolean' }).notNull(),
 });
@@ -750,9 +750,9 @@ export const pins = sqliteTable('pins', {
  * One row, ever — there is one session at a time.
  *
  * **This is the one place a JSON column is the right answer, and it is worth
- * saying why given `meal_values` exists a few tables up.** That one is a row
- * per value precisely because it is *queried*: a period rollup sums it, grouped
- * by field. This is the opposite kind of thing. It is opaque client state,
+ * saying why given `nutrition_entries` exists a few tables up.** That one is a
+ * row per value precisely because it is *queried*: a period rollup sums it,
+ * grouped by field. This is the opposite kind of thing. It is opaque client state,
  * read and written whole, never filtered, never aggregated, and never joined —
  * and it holds half-typed text like `reps: '8'`, `weightKg: '77.'`, which has
  * no honest column type at all.

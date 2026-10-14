@@ -118,8 +118,8 @@ export function markForErase(): void {
 /**
  * Deletes everything the app keeps, if a "Delete all data" asked for it and
  * has not finished: every database file (live, staged, set aside, an export's
- * draft, each with its `-wal` and `-shm`), every photo and clip, and the
- * exports still in the cache. The marker goes last, so it stays until all of
+ * draft, each with every name SQLite can leave beside it), every photo and
+ * clip, and the exports still in the cache. The marker goes last, so it stays until all of
  * it is gone.
  *
  * Called at launch, before the database is opened, and by the deletion itself

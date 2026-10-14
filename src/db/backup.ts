@@ -23,12 +23,12 @@ import { updateSettings } from './repositories/settings';
  *
  * ## Why the export is `VACUUM INTO` and not a file copy
  *
- * The database is open while the app runs, and SQLite keeps recent writes in a
- * write-ahead log beside the main file. Copying `greyfox.db` on its own can
- * therefore miss the last thing you typed, or capture a torn page mid-write —
+ * The database is open while the app runs, and a write in progress is spread
+ * across the main file and its rollback journal. Copying `greyfox.db` on its
+ * own can therefore capture a torn page mid-write, or half of a transaction —
  * and neither failure announces itself. `VACUUM INTO` asks SQLite to write a
- * consistent, fully checkpointed copy of the whole database to a new path. It
- * is the supported way to back up a live database.
+ * consistent copy of the whole database to a new path, inside a read
+ * transaction. It is the supported way to back up a live database.
  *
  * ## Why `zod` is not used here, although the plan named it for this
  *
@@ -231,11 +231,11 @@ export function applyBackup(): void {
  * touched, so a phone that dies halfway finishes the job at its next launch
  * instead of waking up half-deleted (`finishPendingErase`).
  *
- * **The connection is closed before a file goes.** SQLite keeps its latest
- * writes in a `-wal` file beside the database; deleting the files under an
- * open connection lets it write that file again, where the fresh database
- * created at the next launch would find it. If the close fails, nothing is
- * deleted now and the launch does it, before anything is open.
+ * **The connection is closed before a file goes.** An open connection can
+ * still write — a journal, or the database file itself — after its files are
+ * deleted, and the fresh database created at the next launch would find what
+ * it wrote. If the close fails, nothing is deleted now and the launch does it,
+ * before anything is open.
  *
  * Like a restore, the app has to start again afterwards: every screen holds
  * queries against the connection that has just been closed.

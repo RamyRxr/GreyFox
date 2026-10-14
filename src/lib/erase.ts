@@ -15,12 +15,14 @@
 export const ERASE_MARKER = 'greyfox-erase';
 
 /**
- * A SQLite database's own file and the ones SQLite keeps beside it.
+ * A SQLite database's own file and every name SQLite can leave beside it.
  *
- * The `-wal` file is where the latest writes live until SQLite folds them into
- * the main file. Deleting `greyfox.db` and leaving it would leave the last
- * things logged on the phone — and a database created later under the same
- * name could even read them back as its own.
+ * The app runs in SQLite's default rollback-journal mode, so `-journal` exists
+ * while a write is in progress, and one left behind belongs to the file it sat
+ * beside — it must not meet a new database created later under the same name.
+ * `-wal` and `-shm` are write-ahead logging's files. Nothing turns that mode
+ * on today; they are here so that turning it on one day could not leave the
+ * last things logged on the phone after a deletion.
  */
 export function sqliteFiles(name: string): string[] {
   return [name, `${name}-wal`, `${name}-shm`, `${name}-journal`];
