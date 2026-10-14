@@ -64,7 +64,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "GreyFox records your route while a cardio session is running, including when the screen is off. Nothing leaves your phone.",
+          "locationAlwaysAndWhenInUsePermission": "GreyFox records your route while a cardio session is running, including when the screen is off. Your route is kept only on this phone.",
           "locationWhenInUsePermission": "GreyFox uses your location to measure distance and pace while a cardio session is running.",
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true

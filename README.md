@@ -2,7 +2,7 @@
 
 A personal, offline mobile app for tracking daily hours across custom categories, nutrition, strength training, and cardio — rolled up into weekly, monthly, and yearly trends.
 
-Built with React Native and Expo, for iOS and Android. **All data stays on the device.** There is no server, no account, and no login — the app owns a SQLite file on your phone, the way Obsidian owns a folder of notes.
+Built with React Native and Expo, for iOS and Android. **Everything you log stays on your phone.** There is no server, no account, and no login — the app owns a SQLite file on your phone, the way Obsidian owns a folder of notes.
 
 **Download:** _not released yet_
 
@@ -173,12 +173,15 @@ gitignored `.env` or an EAS secret — never in `app.json`, never committed.
 The SQLite database and every photo and clip live in the app's private storage on your device. A photo you pick is copied in, so deleting it from your gallery later leaves the app's copy, and removing it in the app never touches your gallery.
 
 - **Backup:** Settings → Backup → Export writes a consistent copy of the database, with every photo and clip packed inside it, and hands that one file to the share sheet — save it to Google Drive, iCloud Drive, or anywhere else. The screen shows when you last exported. The file is an ordinary SQLite database, readable in any viewer such as DB Browser for SQLite, and every row that points at something carries its name beside the id — `Dev · 3 h`, `Oats · 80 g`, `Bench press · 8 × 60 kg`.
-- **Restore / move phones:** Import picks a file, opens it read-only to confirm it really is a GreyFox backup, tells you how many entries, meals, workouts, sessions and photos are in it, and only then replaces the live database. If anything fails part-way, the old database is put back. **The app must be closed and reopened afterwards** — every open screen is holding queries against a file that has just been swapped.
+- **Restore / move phones:** Import picks a file, opens it read-only to confirm it really is a GreyFox backup, tells you how many entries, meals, workouts, sessions and photos are in it, and only then replaces the live database. If anything fails part-way, the old database is put back. **The app then restarts itself** on the restored data — every open screen was holding queries against a file that has just been swapped.
+- **Delete all data** (Settings → Backup & restore) erases everything the app holds on the phone — every entry, photo and clip, and the photo and map caches — and the app starts again as a fresh install. It says when your last export was and offers one first.
 - **Uninstalling the app deletes everything.** Export first.
 
 **Permissions.** Location is asked for the first time you record, and only "while using the app" — recording with the screen off runs as a foreground service with a visible notification, so it never needs "Allow all the time" — the app does not even declare that permission, so the phone never offers it. Notifications are asked at the same moment, for the run alerts; refuse them and the alerts still show and speak inside the app. They are also asked when you switch on the daily log reminder in Settings → General — and only then.
 
-There is no cloud copy. Nothing you log is uploaded anywhere, by anyone, ever — which is the point, and also why the export matters. The one thing the app does online is ask Expo's update server, when it opens, whether a newer version of its own code exists (see "Shipping a fix" above). That request carries nothing you have logged.
+There is no cloud copy. Nothing you log is uploaded anywhere, by anyone, ever — which is the point, and also why the export matters. Android's automatic backup is switched off (`allowBackup: false`), so the app's data is not copied to a Google account either.
+
+The app goes online for two things, and neither carries anything you have logged. When it opens, it asks Expo's update server whether a newer version of its own code exists (see "Shipping a fix" above). And when a route is drawn on a map, it downloads the map tiles for that area from OpenFreeMap — which, like any map server, can therefore see roughly which area you are looking at.
 
 ---
 
