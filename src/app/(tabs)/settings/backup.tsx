@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
-import { DownloadSimpleIcon, UploadSimpleIcon, WarningIcon } from 'phosphor-react-native';
+import {
+  DownloadSimpleIcon, TrashIcon, UploadSimpleIcon, WarningIcon,
+} from 'phosphor-react-native';
 
 import {
   Button, Card, CardLabel, Row, Screen, ScreenHeader, SectionDivider,
@@ -8,8 +10,11 @@ import {
 import {
   applyBackup, discardStagedBackup, exportBackup, inspectBackup, pickBackupFile,
 } from '@/db/backup';
+import { restartApp } from '@/features/native';
 import { useSettings } from '@/features/settings';
+import { eraseEverything } from '@/features/settings/erase';
 import { backupAge, plural } from '@/lib';
+import { useCardioRecording } from '@/stores/cardio-recording';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -27,6 +32,7 @@ export default function BackupSettingsScreen() {
   // it the moment this screen closed.
   const { lastBackupAt } = useSettings();
   const [busy, setBusy] = useState(false);
+  const recording = useCardioRecording((state) => state.active !== null);
 
   const fail = (what: string, cause: unknown) =>
     Alert.alert(what, cause instanceof Error ? cause.message : String(cause));
@@ -83,17 +89,21 @@ export default function BackupSettingsScreen() {
           {
             text: 'Replace',
             style: 'destructive',
-            onPress: () => {
+            onPress: async () => {
               try {
                 applyBackup();
+              } catch (cause) {
+                fail('Restore failed', cause);
+                return;
+              }
+              // Starts again on the restored database; asks only if this build cannot restart itself.
+              if (!(await restartApp())) {
                 Alert.alert(
                   'Restored — close and reopen the app',
                   'The database has been replaced. GreyFox has to be fully closed and '
                   + 'reopened before it can read it; until then the screens are still '
                   + 'holding the old one.',
                 );
-              } catch (cause) {
-                fail('Restore failed', cause);
               }
             },
           },
@@ -105,6 +115,53 @@ export default function BackupSettingsScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /*
+    "Delete all data" — the one thing on this screen that cannot be undone, so
+    it says exactly what goes, when the last export was, and offers to make one
+    first. Not while a cardio session records: its route is being written as
+    it arrives, and the location service is running for it.
+  */
+  const doErase = async () => {
+    setBusy(true);
+    try {
+      if (!(await eraseEverything())) {
+        Alert.alert(
+          'Deleted — close and reopen the app',
+          'Everything has been deleted. Close GreyFox fully and open it again to start fresh.',
+        );
+      }
+    } catch (cause) {
+      fail('Delete failed', cause);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runErase = () => {
+    if (busy) return;
+    if (recording) {
+      Alert.alert(
+        'A cardio session is recording',
+        'Finish or discard it first, then delete.',
+      );
+      return;
+    }
+    const lastExport = lastBackupAt === null
+      ? 'You have never exported a backup.'
+      : `Last export: ${backupAge(lastBackupAt)}.`;
+    Alert.alert(
+      'Delete all data?',
+      'Every logged hour, meal, workout and cardio route, every photo and clip, and '
+      + 'all your settings are erased from this phone. GreyFox then starts again as '
+      + `if it had just been installed. This cannot be undone.\n\n${lastExport}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Export first', onPress: () => { void runExport(); } },
+        { text: 'Delete everything', style: 'destructive', onPress: () => { void doErase(); } },
+      ],
+    );
   };
 
   return (
@@ -158,6 +215,21 @@ export default function BackupSettingsScreen() {
         photos, and the photos and clips on each exercise. Keep it somewhere that
         is not this phone.
       </Text>
+
+      <SectionDivider
+        label="Delete"
+        icon={<TrashIcon size={13} color={colors.textSecondary} />}
+      />
+
+      <Card>
+        <Row
+          label="Delete all data"
+          sub="Erases everything on this phone and starts fresh"
+          icon={<TrashIcon size={17} color={colors.warm} />}
+          danger
+          onPress={runErase}
+        />
+      </Card>
     </Screen>
   );
 }

@@ -207,3 +207,16 @@ export function discardStagedMedia(): void {
     if (staged.exists) staged.delete();
   }
 }
+
+/**
+ * Deletes every photo and clip the app holds — the live folders and anything
+ * a restore staged or set aside — for "Delete all data".
+ */
+export function deleteEveryMediaFolder(): void {
+  for (const name of MEDIA_FOLDERS) {
+    for (const variant of [name, name + STAGING_SUFFIX, name + PREVIOUS_SUFFIX]) {
+      const directory = folder(variant);
+      if (directory.exists) directory.delete();
+    }
+  }
+}

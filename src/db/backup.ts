@@ -2,13 +2,14 @@ import { File, Paths } from 'expo-file-system';
 import { openDatabaseSync } from 'expo-sqlite';
 import * as Sharing from 'expo-sharing';
 
-import { todayKey } from '@/lib';
+import { exportFileName, todayKey } from '@/lib';
 import {
   countPackedMedia, discardStagedMedia, packMedia, putBackMedia, swapInMedia, unpackMedia,
 } from './backup-media';
 import { sqlite } from './client';
 import {
-  databaseFile, databasePath, dropPrevious, putBackDatabase, RESTORE_NAME, swapInDatabase,
+  databaseFile, databasePath, dropPrevious, EXPORT_NAME, finishPendingErase, markForErase,
+  putBackDatabase, RESTORE_NAME, swapInDatabase,
 } from './database-file';
 import { stamp } from './entity';
 import { updateSettings } from './repositories/settings';
@@ -47,9 +48,6 @@ import { updateSettings } from './repositories/settings';
  * `backup-media.ts`.
  */
 
-/** The copy being built for an export, before it is handed to the share sheet. */
-const EXPORT_NAME = 'greyfox-export.db';
-
 /** Tables whose absence means this is not a GreyFox database. */
 const REQUIRED_TABLES = [
   'settings',
@@ -81,7 +79,7 @@ const REQUIRED_TABLES = [
 export async function exportBackup(): Promise<string | null> {
   if (!(await Sharing.isAvailableAsync())) return null;
 
-  const name = `greyfox-${todayKey()}.db`;
+  const name = exportFileName(todayKey());
   const target = new File(Paths.cache, name);
   if (target.exists) target.delete();
 
@@ -224,6 +222,32 @@ export function applyBackup(): void {
   } catch {
     // Only tidying. What was set aside is dropped at the next launch instead.
   }
+}
+
+/**
+ * Deletes everything this app holds on the phone — "Delete all data".
+ *
+ * **Marked first, then done.** The marker is written before anything is
+ * touched, so a phone that dies halfway finishes the job at its next launch
+ * instead of waking up half-deleted (`finishPendingErase`).
+ *
+ * **The connection is closed before a file goes.** SQLite keeps its latest
+ * writes in a `-wal` file beside the database; deleting the files under an
+ * open connection lets it write that file again, where the fresh database
+ * created at the next launch would find it. If the close fails, nothing is
+ * deleted now and the launch does it, before anything is open.
+ *
+ * Like a restore, the app has to start again afterwards: every screen holds
+ * queries against the connection that has just been closed.
+ */
+export function eraseAllData(): void {
+  markForErase();
+  try {
+    sqlite.closeSync();
+  } catch {
+    return;
+  }
+  finishPendingErase();
 }
 
 /** Drops the staged copy — for a restore the user thought better of. */

@@ -33,3 +33,5 @@ export const mapLibreModule: typeof import('@maplibre/maplibre-react-native') | 
   IN_EXPO_GO ? null : require('@maplibre/maplibre-react-native');
 
 /* eslint-enable @typescript-eslint/no-require-imports */
+
+export { restartApp } from './restart';

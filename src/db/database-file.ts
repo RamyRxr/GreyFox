@@ -1,10 +1,12 @@
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { defaultDatabaseDirectory } from 'expo-sqlite';
 
 import {
-  discardStagedMedia, dropPreviousMedia, putBackMedia, swapInMedia,
+  deleteEveryMediaFolder, discardStagedMedia, dropPreviousMedia, putBackMedia, swapInMedia,
 } from './backup-media';
-import { fileUriFromPath, restoreRecovery } from '@/lib';
+import {
+  ERASE_MARKER, fileUriFromPath, isExportFileName, restoreRecovery, sqliteFiles,
+} from '@/lib';
 
 /**
  * The database's files, and replacing them without ever having none.
@@ -25,6 +27,8 @@ export const DATABASE_NAME = 'greyfox.db';
 export const RESTORE_NAME = 'greyfox-restore.db';
 /** Where a restore keeps the live database until the restore has worked. */
 const PREVIOUS_NAME = 'greyfox-previous.db';
+/** The copy an export builds beside the database, before it moves to the cache. */
+export const EXPORT_NAME = 'greyfox-export.db';
 
 /** SQLite's folder as the URI `expo-file-system` needs — see `fileUriFromPath`. */
 const DATABASE_DIRECTORY = fileUriFromPath(defaultDatabaseDirectory);
@@ -98,6 +102,47 @@ export function recoverInterruptedRestore(): void {
       // Folders a finished or abandoned restore left behind, so they do not hold storage forever.
       bestEffort(dropPreviousMedia);
       bestEffort(discardStagedMedia);
+  }
+}
+
+/**
+ * Records that everything is to be deleted — the first step of "Delete all
+ * data", taken before anything is touched. See `finishPendingErase`.
+ */
+export function markForErase(): void {
+  const marker = databaseFile(ERASE_MARKER);
+  if (!marker.exists) marker.create();
+  marker.write(new Date().toISOString());
+}
+
+/**
+ * Deletes everything the app keeps, if a "Delete all data" asked for it and
+ * has not finished: every database file (live, staged, set aside, an export's
+ * draft, each with its `-wal` and `-shm`), every photo and clip, and the
+ * exports still in the cache. The marker goes last, so it stays until all of
+ * it is gone.
+ *
+ * Called at launch, before the database is opened, and by the deletion itself
+ * once its connection is closed. **Never throws.** A step that fails leaves the
+ * marker for the next launch to try again; meanwhile the app opens what is
+ * left, which is better than an app that will not open — the same rule as
+ * `recoverInterruptedRestore`.
+ */
+export function finishPendingErase(): void {
+  try {
+    if (!databaseFile(ERASE_MARKER).exists) return;
+    for (const name of [DATABASE_NAME, RESTORE_NAME, PREVIOUS_NAME, EXPORT_NAME]) {
+      for (const file of sqliteFiles(name)) {
+        if (databaseFile(file).exists) databaseFile(file).delete();
+      }
+    }
+    deleteEveryMediaFolder();
+    for (const entry of new Directory(Paths.cache).list()) {
+      if (entry instanceof File && isExportFileName(entry.name)) entry.delete();
+    }
+    databaseFile(ERASE_MARKER).delete();
+  } catch {
+    // The marker stays; the next launch finishes the job.
   }
 }
 

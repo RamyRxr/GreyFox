@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { openDatabaseSync } from 'expo-sqlite';
 
-import { DATABASE_NAME, recoverInterruptedRestore } from './database-file';
+import { DATABASE_NAME, finishPendingErase, recoverInterruptedRestore } from './database-file';
 import * as schema from './schema';
 
 /**
@@ -26,7 +26,11 @@ import * as schema from './schema';
   Before the open, not after: a restore the app was killed in the middle of
   can leave the database set aside rather than in place, and opening first
   would create an empty one on top of it. See `database-file.ts`.
+
+  A "Delete all data" left unfinished goes first: it deletes whatever a
+  restore set aside too, so there is then nothing left to recover.
 */
+finishPendingErase();
 recoverInterruptedRestore();
 
 export const sqlite = openDatabaseSync(DATABASE_NAME, { enableChangeListener: true });

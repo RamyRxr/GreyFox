@@ -322,7 +322,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 |---|---|
 | `settings/index.tsx` | The hub: version, streak, last backup, and a row into each settings page. |
 | `settings/general.tsx` | Theme (dark/light/system), week start, default graph period, language, and the **daily log reminder**: a switch that asks for notification permission when it is turned on, and a time stepper in quarter hours that appears while it is on. |
-| `settings/backup.tsx` | Export and import a backup, and when the last one was made. |
+| `settings/backup.tsx` | Export and import a backup, when the last one was made, and **Delete all data** — confirmed with what goes and when the last export was, offered an export first, and refused while a cardio session records. |
 | `settings/home.tsx` | **Hours categories** (the name is left over from when hours lived on Home): add, rename, recolour, set goals, archive and restore. Goals must fit in 24 hours; archiving keeps every past chart intact. |
 | `settings/nutrition.tsx` | Nutrition **fields** (Kcal, Protein…): add, edit, set goals, archive. |
 | `settings/foods-meals.tsx` | The food library and saved recipes: add, edit, pin, delete with undo. |
@@ -564,6 +564,7 @@ components that show the data.
 | `hours/index.ts` | Hours categories (live, all, archived), the day's entries, every entry ever (for charts), the goal history — and every write: set a day's hours, add/rename/recolour/archive/restore a category, set a goal, chart visibility, and the snapshot pair used by edit-mode undo. |
 | `nutrition/index.ts` | The same for nutrition fields, plus the food library, saved recipes and logged meals: `useFoods`, `useSavedMeals`, `useMeals(date)`, `useNutritionTotals(date)` (the day's totals, *computed* from its meals), `useRecentFoodIds` (foods by when they were last eaten), their actions, `useFoodImageAdoption` (run at launch: copies in food photos saved before the app kept its own copy), and `totalsForItems` (what a list of foods adds up to — foods looked up by id, so totalling every meal against a thousand foods stays cheap). |
 | `nutrition/foods-provider.tsx` | Reads the food library **once** for the whole app; every `useFoods` reads that one copy. It used to be read separately in about eighteen places at launch, which with a thousand foods held Today's figures up by over a second. Mounted in `app/_layout.tsx`. |
+| `settings/erase.ts` | "Delete all data" end to end: clears the image loader's photo cache and the map's tile cache (a rough record of where the runs were), deletes the database and every photo and clip, and restarts the app as a fresh install. |
 | `settings/reminder.ts` | The daily reminder as the phone schedules it: its own notification channel, the permission request, one repeating notification under one identifier (so a new time replaces the old), and `syncReminder`, run at launch by `useReminderSync` so the phone's schedule always matches the settings row — after a restored backup, say. Inside Expo Go nothing is scheduled and switching it on answers `unavailable`. |
 | `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
 | `days/index.ts` | `useLoggedDates` — the **one** definition of "a day that counts" (any hours, meal or cardio), used by both the streak and every day circle so they can never disagree — `useWeek`, a week's seven days with their state (done, today-empty, missed, future), and `dayState`, the rule behind those states, which the Cardio tab's strip uses too with "has a session" in place of "has anything". |
@@ -572,6 +573,7 @@ components that show the data.
 | `todos/index.ts` | The day's tasks: read, add, tick, remove, move up/down. |
 | `pins/index.ts` | Pinned favourites (exercises, foods, recipes, templates): toggle a pin, the pinned ids, and helpers that sort pinned items first. |
 | `editing/index.ts` | `useEditSession` — makes an edit mode undoable. The app saves on every keystroke (so nothing is lost to a forgotten Save); this takes a snapshot when editing opens and can put it back. Used by the Today panels' undo. |
+| `native/restart.ts` | `restartApp` — starts the app's JavaScript again after a restore or a deletion, through `expo-updates` in an installed app and the developer reload in a development build. `expo-updates` is loaded only at that moment, so a build without it cannot fail to start. |
 | `native/index.ts` | **The two native modules Expo Go does not have** — MapLibre and `expo-notifications` — loaded with `require` only outside Expo Go, plus `IN_EXPO_GO`. Importing either inside Expo Go throws while the file loads, which stopped the whole app from starting; with this, Expo Go (the only way onto an iPhone without a Mac or a paid Apple account) runs everything except the route map, the notifications and background recording, and those screens say so. |
 | `media/index.ts` | `pickFromLibrary` — opens the phone's photo library for a food photo or an exercise's photos and clips. The permission request and the "could not open your library" alert are written once here; the picker hands back a temporary file, which the caller then copies in (`db/media-files.ts`). |
 
@@ -616,7 +618,7 @@ it has more files.
 | File | What it does and why |
 |---|---|
 | `schema.ts` | **The shape of every table**, written in TypeScript with Drizzle: `settings`, hours, nutrition, foods and meals, gym, body weights, cardio, todos, pins, the workout draft. `drizzle-kit` reads this to generate migrations, and every query is type-checked against it. The long comments explain why each column exists. `docs/data-model.md` is the readable version. |
-| `client.ts` | Opens the database file (`greyfox.db`) with the **change listener** turned on — the thing that makes live queries refresh — and creates the typed `db` object every repository uses. Before opening, it runs `recoverInterruptedRestore`. |
+| `client.ts` | Opens the database file (`greyfox.db`) with the **change listener** turned on — the thing that makes live queries refresh — and creates the typed `db` object every repository uses. Before opening, it runs `finishPendingErase`, then `recoverInterruptedRestore`. |
 | `index.ts` | The barrel: `db`, the seed hooks and the schema tables. |
 | `entity.ts` | `newEntity()` gives every new row its four standard columns — a UUID `id`, `created_at`, `updated_at`, `deleted_at: null` — and `stamp()` gives the current time in ISO format. Written once because a row missing these can never be synced later. |
 | `live.ts` | `useRows` — Drizzle's `useLiveQuery`, but a failed query **throws** instead of silently returning an empty list (which would look exactly like a day with nothing logged). |
@@ -634,10 +636,10 @@ it has more files.
 
 | File | What it does and why |
 |---|---|
-| `backup.ts` | **Export**: makes a consistent copy of the database (`VACUUM INTO`), packs every photo and clip into it, stamps the backup date, and opens the share sheet. **Import**: picks a file, checks it really is a GreyFox database and counts what is in it, then replaces the live database — media first, nothing live deleted until everything worked. The app must be restarted afterwards. |
+| `backup.ts` | **Export**: makes a consistent copy of the database (`VACUUM INTO`), packs every photo and clip into it, stamps the backup date, and opens the share sheet. **Import**: picks a file, checks it really is a GreyFox database and counts what is in it, then replaces the live database — media first, nothing live deleted until everything worked — and the app restarts itself on it. **Erase** (`eraseAllData`): marks the deletion, closes the connection, deletes everything. |
 | `backup-media.ts` | Carries food photos and exercise photos and clips **inside** the backup file, in a `backup_media` table, a megabyte at a time (a clip can be 100 MB). On restore, writes them back to staging folders and only then swaps them in. File names from a backup are checked before they become paths. |
 | `media-files.ts` | The folders the app keeps its own copies of photos in (`exercise-media/`, `food-images/`) and the file work they share: copy a picked file in under a new name and drop the picker's cache copy, rebuild a file's full path from its name, delete a copy. Nothing here touches the gallery — after the copy, deleting a photo in either place leaves the other alone. |
-| `database-file.ts` | The database file's name and location, and swapping it safely: the live file is **set aside** rather than deleted, so a failure can put it back. `recoverInterruptedRestore` runs at every launch and finishes or undoes a restore the app was killed in the middle of. |
+| `database-file.ts` | The database file's name and location, and swapping it safely: the live file is **set aside** rather than deleted, so a failure can put it back. `recoverInterruptedRestore` runs at every launch and finishes or undoes a restore the app was killed in the middle of. `markForErase` / `finishPendingErase` do the same for "Delete all data": the marker is written first and removed last, so a phone that dies halfway finishes the deletion at its next launch instead of waking up half-deleted. |
 
 ### `repositories/` — the SQL
 
@@ -744,6 +746,7 @@ in `lib/__tests__/` that runs in Node in seconds.
 |---|---|
 | `split-bar.ts` | Splits the 24-hour bar into its coloured parts, clamping so the parts never spill past the bar. |
 | `media-files.ts` | The pure half of stored media: the extension a copy keeps (strict, so its name always passes the restore's check), telling a stored photo from one just picked, and spotting a value saved as a full path before photos were copied in. |
+| `erase.ts` | What "Delete all data" has to know: the marker's name, every file one SQLite database is made of (the `-wal` holds the latest writes), and the export file name, built and recognised in one place. |
 | `backup-files.ts` | The backup rules that are pure: how a file is cut into 1 MB chunks, whether a file name from a backup is safe to write, what a launch should do about an interrupted restore, and turning a plain path into a `file://` URI. |
 
 ---
@@ -792,11 +795,11 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **47 test files, 770 tests.**
+not the look of the screens. Today: **48 test files, 775 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (32 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, the muscle map's placement, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
+| `src/lib/__tests__/` (33 files) | One test file per `lib/` module: dates, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, the muscle map's placement, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
 | `src/db/__tests__/` (12 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled. |
 | `src/features/gym/__tests__/entry.test.ts` | Turning typed set drafts into real sets, and the exercise summary line. |
 | `src/components/gym/__tests__/to-points.test.ts` | Splitting cue text into points, and keeping a step's own number as its marker. |
