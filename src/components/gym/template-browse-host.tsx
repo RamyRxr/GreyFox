@@ -7,7 +7,7 @@ import { TemplateDetailSheet } from './template-detail-sheet';
 import { TemplateFormSheet } from './template-form-sheet';
 import { useTemplateDeletes } from './use-template-deletes';
 import {
-  useBestSets, useLastPerformedAll, useMuscleGroups,
+  useBestSets, useExerciseThumbnails, useLastPerformedAll, useMuscleGroups,
   useExercises, useTemplateActions, useTemplateHistory, useWorkoutTemplates,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
@@ -45,6 +45,7 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
   const settings = useSettings();
   const bestSets = useBestSets();
   const lastPerformed = useLastPerformedAll();
+  const thumbnails = useExerciseThumbnails();
   const togglePin = useTogglePin();
   const pinnedTemplateIds = usePinnedIds('template');
   const pinnedExerciseIds = usePinnedIds('exercise');
@@ -119,6 +120,7 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
         pinnedExerciseIds={pinnedExerciseIds}
         lastPerformed={lastPerformed}
         bestSets={bestSets}
+        thumbnails={thumbnails}
         onClose={() => setOpenId(null)}
         onEditDetails={() => {
           if (open) setForm((current) => ({ subject: open.id, opens: current.opens + 1 }));

@@ -333,6 +333,7 @@ export default function GymSettingsScreen() {
         pinnedExerciseIds={pinnedExerciseIds}
         lastPerformed={lastPerformed}
         bestSets={bestSets}
+        thumbnails={thumbnails}
         onClose={() => detail.hide()}
         onEditDetails={() => {
           if (openTemplate) {

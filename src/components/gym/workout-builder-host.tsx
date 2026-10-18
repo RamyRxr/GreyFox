@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { BrowseSheet } from '../layout/browse-sheet';
 import { Button } from '../ui/button';
+import { FilterSelect, type FilterOption } from '../ui/filter-select';
 import { useUndo } from '../ui/undo-bar';
 import { ExerciseCard } from './exercise-card';
 import { ExerciseDetailHost } from './exercise-detail-host';
@@ -11,12 +12,14 @@ import { TemplateDetailSheet } from './template-detail-sheet';
 import { TemplateFormSheet } from './template-form-sheet';
 import { useTemplateDeletes } from './use-template-deletes';
 import {
-  useBestSets, useExercises, useGymActions, useLastPerformedAll, useMuscleGroups,
-  useTemplateActions, useTemplateHistory, useWorkout, useWorkoutTemplates,
+  useBestSets, useExercises, useExerciseThumbnails, useGymActions, useLastPerformedAll,
+  useMuscleGroups, useTemplateActions, useTemplateHistory, useWorkout, useWorkoutTemplates,
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
-import { templateSearchText } from '@/lib';
+import {
+  ALL_GROUPS, effectiveGroup, filterByGroup, groupsWithExercises, plural, templateSearchText,
+} from '@/lib';
 
 import { BarbellIcon, CheckCircleIcon, PlusCircleIcon } from 'phosphor-react-native';
 import { colors, makeStyles } from '@/theme';
@@ -70,6 +73,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const settings = useSettings();
   const bestSets = useBestSets();
   const lastPerformed = useLastPerformedAll();
+  const thumbnails = useExerciseThumbnails();
   const togglePin = useTogglePin();
   const pinnedTemplateIds = usePinnedIds('template');
   const pinnedExerciseIds = usePinnedIds('exercise');
@@ -83,6 +87,14 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
 
   /** Held until confirmed, so a six-exercise session is one trip, not six. */
   const [selected, setSelected] = useState<string[]>([]);
+  /**
+   * The muscle group the picker is narrowed to, or `ALL_GROUPS`.
+   *
+   * Kept apart from `selected`, so narrowing to Back after ticking two chest
+   * exercises keeps both ticks — the filter changes what you are looking at,
+   * not what you have chosen.
+   */
+  const [groupFilter, setGroupFilter] = useState<string>(ALL_GROUPS);
   /**
    * The exercise being read from inside the picker, if any.
    *
@@ -145,6 +157,37 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const deletes = useTemplateDeletes(undo, byId);
 
   const close = () => { onChangeSurface(null); setSelected([]); };
+
+  /*
+    The filter goes back to all when the picker *opens*, not when it closes.
+    Reset on close, the list jumped from the filtered rows to all 643 while
+    the window was still fading out. Opening means arriving from nothing —
+    coming back from the new-exercise form is returning, and keeps it.
+    Done during render rather than in an effect, so the first frame is
+    already right; see the same pattern in `ExercisePicker`.
+  */
+  const [lastSurface, setLastSurface] = useState<BuilderSurface>(surface);
+  if (surface !== lastSurface) {
+    setLastSurface(surface);
+    if (surface === 'exercises' && lastSurface === null) setGroupFilter(ALL_GROUPS);
+  }
+
+  /*
+    What the picker offers: the library, less what today already holds, then
+    narrowed to the chosen group. Only groups with something left in them are
+    options, and a choice that ran dry reads as all — see `lib/exercise-filter`.
+  */
+  const pickable = orderedExercises.filter(
+    (exercise) => !workout.entries.some((entry) => entry.exerciseId === exercise.id),
+  );
+  const offeredGroups = groupsWithExercises(groups, pickable);
+  const activeGroup = effectiveGroup(groupFilter, offeredGroups);
+  const activeGroupName = offeredGroups.find((group) => group.id === activeGroup)?.name;
+  const shownExercises = filterByGroup(pickable, activeGroup);
+  const groupOptions: FilterOption[] = [
+    { key: ALL_GROUPS, label: 'All', title: 'All groups' },
+    ...offeredGroups.map((group) => ({ key: group.id, label: group.name })),
+  ];
 
   /* The same list, asked twice: once to begin a day and once to widen one. */
   const choosingTemplate = surface === 'template' || surface === 'addTemplate';
@@ -214,6 +257,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         pinnedExerciseIds={pinnedExerciseIds}
         lastPerformed={lastPerformed}
         bestSets={bestSets}
+        thumbnails={thumbnails}
         onClose={() => setInspecting(null)}
         onEditDetails={() => {
           if (open) setTemplateForm((c) => ({ id: open.id, opens: c.opens + 1 }));
@@ -276,13 +320,30 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         window
         size="tall"
         virtualized
-        extraData={[selected, pinnedExerciseIds, lastPerformed, bestSets]}
+        // `thumbnails` too: the photos arrive a moment after the first draw,
+        // and a row that is not told so keeps its placeholder.
+        extraData={[selected, pinnedExerciseIds, lastPerformed, bestSets, thumbnails]}
         visible={surface === 'exercises' && reading === null}
         title="Pick exercises"
+        subtitle={
+          activeGroupName === undefined
+            ? `${shownExercises.length} ${plural(shownExercises.length, 'exercise')}`
+            : `${shownExercises.length} in ${activeGroupName}`
+        }
         onClose={close}
-        items={orderedExercises.filter(
-          (exercise) => !workout.entries.some((entry) => entry.exerciseId === exercise.id),
-        )}
+        items={shownExercises}
+        resetKey={activeGroup}
+        filter={
+          // A filter with one group to choose is a filter with nothing to do.
+          offeredGroups.length > 1 ? (
+            <FilterSelect
+              options={groupOptions}
+              value={activeGroup}
+              onChange={setGroupFilter}
+              accessibilityLabel="Filter by muscle group"
+            />
+          ) : undefined
+        }
         keyOf={(exercise) => exercise.id}
         nameText={(exercise) => exercise.name}
         searchText={(exercise) =>
@@ -291,7 +352,11 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
           }`
         }
         placeholder="Search exercises"
-        emptyHint="Nothing matches. Add one with the button beside the search."
+        emptyHint={
+          activeGroupName === undefined
+            ? 'Nothing matches. Add one with the button beside the search.'
+            : `Nothing in ${activeGroupName} matches. Try all groups, or add one with the button beside the search.`
+        }
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
         onNew={() => openNested('newExercise')}
         newLabel="New exercise"
@@ -301,6 +366,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
             pinned={pinnedExerciseIds.includes(exercise.id)}
             last={lastPerformed[exercise.id]}
             best={bestSets[exercise.id]}
+            thumbUri={thumbnails[exercise.id]}
             // The card opens the exercise; the control on the right takes it.
             // Reading and choosing were fighting over the same tap.
             onOpen={() => setReading(exercise.id)}
@@ -364,9 +430,18 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         key={`workout-exercise-form-${surface === 'newExercise' ? 'open' : 'shut'}`}
         visible={surface === 'newExercise'}
         exerciseId={null}
+        // Filed under the group the picker is narrowed to, as a start.
+        initialGroupId={
+          returnTo === 'exercises' && activeGroup !== ALL_GROUPS ? activeGroup : undefined
+        }
         onClose={closeNested}
-        // Pre-selected, because creating it here means you want it today.
-        onCreated={(id) => setSelected((current) => [...current, id])}
+        onCreated={(id) => {
+          // Pre-selected, because creating it here means you want it today.
+          setSelected((current) => [...current, id]);
+          // And shown: filed under another group, a narrowed list would hide
+          // it, leaving "Done · 1" counting a tick nobody can see.
+          setGroupFilter(ALL_GROUPS);
+        }}
       />
     </>
   );

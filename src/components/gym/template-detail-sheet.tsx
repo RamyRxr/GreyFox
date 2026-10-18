@@ -29,6 +29,8 @@ interface Props {
   pinnedExerciseIds: string[];
   lastPerformed: Record<string, LastPerformed>;
   bestSets: Record<string, BestSet>;
+  /** First photo per exercise id. See `useExerciseThumbnails`. */
+  thumbnails: Record<string, string>;
   onClose: () => void;
   /** Opens the form for name, rest, planned length and description. */
   onEditDetails: () => void;
@@ -56,7 +58,7 @@ interface Props {
  */
 export function TemplateDetailSheet({
   visible, template, exercisesById, defaultRestSeconds, history,
-  pinnedExerciseIds, lastPerformed, bestSets,
+  pinnedExerciseIds, lastPerformed, bestSets, thumbnails,
   onClose, onEditDetails, onOpenExercise, onEditExercise,
   onTogglePinExercise, onRemoveExercise, onAddExercises, overlay,
 }: Props) {
@@ -206,6 +208,7 @@ export function TemplateDetailSheet({
             pinned={pinnedExerciseIds.includes(exercise.id)}
             last={lastPerformed[exercise.id]}
             best={bestSets[exercise.id]}
+            thumbUri={thumbnails[exercise.id]}
             onOpen={() => onOpenExercise(exercise.id)}
             onTogglePin={() => onTogglePinExercise(exercise.id)}
             onEdit={() => onEditExercise(exercise.id)}

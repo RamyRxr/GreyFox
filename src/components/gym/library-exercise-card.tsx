@@ -12,8 +12,8 @@ import type { Exercise } from '@/types';
 
 interface Props {
   exercise: Exercise;
-  /** A photo of the setup, if the exercise has one. See `useExerciseThumbnails`. */
-  thumbUri?: string;
+  /** A photo of the setup, or undefined. Required for the reason `ExerciseCard` gives. */
+  thumbUri: string | undefined;
   /** The heaviest load ever moved. Undefined if never logged — see `useHeaviestLoads`. */
   heaviestKg?: number;
   /** The best set ever, by the rule every flame in the app follows. See `useBestSets`. */

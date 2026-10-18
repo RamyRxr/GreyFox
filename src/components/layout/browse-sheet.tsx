@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlusIcon } from 'phosphor-react-native';
@@ -58,6 +58,26 @@ interface Props<T> {
   subtitle?: string;
   /** A control beside the search field, for anything `onNew` does not cover. */
   action?: ReactNode;
+  /**
+   * A control centred under the search row — narrowing the list to one kind
+   * of thing, such as the exercise picker's muscle groups.
+   *
+   * Under the search rather than beside it: the row beside the field is
+   * already the field and the "+", and a third control there would squeeze
+   * the one you type into. The filtering itself is the caller's — it hands
+   * over `items` already narrowed — because only the caller knows what the
+   * kinds are.
+   */
+  filter?: ReactNode;
+  /**
+   * Changing it puts the list back at the top — pass the filter's value.
+   *
+   * A list given new items keeps its scroll offset, so narrowing to Chest
+   * after scrolling deep into the whole library landed partway down Chest
+   * rather than on its first exercise. Only the virtualised list honours it;
+   * it is the only kind a filter is used with.
+   */
+  resetKey?: string;
   /**
    * Makes the "+" beside the search: create a new one of whatever this is
    * browsing.
@@ -146,8 +166,8 @@ interface Props<T> {
  */
 export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
-  placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action,
-  onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit', subtitle,
+  placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action, filter,
+  resetKey, onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit', subtitle,
   headActions, overlay, virtualized, extraData,
 }: Props<T>) {
   const styles = useStyles();
@@ -155,6 +175,11 @@ export function BrowseSheet<T>({
   const keyboard = useKeyboardHeight();
 
   const [query, setQuery] = useState('');
+
+  const listRef = useRef<FlatList<T>>(null);
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [resetKey]);
 
   const searching = query.trim().length > 0;
 
@@ -192,6 +217,7 @@ export function BrowseSheet<T>({
           </Pressable>
         ) : null}
       </View>
+      {filter ? <View style={styles.filter}>{filter}</View> : null}
     </View>
   );
 
@@ -215,6 +241,7 @@ export function BrowseSheet<T>({
   */
   const list = (
     <FlatList
+      ref={listRef}
       data={shown}
       extraData={extraData}
       keyExtractor={keyOf}
@@ -299,6 +326,7 @@ const useStyles = makeStyles((t) => ({
   listSheet: { paddingHorizontal: t.spacing.xl, paddingTop: t.spacing.lg },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   searchGrow: { flex: 1 },
+  filter: { paddingTop: t.spacing.sm },
   /* Square, and exactly as tall as the search field it stands beside. */
   add: {
     width: t.layout.searchOuter,

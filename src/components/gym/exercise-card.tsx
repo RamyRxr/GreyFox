@@ -24,8 +24,17 @@ interface Props {
    * done there, and one rep at 14 kg is not the achievement twelve is.
    */
   best?: BestSet;
-  /** A photo of the setup, if the exercise has one. See `useExerciseThumbnails`. */
-  thumbUri?: string;
+  /**
+   * A photo of the setup, or undefined when the exercise has none. See
+   * `useExerciseThumbnails`.
+   *
+   * **Required, though it may be undefined.** It was optional, and two lists
+   * — the workout's exercise picker and a template's exercises — simply never
+   * passed it, so every card in them showed the placeholder mark however many
+   * photos the exercise had. Nothing failed; the pictures just were not there.
+   * Required, a list that forgets it does not compile.
+   */
+  thumbUri: string | undefined;
   onOpen: () => void;
   onTogglePin: () => void;
   /** Omit to render no edit control — see `CardActions`. */
@@ -141,7 +150,7 @@ export function ExerciseCard({
  * library's — and the point of the second one is that it looks like the first.
  * Two copies of a thumbnail size drift the first time one of them is tuned.
  */
-export function ExerciseCardHead({ exercise, thumbUri }: { exercise: Exercise; thumbUri?: string }) {
+export function ExerciseCardHead({ exercise, thumbUri }: { exercise: Exercise; thumbUri: string | undefined }) {
   const styles = useStyles();
 
   return (

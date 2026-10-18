@@ -103,7 +103,7 @@ in a focus matrix), **pins** (things held at the top of their list), and
 | IDs | **expo-crypto** `randomUUID()` | The UUID primary keys. |
 | Sharing | **expo-sharing** | Hands a backup file to the share sheet. |
 | Updates | **expo-updates** (EAS Update) | JavaScript fixes reach an installed APK at its next launch, only if its native side matches. |
-| Testing | **Jest**, `jest-expo` preset | 51 suites over the pure logic, the migrations and the config. |
+| Testing | **Jest**, `jest-expo` preset | 52 suites over the pure logic, the migrations and the config. |
 | Builds | **EAS Build** | The APK (and later the IPA) in the cloud — no Mac. |
 
 ### What is not used, and deliberately so
@@ -628,7 +628,7 @@ as a parameter so the next one is caught by a test. Others of the same kind:
 npm test
 ```
 
-**51 suites, 785 tests**, run by Jest with the `jest-expo` preset:
+**52 suites, 795 tests**, run by Jest with the `jest-expo` preset:
 
 - **`src/lib/__tests__/`** — every pure module: dates, periods, streaks, units,
   targets and goal history, volume and sets, records, meals, search, the GPS
