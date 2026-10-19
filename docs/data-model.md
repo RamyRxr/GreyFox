@@ -265,7 +265,7 @@ place:
 
 ### The starting library — 2026-10-03
 
-A fresh install opens with **200 foods** — the ones eaten most in Algeria, values per 100 g, from `db/200-foods-nutrition.md` — and **643 exercises** in eleven groups, from the exercise dataset in `db/exercises-dataset/` (`exercises.json` and its pictures). `scripts/make-library.mjs` turns them into `src/db/library-data.ts` and `src/db/library-images.ts`; change the sources and run `npm run make:library`, never the generated files.
+A fresh install opens with **200 foods** — the ones eaten most in Algeria, values per 100 g, from `db/200-foods-nutrition.md` — and **643 exercises** in eleven groups, from the exercise dataset in `db/exercises-dataset/` (`exercises.json` and its pictures). `scripts/make-library.mjs` turns them into `src/db/library-data.ts`, `src/db/library-images.ts` and `src/db/library-image-keys.json`; change the sources and run `npm run make:library`, never the generated files.
 
 Each exercise arrives with how to do it (a one-line summary, numbered steps, then tips), its equipment, the muscles it works — main and helpers, see `exercises` — and its pictures as `exercise_media` rows: the start and end of the movement (or the one position, for a hold or a stretch), then a picture of each main muscle the dataset has one for. The dataset's body parts become the groups: the seven a fresh install already had, plus **Core**, **Full body**, **Stretching** and **Cardio**, created by the import when missing. The measurement follows the dataset: the weighted dip and pull-up are `bodyweight_plus`, stretches, cardio and whatever the dataset marks as bodyweight are `bodyweight`, and the rest `weight_reps`.
 
@@ -442,7 +442,7 @@ sort_order    INTEGER   NOT NULL
 
 **`filename` is relative, never an absolute path.** This is native-specific and it will bite otherwise. The image picker returns a *temporary* URI the OS is free to purge, so the file must be copied into the app's permanent document directory first. And iOS changes the app's container path between updates, so an absolute path silently breaks every image after an app update. Store the filename only; resolve the full path at render time from the document directory.
 
-**Or `library:<key>`, for a starting-library picture** (2026-10-13). Those pictures are built into the app, so there is no file to copy and none on the phone: the row names the bundled image (`library:flat/bench-press-start`), `features/gym/media-source.ts` resolves it, and removing it soft-deletes the row without touching any file. A backup carries the row and not the picture, which every install already has. `lib/library-media.ts` is the one place that tells the two kinds apart.
+**Or `library:<key>`, for a starting-library picture** (2026-10-13). Those pictures are built into the app — on Android copied into the APK at build time, on iOS bundled — so there is no file to copy and none in the app's storage: the row names the bundled image (`library:flat/bench-press-start`), `features/gym/media-source.ts` resolves it, and removing it soft-deletes the row without touching any file. A backup carries the row and not the picture, which every install already has. `lib/library-media.ts` is the one place that tells the two kinds apart.
 
 ### `exercise_links`
 

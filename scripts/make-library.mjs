@@ -6,8 +6,8 @@
  *   db/200-foods-nutrition.md           →  every food, per 100 g
  *   db/exercises-dataset/exercises.json →  every exercise, with its pictures
  *
- * Writes `src/db/library-data.ts` and `src/db/library-images.ts`. Run it
- * whenever a source changes:
+ * Writes `src/db/library-data.ts`, `src/db/library-images.ts` and
+ * `src/db/library-image-keys.json`. Run it whenever a source changes:
  *
  *   npm run make:library
  *
@@ -30,6 +30,7 @@ const DATASET_DIR = 'db/exercises-dataset';
 const EXERCISES_FILE = `${DATASET_DIR}/exercises.json`;
 const OUT_FILE = 'src/db/library-data.ts';
 const IMAGES_FILE = 'src/db/library-images.ts';
+const IMAGE_KEYS_FILE = 'src/db/library-image-keys.json';
 
 /** The value columns, in the order each food's numbers are written out. */
 const FOOD_COLUMNS = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sugar'];
@@ -268,11 +269,18 @@ writeFileSync(join(ROOT, OUT_FILE), output);
 console.log(`Wrote ${OUT_FILE}: ${foods.length} foods, ${exercises.length} exercises.`);
 
 /*
-  The pictures, as bundled images.
+  The pictures, two ways — one per platform.
 
-  Each `require` puts one picture inside the app, so a phone has them from the
-  moment it is installed — no download, no copy into its own storage. Only the
-  pictures some exercise uses are listed, so nothing unused is bundled.
+  Android: `library-image-keys.json`, the keys alone. The config plugin
+  `plugins/with-library-images.js` copies exactly these pictures into the APK
+  at build time, and the app reads them from there by address. They are not
+  `require`d, because every `require`d picture is an asset of every EAS
+  update, and an update may carry at most 1,000 — the library alone is more.
+
+  iOS, until its own pass: `library-images.ts`, one `require` per picture,
+  as Android used to be.
+
+  Only the pictures some exercise uses are listed, so nothing unused ships.
 */
 const keys = [...new Set(exercises.flatMap((exercise) => exercise.images))].sort();
 const imageLines = keys
@@ -291,6 +299,8 @@ ${imageLines}
 };
 `);
 console.log(`Wrote ${IMAGES_FILE}: ${keys.length} pictures.`);
+writeFileSync(join(ROOT, IMAGE_KEYS_FILE), `${JSON.stringify(keys, null, 1)}\n`);
+console.log(`Wrote ${IMAGE_KEYS_FILE}: ${keys.length} keys.`);
 if (duplicates.length > 0) {
   console.log(`Skipped ${duplicates.length} repeated food name(s) — the first of each is kept:`);
   for (const duplicate of duplicates) console.log(`  ${duplicate}`);

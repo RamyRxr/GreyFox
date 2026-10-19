@@ -117,6 +117,17 @@ describe('the starting exercises', () => {
     const keys = [...bundled.matchAll(/^ {2}"([^"]+)": require\(/gm)].map((match) => match[1]);
     expect(new Set(keys)).toEqual(used);
   });
+
+  it('lists exactly those pictures for the Android build to copy in', () => {
+    // The APK holds what this list names, and the app looks pictures up in it:
+    // a key missing here is a placeholder on every Android phone, and nothing fails.
+    const used = new Set(LIBRARY_EXERCISES.flatMap((exercise) => exercise.images));
+    const listed: string[] = JSON.parse(
+      readFileSync(join(ROOT, 'src', 'db', 'library-image-keys.json'), 'utf8'),
+    );
+    expect(new Set(listed)).toEqual(used);
+    expect(listed.length).toBe(used.size);
+  });
 });
 
 describe('the old 50 exercises', () => {

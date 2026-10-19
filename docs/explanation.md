@@ -103,7 +103,7 @@ in a focus matrix), **pins** (things held at the top of their list), and
 | IDs | **expo-crypto** `randomUUID()` | The UUID primary keys. |
 | Sharing | **expo-sharing** | Hands a backup file to the share sheet. |
 | Updates | **expo-updates** (EAS Update) | JavaScript fixes reach an installed APK at its next launch, only if its native side matches. |
-| Testing | **Jest**, `jest-expo` preset | 52 suites over the pure logic, the migrations and the config. |
+| Testing | **Jest**, `jest-expo` preset | 53 suites over the pure logic, the migrations and the config. |
 | Builds | **EAS Build** | The APK (and later the IPA) in the cloud — no Mac. |
 
 ### What is not used, and deliberately so
@@ -404,7 +404,8 @@ a *temporary* file the OS may purge. It is copied into `exercise-media/` or
 `food-images/` in the app's document folder and **only its name** goes in the
 row; the full path is rebuilt at render time. iOS moves the app's folder
 between updates, so an absolute path would silently break every image. The
-starting library's pictures are the other kind: built into the app, stored as
+starting library's pictures are the other kind: built into the app (on Android,
+copied into the APK at build time), stored as
 `library:<key>`, never a file on the phone.
 
 ### UUIDs, and why
@@ -628,7 +629,7 @@ as a parameter so the next one is caught by a test. Others of the same kind:
 npm test
 ```
 
-**52 suites, 795 tests**, run by Jest with the `jest-expo` preset:
+**53 suites, 803 tests**, run by Jest with the `jest-expo` preset:
 
 - **`src/lib/__tests__/`** — every pure module: dates, periods, streaks, units,
   targets and goal history, volume and sets, records, meals, search, the GPS
@@ -679,7 +680,7 @@ bundle):
 
 ```bash
 npx eas-cli build -p android --profile preview                        # a new APK
-npx eas-cli update --channel preview --environment preview -m "…"     # a JS fix to installed APKs
+npx eas-cli update --channel preview --environment preview --platform android -m "…"   # a JS fix to installed APKs
 ```
 
 An update reaches only APKs whose **native side matches** (the runtime version

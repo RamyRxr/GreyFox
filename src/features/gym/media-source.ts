@@ -1,7 +1,6 @@
 import type { ImageSource } from 'expo-image';
-import { Image } from 'react-native';
 
-import { LIBRARY_IMAGES } from '@/db/library-images';
+import { libraryImageUri } from './library-source';
 import { libraryMediaKey } from '@/lib/library-media';
 
 /**
@@ -29,9 +28,9 @@ export function mediaSource(uri: string): ImageSource | undefined {
  * full-size bitmaps for one column of thumbnails. But handed the `require`
  * number, `expo-image` looks the asset up itself, finds it is 512 × 512, and
  * on Android pins the decode to exactly that, so nothing is ever shrunk.
- * Passing the address alone is what lets the box decide. It is the same
- * address either way — Metro's URL while developing, the packaged resource's
- * name in a built app — so nothing else about loading changes.
+ * Passing the address alone is what lets the box decide. Where that address
+ * points differs by platform — the APK's own asset folder on Android, a
+ * bundled image elsewhere — and `library-source` is the one place that knows.
  *
  * Kept per key so a card re-rendering hands the image the same object rather
  * than a new one that looks like a new picture.
@@ -41,9 +40,9 @@ const resolved = new Map<string, ImageSource>();
 function librarySource(key: string): ImageSource | undefined {
   const known = resolved.get(key);
   if (known) return known;
-  const asset = LIBRARY_IMAGES[key];
-  if (asset === undefined) return undefined;
-  const source = { uri: Image.resolveAssetSource(asset).uri };
+  const uri = libraryImageUri(key);
+  if (uri === undefined) return undefined;
+  const source = { uri };
   resolved.set(key, source);
   return source;
 }

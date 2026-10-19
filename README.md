@@ -141,14 +141,20 @@ Two ways, depending on what changed.
 
 | What changed | How it reaches installed phones |
 |---|---|
-| JavaScript only — screens, logic, wording, a new migration | `npx eas-cli update --channel preview --environment preview --message "what changed"`. Each phone downloads it in the background the next time the app opens, and runs it from the launch after that. Nobody reinstalls anything. |
-| Anything native — a package with native code, `app.json`, `eas.json`, `.gitignore` | A new APK: `npx eas-cli build -p android --profile preview`, installed over the old one. Same package and signing key, so it updates in place and keeps the data. |
+| JavaScript only — screens, logic, wording, a new migration | `npx eas-cli update --channel preview --environment preview --platform android --message "what changed"`. Each phone downloads it in the background the next time the app opens, and runs it from the launch after that. Nobody reinstalls anything. |
+| Anything native — a package with native code, `app.json`, `eas.json`, `.gitignore`, the starting library's pictures | A new APK: `npx eas-cli build -p android --profile preview`, installed over the old one. Same package and signing key, so it updates in place and keeps the data. |
 
 The second row is enforced, not only advised. The runtime version is a
 fingerprint of the app's native side (`"policy": "fingerprint"` in
 `app.json`), and an update only reaches builds with exactly that native side.
 `eas update` prints the runtime version it published to; if no installed APK
 has it, nothing arrives, and the answer is a new APK.
+
+**`--platform android` is required for now.** An update may carry at most
+1,000 assets. On Android the starting library's 1,165 exercise pictures ship
+inside the APK (`plugins/with-library-images.js`), so an Android update is
+about 30; the iOS bundle still carries them as assets and would be refused.
+That changes with the iOS pass.
 
 `preview` is the channel the shared APK listens on; store builds listen on
 `production`. The app never waits for the network when it opens: with no

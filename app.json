@@ -77,7 +77,8 @@
           "color": "#9384f7"
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "./plugins/with-library-images.js"
     ],
     "experiments": {
       "typedRoutes": true,
