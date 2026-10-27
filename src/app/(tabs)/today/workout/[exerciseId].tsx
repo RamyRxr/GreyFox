@@ -4,13 +4,17 @@ import { useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import {
   ArrowUUpRightIcon, BarbellIcon, CaretRightIcon, CheckCircleIcon,
-  ClockCounterClockwiseIcon, FireIcon, NoteIcon, PlusIcon, TimerIcon,
+  ClockCounterClockwiseIcon, FireIcon, ImagesIcon, LinkSimpleIcon, NoteIcon,
+  PersonSimpleIcon, PlusIcon, TimerIcon,
 } from 'phosphor-react-native';
 
 import {
-  AddButton, Card, Celebration, RestTimerRing, Screen, ScreenHeader, SectionDivider,
+  AddButton, Card, Celebration, EmptyState, MediaManager, RestTimerRing, Screen,
+  ScreenHeader, SectionDivider,
 } from '@/components';
+import { ExerciseLinks } from '@/components/gym/exercise-links';
 import { MarkPanel, measure } from '@/components/gym/mark-panel';
+import { MuscleMap } from '@/components/gym/muscle-map';
 import { SetCard } from '@/components/gym/set-card';
 import { useWeightResolver } from '@/features/body';
 import {
@@ -20,7 +24,7 @@ import {
 import { useSettings, useUpdateSettings } from '@/features/settings';
 import {
   bestSet, countSets, formatRest, isWeightRecord, loadKg, parseNumber, plural, relativeDay,
-  round1, todayKey, withNewPart, withNewSet, withoutPart, withoutSet, withPartValue, withRepeat,
+  round1, splitMusclePictures, todayKey, withNewPart, withNewSet, withoutPart, withoutSet, withPartValue, withRepeat,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftPart, WorkoutSet } from '@/types';
@@ -29,9 +33,10 @@ import type { DraftPart, WorkoutSet } from '@/types';
  * `set-logger` — the screen you are holding between sets.
  *
  * It answers three questions in the order they are actually asked: *what am I
- * chasing*, *what did I just do*, and *when do I go again*. Everything else —
- * technique, media, history, charts — is one tap away on the exercise page and
- * does not belong in front of someone mid-set.
+ * chasing*, *what did I just do*, and *when do I go again*. Below them, the
+ * exercise's pictures, the muscles it works and its links — what you glance
+ * at between sets to check the movement. The written how-to, every set and
+ * the history are one tap away on the exercise page.
  *
  * **The set list used to be a spreadsheet.** Three unlabelled cells in a row
  * under a `# / Reps / Weight` header, all the same size, no indication which
@@ -110,6 +115,9 @@ export default function SetLoggerScreen() {
 
   const group = groups.find((item) => item.id === exercise.muscleGroupId);
   const thumb = media.find((item) => item.kind === 'image');
+  /* The movement first, the muscles after — see `splitMusclePictures`. */
+  const { movement, muscles } = splitMusclePictures(media);
+  const knowsMuscles = exercise.primaryMuscles.length + exercise.secondaryMuscles.length > 0;
 
   /*
     What a set is, and how it changes, lives in `lib/draft-sets` — tested
@@ -342,7 +350,69 @@ export default function SetLoggerScreen() {
       </Card>
 
       {/*
-        Section five: the way out.
+        Section five: the exercise itself — its pictures, the muscles it works,
+        and its links — where the written description used to be. Between sets
+        you check the movement by looking at it, not by reading about it; the
+        description is on the exercise page, under "How to do it".
+
+        Shown, not managed: no remove buttons and no slots to add more. That
+        is the exercise page's job, one tap below.
+      */}
+      <SectionDivider
+        label="Photos & videos"
+        icon={<ImagesIcon size={13} color={colors.textSecondary} />}
+        value={movement.length > 0 ? String(movement.length) : undefined}
+        caption="Tap one to see it full size."
+      />
+
+      <Card>
+        {movement.length > 0 ? (
+          <MediaManager media={movement} />
+        ) : (
+          <EmptyState
+            icon={<ImagesIcon size={26} color={colors.textFaint} />}
+            title="No photos or videos yet"
+            hint="Add them on the exercise page — the row at the bottom of this screen."
+          />
+        )}
+      </Card>
+
+      {/*
+        The library's picture of each main muscle, when the exercise has one;
+        otherwise the front-and-back map, when it knows its muscles; otherwise
+        nothing, because an empty section would only say so at length.
+      */}
+      {muscles.length > 0 || knowsMuscles ? (
+        <>
+          <SectionDivider
+            label="Target muscles"
+            icon={<PersonSimpleIcon size={13} color={colors.textSecondary} />}
+          />
+          <Card>
+            {muscles.length > 0 ? (
+              <MediaManager media={muscles} />
+            ) : (
+              <MuscleMap primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} />
+            )}
+          </Card>
+        </>
+      ) : null}
+
+      <SectionDivider
+        label="Links"
+        icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}
+        value={exercise.links.length > 0 ? String(exercise.links.length) : undefined}
+      />
+
+      <Card>
+        <ExerciseLinks
+          links={exercise.links}
+          emptyHint="Add a demo video or a form check on the exercise page."
+        />
+      </Card>
+
+      {/*
+        Section six: the way out.
 
         A row rather than a link, because it is carrying an image and a
         description of what is on the other side — "details" alone does not say
@@ -362,7 +432,7 @@ export default function SetLoggerScreen() {
       <SectionDivider
         label="Exercise"
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
-        caption="Technique, media, history and charts — the sets here are kept."
+        caption="How to do it, every set and the history — the sets here are kept."
       />
 
       <Card>
@@ -394,10 +464,6 @@ export default function SetLoggerScreen() {
           </View>
           <CaretRightIcon size={16} color={colors.textFaint} />
         </Pressable>
-
-        {exercise.description ? (
-          <Text style={styles.description}>{exercise.description}</Text>
-        ) : null}
       </Card>
 
       <Text style={styles.hint}>
@@ -459,13 +525,6 @@ const useStyles = makeStyles((t) => ({
   detailText: { flex: 1, gap: 2 },
   detailTitle: { ...typography.row, fontWeight: '500', color: t.colors.accent },
   detailSub: { ...typography.caption, color: t.colors.textMuted },
-  description: {
-    ...typography.caption,
-    color: t.colors.textSecondary,
-    lineHeight: 17,
-    paddingHorizontal: t.spacing.md,
-    paddingBottom: t.spacing.lg,
-  },
 
   /* Full width and filled: the last thing you do on this screen. */
   done: {

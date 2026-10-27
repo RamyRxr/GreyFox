@@ -15,8 +15,13 @@ import type { DraftMedia } from '@/types';
 
 interface Props {
   media: DraftMedia[];
-  onAdd: (kind: 'image' | 'video', uri: string) => void;
-  onRemove: (id: string) => void;
+  /**
+   * Omit both to show the media without changing it — no remove buttons, no
+   * slots to add more — the way the set logger shows an exercise's pictures
+   * mid-workout. A tile still opens to full size.
+   */
+  onAdd?: (kind: 'image' | 'video', uri: string) => void;
+  onRemove?: (id: string) => void;
 }
 
 /**
@@ -114,7 +119,9 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
   const hasImage = media.some((item) => item.kind === 'image');
   const hasVideo = media.some((item) => item.kind === 'video');
 
-  const pick = async (kind?: 'image' | 'video') => attachAll(await pickMedia(kind), onAdd);
+  const pick = async (kind?: 'image' | 'video') => {
+    if (onAdd) attachAll(await pickMedia(kind), onAdd);
+  };
 
   return (
     <View style={styles.wrap}>
@@ -143,20 +150,22 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
               )}
             </Pressable>
 
-            <Pressable
-              style={styles.remove}
-              onPress={() => onRemove(item.id)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove this ${item.kind}`}
-            >
-              <TrashIcon size={11} color={colors.bg} weight="bold" />
-            </Pressable>
+            {onRemove ? (
+              <Pressable
+                style={styles.remove}
+                onPress={() => onRemove(item.id)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove this ${item.kind}`}
+              >
+                <TrashIcon size={11} color={colors.bg} weight="bold" />
+              </Pressable>
+            ) : null}
           </Animated.View>
         ))}
 
         {/* A slot only for a kind there is none of yet. */}
-        {!hasImage ? (
+        {onAdd && !hasImage ? (
           <Slot
             icon={<ImageIcon size={19} color={colors.accent} />}
             label="Photo"
@@ -164,7 +173,7 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
           />
         ) : null}
 
-        {!hasVideo ? (
+        {onAdd && !hasVideo ? (
           <Slot
             icon={<VideoCameraIcon size={19} color={colors.accent} />}
             label="Video"
@@ -182,12 +191,14 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
           "and more". This is that — in line with the tiles, where the thing
           it adds will appear.
         */}
-        <Slot
-          icon={<PlusIcon size={19} color={colors.textMuted} />}
-          label="More"
-          muted
-          onPress={() => pick()}
-        />
+        {onAdd ? (
+          <Slot
+            icon={<PlusIcon size={19} color={colors.textMuted} />}
+            label="More"
+            muted
+            onPress={() => pick()}
+          />
+        ) : null}
       </Animated.View>
 
       <MediaViewer

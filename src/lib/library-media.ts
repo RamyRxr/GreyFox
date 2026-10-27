@@ -23,3 +23,22 @@ export function libraryMediaName(key: string): string {
 export function libraryMediaKey(name: string): string | null {
   return name.startsWith(PREFIX) ? name.slice(PREFIX.length) : null;
 }
+
+/**
+ * An exercise's media split in two: the movement, and the muscles it works.
+ *
+ * The starting library gives each exercise its movement pictures and then a
+ * picture of each main muscle (`library:muscles/…`), all as ordinary media,
+ * and anything added later lands after them. Shown as stored, a photo you
+ * took of your own setup sat behind the anatomy. Split, the movement — the
+ * library's and yours, in their order — comes first and the muscles after.
+ */
+export function splitMusclePictures<M extends { uri: string }>(
+  media: readonly M[],
+): { movement: M[]; muscles: M[] } {
+  const isMuscle = (item: M) => libraryMediaKey(item.uri)?.startsWith('muscles/') ?? false;
+  return {
+    movement: media.filter((item) => !isMuscle(item)),
+    muscles: media.filter(isMuscle),
+  };
+}

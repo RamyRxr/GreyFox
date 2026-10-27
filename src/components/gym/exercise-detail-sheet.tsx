@@ -1,7 +1,7 @@
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import {
-  ArrowSquareOutIcon, CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
+  CaretRightIcon, ChartBarIcon, ClockCounterClockwiseIcon,
   FireIcon, ImagesIcon, LinkSimpleIcon, PencilSimpleIcon, PersonSimpleIcon, PushPinIcon,
   ReadCvLogoIcon, TrashIcon,
 } from 'phosphor-react-native';
@@ -9,6 +9,7 @@ import {
 import { Card } from '../layout/card';
 import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
+import { ExerciseLinks } from './exercise-links';
 import { MediaManager } from './media-manager';
 import { MuscleMap } from './muscle-map';
 import { toPoints } from './to-points';
@@ -287,7 +288,39 @@ export function ExerciseDetailSheet({
         </>
       ) : null}
 
+      {/* ----------------------------------------------------------- media */}
+
+      <SectionDivider
+        label="Photos & videos"
+        icon={<ImagesIcon size={13} color={colors.textSecondary} />}
+        value={media.length > 0 ? String(media.length) : undefined}
+      />
+
+      <Card>
+        <MediaManager media={media} onAdd={onAddMedia} onRemove={onRemoveMedia} />
+      </Card>
+
+      {/* ----------------------------------------------------------- links */}
+
+      <SectionDivider
+        label="Links"
+        icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}
+        value={exercise.links.length > 0 ? String(exercise.links.length) : undefined}
+      />
+
+      <Card>
+        <ExerciseLinks
+          links={exercise.links}
+          emptyHint="Add a demo video or a form check when you edit this exercise."
+        />
+      </Card>
+
       {/* ------------------------------------------------------ how to do it */}
+
+      {/*
+        After the pictures and the links, right above the history: you look
+        at the movement first, then read how to do it.
+      */}
 
       <SectionDivider
         label="How to do it"
@@ -325,52 +358,6 @@ export function ExerciseDetailSheet({
             forgetting between sessions — where the bar sits, how far to
             descend, what the last rep should feel like.
           </Text>
-        )}
-      </Card>
-
-      {/* ----------------------------------------------------------- media */}
-
-      <SectionDivider
-        label="Photos & videos"
-        icon={<ImagesIcon size={13} color={colors.textSecondary} />}
-        value={media.length > 0 ? String(media.length) : undefined}
-      />
-
-      <Card>
-        <MediaManager media={media} onAdd={onAddMedia} onRemove={onRemoveMedia} />
-      </Card>
-
-      {/* ----------------------------------------------------------- links */}
-
-      <SectionDivider
-        label="Links"
-        icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}
-        value={exercise.links.length > 0 ? String(exercise.links.length) : undefined}
-      />
-
-      <Card>
-        {exercise.links.length === 0 ? (
-          <EmptyState
-            icon={<LinkSimpleIcon size={26} color={colors.textFaint} />}
-            title="No links yet"
-            hint="Add a demo video or a form check when you edit this exercise."
-          />
-        ) : (
-          <View style={styles.links}>
-            {exercise.links.map((link) => (
-              <Pressable
-                key={link}
-                style={styles.link}
-                onPress={() => openLink(link)}
-                accessibilityRole="link"
-                accessibilityLabel={`Open ${link}`}
-              >
-                <LinkSimpleIcon size={15} color={colors.accent} />
-                <Text style={styles.linkText} numberOfLines={1}>{link}</Text>
-                <ArrowSquareOutIcon size={14} color={colors.textFaint} />
-              </Pressable>
-            ))}
-          </View>
         )}
       </Card>
 
@@ -467,25 +454,6 @@ function HistoryRow({
   );
 }
 
-/** Links are typed without a scheme far more often than with one. */
-function normaliseUrl(url: string): string {
-  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
-}
-
-/**
- * Opens one of the exercise's links, and says so when it cannot.
- *
- * `Linking.openURL` rejects when nothing on the phone will handle the URL,
- * and the call sat in an `onPress` with nothing catching it — so a link
- * typed with a stray character did nothing at all, silently, with the row
- * still looking like a button that works.
- */
-function openLink(link: string): void {
-  Linking.openURL(normaliseUrl(link)).catch(() => {
-    Alert.alert('Could not open that link', link);
-  });
-}
-
 const useStyles = makeStyles((t) => ({
   headActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headIcon: {
@@ -534,17 +502,6 @@ const useStyles = makeStyles((t) => ({
     lineHeight: 18,
     padding: t.spacing.lg,
   },
-  links: { padding: t.spacing.md, gap: 5 },
-  link: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.md,
-    paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.md,
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.inset,
-  },
-  linkText: { flex: 1, ...typography.caption, fontSize: 12, color: t.colors.accent },
 
   historyRow: {
     flexDirection: 'row',
