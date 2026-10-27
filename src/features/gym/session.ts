@@ -1,12 +1,15 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { Alert, AppState } from 'react-native';
 
 import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/gym';
-import { templateWasFollowed } from '@/lib';
-import { elapsedMinutes, useWorkoutStore } from '@/stores/workout';
+import {
+  sessionMinutes, templateWasFollowed, todayKey, workoutDayAction, type WorkoutDayAction,
+} from '@/lib';
+import { useWorkoutStore } from '@/stores/workout';
 import { toWorkoutSets } from './entry';
 import { useWorkoutTemplates } from './templates';
-import type { WorkoutEntry } from '@/types';
+import type { WorkoutEntry, WorkoutTemplate } from '@/types';
 
 /**
  * The workout in progress, its writes, and its arithmetic.
@@ -82,42 +85,127 @@ export function useGymActions() {
       resumeWorkout: () => useWorkoutStore.getState().resume(),
       clearWorkout: () => useWorkoutStore.getState().clear(),
 
-      finishWorkout: (date: string) => {
+      /** Records the session on its own day and clears it. See `recordSession`. */
+      finishWorkout: () => {
         const state = useWorkoutStore.getState();
-        /*
-          The template only takes credit for a session that actually followed
-          it.
-
-          "Times done" is counted from the sessions carrying a template's id,
-          so recording it unconditionally would make that number measure how
-          often the template was *opened*. Start from Push A, delete three of
-          its eight exercises and do something else — that is not Push A, and
-          the count should not say it was. See `templateWasFollowed`.
-        */
-        const template = state.templateId
-          ? templates.find((item) => item.id === state.templateId)
-          : undefined;
-        const followed = template
-          ? templateWasFollowed(
-            template.exerciseIds,
-            state.entries.map((entry) => entry.exerciseId),
-          )
-          : false;
-
-        repo.finishWorkout({
-          date,
-          templateId: followed ? state.templateId : null,
-          minutes: elapsedMinutes(state),
-          entries: state.entries.map((entry) => ({
-            exerciseId: entry.exerciseId,
-            note: entry.note,
-            sets: toWorkoutSets(entry),
-          })),
-        });
+        recordSession(state, templates, new Date());
         state.clear();
       },
     }),
     [templates],
   );
+}
+
+type SessionState = ReturnType<typeof useWorkoutStore.getState>;
+
+/**
+ * Turns the session into rows: one finished workout, on the session's own day.
+ *
+ * Shared by Finish and by `settleWorkoutDay`, so a session saved by hand and
+ * one saved because its day ended are recorded by the same rules.
+ *
+ * **On the day it belongs to, not the day it is saved.** Finish used to pass
+ * today, so sets logged on Monday and finished on Tuesday were filed under
+ * Tuesday — wrong in history, on Graphs and in the streak, with nothing to
+ * say so.
+ *
+ * `until` is where the clock is read to: now for Finish, the last change for
+ * a session settled after its day. See `sessionMinutes`.
+ */
+function recordSession(state: SessionState, templates: WorkoutTemplate[], until: Date): void {
+  /*
+    The template only takes credit for a session that actually followed it.
+
+    "Times done" is counted from the sessions carrying a template's id, so
+    recording it unconditionally would make that number measure how often the
+    template was *opened*. Start from Push A, delete three of its eight
+    exercises and do something else — that is not Push A, and the count should
+    not say it was. See `templateWasFollowed`.
+  */
+  const template = state.templateId
+    ? templates.find((item) => item.id === state.templateId)
+    : undefined;
+  const followed = template
+    ? templateWasFollowed(
+      template.exerciseIds,
+      state.entries.map((entry) => entry.exerciseId),
+    )
+    : false;
+
+  repo.finishWorkout({
+    date: state.date ?? todayKey(),
+    templateId: followed ? state.templateId : null,
+    minutes: sessionMinutes(state, until),
+    entries: state.entries.map((entry) => ({
+      exerciseId: entry.exerciseId,
+      note: entry.note,
+      sets: toWorkoutSets(entry),
+    })),
+  });
+}
+
+/**
+ * Settles a session whose day has passed, so a new day starts with an empty
+ * workout.
+ *
+ * Logged sets are saved as a finished workout on the session's own day,
+ * timed to its last change — nothing lifted is lost or moved to another day.
+ * A session with exercises picked and nothing logged is cleared: a plan that
+ * did not happen. A session still in use, or from today, is left alone. The
+ * rules are `workoutDayAction`'s.
+ *
+ * If the save fails the session is kept and the failure said: clearing it
+ * anyway would lose the only copy of those sets.
+ *
+ * Reads the templates directly rather than through `useWorkoutTemplates`,
+ * because this runs at launch, before any live query has answered — and a
+ * template read as missing would take its credit away from the session.
+ */
+export function settleWorkoutDay(now: Date = new Date()): WorkoutDayAction {
+  const state = useWorkoutStore.getState();
+  if (!state.hydrated) return 'keep';
+
+  const action = workoutDayAction({
+    date: state.date,
+    touchedAt: state.touchedAt,
+    hasLoggedSets: state.entries.some((entry) => toWorkoutSets(entry).length > 0),
+  }, now);
+  if (action === 'keep') return action;
+
+  if (action === 'bank') {
+    try {
+      const templates = repo.assembleTemplates(
+        repo.templatesQuery().all(),
+        repo.templateExercisesQuery().all(),
+      );
+      recordSession(state, templates, state.touchedAt ? new Date(state.touchedAt) : now);
+    } catch (cause) {
+      Alert.alert(
+        'An earlier workout could not be saved',
+        `It is still open in today's workout. ${cause instanceof Error ? cause.message : ''}`.trim(),
+      );
+      return 'keep';
+    }
+  }
+  state.clear();
+  return action;
+}
+
+/**
+ * Settles the session whenever the app comes back to the foreground.
+ *
+ * Launch is covered by the root layout, which settles straight after putting
+ * the parked session back. This is for the other way a day ends: Android
+ * keeps the app alive in the background overnight, and opening it the next
+ * morning is a return to the foreground, not a launch.
+ */
+export function useWorkoutDayRollover(ready: boolean): void {
+  useEffect(() => {
+    if (!ready) return;
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') settleWorkoutDay();
+    });
+    return () => subscription.remove();
+  }, [ready]);
 }
 

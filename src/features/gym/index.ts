@@ -34,7 +34,9 @@ export { mediaSource } from './media-source';
 
 export { useWorkoutTemplates, useTemplateActions } from './templates';
 
-export { useWorkout, useWorkoutEntry, useGymActions } from './session';
+export {
+  settleWorkoutDay, useGymActions, useWorkout, useWorkoutDayRollover, useWorkoutEntry,
+} from './session';
 
 export {
   toWorkoutSets, isEntryComplete, summariseEntry, volumeKg,

@@ -25,8 +25,8 @@ Up to date as of 2026-10-14.
 | Name | Route | What it is |
 |---|---|---|
 | `today` | `/today` · `/today?date=` | The write surface for **any** day — the stepper and the week strip reach past and future days. The streak, the day strip, then **Plan** (the day's to-dos, as a simple list or a focus matrix), **Hours**, **Nutrition** (values, and meals built from foods), **Body** (weight and height) and **Training** (cards into today's workout and cardio). |
-| `workout` | `/today/workout` | The live gym session: its exercises in order, each one's progress, the session clock, Finish. Empty, it offers a template or a pick of exercises. |
-| `set-logger` | `/today/workout/[exerciseId]` | One exercise, between sets: what you did last time, the sets so far (a set can hold drop parts), a note, the rest timer. |
+| `workout` | `/today/workout` | The live gym session: its exercises in order, each one's progress, the session clock, Finish. Empty, it offers a template or a pick of exercises. A session belongs to the day it started: once that day is over it is saved on that day (or cleared, if nothing was logged), so each day starts empty. |
+| `set-logger` | `/today/workout/[exerciseId]` | One exercise, between sets: what you did last time, the sets so far (a set can hold drop parts), the rest timer, a note — then the exercise's photos and videos, its target muscles and its links, and a row into the exercise page. |
 | `today-exercise` | `/today/exercise/[id]` | An exercise's page, reached from the set logger — the same page the Gym tab shows, in this tab's stack so Back returns to the session. |
 | `today-cardio` | `/today/cardio` | Today's cardio: what is done, a run in progress, and the one way to start one. |
 
@@ -36,7 +36,7 @@ Up to date as of 2026-10-14.
 |---|---|---|
 | `muscle-groups` | `/gym` | The library's groups — eleven on a fresh install — each with an exercise count; search across all 643 exercises; new exercise; templates. |
 | `exercise-list` | `/gym/group/[groupId]` | One group's exercises, pinned ones first, each with its heaviest load and best set. Edit mode pins, renames and archives. |
-| `exercise-detail` | `/gym/exercise/[id]` | One exercise: times done, best load, average reps, every set by day, **Muscles worked**, how to do it, photos and videos, links, history. |
+| `exercise-detail` | `/gym/exercise/[id]` | One exercise: times done, best load, average reps, every set by day, **Muscles worked**, photos and videos, links, how to do it, history. |
 | `gym-history` | `/gym/history` | Every finished session, newest first. |
 | `gym-session` | `/gym/history/[date]` | One finished session, with the ones either side a tap away. |
 

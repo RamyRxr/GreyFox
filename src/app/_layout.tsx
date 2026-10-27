@@ -10,6 +10,7 @@ import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { useReminderSync } from '@/features/settings/reminder';
 import { useCardioRecovery } from '@/features/cardio/recovery';
+import { settleWorkoutDay, useWorkoutDayRollover } from '@/features/gym/session';
 /*
   For its side effect: defines the background location task before anything
   renders. See the file for why that has to be module scope.
@@ -62,8 +63,16 @@ export default function RootLayout() {
   */
   const hydrated = useWorkoutStore((state) => state.hydrated);
   useEffect(() => {
-    if (seed.done) hydrateWorkoutDraft();
+    if (!seed.done) return;
+    hydrateWorkoutDraft();
+    /*
+      In the same effect, so the first screen already holds the right day:
+      a session left over from an earlier day is saved on that day, or
+      cleared if nothing was logged — see `settleWorkoutDay`.
+    */
+    settleWorkoutDay();
   }, [seed.done]);
+  useWorkoutDayRollover(hydrated);
   useCardioRecovery(seed.done);
   useFoodImageAdoption(seed.done);
   useReminderSync(seed.done);

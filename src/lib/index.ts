@@ -34,3 +34,4 @@ export * from './volume';
 export * from './muscles';
 export * from './library-media';
 export * from './exercise-filter';
+export * from './workout-day';

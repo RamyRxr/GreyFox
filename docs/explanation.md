@@ -103,7 +103,7 @@ in a focus matrix), **pins** (things held at the top of their list), and
 | IDs | **expo-crypto** `randomUUID()` | The UUID primary keys. |
 | Sharing | **expo-sharing** | Hands a backup file to the share sheet. |
 | Updates | **expo-updates** (EAS Update) | JavaScript fixes reach an installed APK at its next launch, only if its native side matches. |
-| Testing | **Jest**, `jest-expo` preset | 53 suites over the pure logic, the migrations and the config. |
+| Testing | **Jest**, `jest-expo` preset | 55 suites over the pure logic, the migrations and the config. |
 | Builds | **EAS Build** | The APK (and later the IPA) in the cloud — no Mac. |
 
 ### What is not used, and deliberately so
@@ -334,6 +334,10 @@ and read whole** — and put back at launch. It is the only JSON column in the
 database, right here for exactly the reasons it is wrong elsewhere: never
 queried, never filtered, never joined, and holding half-typed text with no
 honest column type.
+
+The parked session also carries the day it started, so a new day begins with
+an empty workout: the old one is saved on its own day if sets were logged, or
+cleared if not (`lib/workout-day.ts`).
 
 The run being recorded is the opposite case: its *store* is memory-only, and
 its durability comes from writing the session row at Start and appending the
@@ -629,7 +633,7 @@ as a parameter so the next one is caught by a test. Others of the same kind:
 npm test
 ```
 
-**53 suites, 803 tests**, run by Jest with the `jest-expo` preset:
+**55 suites, 834 tests**, run by Jest with the `jest-expo` preset:
 
 - **`src/lib/__tests__/`** — every pure module: dates, periods, streaks, units,
   targets and goal history, volume and sets, records, meals, search, the GPS

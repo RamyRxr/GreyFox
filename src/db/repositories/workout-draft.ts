@@ -19,14 +19,21 @@ import { workoutDraft } from '../schema';
  * unparked, and the next keystroke tries again.
  */
 
-export function readDraft(): string | null {
+/**
+ * The parked session, and when it was last parked.
+ *
+ * `updatedAt` is the latest moment the session is known to have been in use.
+ * A draft parked before sessions carried their own day has nothing else to
+ * date it by — see `recoveredWorkoutDate`.
+ */
+export function readDraft(): { state: string; updatedAt: string } | null {
   const rows = db
-    .select({ state: workoutDraft.state })
+    .select({ state: workoutDraft.state, updatedAt: workoutDraft.updatedAt })
     .from(workoutDraft)
     .where(isNull(workoutDraft.deletedAt))
     .limit(1)
     .all();
-  return rows.length > 0 ? rows[0].state : null;
+  return rows.length > 0 ? rows[0] : null;
 }
 
 export function writeDraft(state: string): void {

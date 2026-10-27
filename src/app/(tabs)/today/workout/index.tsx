@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   BarbellIcon, ChartLineUpIcon, CheckIcon, ClipboardTextIcon, PauseIcon,
@@ -13,7 +13,7 @@ import {
   WorkoutStartScreen,
 } from '@/components';
 import {
-  isEntryComplete, measurementBasis, mediaSource, summariseEntry, toWorkoutSets,
+  isEntryComplete, measurementBasis, mediaSource, settleWorkoutDay, summariseEntry, toWorkoutSets,
   useExerciseThumbnails, useExercises, useGymActions, useLastSessionSummary,
   useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates, volumeKg,
 } from '@/features/gym';
@@ -54,6 +54,13 @@ export default function WorkoutScreen() {
    * `WorkoutBuilderHost`; this screen only says which one is up.
    */
   const [surface, setSurface] = useState<BuilderSurface>(null);
+
+  /*
+    The third place a day can end: the app left open on this screen past
+    midnight never leaves the foreground, so neither the launch nor the
+    return to the foreground settles it. Opening the screen does.
+  */
+  useFocusEffect(useCallback(() => { settleWorkoutDay(); }, []));
 
   const measurements = useMeasurementOptions();
   /* What a set of pull-ups actually moved today. See `weightOn`. */
@@ -154,7 +161,7 @@ export default function WorkoutScreen() {
 
             <Pressable
               style={[styles.sessionButton, styles.finishButton]}
-              onPress={() => { finishWorkout(todayKey()); router.back(); }}
+              onPress={() => { finishWorkout(); router.back(); }}
               accessibilityRole="button"
             >
               <StopIcon size={15} color={colors.onAccent} weight="fill" />

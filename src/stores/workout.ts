@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
 import { clearDraft, readDraft, writeDraft } from '@/db/repositories/workout-draft';
-import type { DraftPart, DraftSet, WorkoutEntry } from '@/types';
+import { recoveredWorkoutDate, sessionMinutes, todayKey } from '@/lib';
+import type { DateKey, DraftPart, DraftSet, WorkoutEntry } from '@/types';
 
 /**
  * Reads a parked set back, whichever shape it was parked in.
@@ -100,6 +101,18 @@ interface WorkoutState {
    * holding an empty session that a parked one is about to replace.
    */
   hydrated: boolean;
+  /**
+   * The day this session belongs to — the day it was started — or null while
+   * it is empty.
+   *
+   * Finish records the session on this day, and once the day has passed the
+   * session is settled rather than carried into the next one: see
+   * `settleWorkoutDay` and `lib/workout-day.ts`. Without it, exercises picked
+   * on Monday were still Tuesday's workout.
+   */
+  date: DateKey | null;
+  /** When the session last changed, as an ISO timestamp; null while empty. */
+  touchedAt: string | null;
   templateId: string | null;
   templateName: string | null;
   entries: WorkoutEntry[];
@@ -153,6 +166,8 @@ interface WorkoutState {
 }
 
 const EMPTY = {
+  date: null,
+  touchedAt: null,
   templateId: null,
   templateName: null,
   entries: [] as WorkoutEntry[],
@@ -161,106 +176,129 @@ const EMPTY = {
   pausedMs: 0,
 };
 
-export const useWorkoutStore = create<WorkoutState>((set) => ({
-  hydrated: false,
+type SessionChange = (state: WorkoutState) => WorkoutState | Partial<WorkoutState>;
+
+export const useWorkoutStore = create<WorkoutState>((rawSet) => {
   /*
-    Today starts empty, always.
+    Every change dates and touches the session, here rather than in each
+    action, so an action added later cannot forget to.
 
-    It used to open pre-filled with Push Day, which made the seed look tidy and
-    made the app wrong: a workout is something you decide on, and the screen
-    that decides it could never be reached because there was already a session
-    in progress.
+    A session that has anything in it belongs to the day it started; one that
+    is empty belongs to no day. So the first exercise picked dates it, later
+    changes keep that date, and clearing it — Finish, Cancel — undates it.
   */
-  ...EMPTY,
+  const set = (change: SessionChange) =>
+    rawSet((state) => {
+      const next = change(state);
+      if (next === state) return state;
+      const merged = { ...state, ...next };
+      const empty = merged.entries.length === 0 && merged.startedAt === null;
+      return empty
+        ? { ...next, date: null, touchedAt: null }
+        : { ...next, date: state.date ?? todayKey(), touchedAt: new Date().toISOString() };
+    });
 
-  startFromTemplate: (templateId, templateName, exerciseIds) =>
-    set((state) => ({
-      templateId,
-      templateName,
-      // The running timer survives switching template — you have already been
-      // training, and resetting the clock would throw that time away.
-      startedAt: state.startedAt,
-      pausedAt: state.pausedAt,
-      pausedMs: state.pausedMs,
-      entries: exerciseIds.map((exerciseId) => ({
-        exerciseId, sets: [], note: '', done: false,
+  return {
+    hydrated: false,
+    /*
+      Today starts empty, always.
+
+      It used to open pre-filled with Push Day, which made the seed look tidy and
+      made the app wrong: a workout is something you decide on, and the screen
+      that decides it could never be reached because there was already a session
+      in progress.
+    */
+    ...EMPTY,
+
+    startFromTemplate: (templateId, templateName, exerciseIds) =>
+      set((state) => ({
+        templateId,
+        templateName,
+        // The running timer survives switching template — you have already been
+        // training, and resetting the clock would throw that time away.
+        startedAt: state.startedAt,
+        pausedAt: state.pausedAt,
+        pausedMs: state.pausedMs,
+        entries: exerciseIds.map((exerciseId) => ({
+          exerciseId, sets: [], note: '', done: false,
+        })),
       })),
-    })),
 
-  applyTemplate: (templateId, templateName, exerciseIds) =>
-    set((state) => ({
-      templateId: state.templateId ?? templateId,
-      templateName: state.templateName ?? templateName,
-      entries: [
-        ...state.entries,
-        ...exerciseIds
-          .filter((id) => !state.entries.some((entry) => entry.exerciseId === id))
-          .map((exerciseId) => ({ exerciseId, sets: [], note: '', done: false })),
-      ],
-    })),
+    applyTemplate: (templateId, templateName, exerciseIds) =>
+      set((state) => ({
+        templateId: state.templateId ?? templateId,
+        templateName: state.templateName ?? templateName,
+        entries: [
+          ...state.entries,
+          ...exerciseIds
+            .filter((id) => !state.entries.some((entry) => entry.exerciseId === id))
+            .map((exerciseId) => ({ exerciseId, sets: [], note: '', done: false })),
+        ],
+      })),
 
-  addExercise: (exerciseId) =>
-    set((state) =>
-      state.entries.some((entry) => entry.exerciseId === exerciseId)
-        ? state
-        : { entries: [...state.entries, { exerciseId, sets: [], note: '', done: false }] },
-    ),
-
-  removeExercise: (exerciseId) =>
-    set((state) => ({
-      entries: state.entries.filter((entry) => entry.exerciseId !== exerciseId),
-    })),
-
-  setSets: (exerciseId, sets) =>
-    set((state) => ({
-      entries: state.entries.map((entry) =>
-        entry.exerciseId === exerciseId ? { ...entry, sets } : entry,
+    addExercise: (exerciseId) =>
+      set((state) =>
+        state.entries.some((entry) => entry.exerciseId === exerciseId)
+          ? state
+          : { entries: [...state.entries, { exerciseId, sets: [], note: '', done: false }] },
       ),
-    })),
 
-  setNote: (exerciseId, note) =>
-    set((state) => ({
-      entries: state.entries.map((entry) =>
-        entry.exerciseId === exerciseId ? { ...entry, note } : entry,
+    removeExercise: (exerciseId) =>
+      set((state) => ({
+        entries: state.entries.filter((entry) => entry.exerciseId !== exerciseId),
+      })),
+
+    setSets: (exerciseId, sets) =>
+      set((state) => ({
+        entries: state.entries.map((entry) =>
+          entry.exerciseId === exerciseId ? { ...entry, sets } : entry,
+        ),
+      })),
+
+    setNote: (exerciseId, note) =>
+      set((state) => ({
+        entries: state.entries.map((entry) =>
+          entry.exerciseId === exerciseId ? { ...entry, note } : entry,
+        ),
+      })),
+
+    toggleDone: (exerciseId) =>
+      set((state) => ({
+        entries: state.entries.map((entry) =>
+          entry.exerciseId === exerciseId ? { ...entry, done: !entry.done } : entry,
+        ),
+      })),
+
+    startTimer: () =>
+      set((state) =>
+        state.startedAt
+          ? state
+          : { startedAt: new Date().toISOString(), pausedAt: null, pausedMs: 0 },
       ),
-    })),
 
-  toggleDone: (exerciseId) =>
-    set((state) => ({
-      entries: state.entries.map((entry) =>
-        entry.exerciseId === exerciseId ? { ...entry, done: !entry.done } : entry,
+    pause: () =>
+      set((state) =>
+        !state.startedAt || state.pausedAt
+          ? state
+          : { pausedAt: new Date().toISOString() },
       ),
-    })),
 
-  startTimer: () =>
-    set((state) =>
-      state.startedAt
-        ? state
-        : { startedAt: new Date().toISOString(), pausedAt: null, pausedMs: 0 },
-    ),
+    /** Banks the paused gap so elapsed time never counts it. */
+    resume: () =>
+      set((state) =>
+        state.pausedAt
+          ? {
+              pausedAt: null,
+              pausedMs: state.pausedMs + (Date.now() - new Date(state.pausedAt).getTime()),
+            }
+          : state,
+      ),
 
-  pause: () =>
-    set((state) =>
-      !state.startedAt || state.pausedAt
-        ? state
-        : { pausedAt: new Date().toISOString() },
-    ),
+    cancel: () => set(() => EMPTY),
 
-  /** Banks the paused gap so elapsed time never counts it. */
-  resume: () =>
-    set((state) =>
-      state.pausedAt
-        ? {
-            pausedAt: null,
-            pausedMs: state.pausedMs + (Date.now() - new Date(state.pausedAt).getTime()),
-          }
-        : state,
-    ),
-
-  cancel: () => set(EMPTY),
-
-  clear: () => set(EMPTY),
-}));
+    clear: () => set(() => EMPTY),
+  };
+});
 
 /**
  * Puts a parked session back, once, at launch.
@@ -293,8 +331,15 @@ export function hydrateWorkoutDraft(): void {
   }
 
   try {
-    const state = JSON.parse(parked) as Partial<WorkoutState>;
+    const state = JSON.parse(parked.state) as Partial<WorkoutState>;
     useWorkoutStore.setState({
+      /*
+        The day comes back with the session. A draft parked by a build from
+        before sessions had one is dated by its clock or by when it was last
+        parked — never simply today, which would carry it into the wrong day.
+      */
+      date: recoveredWorkoutDate(state, parked.updatedAt, new Date()),
+      touchedAt: typeof state.touchedAt === 'string' ? state.touchedAt : parked.updatedAt,
       templateId: state.templateId ?? null,
       templateName: state.templateName ?? null,
       entries: normaliseEntries(state.entries),
@@ -326,6 +371,8 @@ useWorkoutStore.subscribe((state) => {
     return;
   }
   writeDraft(JSON.stringify({
+    date: state.date,
+    touchedAt: state.touchedAt,
     templateId: state.templateId,
     templateName: state.templateName,
     entries: state.entries,
@@ -336,17 +383,10 @@ useWorkoutStore.subscribe((state) => {
 });
 
 /**
- * Minutes trained, excluding time paused.
- *
- * Rounded up to at least one so a session that was genuinely done does not bank
- * zero and vanish from the day, and zero when the timer was never started at
- * all — which is a session logged after the fact rather than one timed.
+ * Minutes trained so far, excluding time paused. See `sessionMinutes`.
  */
 export function elapsedMinutes(state: {
   startedAt: string | null; pausedAt: string | null; pausedMs: number;
 }): number {
-  if (!state.startedAt) return 0;
-  const stoppedAt = state.pausedAt ? new Date(state.pausedAt).getTime() : Date.now();
-  const elapsed = stoppedAt - new Date(state.startedAt).getTime() - state.pausedMs;
-  return Math.max(1, Math.round(elapsed / 60000));
+  return sessionMinutes(state, new Date());
 }

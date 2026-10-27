@@ -536,6 +536,8 @@ state   TEXT   NOT NULL   -- the whole stores/workout.ts state, as JSON
 
 One row, ever: the workout in progress, parked so it survives Android reclaiming the app while the phone sits in a gym bag. Written on every change, read once at launch, and turned into real `workouts` rows at Finish.
 
+**The session carries its day** (`date`, and `touchedAt` — when it last changed). Finish records it on that day, not on the day Finish is pressed, and once the day is over and the session has sat untouched for three hours it is settled at launch, on returning to the app, or on opening the workout: logged sets are saved as a finished workout on their own day, timed to the last change; exercises picked with nothing logged are cleared. A draft parked before sessions had a day is dated by its clock's start or, failing that, by the row's `updated_at`. The rules are `lib/workout-day.ts`, tested.
+
 **The one JSON column in the database, and the right place for it.** It is opaque client state — read and written whole, never filtered, summed or joined — and it holds half-typed text like `weightKg: '77.'`, which has no honest column type. Rows would mean discarding the half-typed value, which is what makes a decimal impossible to type, or storing `'77.'` in a `REAL`.
 
 ---
