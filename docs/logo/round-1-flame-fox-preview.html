@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GreyFox logo preview</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; display:grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); }
+  .cell { display:grid; place-items:center; gap:12px; padding:32px; min-height:240px; }
+  .light { background:#ffffff; color:#333; }
+  .dark  { background:#14171c; color:#ddd; }
+  .warm  { background:#fdf6ec; color:#333; }
+  .emerald { background:#0f2e26; color:#ddd; }
+  img { width:180px; height:180px; }
+  .sizes img { width:auto; }
+  small { opacity:.7 }
+</style>
+</head>
+<body>
+  <div class="cell light"><img src="greyfox-flame-logo.svg" alt="GreyFox logo"><small>light background</small></div>
+  <div class="cell dark"><img src="greyfox-flame-logo.svg" alt="GreyFox logo"><small>dark background</small></div>
+  <div class="cell warm"><img src="greyfox-flame-logo.svg" alt="GreyFox logo"><small>warm background</small></div>
+  <div class="cell emerald"><img src="greyfox-flame-logo.svg" alt="GreyFox logo"><small>brand-ish background</small></div>
+  <div class="cell light sizes">
+    <img src="greyfox-flame-logo.svg" alt="GreyFox logo" style="width:128px;height:128px">
+    <img src="greyfox-flame-logo.svg" alt="GreyFox logo" style="width:64px;height:64px">
+    <img src="greyfox-flame-logo.svg" alt="GreyFox logo" style="width:32px;height:32px">
+    <small>scale check (128 / 64 / 32)</small>
+  </div>
+</body>
+</html>
