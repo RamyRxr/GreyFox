@@ -44,14 +44,16 @@ export interface TabBarProps {
       };
     }
   >;
-  navigation: {
+  /** Tells screens a tab was pressed, so a screen can cancel the switch. */
+  emitter: {
     emit: (event: {
-      type: string;
+      type: 'tabPress' | 'tabLongPress';
       target: string;
       canPreventDefault?: boolean;
     }) => { defaultPrevented: boolean };
-    navigate: (name: string, params?: object) => void;
   };
+  /** Switches tab by route key, not by name. */
+  navigateToTab: (routeKey: string) => void;
   /**
    * The pager's live position, as a fractional tab index.
    *
@@ -285,7 +287,7 @@ const COMPONENT_HEIGHT = GLOW_HEADROOM + BAR_HEIGHT;
 
 
 export function LiquidTabBar({
-  state, descriptors, navigation, position,
+  state, descriptors, emitter, navigateToTab, position,
 }: TabBarProps) {
   const styles = useStyles();
 
@@ -481,17 +483,17 @@ export function LiquidTabBar({
                 })}
                 selected={focused}
                 onPress={() => {
-                  const event = navigation.emit({
+                  const event = emitter.emit({
                     type: 'tabPress',
                     target: route.key,
                     canPreventDefault: true,
                   });
                   if (!focused && !event.defaultPrevented) {
-                    navigation.navigate(route.name, route.params);
+                    navigateToTab(route.key);
                   }
                 }}
                 onLongPress={() =>
-                  navigation.emit({ type: 'tabLongPress', target: route.key })
+                  emitter.emit({ type: 'tabLongPress', target: route.key })
                 }
               />
             );
