@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
+import { nameToStore } from '@/i18n/built-in';
 import { todayKey } from '@/lib/streak';
 import type { DateKey, HourCategory } from '@/types';
 import { db } from '../client';
@@ -197,13 +198,26 @@ export function addHourCategory(
   return entity.id;
 }
 
-/** Name and colour. The goal is not here — it has a date; see `setHourTarget`. */
+/**
+ * Name and colour. The goal is not here — it has a date; see `setHourTarget`.
+ *
+ * A name sent back exactly as the screen translated it keeps the built-in one
+ * underneath — see `nameToStore`.
+ */
 export function updateHourCategory(
   id: string,
   patch: Partial<Pick<HourCategory, 'name' | 'color'>>,
 ): void {
+  const stored = patch.name === undefined ? undefined : db
+    .select({ name: hourCategories.name })
+    .from(hourCategories)
+    .where(eq(hourCategories.id, id))
+    .get()?.name;
+  const name = patch.name === undefined || stored === undefined
+    ? patch.name
+    : nameToStore('hourCategory', stored, patch.name);
   db.update(hourCategories)
-    .set({ ...patch, updatedAt: stamp() })
+    .set({ ...patch, name, updatedAt: stamp() })
     .where(eq(hourCategories.id, id))
     .run();
 }

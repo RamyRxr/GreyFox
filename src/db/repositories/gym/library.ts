@@ -1,5 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
+import { nameToStore } from '@/i18n/built-in';
 import { parseMuscles } from '@/lib/muscles';
 import type { Exercise, MeasurementKind } from '@/types';
 import { db } from '../../client';
@@ -41,13 +42,19 @@ export function addMuscleGroup(name: string): string {
  * Nothing references a group by its name — exercises hold `muscle_group_id` —
  * so this is a label change and every exercise filed under it stays filed.
  * A blank name is ignored rather than written: a group with no name is
- * unreachable in every picker that lists it.
+ * unreachable in every picker that lists it. A name sent back exactly as the
+ * screen translated it keeps the built-in one underneath — see `nameToStore`.
  */
 export function renameMuscleGroup(id: string, name: string): void {
   const trimmed = name.trim();
   if (trimmed.length === 0) return;
+  const stored = db
+    .select({ name: muscleGroups.name })
+    .from(muscleGroups)
+    .where(eq(muscleGroups.id, id))
+    .get()?.name;
   db.update(muscleGroups)
-    .set({ name: trimmed, updatedAt: stamp() })
+    .set({ name: stored === undefined ? trimmed : nameToStore('muscleGroup', stored, trimmed), updatedAt: stamp() })
     .where(eq(muscleGroups.id, id))
     .run();
 }

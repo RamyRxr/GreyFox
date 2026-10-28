@@ -800,7 +800,10 @@ would be two sources of truth for one number.
 | `provider.tsx` | `LanguageProvider` (below the database gate, beside the theme) and `useStrings()`. "System" follows the phone through `expo-localization`; outside the provider — the screen before the database opens — `useStrings` speaks the phone's language. |
 | `languages.ts` | Which language a setting comes to: `system` takes the first of the phone's languages the app speaks (Arabic then French → French), English otherwise. And `pluralCategory`: English singular is exactly 1, French is anything below 2. |
 | `dates.ts` | How each language writes a day — French puts the day first and writes "1er": `mer. 28 oct.`, `mercredi 28 octobre`, `il y a 3 jours`. The English set calls `lib/dates.ts`. |
-| `__tests__/` | The language rules, plurals and French dates. |
+| `format.ts` | How each language writes a number with its unit, reached as `t.format`: French has a decimal comma, a thin space between thousands and a space before the unit — `82,5 kg`, `2 450 kcal`, `1 min 30 s`, `2 h 05`. The English set calls `lib/format.ts`, so English is exactly what it was. |
+| `built-in.ts` | The names the app seeds itself — hour categories (Dev, Sleep), nutrition values (Protein…), muscle groups, measurement kinds, activities and their descriptions — shown in the app's language. A row still named exactly the English built-in reads "Sommeil", "Pectoraux", "Course" in French; anything the user typed or renamed reads as written. The database keeps one English name, so switching language changes nothing stored. `nameToStore` is the other half: the repositories call it so that a form showing "Sommeil", saved to change only the colour, keeps "Sleep" instead of turning it into a name the user wrote. |
+| `current.ts` | `currentStrings()` for code that is not a component — notifications, spoken run alerts, the recorder, the database layer's error messages. Reads the setting at the moment it is called, so it is never stale. Kept out of `index.ts` because it imports the database. |
+| `__tests__/` | The language rules, plurals, French dates and numbers, and the built-in names — including that every name the seed writes has a French one. |
 
 ### `theme/` — colours and sizes
 

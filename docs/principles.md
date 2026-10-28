@@ -128,6 +128,13 @@ with its own plurals (French: 0 and 1 are singular) — see `pluralCategory`.
 Numbers and dates follow the language too: `7,5` and `mer. 28 oct.` in
 French. `npm run check:i18n` fails on English left in a translated screen.
 
+The names the app seeds — Dev, Sleep, Protein, Chest, Running — are rows like
+any other, stored once, in English. They are translated where they are read,
+and only while they are still exactly the built-in name: what the user typed
+is theirs and is never translated. Saving a form that shows the translation
+unchanged keeps the English name, so the row does not quietly become French
+for good. Both halves are in `src/i18n/built-in.ts`.
+
 ## What the tests must cover
 
 The places where being wrong is **silent** — where nothing crashes and every

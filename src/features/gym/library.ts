@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as repo from '@/db/repositories/gym';
+import { useStrings } from '@/i18n';
+import { builtInName, withBuiltInNames } from '@/i18n/built-in';
 import type {
   DraftMedia, Exercise, MeasurementKind, MeasurementOption, MuscleGroup,
 } from '@/types';
@@ -18,7 +20,10 @@ import type {
  */
 
 export function useMuscleGroups(): MuscleGroup[] {
-  return useRows(repo.muscleGroupsQuery());
+  const rows = useRows(repo.muscleGroupsQuery());
+  // A built-in group still named "Chest" reads "Pectoraux" in French; see `withBuiltInNames`.
+  const { language } = useStrings();
+  return useMemo(() => withBuiltInNames(language, 'muscleGroup', rows), [language, rows]);
 }
 
 /**
@@ -77,9 +82,16 @@ export function useExercise(id: string | undefined): Exercise | undefined {
 
 export function useMeasurementOptions(): MeasurementOption[] {
   const rows = useRows(repo.measurementOptionsQuery());
+  const { language } = useStrings();
   return useMemo(
-    () => rows.map((row) => ({ ...row, basis: row.basis as MeasurementKind })),
-    [rows],
+    () => rows.map((row) => ({
+      ...row,
+      basis: row.basis as MeasurementKind,
+      // The three built-in kinds and their hints, in the app's language.
+      name: builtInName(language, 'measurementName', row.name),
+      hint: builtInName(language, 'measurementHint', row.hint),
+    })),
+    [rows, language],
   );
 }
 

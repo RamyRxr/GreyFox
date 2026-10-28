@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
+import { nameToStore } from '@/i18n/built-in';
 import { todayKey } from '@/lib/streak';
 import type { DateKey, Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
 import { db } from '../client';
@@ -269,13 +270,26 @@ export function addNutritionField(
   return entity.id;
 }
 
-/** Name, unit and colour. The goal has a date — see `setNutritionTarget`. */
+/**
+ * Name, unit and colour. The goal has a date — see `setNutritionTarget`.
+ *
+ * A name sent back exactly as the screen translated it keeps the built-in one
+ * underneath — see `nameToStore`.
+ */
 export function updateNutritionField(
   id: string,
   patch: Partial<Pick<NutritionField, 'name' | 'unit' | 'color'>>,
 ): void {
+  const stored = patch.name === undefined ? undefined : db
+    .select({ name: nutritionFields.name })
+    .from(nutritionFields)
+    .where(eq(nutritionFields.id, id))
+    .get()?.name;
+  const name = patch.name === undefined || stored === undefined
+    ? patch.name
+    : nameToStore('nutritionField', stored, patch.name);
   db.update(nutritionFields)
-    .set({ ...patch, updatedAt: stamp() })
+    .set({ ...patch, name, updatedAt: stamp() })
     .where(eq(nutritionFields.id, id))
     .run();
 }

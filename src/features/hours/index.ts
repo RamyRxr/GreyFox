@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as hours from '@/db/repositories/hours';
+import { useStrings } from '@/i18n';
+import { withBuiltInNames } from '@/i18n/built-in';
 import { groupTargetChanges, todayKey, type TargetHistory } from '@/lib';
 import type { DateKey, HourCategory } from '@/types';
 
@@ -37,19 +39,28 @@ export type { HoursSnapshot } from '@/db/repositories/hours';
  * thing to remember before adding a join.
  */
 
+/**
+ * Categories as shown: a built-in one still named "Sleep" reads "Sommeil" in
+ * French, one the user named reads as written. See `withBuiltInNames`.
+ */
+function useShown(rows: HourCategory[]): HourCategory[] {
+  const { language } = useStrings();
+  return useMemo(() => withBuiltInNames(language, 'hourCategory', rows), [language, rows]);
+}
+
 /** Live categories, in sort order. Archived ones are hidden from entry screens. */
 export function useHourCategories(): HourCategory[] {
-  return useRows(hours.liveCategoriesQuery());
+  return useShown(useRows(hours.liveCategoriesQuery()));
 }
 
 /** Every category including archived — for Settings and for historical charts. */
 export function useAllHourCategories(): HourCategory[] {
-  return useRows(hours.allCategoriesQuery());
+  return useShown(useRows(hours.allCategoriesQuery()));
 }
 
 /** Archived categories, for the restore list in Settings. */
 export function useArchivedHourCategories(): HourCategory[] {
-  return useRows(hours.archivedCategoriesQuery());
+  return useShown(useRows(hours.archivedCategoriesQuery()));
 }
 
 /** categoryId -> hours for one day. A missing key means "not logged". */

@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
+import { nameToStore } from '@/i18n/built-in';
 import type { CardioKind, CardioSession, CardioStatus, DateKey, Timestamp } from '@/types';
 import { db } from '../client';
 import { newEntity, stamp } from '../entity';
@@ -105,6 +106,9 @@ export function addCardioType(input: {
  * the lowest estimate, and this is where that gets corrected. Changing it
  * re-prices sessions recorded from then on; a finished session's stored
  * calories are what they were when it was saved.
+ *
+ * A name or description sent back exactly as the screen translated it keeps
+ * the built-in one underneath — see `nameToStore`.
  */
 export function updateCardioType(
   id: string,
@@ -116,10 +120,18 @@ export function updateCardioType(
     weeklySessionGoal: number | null;
   },
 ): void {
+  const stored = db
+    .select({ name: cardioTypes.name, description: cardioTypes.description })
+    .from(cardioTypes)
+    .where(eq(cardioTypes.id, id))
+    .get();
+  const description = stored?.description
+    ? nameToStore('cardioDescription', stored.description, patch.description)
+    : patch.description;
   db.update(cardioTypes)
     .set({
-      name: patch.name,
-      description: patch.description || null,
+      name: stored ? nameToStore('cardioType', stored.name, patch.name) : patch.name,
+      description: description || null,
       kind: patch.kind,
       weeklyDistanceGoalM: patch.weeklyDistanceGoalM,
       weeklySessionGoal: patch.weeklySessionGoal,
