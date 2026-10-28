@@ -10,8 +10,9 @@
  * `npm run check:i18n` fails on English written straight into a screen.
  */
 export { type Strings } from './en';
+export { ENGLISH_FORMATS, FRENCH_FORMATS, type Formats } from './format';
 export { ENGLISH_DATES, FRENCH_DATES, type DateFormats } from './dates';
 export {
-  LANGUAGE_SETTINGS, isLanguageSetting, pluralCategory, resolveLanguage, type PluralCategory,
+  LANGUAGE_SETTINGS, isLanguageSetting, oneOrOther, pluralCategory, resolveLanguage, type PluralCategory,
 } from './languages';
 export { LanguageProvider, phoneStrings, stringsFor, useStrings } from './provider';

@@ -49,6 +49,14 @@ export function resolveLanguage(
  */
 export type PluralCategory = 'one' | 'other';
 
+/**
+ * The singular or the plural word for a count, by the language's own rule.
+ * `oneOrOther('fr', 0, 'série', 'séries')` is `série`; in English, `sets`.
+ */
+export function oneOrOther(language: Language, count: number, one: string, other: string): string {
+  return pluralCategory(language, count) === 'one' ? one : other;
+}
+
 export function pluralCategory(language: Language, count: number): PluralCategory {
   const size = Math.abs(count);
   if (language === 'fr') return Math.floor(size) < 2 ? 'one' : 'other';
