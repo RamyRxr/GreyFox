@@ -8,6 +8,7 @@ import {
 } from 'phosphor-react-native';
 
 import { TopTabs } from 'expo-router/js-top-tabs';
+import type { ColorValue } from 'react-native';
 
 import { LiquidTabBar, TAB_ICON_SIZE, type TabBarProps } from '@/components';
 
@@ -86,11 +87,17 @@ export default function TabsLayout() {
  * so there is one number and both read it.
  */
 function tabIcon(IconComponent: Icon) {
-  return function TabBarIcon({ focused, color }: { focused: boolean; color: string }) {
+  return function TabBarIcon({ focused, color }: { focused: boolean; color: ColorValue }) {
     return (
       <IconComponent
         size={TAB_ICON_SIZE}
-        color={color}
+        /*
+          The navigator types `color` as any colour React Native accepts, and
+          Phosphor takes a string. `LiquidTabBar` only ever hands over palette
+          strings, so the other kind cannot arrive; if one ever did, the icon
+          would fall back to its own colour rather than draw an invalid one.
+        */
+        color={typeof color === 'string' ? color : undefined}
         weight={focused ? 'fill' : 'regular'}
       />
     );

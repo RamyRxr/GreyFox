@@ -83,7 +83,11 @@ function packFile(backup: SQLiteDatabase, folderName: string, file: File): void 
   const handle = file.open(FileMode.ReadOnly);
   try {
     chunkLengths(file.size).forEach((length, part) => {
-      const bytes = length > 0 ? handle.readBytes(length) : new Uint8Array(0);
+      /*
+        `readBytesSync`, not `readBytes`: since SDK 58 the plain one returns a
+        Promise, and binding a Promise as a BLOB stores nothing of the file.
+      */
+      const bytes = length > 0 ? handle.readBytesSync(length) : new Uint8Array(0);
       backup.runSync(
         `INSERT INTO ${TABLE} (folder, name, part, bytes) VALUES (?, ?, ?, ?)`,
         [folderName, file.name, part, bytes],
@@ -145,7 +149,12 @@ export function unpackMedia(backup: SQLiteDatabase): boolean {
         throw new Error('This backup is damaged — one of its photos or clips is incomplete.');
       }
       expected += 1;
-      handle?.writeBytes(row.bytes);
+      /*
+        `writeBytesSync`, not `writeBytes`: since SDK 58 the plain one is
+        asynchronous, and the handle is closed a line later — a restore would
+        have written truncated photos and clips, with no error anywhere.
+      */
+      handle?.writeBytesSync(row.bytes);
     }
     handle?.close();
     handle = null;

@@ -246,7 +246,7 @@ export function BrowseSheet<T>({
       extraData={extraData}
       keyExtractor={keyOf}
       renderItem={({ item }) => <>{renderItem(item)}</>}
-      ListHeaderComponent={widenedNote}
+      ListHeaderComponent={widenedNote ?? undefined}
       ListEmptyComponent={emptyNote}
       ItemSeparatorComponent={Separator}
       contentContainerStyle={[

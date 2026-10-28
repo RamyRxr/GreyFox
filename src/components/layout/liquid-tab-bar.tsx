@@ -44,13 +44,19 @@ export interface TabBarProps {
       };
     }
   >;
-  /** Tells screens a tab was pressed, so a screen can cancel the switch. */
+  /**
+   * Tells screens a tab was pressed, so a screen can cancel the switch.
+   *
+   * `defaultPrevented` is optional because the navigator only puts it on an
+   * event that can be cancelled — a press can, a long press cannot. Absent
+   * means not cancelled.
+   */
   emitter: {
     emit: (event: {
       type: 'tabPress' | 'tabLongPress';
       target: string;
       canPreventDefault?: boolean;
-    }) => { defaultPrevented: boolean };
+    }) => { readonly type: string; readonly defaultPrevented?: boolean };
   };
   /** Switches tab by route key, not by name. */
   navigateToTab: (routeKey: string) => void;
@@ -65,7 +71,7 @@ export interface TabBarProps {
    *
    * Optional because a navigator without a pager does not supply one.
    */
-  position?: Animated.AnimatedInterpolation<number> | Animated.Value;
+  position?: Animated.AnimatedInterpolation<number>;
 }
 
 /* -------------------------------------------------------------- parameters */
@@ -305,7 +311,14 @@ export function LiquidTabBar({
    * focused tab instead of travelling - rather than disappearing.
    */
   const [fallback] = useState(() => new Animated.Value(state.index));
-  const track = position ?? fallback;
+  /*
+    Read through an identity interpolation, so the bar only ever deals in one
+    kind of value. A plain `Animated.Value` and an interpolation both have
+    `interpolate`, but since React Native 0.88 their types no longer agree on
+    its signature, and a union of the two cannot call it at all.
+  */
+  const [standing] = useState(() => fallback.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }));
+  const track = position ?? standing;
 
   useEffect(() => {
     if (!position) fallback.setValue(state.index);
@@ -524,7 +537,7 @@ function Slot({
 }: {
   label: string;
   index: number;
-  track: Animated.AnimatedInterpolation<number> | Animated.Value;
+  track: Animated.AnimatedInterpolation<number>;
   litIcon: React.ReactNode;
   dimIcon: React.ReactNode;
   selected: boolean;

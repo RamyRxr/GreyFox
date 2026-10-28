@@ -15,5 +15,5 @@ import { LIBRARY_IMAGES } from '@/db/library-images';
  */
 export function libraryImageUri(key: string): string | undefined {
   const asset = LIBRARY_IMAGES[key];
-  return asset === undefined ? undefined : Image.resolveAssetSource(asset).uri;
+  return asset === undefined ? undefined : Image.resolveAssetSource(asset)?.uri;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -123,7 +123,8 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
 
   /** `${dayIndex}:${setIndex}:${bandIndex}` of the band whose part is showing. */
   const [selected, setSelected] = useState<string | null>(null);
-  const scroller = useRef<ScrollView>(null);
+  /* The instance, not the component: since React Native 0.88 `ScrollView` is a function component. */
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   /*
     Newest sessions sit on the right, so the chart opens there — once.
 

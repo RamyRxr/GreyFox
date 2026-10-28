@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SquaresFourIcon } from 'phosphor-react-native';
 
@@ -48,7 +48,8 @@ const REVEAL = 24;
 export function ActivityFilter({ options, value, onChange, bleed }: Props) {
   const styles = useStyles();
 
-  const scroller = useRef<ScrollView>(null);
+  /* The instance, not the component: since React Native 0.88 `ScrollView` is a function component. */
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   /** Where each chip starts along the row, measured by layout. */
   const starts = useRef<Record<string, number>>({});
 
