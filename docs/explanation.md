@@ -103,7 +103,8 @@ in a focus matrix), **pins** (things held at the top of their list), and
 | IDs | **expo-crypto** `randomUUID()` | The UUID primary keys. |
 | Sharing | **expo-sharing** | Hands a backup file to the share sheet. |
 | Updates | **expo-updates** (EAS Update) | JavaScript fixes reach an installed APK at its next launch, only if its native side matches. |
-| Testing | **Jest**, `jest-expo` preset | 55 suites over the pure logic, the migrations and the config. |
+| Languages | **`src/i18n`** + **expo-localization** | English and French. Typed dictionaries — French must have every key English has, or the app does not compile — read through `useStrings()`; `expo-localization` tells the app the phone's language when the setting is "System". |
+| Testing | **Jest**, `jest-expo` preset | 59 suites over the pure logic, the migrations and the config. |
 | Builds | **EAS Build** | The APK (and later the IPA) in the cloud — no Mac. |
 
 ### What is not used, and deliberately so
@@ -633,7 +634,7 @@ as a parameter so the next one is caught by a test. Others of the same kind:
 npm test
 ```
 
-**55 suites, 834 tests**, run by Jest with the `jest-expo` preset:
+**59 suites, 864 tests**, run by Jest with the `jest-expo` preset:
 
 - **`src/lib/__tests__/`** — every pure module: dates, periods, streaks, units,
   targets and goal history, volume and sets, records, meals, search, the GPS
@@ -672,6 +673,7 @@ npm test                                             # jest
 npm run lint                                         # expo lint
 npx tsc --noEmit                                     # typecheck
 npm run check:theme                                  # no raw colour outside src/theme
+npm run check:i18n                                   # no English written into a translated screen
 npx drizzle-kit generate --name what_it_does         # after editing src/db/schema.ts
 ```
 

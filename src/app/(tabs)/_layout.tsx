@@ -11,6 +11,7 @@ import { TopTabs } from 'expo-router/js-top-tabs';
 import type { ColorValue } from 'react-native';
 
 import { LiquidTabBar, TAB_ICON_SIZE, type TabBarProps } from '@/components';
+import { useStrings } from '@/i18n';
 
 /**
  * The five tabs, in the order the design puts them.
@@ -33,6 +34,7 @@ import { LiquidTabBar, TAB_ICON_SIZE, type TabBarProps } from '@/components';
  * that is the one to reach for.
  */
 export default function TabsLayout() {
+  const t = useStrings();
   return (
     <TopTabs
       // Drawn by hand rather than configured: the cut in the bar's top edge is
@@ -52,23 +54,23 @@ export default function TabsLayout() {
     >
       <TopTabs.Screen
         name="today"
-        options={{ title: 'Today', tabBarIcon: tabIcon(CalendarCheckIcon) }}
+        options={{ title: t.tabs.today, tabBarIcon: tabIcon(CalendarCheckIcon) }}
       />
       <TopTabs.Screen
         name="gym"
-        options={{ title: 'Gym', tabBarIcon: tabIcon(BarbellIcon) }}
+        options={{ title: t.tabs.gym, tabBarIcon: tabIcon(BarbellIcon) }}
       />
       <TopTabs.Screen
         name="home"
-        options={{ title: 'Graphs', tabBarIcon: tabIcon(ChartLineUpIcon) }}
+        options={{ title: t.tabs.graphs, tabBarIcon: tabIcon(ChartLineUpIcon) }}
       />
       <TopTabs.Screen
         name="cardio"
-        options={{ title: 'Cardio', tabBarIcon: tabIcon(SneakerMoveIcon) }}
+        options={{ title: t.tabs.cardio, tabBarIcon: tabIcon(SneakerMoveIcon) }}
       />
       <TopTabs.Screen
         name="settings"
-        options={{ title: 'Settings', tabBarIcon: tabIcon(GearSixIcon) }}
+        options={{ title: t.tabs.settings, tabBarIcon: tabIcon(GearSixIcon) }}
       />
     </TopTabs>
   );

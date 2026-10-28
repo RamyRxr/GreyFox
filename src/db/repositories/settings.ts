@@ -1,5 +1,6 @@
 import { isNull } from 'drizzle-orm';
 
+import { isLanguageSetting } from '@/i18n/languages';
 import type { GraphView, Settings } from '@/types';
 import { db } from '../client';
 import { stamp } from '../entity';
@@ -35,7 +36,9 @@ type SettingsRow = Awaited<ReturnType<typeof settingsQuery>>[number];
 export function assembleSettings(row: SettingsRow): Settings {
   return {
     theme: row.theme as Settings['theme'],
-    language: row.language,
+    // A value from before `0016`, or a restored backup's, follows the phone
+    // rather than being read as no language at all.
+    language: isLanguageSetting(row.language) ? row.language : 'system',
     startOfWeek: row.startOfWeek as 0 | 1,
     defaultGraphView: row.defaultGraphView as GraphView,
     todoMode: row.todoMode as 'simple' | 'matrix',

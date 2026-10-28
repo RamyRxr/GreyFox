@@ -1,5 +1,5 @@
 import {
-  formatAxisTick, formatCount, formatFieldValue, formatKcal, formatKg, formatMinutes, formatPace, formatSpeed,
+  FRENCH_NUMBERS, formatAxisTick, formatCount, formatFieldValue, formatKcal, formatKg, formatMinutes, formatPace, formatSpeed,
   formatTimeOfDay, paceSecondsPerKm, parseNumber, parseSubmittedNumber, plural, round1,
   unsignedText,
 } from '../format';
@@ -197,6 +197,26 @@ describe('formatAxisTick', () => {
     expect(formatAxisTick(1000)).toBe('1k');
     expect(formatAxisTick(1250)).toBe('1.3k');
     expect(formatAxisTick(16800)).toBe('16.8k');
+  });
+});
+
+describe('formatCount in French', () => {
+  const fr = FRENCH_NUMBERS;
+
+  test('separates thousands with a narrow no-break space', () => {
+    expect(formatCount(16800, undefined, fr)).toBe('16 800');
+    expect(formatCount(1234567, undefined, fr)).toBe('1 234 567');
+  });
+
+  test('writes the decimals after a comma', () => {
+    expect(formatCount(7.5, undefined, fr)).toBe('7,5');
+    expect(formatCount(1234.56, 1, fr)).toBe('1 234,6');
+    expect(formatCount(7, 1, fr)).toBe('7,0');
+  });
+
+  test('still never prints "-0", and keeps zero in the same style', () => {
+    expect(formatCount(-0.0001, 1, fr)).toBe('0,0');
+    expect(formatCount(Number.NaN, 1, fr)).toBe('0,0');
   });
 });
 

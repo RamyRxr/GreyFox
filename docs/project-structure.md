@@ -112,6 +112,7 @@ Beside that main path:
 | `src/lib/` | Pure calculations: dates, units, GPS, calories, targets. | **No** | **No** |
 | `src/stores/` | Memory-only state that must outlive a screen (rest timer, a run being recorded). | Yes | Partly |
 | `src/theme/` | Colours, spacing, fonts, the dark/light switch. | Yes | No |
+| `src/i18n/` | Every word the app says, in English and French, and how each language writes numbers and dates. | Yes | No |
 | `src/types/` | TypeScript shapes shared by everything. | No | No |
 
 **Why `lib/` knows nothing about React or the database:** it is where the
@@ -126,7 +127,7 @@ without a phone.
 
 | File | Label | What it is |
 |---|---|---|
-| `package.json` | **App** | The project's identity card. Lists every library the app uses (`dependencies`) and the ones only used while developing (`devDependencies`), the shortcut commands (`npm start`, `npm test`, `npm run lint`, `npm run check:theme`, `npm run make:library`, `npm run make:licences`), and the Jest test settings. `"main": "expo-router/entry"` is the app's starting point. The `//devDependencies` note explains why two odd packages (`@emnapi/*`) must stay: without them the cloud build fails on install. |
+| `package.json` | **App** | The project's identity card. Lists every library the app uses (`dependencies`) and the ones only used while developing (`devDependencies`), the shortcut commands (`npm start`, `npm test`, `npm run lint`, `npm run check:theme`, `npm run check:i18n`, `npm run make:library`, `npm run make:licences`), and the Jest test settings. `"main": "expo-router/entry"` is the app's starting point. The `//devDependencies` note explains why two odd packages (`@emnapi/*`) must stay: without them the cloud build fails on install. |
 | `package-lock.json` | **App** | The exact version of every library *and every library's library*, so every install — yours and the cloud build's — gets identical code. Written by `npm install`. Never edit by hand, always commit it. |
 | `app.json` | **App** | The app's configuration for Expo: name ("GreyFox"), package id (`com.ramyrxr.greyfox`), icons, splash screen, Android **permissions** (location while the app is in use, the location foreground service, notifications, `RECEIVE_BOOT_COMPLETED`; background location is blocked outright, since recording through a foreground service does not need it), `allowBackup: false` (Android must not copy the database to a Google account on its own — the export is the only copy), the **update** settings (Expo's update server, checked when the app opens, and a `fingerprint` runtime version so a JavaScript update only reaches builds with the same native side), and **plugins** — setup steps that native modules (location, notifications, maps, SQLite…) apply when the native project is generated. Change native settings here, never in `android/`. |
 | `eas.json` | **App** | Settings for **EAS Build**, Expo's cloud build service. Three profiles: `development` (the dev-client APK you install to work with Metro), `preview` (a normal APK to share, its build number counting up by itself so each one installs over the last) and `production` (the Play Store bundle). Each listens on the update channel of the same name, which is what `eas update --channel preview` publishes to. |
@@ -217,6 +218,7 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0013_daily_reminder.sql` | Adds `settings.reminder_enabled` (off) and `settings.reminder_minutes` (1200, which is 20:00) for the daily log reminder. Off on every existing phone, so nobody starts getting notifications after an update. |
 | `0014_starting_library.sql` | Adds `settings.library_version` (0), which says which starting library a phone has been given. 0 on every existing phone, so each is given the library once on its next launch. |
 | `0015_exercise_muscles.sql` | Adds `exercises.primary_muscles` and `exercises.secondary_muscles`, the muscles each exercise works, for the "Muscles worked" map. Empty on every existing exercise until the starting library fills them in. |
+| `0016_language_codes.sql` | The language setting stores `en`, `fr` or `system` (follow the phone). The seed's `English` — never a choice, the control did nothing — becomes `system`; `Français` becomes `fr`. |
 | `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
 | `meta/0000_snapshot.json` … `0015_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
 | `migrations.js` | Imports every `.sql` file and the journal into one object. `src/app/_layout.tsx` hands it to `useMigrations`, which applies them on the phone. Written by `drizzle-kit`, never by hand. |
@@ -252,6 +254,8 @@ Not in the app. What was written while building it.
 
 | File | Label | What it is |
 |---|---|---|
+| `check-i18n.mjs` | **Project** | Run with `npm run check:i18n`. Parses every screen with the TypeScript compiler and fails on English written straight into it — text between tags, words in `title`/`label`/`hint`/screen-reader props, alert texts, error messages — instead of read from `src/i18n`. Files whose page is not translated yet are listed in `i18n-pending.txt` and skipped; the list can only shrink, because a listed file with nothing left to translate fails the check too. |
+| `i18n-pending.txt` | **Project** | The files still waiting for their page. Each page's commit takes its files off. Empty means the whole app is translated. |
 | `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
 | `make-licences.mjs` | **Project** | Run with `npm run make:licences`. Writes `src/features/settings/licences-data.ts`: every package that ships with the app (`npm ls --omit=dev --all`) and its licence text — its own file, rejoined into paragraphs for a phone screen, or the standard text of the licence it declares when it publishes none. Run it whenever a dependency changes; a test fails if one is missing. |
 | `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the food table `db/200-foods-nutrition.md` and the exercise dataset `db/exercises-dataset/`, and writes `src/db/library-data.ts` — the starting library a fresh install opens with — `src/db/library-images.ts`, one `require` per picture it uses (the iOS bundle's), and `src/db/library-image-keys.json`, the same pictures as a list of keys (what the Android build copies in). Exercises are filed into the app's groups, given a measurement kind, steps written as numbered lines, and their pictures (the movement, then each main muscle). Anything it cannot read stops it and says where. Run it whenever a source changes. |
@@ -785,6 +789,19 @@ would be two sources of truth for one number.
 | `cardio-recording.ts` | The cardio session **being recorded**: its id, clock, distance, GPS state, target, alert ledger, last alert. In a store so closing the live window does not stop the run. |
 | `exercise-draft.ts` | A half-written new exercise. Closing the form with the X parks it here and the next "new exercise" picks it up; Cancel or Save clears it. |
 
+### `i18n/` — the app in English and French
+
+**Label: App.** Every word a screen shows comes from here, through `useStrings()`.
+
+| File | What it does and why |
+|---|---|
+| `en/` | **The source**: every string in English, by area (`common.ts`, `settings.ts`…). Its shape is the type `Strings`, so every other language must have exactly the same keys. A sentence that depends on a number is a function. |
+| `fr/` | French, typed as `Strings` — a key missing or left over fails to compile. Written with "vous". |
+| `provider.tsx` | `LanguageProvider` (below the database gate, beside the theme) and `useStrings()`. "System" follows the phone through `expo-localization`; outside the provider — the screen before the database opens — `useStrings` speaks the phone's language. |
+| `languages.ts` | Which language a setting comes to: `system` takes the first of the phone's languages the app speaks (Arabic then French → French), English otherwise. And `pluralCategory`: English singular is exactly 1, French is anything below 2. |
+| `dates.ts` | How each language writes a day — French puts the day first and writes "1er": `mer. 28 oct.`, `mercredi 28 octobre`, `il y a 3 jours`. The English set calls `lib/dates.ts`. |
+| `__tests__/` | The language rules, plurals and French dates. |
+
 ### `theme/` — colours and sizes
 
 **Label: App.** No file outside this folder may contain a raw colour — that is
@@ -814,12 +831,12 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **55 test files, 834 tests.**
+not the look of the screens. Today: **59 test files, 864 tests.**
 
 | Folder | What is tested |
 |---|---|
 | `src/lib/__tests__/` (36 files) | One test file per `lib/` module: dates, the picker's group filter, the workout's day, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, reading a Markdown document, the muscle map's placement, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
-| `src/db/__tests__/` (13 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled — in the iOS `require` map and in the list the Android build copies in; `library-images-plugin` tests that copy plan, refusing any key shaped like a path. |
+| `src/db/__tests__/` (15 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration`, `language-codes-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled — in the iOS `require` map and in the list the Android build copies in; `library-images-plugin` tests that copy plan, refusing any key shaped like a path; `file-system-sync` fails if file handles are read or written with the asynchronous calls SDK 58 introduced, which the backup code cannot wait for. |
 | `src/features/gym/__tests__/` (2 files) | Turning typed set drafts into real sets, and the exercise summary line; and the workout across a change of day, through the store — dated when started, its day restored from a parked draft, yesterday's logged sets saved on yesterday, a plan with nothing logged cleared, today's left alone, and a failed save keeping the session. |
 | `src/features/settings/__tests__/` (2 files) | That the privacy policy explains every permission in `app.json` and says backup is off only while it is; and that the licences list every direct dependency, each with its text, and nothing available only under a copyleft licence. |
 | `src/components/gym/__tests__/to-points.test.ts` | Splitting cue text into points, and keeping a step's own number as its marker. |

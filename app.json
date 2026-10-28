@@ -78,7 +78,8 @@
         }
       ],
       "@maplibre/maplibre-react-native",
-      "./plugins/with-library-images.js"
+      "./plugins/with-library-images.js",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

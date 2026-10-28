@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { MinusIcon, PlusIcon } from 'phosphor-react-native';
 
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -37,6 +38,7 @@ interface Props {
  */
 export function Stepper({ value, display, min, max, step, onChange, label }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   const clamp = (next: number) => Math.min(Math.max(Math.round(next), min), max);
   const atMin = value <= min;
@@ -49,7 +51,7 @@ export function Stepper({ value, display, min, max, step, onChange, label }: Pro
         hitSlop={8}
         onPress={atMin ? undefined : () => onChange(clamp(value - step))}
         accessibilityRole="button"
-        accessibilityLabel={`Less ${label}`}
+        accessibilityLabel={t.common.less(label)}
         accessibilityState={{ disabled: atMin }}
       >
         <MinusIcon size={15} color={colors.accent} weight="bold" />
@@ -62,7 +64,7 @@ export function Stepper({ value, display, min, max, step, onChange, label }: Pro
         hitSlop={8}
         onPress={atMax ? undefined : () => onChange(clamp(value + step))}
         accessibilityRole="button"
-        accessibilityLabel={`More ${label}`}
+        accessibilityLabel={t.common.more(label)}
         accessibilityState={{ disabled: atMax }}
       >
         <PlusIcon size={15} color={colors.accent} weight="bold" />

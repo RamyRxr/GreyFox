@@ -18,6 +18,7 @@
     "expo-image-picker": "~58.0.10",
     "expo-linear-gradient": "~58.0.3",
     "expo-linking": "~58.0.14",
+    "expo-localization": "~58.0.5",
     "expo-location": "~58.0.19",
     "expo-notifications": "~58.1.6",
     "expo-router": "~58.0.27",
@@ -86,7 +87,8 @@
     "test": "jest",
     "check:theme": "node scripts/check-theme.mjs",
     "make:library": "node scripts/make-library.mjs",
-    "make:licences": "node scripts/make-licences.mjs"
+    "make:licences": "node scripts/make-licences.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "private": true,
   "jest": {

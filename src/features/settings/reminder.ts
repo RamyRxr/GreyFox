@@ -3,8 +3,19 @@ import { Platform } from 'react-native';
 
 import { readSettings } from '@/db/repositories/settings';
 import { notificationsModule as Notifications } from '@/features/native';
+import { useStrings, type Strings } from '@/i18n';
 import { reminderClock } from '@/lib';
 import type { Settings } from '@/types';
+
+/**
+ * What the reminder says, in the app's language.
+ *
+ * Passed in, because the notification is scheduled with the phone ahead of
+ * time: whatever words it was scheduled with are the words it will show,
+ * whatever language the app is in by then. So a change of language
+ * reschedules it — see `useReminderSync`.
+ */
+type ReminderWords = Strings['reminder'];
 
 /**
  * The daily "log today" reminder, as the phone schedules it.
@@ -39,11 +50,12 @@ function serial<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 /** Its own channel, so it can be silenced on the phone without silencing the run alerts. */
-async function ensureChannel(): Promise<void> {
+async function ensureChannel(words: ReminderWords): Promise<void> {
   if (Platform.OS !== 'android' || Notifications === null) return;
+  // Setting it again renames it, so the phone's own settings follow the language too.
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: 'Daily reminder',
-    description: 'A nudge to log the day, once a day at the time you set.',
+    name: words.channelName,
+    description: words.channelDescription,
     importance: Notifications.AndroidImportance.DEFAULT,
     showBadge: false,
   });
@@ -63,9 +75,9 @@ export type ReminderPermission = 'granted' | 'denied' | 'blocked' | 'unavailable
  * Asks to post notifications — when the switch is turned on, never at launch.
  * A reminder nobody asked for is not one to request permission for.
  */
-export async function allowReminder(): Promise<ReminderPermission> {
+export async function allowReminder(words: ReminderWords): Promise<ReminderPermission> {
   if (Notifications === null) return 'unavailable';
-  await ensureChannel();
+  await ensureChannel(words);
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return 'granted';
   if (!current.canAskAgain) return 'blocked';
@@ -75,17 +87,17 @@ export async function allowReminder(): Promise<ReminderPermission> {
 }
 
 /** Schedules the reminder for every day at `minutes` after midnight, replacing any other. */
-export function scheduleReminder(minutes: number): Promise<void> {
+export function scheduleReminder(minutes: number, words: ReminderWords): Promise<void> {
   return serial(async () => {
     if (Notifications === null) return;
-    await ensureChannel();
+    await ensureChannel(words);
     await Notifications.cancelScheduledNotificationAsync(REMINDER_ID);
     const { hour, minute } = reminderClock(minutes);
     await Notifications.scheduleNotificationAsync({
       identifier: REMINDER_ID,
       content: {
-        title: 'Time to log today',
-        body: 'Hours, meals, training — whatever today held.',
+        title: words.title,
+        body: words.body,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -117,9 +129,10 @@ export function cancelReminder(): Promise<void> {
  */
 export function syncReminder(
   settings: Pick<Settings, 'reminderEnabled' | 'reminderMinutes'>,
+  words: ReminderWords,
 ): Promise<void> {
   return settings.reminderEnabled
-    ? scheduleReminder(settings.reminderMinutes)
+    ? scheduleReminder(settings.reminderMinutes, words)
     : cancelReminder();
 }
 
@@ -129,10 +142,14 @@ export function syncReminder(
  * leave the switch and the schedule saying different things. See
  * `syncReminder`. Quiet on failure: the next launch tries again, and nothing
  * here is worth an alert before the app has even opened.
+ *
+ * Mounted inside the language provider, and run again whenever the language
+ * changes: a reminder scheduled in English would otherwise keep arriving in
+ * English after the app had switched to French.
  */
-export function useReminderSync(ready: boolean) {
+export function useReminderSync() {
+  const words = useStrings().reminder;
   useEffect(() => {
-    if (!ready) return;
-    syncReminder(readSettings()).catch(() => undefined);
-  }, [ready]);
+    syncReminder(readSettings(), words).catch(() => undefined);
+  }, [words]);
 }

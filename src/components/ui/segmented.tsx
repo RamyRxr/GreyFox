@@ -18,6 +18,14 @@ interface Props<T extends string> {
    * target instead of a 30px sliver.
    */
   full?: boolean;
+  /**
+   * What each option says, when that is not the value itself.
+   *
+   * The value is what gets stored — `'dark'`, `'monday'` — and stays the same
+   * in every language; the label is what is read. Without it the value is
+   * shown, capitalised, which is only right in English.
+   */
+  labels?: Readonly<Record<T, string>>;
 }
 
 /** Where one segment sits, measured rather than assumed. */
@@ -49,7 +57,9 @@ interface Cell {
  * exactly the case that matters, the narrow `full` row where a pixel of drift
  * is visible against the segment's own edge.
  */
-export function Segmented<T extends string>({ options, value, onChange, full }: Props<T>) {
+export function Segmented<T extends string>({
+  options, value, onChange, full, labels,
+}: Props<T>) {
   const styles = useStyles();
 
   const [cells, setCells] = useState<Cell[]>([]);
@@ -138,7 +148,7 @@ export function Segmented<T extends string>({ options, value, onChange, full }: 
                 style={[styles.label, full && styles.labelFull, selected && styles.selectedLabel]}
                 numberOfLines={1}
               >
-                {option[0].toUpperCase() + option.slice(1)}
+                {labels ? labels[option] : option[0].toUpperCase() + option.slice(1)}
               </Text>
             </Pressable>
           );

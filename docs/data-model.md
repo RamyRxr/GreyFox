@@ -1,6 +1,6 @@
 # GreyFox — data model
 
-The database is a single SQLite file on the device. This document is the source of truth for its shape: **31 tables**, after sixteen migrations (`0000`–`0015`). Up to date as of 2026-10-14.
+The database is a single SQLite file on the device. This document is the source of truth for its shape: **31 tables**, after seventeen migrations (`0000`–`0016`). Up to date as of 2026-10-14.
 
 It was first written before any code, because migrations are permanent: version 1.2 must open a database that version 1.0 created on a real phone, full of real data. There is no reset. It has been kept up with every migration since.
 
@@ -113,7 +113,7 @@ Exactly one row. One source of truth for preferences — nothing split into a se
 
 ```
 theme                 TEXT      -- 'dark' | 'light' | 'system'
-language              TEXT      -- 'en' | ...
+language              TEXT      -- 'en' | 'fr' | 'system' (follow the phone) — codes since 0016
 start_of_week         INTEGER   -- 0 = Sunday, 1 = Monday
 default_graph_view    TEXT      -- 'week' | 'month' | 'year'
 todo_mode             TEXT      -- 'simple' | 'matrix': which task list Plan shows

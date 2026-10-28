@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Logo } from './logo';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -79,6 +80,7 @@ export function ScreenHeader({
   variant, title, subtitle, streak, control, divider, inline,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   const router = useRouter();
 
@@ -87,12 +89,12 @@ export function ScreenHeader({
       <View style={[styles.wrap, styles.wrapInline, divider && styles.wrapRuled]}>
         <View style={styles.barInline}>
           {variant === 'page' ? (
-            <NavButton onPress={() => router.back()} label="Go back">
+            <NavButton onPress={() => router.back()} label={t.common.back}>
               <CaretLeftIcon size={18} color={colors.text} weight="bold" />
             </NavButton>
           ) : null}
           {variant === 'modal' ? (
-            <NavButton onPress={() => router.back()} label="Close">
+            <NavButton onPress={() => router.back()} label={t.common.close}>
               <XIcon size={17} color={colors.text} weight="bold" />
             </NavButton>
           ) : null}
@@ -133,12 +135,12 @@ export function ScreenHeader({
         */}
         <View style={styles.side}>
           {variant === 'page' ? (
-            <NavButton onPress={() => router.back()} label="Go back">
+            <NavButton onPress={() => router.back()} label={t.common.back}>
               <CaretLeftIcon size={18} color={colors.text} weight="bold" />
             </NavButton>
           ) : null}
           {variant === 'modal' ? (
-            <NavButton onPress={() => router.back()} label="Close">
+            <NavButton onPress={() => router.back()} label={t.common.close}>
               <XIcon size={17} color={colors.text} weight="bold" />
             </NavButton>
           ) : null}

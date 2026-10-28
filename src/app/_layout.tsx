@@ -21,6 +21,7 @@ import { hydrateWorkoutDraft, useWorkoutStore } from '@/stores/workout';
 import { navigationTheme, useStackScreenOptions } from '@/components/layout/stack-options';
 import { FoodsProvider, useFoodImageAdoption } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
+import { LanguageProvider, useStrings } from '@/i18n';
 import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme';
 
 /**
@@ -49,6 +50,8 @@ import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme
  */
 export default function RootLayout() {
   useRestTimerTick();
+  /* The settings row is not readable yet, so the gate speaks the phone's language. */
+  const t = useStrings();
   const { success, error } = useMigrations(db, migrations);
   const seed = useFirstRunSeed(success);
 
@@ -75,13 +78,12 @@ export default function RootLayout() {
   useWorkoutDayRollover(hydrated);
   useCardioRecovery(seed.done);
   useFoodImageAdoption(seed.done);
-  useReminderSync(seed.done);
 
-  if (error) return <Gate title="The database could not be opened" detail={error.message} />;
+  if (error) return <Gate title={t.app.databaseFailed} detail={error.message} />;
   if (seed.error) {
-    return <Gate title="Your starting data could not be written" detail={seed.error.message} />;
+    return <Gate title={t.app.seedFailed} detail={seed.error.message} />;
   }
-  if (!success || !seed.done || !hydrated) return <Gate title="Preparing your data…" busy />;
+  if (!success || !seed.done || !hydrated) return <Gate title={t.app.preparing} busy />;
 
   return (
     // Required for anything from `react-native-gesture-handler` to receive
@@ -120,7 +122,9 @@ function Themed() {
 
   return (
     <ThemeProvider preference={settings.theme}>
-      <Shell />
+      <LanguageProvider setting={settings.language}>
+        <Shell />
+      </LanguageProvider>
     </ThemeProvider>
   );
 }
@@ -136,6 +140,11 @@ function Themed() {
 function Shell() {
   const { scheme } = useTheme();
   const screenOptions = useStackScreenOptions();
+  /*
+    Here rather than beside the gate: the reminder's words come from the
+    language, and only below the provider is that the chosen one.
+  */
+  useReminderSync();
 
   return (
     <NavigationThemeProvider value={navigationTheme(scheme)}>
@@ -162,8 +171,10 @@ function Shell() {
  * making the user force-quit an app whose data is fine.
  */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  // Above the language provider, so it speaks the phone's language.
+  const t = useStrings();
   return (
-    <Gate title="Something went wrong reading your data" detail={error.message} onRetry={retry} />
+    <Gate title={t.app.readFailed} detail={error.message} onRetry={retry} />
   );
 }
 
@@ -180,6 +191,7 @@ function Gate({
   title: string; detail?: string; busy?: boolean; onRetry?: () => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <View style={styles.gate}>
@@ -188,7 +200,7 @@ function Gate({
       {detail ? <Text style={styles.gateDetail}>{detail}</Text> : null}
       {onRetry ? (
         <Pressable style={styles.gateRetry} onPress={onRetry}>
-          <Text style={styles.gateRetryText}>Try again</Text>
+          <Text style={styles.gateRetryText}>{t.common.tryAgain}</Text>
         </Pressable>
       ) : null}
     </View>

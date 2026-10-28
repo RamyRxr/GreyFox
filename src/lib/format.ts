@@ -56,19 +56,42 @@ export function round1(value: number): number {
  * language — `16,800` on one phone, `16 800` on another, and whatever the
  * test runner's locale is in a test — and a bare `${n}` in the rest, so one
  * day's calories read `2450 kcal` on Today and `2,450 kcal` on Graphs. The
- * app is written in English, so its numbers are too: commas between
- * thousands, a point before the decimals, on every phone.
+ * app's language decides the separators, never the phone's region: English
+ * by default, French with `FRENCH_NUMBERS` — see `NumberStyle`.
  */
-export function formatCount(value: number, decimals?: number): string {
-  if (!Number.isFinite(value)) return decimals ? (0).toFixed(decimals) : '0';
+export function formatCount(
+  value: number,
+  decimals?: number,
+  style: NumberStyle = ENGLISH_NUMBERS,
+): string {
+  if (!Number.isFinite(value)) {
+    return decimals ? (0).toFixed(decimals).replace('.', style.decimal) : '0';
+  }
   let digits = Math.abs(value).toFixed(decimals ?? 3);
   if (decimals === undefined) digits = digits.replace(/\.?0+$/, '');
   const [whole, fraction] = digits.split('.');
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, style.group);
   // A value that rounds to zero is not negative: no "-0".
   const sign = value < 0 && Number(digits) !== 0 ? '-' : '';
-  return `${sign}${grouped}${fraction ? `.${fraction}` : ''}`;
+  return `${sign}${grouped}${fraction ? `${style.decimal}${fraction}` : ''}`;
 }
+
+/**
+ * How a language writes a number: what separates the thousands, and what
+ * comes before the decimals.
+ *
+ * English writes `16,800` and `7.5`; French writes `16 800` and `7,5`, the
+ * thousands kept apart by a narrow no-break space so a figure never breaks
+ * across two lines. Passed in rather than read from the phone, for the reason
+ * `formatCount` gives: the app's language decides, and a test can pin it.
+ */
+export interface NumberStyle {
+  group: string;
+  decimal: string;
+}
+
+export const ENGLISH_NUMBERS: NumberStyle = { group: ',', decimal: '.' };
+export const FRENCH_NUMBERS: NumberStyle = { group: ' ', decimal: ',' };
 
 /**
  * Weight, always kilograms.

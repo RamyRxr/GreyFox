@@ -346,6 +346,12 @@ export type GraphView = 'day' | 'week' | 'month' | 'year';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 
+/** A language the app is written in. */
+export type Language = 'en' | 'fr';
+
+/** What the language setting holds: one of the languages, or `system` to follow the phone. */
+export type LanguageSetting = Language | 'system';
+
 export interface Settings {
   /**
    * Which palette to use. `system` follows the phone.
@@ -355,7 +361,12 @@ export interface Settings {
    * only what the app is prepared to read out of it has changed.
    */
   theme: ThemePreference;
-  language: string;
+  /**
+   * Which language the app speaks. `system` follows the phone: the first of
+   * its preferred languages the app is written in, English when none is.
+   * See `resolveLanguage` in `src/i18n`.
+   */
+  language: LanguageSetting;
   /** 0 = Sunday, 1 = Monday. */
   startOfWeek: 0 | 1;
   defaultGraphView: GraphView;

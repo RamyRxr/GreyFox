@@ -614,7 +614,7 @@ fire the hook anyway.
 
 ## 9 · How migrations are recorded
 
-The app ships sixteen `.sql` files. Which of them a given phone has already run is
+The app ships seventeen `.sql` files. Which of them a given phone has already run is
 recorded **in that phone's own database**, in a table Drizzle creates:
 
 ```sql

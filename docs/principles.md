@@ -114,6 +114,20 @@ app, so its row stores `library:<key>` and there is no file at all.
 
 ---
 
+## Every word through `src/i18n`
+
+The app speaks English and French. A screen never writes its words into its
+JSX: it reads them with `useStrings()`, inside the component, so changing the
+language repaints it the way changing the theme does. A word read once at
+file level would keep the language the app opened in.
+
+English (`src/i18n/en`) is the source and its shape is a type; French must
+have the same shape or the app does not compile. A sentence that depends on a
+number or a name is a function, so each language builds it in its own order,
+with its own plurals (French: 0 and 1 are singular) — see `pluralCategory`.
+Numbers and dates follow the language too: `7,5` and `mer. 28 oct.` in
+French. `npm run check:i18n` fails on English left in a translated screen.
+
 ## What the tests must cover
 
 The places where being wrong is **silent** — where nothing crashes and every

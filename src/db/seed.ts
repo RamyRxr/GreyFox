@@ -207,7 +207,8 @@ export function runFirstRunSeed(): void {
     tx.insert(settings).values({
       ...entity(),
       theme: 'dark',
-      language: 'English',
+      // Follows the phone until a language is chosen in Settings.
+      language: 'system',
       startOfWeek: 1,
       defaultGraphView: 'week',
       todoMode: 'simple',
