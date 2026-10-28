@@ -17,7 +17,9 @@ const OUT = join(ROOT, 'src', 'features', 'settings', 'licences-data.ts');
 
 function productionTree() {
   try {
-    return execSync('npm ls --omit=dev --all --json', { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }).toString();
+    // `--long` adds each package's real folder: npm nests a copy under the package
+    // that needs it when two versions are wanted, so the top level is not always it.
+    return execSync('npm ls --omit=dev --all --json --long', { cwd: ROOT, maxBuffer: 256 * 1024 * 1024 }).toString();
   } catch (error) {
     // `npm ls` exits non-zero over a peer-dependency warning while still printing the whole tree.
     if (error.stdout?.length) return error.stdout.toString();
@@ -30,7 +32,7 @@ function collect(tree) {
   const walk = (dependencies) => {
     for (const [name, info] of Object.entries(dependencies ?? {})) {
       if (!info.version || found.has(name)) continue;
-      found.set(name, info.version);
+      found.set(name, { version: info.version, path: info.path ?? join(ROOT, 'node_modules', name) });
       walk(info.dependencies);
     }
   };
@@ -95,8 +97,7 @@ function reflow(text) {
     .join('\n\n');
 }
 
-function licenceText(name, manifest, licence) {
-  const directory = join(ROOT, 'node_modules', name);
+function licenceText(name, directory, manifest, licence) {
   const file = readdirSync(directory)
     .filter((entry) => /^(licen[cs]e|copying)([.-]|$)/i.test(entry))
     .sort((a, b) => a.length - b.length)[0];
@@ -106,12 +107,12 @@ function licenceText(name, manifest, licence) {
 
 const packages = [...collect(JSON.parse(productionTree())).entries()]
   .sort(([a], [b]) => a.localeCompare(b))
-  .map(([name, version]) => {
-    const manifestPath = join(ROOT, 'node_modules', name, 'package.json');
+  .map(([name, { version, path }]) => {
+    const manifestPath = join(path, 'package.json');
     if (!existsSync(manifestPath)) throw new Error(`${name} is in the tree but not installed — run npm install.`);
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     const licence = declaredLicence(manifest);
-    return { name, version, licence, text: licenceText(name, manifest, licence) };
+    return { name, version, licence, text: licenceText(name, path, manifest, licence) };
   });
 
 const body = packages.map((entry) => `  ${JSON.stringify(entry)},`).join('\n');
