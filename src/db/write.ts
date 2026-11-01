@@ -1,5 +1,8 @@
 import { Alert } from 'react-native';
 
+import { currentStrings } from '@/i18n/current';
+import { PastGoalError } from './dated-write';
+
 /**
  * Makes a failed write say so instead of crashing the screen.
  *
@@ -25,6 +28,10 @@ import { Alert } from 'react-native';
  * The realistic causes are a full disk, a constraint the app should not have
  * been able to violate, and a database locked by a write that has not finished.
  * None is recoverable here; all are worth interrupting for.
+ *
+ * The words are read when it fails, in the app's language at that moment. A
+ * refusal the app makes itself — a goal on a past day, `PastGoalError` — is
+ * said in that language too; a reason SQLite gives is shown as SQLite wrote it.
  *
  * ## What is deliberately left unguarded
  *
@@ -62,14 +69,21 @@ export function guard<Args extends unknown[], Result>(
     try {
       return fn(...args);
     } catch (cause) {
-      Alert.alert(
-        'That did not save',
-        cause instanceof Error ? cause.message : String(cause),
-      );
+      const t = currentStrings();
+      Alert.alert(t.data.notSaved, reasonFor(cause, t.data.pastGoal));
       return undefined;
     }
   };
 
   wrappers.set(fn, wrapped);
   return wrapped;
+}
+
+/** What to say under the title: the app's own refusal in its words, anything else as given. */
+function reasonFor(cause: unknown, pastGoal: string): string {
+  // The name as well: a compiled subclass of Error does not always pass `instanceof`.
+  if (cause instanceof PastGoalError || (cause instanceof Error && cause.name === 'PastGoalError')) {
+    return pastGoal;
+  }
+  return cause instanceof Error ? cause.message : String(cause);
 }

@@ -5,7 +5,7 @@ import { BarbellIcon, ClockIcon, TimerIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
-import { formatRest, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -47,12 +47,13 @@ export function TemplateCard({
   onOpen, onTogglePin, onEdit, onInspect, onDelete,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   const names = template.exerciseIds
     .slice(0, PREVIEW_EXERCISES)
     // An exercise archived out of the library leaves a visible gap rather than
     // silently shortening the template.
-    .map((id) => exercisesById.get(id)?.name ?? 'Removed exercise');
+    .map((id) => exercisesById.get(id)?.name ?? t.gym.removedExercise);
   const rest = template.exerciseIds.length - names.length;
 
   const overrides = template.restSeconds !== null;
@@ -68,7 +69,7 @@ export function TemplateCard({
             style={styles.body}
             onPress={onOpen}
             accessibilityRole="button"
-            accessibilityLabel={`${template.name} details`}
+            accessibilityLabel={t.gym.detailsOf(template.name)}
           >
             <Text style={styles.name} numberOfLines={1}>{template.name}</Text>
 
@@ -76,14 +77,14 @@ export function TemplateCard({
               <View style={styles.pill}>
                 <BarbellIcon size={10} color={colors.textMuted} />
                 <Text style={styles.pillText}>
-                  {count} {plural(count, 'exercise')}
+                  {t.gym.exerciseCount(count)}
                 </Text>
               </View>
 
               <View style={[styles.pill, overrides && styles.pillOverride]}>
                 <TimerIcon size={10} color={overrides ? colors.accent : colors.textMuted} />
                 <Text style={[styles.pillText, overrides && styles.pillTextOverride]}>
-                  {formatRest(restSeconds)} rest
+                  {t.gym.restLine(t.format.rest(restSeconds))}
                 </Text>
               </View>
 
@@ -97,10 +98,10 @@ export function TemplateCard({
 
             {count > 0 ? (
               <Text style={styles.exercises} numberOfLines={1}>
-                {names.join('  ·  ')}{rest > 0 ? `  ·  +${rest} more` : ''}
+                {names.join('  ·  ')}{rest > 0 ? `  ·  ${t.gym.templates.more(rest)}` : ''}
               </Text>
             ) : (
-              <Text style={styles.empty}>No exercises yet — tap to add some</Text>
+              <Text style={styles.empty}>{t.gym.templates.noExercises}</Text>
             )}
           </Pressable>
 

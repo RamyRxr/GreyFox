@@ -4,7 +4,8 @@ import { BarbellIcon, CheckCircleIcon, ClockIcon } from 'phosphor-react-native';
 import { Card } from '../layout/card';
 import { useBasisResolver, useLoadResolver, useSessionVolume } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { countSets, formatKg, plural } from '@/lib';
+import { useStrings, type Strings } from '@/i18n';
+import { countSets } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { WorkoutSession } from '@/types';
 
@@ -30,6 +31,8 @@ interface Props {
  */
 export function FinishedSessionCard({ session, index, total }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.workout;
 
   /*
     The weight in force on the day this session happened, not today's. A
@@ -65,20 +68,22 @@ export function FinishedSessionCard({ session, index, total }: Props) {
         <CheckCircleIcon size={17} color={colors.accent} weight="fill" />
         <View style={styles.headText}>
           <Text style={styles.title} numberOfLines={1}>
-            {session.templateName ?? 'Workout'}
+            {session.templateName ?? words.untitled}
           </Text>
           {/* Only worth numbering once there is more than one to tell apart. */}
           <Text style={styles.sub}>
-            {total > 1 ? `Session ${index + 1} of ${total} · ` : ''}
-            {session.entries.length} {plural(session.entries.length, 'exercise')}
-            {' · '}{sets} {plural(sets, 'set')}
+            {[
+              total > 1 ? words.finished.sessionOf(index + 1, total) : null,
+              words.exercises(session.entries.length),
+              words.sets(sets),
+            ].filter(Boolean).join(' · ')}
           </Text>
         </View>
       </View>
 
       <View style={styles.stats}>
         <Stat icon={<ClockIcon size={13} color={colors.textSecondary} />} value={`${session.minutes} min`} />
-        <Stat icon={<BarbellIcon size={13} color={colors.gold} />} value={formatKg(volume)} />
+        <Stat icon={<BarbellIcon size={13} color={colors.gold} />} value={t.format.kg(volume)} />
       </View>
 
       {/*
@@ -87,10 +92,7 @@ export function FinishedSessionCard({ session, index, total }: Props) {
         honest number to multiply by.
       */}
       {unweighed ? (
-        <Text style={styles.unweighed}>
-          Bodyweight sets here counted no load — add your weight on Today and
-          it is scored from then on.
-        </Text>
+        <Text style={styles.unweighed}>{words.finished.unweighed}</Text>
       ) : null}
 
       <View style={styles.list}>
@@ -101,6 +103,7 @@ export function FinishedSessionCard({ session, index, total }: Props) {
               {countSets(entry.sets)} × {topOf(
                 entry.sets,
                 (set) => load(entry.exerciseId, session.date, set),
+                t,
               )}
             </Text>
           </View>
@@ -123,11 +126,12 @@ export function FinishedSessionCard({ session, index, total }: Props) {
 function topOf(
   sets: { reps: number; weightKg: number }[],
   loadOf: (set: { reps: number; weightKg: number }) => number,
+  t: Strings,
 ): string {
   if (sets.length === 0) return '—';
   const heaviest = sets.reduce((best, set) => (loadOf(set) > loadOf(best) ? set : best));
   const kg = loadOf(heaviest);
-  return kg > 0 ? formatKg(kg) : `${heaviest.reps} ${plural(heaviest.reps, 'rep')}`;
+  return kg > 0 ? t.format.kg(kg) : t.workout.repsShort(heaviest.reps);
 }
 
 function Stat({ icon, value }: { icon: React.ReactNode; value: string }) {

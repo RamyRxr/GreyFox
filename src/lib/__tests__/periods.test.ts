@@ -1,3 +1,5 @@
+import { ENGLISH_DATES, FRENCH_DATES } from '@/i18n/dates';
+
 import { daysInMonth, monthCursor, monthDates, periodDates, periodLabel } from '../periods';
 
 /**
@@ -117,5 +119,21 @@ describe('periodLabel', () => {
 
   it('returns nothing for an empty period rather than a broken label', () => {
     expect(periodLabel('week', [])).toBe('');
+  });
+
+  it('writes each heading in the language it is given', () => {
+    expect(periodLabel('day', ['2026-08-14'], FRENCH_DATES)).toBe('14 août');
+    expect(periodLabel('week', periodDates('week', 0, MONDAY_START, '2026-08-19'), FRENCH_DATES))
+      .toBe('17 – 23 août');
+    expect(periodLabel('month', monthDates(2026, 8), FRENCH_DATES)).toBe('août 2026');
+    expect(periodLabel('year', periodDates('year', 0, MONDAY_START, '2026-08-19'), FRENCH_DATES))
+      .toBe('2026');
+  });
+
+  it('is English when given the English words, the same as given none', () => {
+    const week = periodDates('week', 0, MONDAY_START, '2026-08-19');
+    expect(periodLabel('day', ['2026-08-14'], ENGLISH_DATES)).toBe('Aug 14');
+    expect(periodLabel('week', week, ENGLISH_DATES)).toBe(periodLabel('week', week));
+    expect(periodLabel('month', monthDates(2026, 8), ENGLISH_DATES)).toBe('August 2026');
   });
 });

@@ -1,6 +1,8 @@
 import type { DateKey, GraphView } from '@/types';
 
-import { addDays, dayNumber, formatWeekRange, fullMonthName, monthName, startOfWeek } from './dates';
+import {
+  addDays, dayNumber, formatWeekRange, fullMonthName, monthName, startOfWeek, weekdayInitials,
+} from './dates';
 import { todayKey } from './streak';
 
 /**
@@ -66,12 +68,63 @@ export function periodDates(
   return Array.from({ length: 12 }, (_, index) => monthDates(year, index + 1)).flat();
 }
 
+/* ------------------------------------------------------------------ words */
+
+/**
+ * How a period's heading and its bars are written in one language.
+ *
+ * The part of a language's `DateFormats` (`src/i18n/dates.ts`) this file and
+ * `period-data.ts` need — a screen passes `t.dates`, which fits it. Passed in
+ * rather than read here, so these stay pure and tested: French writes "14 août"
+ * where English writes "Aug 14", and the week's bars are D L M M J V S. Left
+ * out, the words are English, exactly as they always were.
+ */
+export interface PeriodWords {
+  /** "Aug 14" — the day view's heading. */
+  dayMonth: (date: DateKey) => string;
+  /** "Aug 12 – 18" — the week view's. */
+  weekRange: (dates: DateKey[]) => string;
+  /** "August 2026" — the month view's. */
+  monthYear: (date: DateKey) => string;
+  /** A week's bar letters, from its first day: S M T W T F S. */
+  weekdayInitials: (weekStartsOn: 0 | 1) => string[];
+  /** The year view's twelve bar letters, January first. */
+  monthInitials: () => string[];
+}
+
+/** 'YYYY-MM-DD' -> "Aug 14". */
+export function formatDayMonth(date: DateKey): string {
+  return `${monthName(date)} ${dayNumber(date)}`;
+}
+
+/** 'YYYY-MM-DD' -> "August 2026". */
+export function formatMonthYear(date: DateKey): string {
+  return `${fullMonthName(date)} ${date.slice(0, 4)}`;
+}
+
+/** J F M A M J J A S O N D — a fresh array, so a caller cannot change the next one. */
+export function monthInitials(): string[] {
+  return ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+}
+
+export const ENGLISH_PERIOD_WORDS: PeriodWords = {
+  dayMonth: formatDayMonth,
+  weekRange: formatWeekRange,
+  monthYear: formatMonthYear,
+  weekdayInitials,
+  monthInitials,
+};
+
 /** The heading over a period — "Aug 14", "Aug 12 – 18", "August 2026", "2026". */
-export function periodLabel(period: GraphView, dates: DateKey[]): string {
+export function periodLabel(
+  period: GraphView,
+  dates: DateKey[],
+  words: PeriodWords = ENGLISH_PERIOD_WORDS,
+): string {
   if (dates.length === 0) return '';
   const first = dates[0];
-  if (period === 'day') return `${monthName(first)} ${dayNumber(first)}`;
-  if (period === 'week') return formatWeekRange(dates);
-  if (period === 'month') return `${fullMonthName(first)} ${first.slice(0, 4)}`;
+  if (period === 'day') return words.dayMonth(first);
+  if (period === 'week') return words.weekRange(dates);
+  if (period === 'month') return words.monthYear(first);
   return first.slice(0, 4);
 }

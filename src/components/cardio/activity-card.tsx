@@ -2,7 +2,8 @@ import { Pressable, Text, View } from 'react-native';
 import { CaretRightIcon } from 'phosphor-react-native';
 
 import { KindIcon } from './kind-icon';
-import { formatDayLabel, formatDuration, formatKm, type ActivityStats, plural } from '@/lib';
+import { useStrings } from '@/i18n';
+import type { ActivityStats } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioType } from '@/types';
 
@@ -22,6 +23,8 @@ interface Props {
  */
 export function ActivityCard({ type, stats, onOpen }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.activityCard;
   const none = stats.sessions === 0;
 
   return (
@@ -29,7 +32,10 @@ export function ActivityCard({ type, stats, onOpen }: Props) {
       onPress={onOpen}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${type.name}. ${none ? 'No sessions yet' : `${stats.sessions} ${plural(stats.sessions, 'session')}`}. Open the activity.`}
+      accessibilityLabel={words.open(
+        type.name,
+        none ? t.cardio.noSessionsYet : t.cardio.sessionCount(stats.sessions),
+      )}
     >
       <View style={styles.circle}>
         <KindIcon kind={type.kind} size={24} color={colors.accent} />
@@ -40,20 +46,26 @@ export function ActivityCard({ type, stats, onOpen }: Props) {
           <Text style={styles.name} numberOfLines={1}>{type.name}</Text>
           {stats.averageDistanceM === null ? null : (
             <Text style={styles.average} numberOfLines={1}>
-              avg {(stats.averageDistanceM / 1000).toFixed(1)} km
+              {words.average(t.format.km(stats.averageDistanceM, 1))}
             </Text>
           )}
         </View>
         {none ? (
-          <Text style={styles.line}>No sessions yet</Text>
+          <Text style={styles.line}>{t.cardio.noSessionsYet}</Text>
         ) : (
           <>
-            <Line label="Last session" value={stats.lastSessionDate ? formatDayLabel(stats.lastSessionDate) : '—'} />
             <Line
-              label="Best duration"
-              value={stats.bestDurationSeconds === null ? '—' : formatDuration(stats.bestDurationSeconds)}
+              label={words.lastSession}
+              value={stats.lastSessionDate ? t.dates.dayLabel(stats.lastSessionDate) : '—'}
             />
-            <Line label="Best distance" value={stats.bestDistanceM === null ? '—' : formatKm(stats.bestDistanceM)} />
+            <Line
+              label={words.bestDuration}
+              value={stats.bestDurationSeconds === null ? '—' : t.format.duration(stats.bestDurationSeconds)}
+            />
+            <Line
+              label={words.bestDistance}
+              value={stats.bestDistanceM === null ? '—' : t.format.km(stats.bestDistanceM)}
+            />
           </>
         )}
       </View>

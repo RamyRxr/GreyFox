@@ -3,7 +3,8 @@ import { BarChart, LineChart } from 'react-native-gifted-charts';
 
 import { axisScale, ChartTooltip, useChartStyles, Y_LABEL_WIDTH } from './chart-kit';
 import { chart } from '@/theme/tokens';
-import { formatKcal, type CalorieCurvePoint, type KmSplit } from '@/lib';
+import { useStrings, type Strings } from '@/i18n';
+import type { CalorieCurvePoint, KmSplit } from '@/lib';
 import { colors } from '@/theme';
 
 /*
@@ -33,6 +34,8 @@ const minuteLabel = (index: number) => (index % LABEL_EVERY_MINUTES === 0 ? Stri
 export function SpeedChart({ speed }: { speed: readonly { minute: number; kmh: number }[] }) {
   const styles = useChartStyles();
   const width = useChartWidth();
+  const t = useStrings();
+  const words = t.cardio.charts;
 
   const peak = speed.reduce((best, bucket) => Math.max(best, bucket.kmh), 0);
   const scale = axisScale(peak);
@@ -47,7 +50,7 @@ export function SpeedChart({ speed }: { speed: readonly { minute: number; kmh: n
     <View
       style={styles.chartWrap}
       accessible
-      accessibilityLabel={`Speed per minute of moving time. Fastest ${peak.toFixed(1)} km/h, in minute ${fastest + 1}.`}
+      accessibilityLabel={words.speedSummary(t.format.speed(peak), fastest + 1)}
     >
       <BarChart
         data={data}
@@ -72,10 +75,10 @@ export function SpeedChart({ speed }: { speed: readonly { minute: number; kmh: n
         rulesColor={chart.grid}
         showScrollIndicator={false}
         renderTooltip={(item: { value: number }, index: number) => (
-          <ChartTooltip text={`min ${index + 1} · ${item.value.toFixed(1)} km/h`} />
+          <ChartTooltip text={words.speedTooltip(index + 1, t.format.speed(item.value))} />
         )}
       />
-      <Text style={[styles.caption, styles.axisCaption]}>km/h · minutes of moving time</Text>
+      <Text style={[styles.caption, styles.axisCaption]}>{words.speedCaption}</Text>
     </View>
   );
 }
@@ -85,6 +88,8 @@ export function SpeedChart({ speed }: { speed: readonly { minute: number; kmh: n
 export function CalorieChart({ curve }: { curve: readonly CalorieCurvePoint[] }) {
   const styles = useChartStyles();
   const width = useChartWidth();
+  const t = useStrings();
+  const words = t.cardio.charts;
 
   const total = curve[curve.length - 1]?.kcal ?? 0;
   const scale = axisScale(total);
@@ -108,7 +113,7 @@ export function CalorieChart({ curve }: { curve: readonly CalorieCurvePoint[] })
     <View
       style={styles.chartWrap}
       accessible
-      accessibilityLabel={`Calories burned over the session, reaching ${total} kcal.`}
+      accessibilityLabel={words.calorieSummary(total)}
     >
       <LineChart
         data={data}
@@ -146,11 +151,11 @@ export function CalorieChart({ curve }: { curve: readonly CalorieCurvePoint[] })
           pointerLabelWidth: 110,
           autoAdjustPointerLabelPosition: true,
           pointerLabelComponent: (items: { value: number }[]) => (
-            <ChartTooltip text={formatKcal(items[0]?.value ?? 0)} />
+            <ChartTooltip text={t.format.kcal(items[0]?.value ?? 0)} />
           ),
         }}
       />
-      <Text style={[styles.caption, styles.axisCaption]}>kcal so far · minutes of moving time</Text>
+      <Text style={[styles.caption, styles.axisCaption]}>{words.calorieCaption}</Text>
     </View>
   );
 }
@@ -174,13 +179,16 @@ function splitClock(seconds: number): string {
 export function SplitsChart({ splits }: { splits: readonly KmSplit[] }) {
   const styles = useChartStyles();
   const width = useChartWidth();
+  const t = useStrings();
+  const words = t.cardio.charts;
+  const partialKm = (split: KmSplit) => (split.distanceM / 1000).toFixed(2).replace('.', t.numbers.decimal);
 
   const minutes = splits.map((split) => split.seconds / 60);
   const scale = axisScale(Math.max(0, ...minutes), 6);
   const barWidth = 18;
   const data = splits.map((split, index) => ({
     value: minutes[index],
-    label: split.partial ? (split.distanceM / 1000).toFixed(2) : String(split.km),
+    label: split.partial ? partialKm(split) : String(split.km),
     frontColor: split.partial ? colors.accent + '66' : colors.accent,
   }));
 
@@ -189,7 +197,7 @@ export function SplitsChart({ splits }: { splits: readonly KmSplit[] }) {
       <View
         accessible
         accessibilityLabel={splits
-          .map((split) => `${splitName(split)} took ${splitClock(split.seconds)}`)
+          .map((split) => words.splitTook(splitName(t, split), splitClock(split.seconds)))
           .join('. ')}
       >
         <BarChart
@@ -215,17 +223,17 @@ export function SplitsChart({ splits }: { splits: readonly KmSplit[] }) {
           rulesColor={chart.grid}
           showScrollIndicator={false}
           renderTooltip={(_item: unknown, index: number) => (
-            <ChartTooltip text={`${splitName(splits[index])} · ${splitClock(splits[index].seconds)}`} />
+            <ChartTooltip text={`${splitName(t, splits[index])} · ${splitClock(splits[index].seconds)}`} />
           )}
         />
       </View>
       <Text style={[styles.caption, styles.axisCaption]}>
-        minutes per km{splits.some((split) => split.partial) ? ' · the pale bar is the last, partial km' : ''}
+        {words.splitsCaption}{splits.some((split) => split.partial) ? words.splitsPartialNote : ''}
       </Text>
       <View style={styles.table}>
         {splits.map((split) => (
           <Text key={split.km} style={[styles.caption, styles.tableCell]}>
-            {split.partial ? `${(split.distanceM / 1000).toFixed(2)} km` : `km ${split.km}`}
+            {split.partial ? t.format.km(split.distanceM, 2) : words.splitKm(split.km)}
             {'  '}
             <Text style={styles.tableFigure}>{splitClock(split.seconds)}</Text>
           </Text>
@@ -235,6 +243,9 @@ export function SplitsChart({ splits }: { splits: readonly KmSplit[] }) {
   );
 }
 
-function splitName(split: KmSplit): string {
-  return split.partial ? `the last ${(split.distanceM / 1000).toFixed(2)} km` : `km ${split.km}`;
+function splitName(t: Strings, split: KmSplit): string {
+  const words = t.cardio.charts;
+  return split.partial
+    ? words.splitPartial((split.distanceM / 1000).toFixed(2).replace('.', t.numbers.decimal))
+    : words.splitKm(split.km);
 }

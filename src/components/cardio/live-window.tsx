@@ -16,7 +16,9 @@ import {
   useLiveFigures, useNow,
 } from '@/features/cardio';
 import { IN_EXPO_GO } from '@/features/native';
-import { formatClock, formatKcal, formatKm, formatSpeed, MAX_ACCURACY_M } from '@/lib';
+import { useStrings, type Strings } from '@/i18n';
+import { builtInName } from '@/i18n/built-in';
+import { formatClock, MAX_ACCURACY_M } from '@/lib';
 import type { ActiveRecording } from '@/stores/cardio-recording';
 import { colors, makeStyles, motion, typography } from '@/theme';
 
@@ -45,12 +47,16 @@ interface Props {
  */
 export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.live;
   const { height } = useWindowDimensions();
 
   const running = active.clock.runningSince !== null;
   /* No tick while another window covers this one: nothing here can be seen. */
   const now = useNow(running && visible);
   const figures = useLiveFigures(active, now);
+  /* The recorder keeps the stored name; a built-in one is shown in the app's language. */
+  const activity = builtInName(t.language, 'cardioType', active.typeName);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 
   const finish = () => {
@@ -59,8 +65,8 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
       if (sessionId) onFinished(sessionId);
     } catch (error) {
       Alert.alert(
-        'The session could not be saved',
-        `${error instanceof Error ? error.message : String(error)}\n\nIt is still open. Try Finish again.`,
+        words.saveFailed,
+        words.saveFailedBody(error instanceof Error ? error.message : String(error)),
       );
     }
   };
@@ -71,7 +77,7 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
       onDiscarded();
     } catch (error) {
       Alert.alert(
-        'The session could not be discarded',
+        words.discardFailed,
         error instanceof Error ? error.message : String(error),
       );
     }
@@ -81,13 +87,13 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
     <WindowFrame
       visible={visible}
       size="full"
-      title={active.typeName}
-      subtitle={describeTarget(active.target)}
+      title={activity}
+      subtitle={describeTarget(t, active.target)}
       onClose={onClose}
       footer={
         running ? (
           <Button
-            label="Pause"
+            label={words.pause}
             variant="secondary"
             icon={<PauseIcon size={15} color={colors.text} weight="fill" />}
             onPress={pauseRecording}
@@ -96,7 +102,7 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
         ) : (
           <>
             <Button
-              label="Resume"
+              label={words.resume}
               variant="secondary"
               icon={<PlayIcon size={15} color={colors.text} weight="fill" />}
               onPress={() => {
@@ -106,7 +112,7 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
               style={styles.control}
             />
             <Button
-              label="Finish"
+              label={words.finish}
               icon={<StopIcon size={15} color={colors.onAccent} weight="fill" />}
               onPress={finish}
               style={styles.control}
@@ -132,9 +138,9 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
       {figures.progress ? <TargetLine target={active.target} progress={figures.progress} /> : null}
 
       <FigureGrid>
-        <FigureCard label="Distance" value={formatKm(figures.distanceM)} />
+        <FigureCard label={t.cardio.figures.distance} value={t.format.km(figures.distanceM)} />
         <FigureCard
-          label="Duration"
+          label={t.cardio.figures.duration}
           value={
             <MatrixClock
               value={formatClock(figures.movingSeconds)}
@@ -144,49 +150,40 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
             />
           }
         />
-        <FigureCard label="Speed" value={formatSpeed(figures.speedKmh)} />
-        <FigureCard label="Calories" value={formatKcal(figures.kcal)} />
+        <FigureCard label={t.cardio.figures.speed} value={t.format.speed(figures.speedKmh)} />
+        <FigureCard label={t.cardio.figures.calories} value={t.format.kcal(figures.kcal)} />
       </FigureGrid>
 
       {active.saveFailing ? (
-        <Text style={[styles.note, styles.warn]}>
-          Your route is not being saved: the phone refused the last write. It is
-          kept in memory and saved on Finish — finish soon if this stays.
-        </Text>
+        <Text style={[styles.note, styles.warn]}>{words.saveFailing}</Text>
       ) : null}
       {/* Inside Expo Go the phone is not the reason, and its settings cannot change it. */}
       {active.alertsOnlyInApp ? (
         <Text style={styles.note}>
-          {IN_EXPO_GO
-            ? 'Alerts show and speak in the app only: Expo Go cannot post notifications. The installed app can.'
-            : "Alerts show and speak in the app only: GreyFox cannot post notifications on this phone. Allow them in the phone's settings to hear them with the screen off."}
+          {IN_EXPO_GO ? words.alertsExpoGo : words.alertsBlocked}
         </Text>
       ) : null}
       {active.foregroundOnly ? (
         <Text style={styles.note}>
-          {IN_EXPO_GO
-            ? 'Keep the screen on: Expo Go cannot record in the background. The installed app can.'
-            : 'Keep the screen on: this phone would not let GreyFox record in the background.'}
+          {IN_EXPO_GO ? words.foregroundExpoGo : words.foregroundOnly}
         </Text>
       ) : null}
       {active.weightIsDefault ? (
-        <Text style={styles.note}>
-          Calories assume 70 kg. Log your weight on Today for an estimate that is yours.
-        </Text>
+        <Text style={styles.note}>{words.defaultWeight}</Text>
       ) : null}
 
       {!running ? (
         confirmingDiscard ? (
           <View style={styles.confirm}>
-            <Text style={styles.confirmText}>Throw this session away? Its time and route are deleted.</Text>
+            <Text style={styles.confirmText}>{words.confirmDiscard}</Text>
             <View style={styles.confirmRow}>
               <Button
-                label="Keep it"
+                label={words.keep}
                 variant="secondary"
                 onPress={() => setConfirmingDiscard(false)}
                 style={styles.control}
               />
-              <Button label="Discard" variant="danger" onPress={discard} style={styles.control} />
+              <Button label={words.discard} variant="danger" onPress={discard} style={styles.control} />
             </View>
           </View>
         ) : (
@@ -195,10 +192,10 @@ export function LiveWindow({ visible, active, onClose, onFinished, onDiscarded }
             hitSlop={8}
             style={styles.discard}
             accessibilityRole="button"
-            accessibilityLabel="Discard this session"
+            accessibilityLabel={words.discardLabel}
           >
             <TrashIcon size={14} color={colors.warm} />
-            <Text style={styles.discardLabel}>Discard session</Text>
+            <Text style={styles.discardLabel}>{words.discardSession}</Text>
           </Pressable>
         )
       ) : null}
@@ -246,8 +243,9 @@ function AlertBanner({ text, at }: { text: string; at: number }) {
  */
 function MapWaiting({ active, height }: { active: ActiveRecording; height: number }) {
   const styles = useStyles();
+  const t = useStrings();
 
-  const { title, hint, warn } = waitingCopy(active);
+  const { title, hint, warn } = waitingCopy(t.cardio.live.waiting, active);
   return (
     <View style={[styles.waiting, { height }]}>
       {warn
@@ -259,31 +257,26 @@ function MapWaiting({ active, height }: { active: ActiveRecording; height: numbe
   );
 }
 
-function waitingCopy(active: ActiveRecording): { title: string; hint: string; warn: boolean } {
+function waitingCopy(
+  words: Strings['cardio']['live']['waiting'],
+  active: ActiveRecording,
+): { title: string; hint: string; warn: boolean } {
   switch (active.gps) {
     case 'requesting':
-      return { title: 'Asking for location', hint: 'Answer the prompt to record a route', warn: false };
+      return { ...words.requesting, warn: false };
     case 'denied':
-      return {
-        title: 'No location permission',
-        hint: 'Time still records. Distance and route need location access.',
-        warn: true,
-      };
+      return { ...words.denied, warn: true };
     case 'unavailable':
-      return {
-        title: 'Location is unavailable',
-        hint: 'Time still records. Check that location is switched on.',
-        warn: true,
-      };
+      return { ...words.unavailable, warn: true };
     case 'paused':
-      return { title: 'Paused', hint: 'Resume to carry on recording', warn: false };
+      return { ...words.paused, warn: false };
     case 'searching':
     case 'tracking':
       return {
-        title: 'Finding you',
+        title: words.finding,
         hint: active.accuracyM === null
-          ? 'Waiting for the first fix'
-          : `Accurate to ${Math.round(active.accuracyM)} m — needs ${MAX_ACCURACY_M} m or better`,
+          ? words.firstFix
+          : words.accuracy(Math.round(active.accuracyM), MAX_ACCURACY_M),
         warn: false,
       };
   }

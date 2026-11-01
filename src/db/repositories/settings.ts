@@ -66,6 +66,9 @@ export function readSettings(): Settings {
   if (rows.length === 0) {
     // Unreachable behind the gate. Loud rather than a guessed default, because
     // a silently invented week-start would move every weekly total by a day.
+    // English on purpose: no one sees it, and `currentStrings()` reads this very
+    // function to choose a language, so it could not be asked here.
+    // i18n-ignore
     throw new Error('No settings row. The first-run seed did not complete.');
   }
   return assembleSettings(rows[0]);

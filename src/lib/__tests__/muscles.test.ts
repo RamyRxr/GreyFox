@@ -44,11 +44,20 @@ describe('muscleLabel', () => {
 
   it('reads an unknown slug rather than showing it raw', () => {
     expect(muscleLabel('some_new_muscle')).toBe('some new muscle');
+    expect(muscleLabel('some_new_muscle', 'fr')).toBe('some new muscle');
   });
 
-  it('knows a name and a region for every muscle it lists', () => {
+  it('names a muscle in French when asked, and in English by default', () => {
+    expect(muscleLabel('pectoralis_major', 'fr')).toBe('Pectoraux');
+    expect(muscleLabel('latissimus_dorsi', 'fr')).toBe('Dorsaux');
+    expect(muscleLabel('pectoralis_major', 'en')).toBe('Chest');
+    expect(muscleLabel('pectoralis_major')).toBe('Chest');
+  });
+
+  it('knows a name in both languages and a region for every muscle it lists', () => {
     for (const muscle of Object.values(MUSCLES)) {
       expect(muscle.label.trim()).not.toBe('');
+      expect(muscle.labelFr.trim()).not.toBe('');
       expect(muscle.region.trim()).not.toBe('');
     }
   });

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { G, Path, Text as SvgText } from 'react-native-svg';
 
-import { formatAxisTick } from '@/lib';
+import { useStrings } from '@/i18n';
 import { makeStyles, typography, useTheme } from '@/theme';
 
 /**
@@ -42,6 +42,7 @@ interface YAxisProps {
 export function YAxis({ ticks, yAt, width }: YAxisProps) {
   // Read here, not only by the parent, so the rules repaint when the mode does.
   const t = useTheme();
+  const axisTick = useStrings().format.axisTick;
   return (
     <G>
       {ticks.map((tick, index) => {
@@ -66,7 +67,7 @@ export function YAxis({ ticks, yAt, width }: YAxisProps) {
           fontSize={12}
           textAnchor="end"
         >
-          {formatAxisTick(tick)}
+          {axisTick(tick)}
         </SvgText>
       ))}
       <Path

@@ -1,5 +1,10 @@
-import { groupSets, parseNumber, plural, topSetKg, volumeKg } from '@/lib';
+import type { Strings } from '@/i18n';
+import { en } from '@/i18n/en';
+import { groupSets, parseNumber, topSetKg, volumeKg } from '@/lib';
 import type { MeasurementKind, WorkoutEntry, WorkoutSet } from '@/types';
+
+/** What `summariseEntry` needs from a language: the line's words and its weights. */
+export type EntrySummaryWords = Pick<Strings, 'workout' | 'format'>;
 
 /**
  * What a half-typed entry means, as pure functions.
@@ -66,10 +71,15 @@ export function isEntryComplete(entry: WorkoutEntry): boolean {
  * Takes the resolved `basis` rather than the exercise, so a custom
  * measurement option is read the same way a built-in one is. See
  * `measurementBasis`.
+ *
+ * Takes the words too — a screen passes its `useStrings()` — so it stays a
+ * pure function and says "2 séries · 8+4/10 · 14,5 kg" in French. English
+ * when none are given.
  */
 export function summariseEntry(
   entry: WorkoutEntry,
   basis: MeasurementKind,
+  words: EntrySummaryWords = en,
 ): string | null {
   const parts = toWorkoutSets(entry);
   if (parts.length === 0) return null;
@@ -83,9 +93,9 @@ export function summariseEntry(
   const reps = sets.map((set) => set.map((part) => part.reps).join('+')).join('/');
   const heaviest = topSetKg(parts);
   const weight = basis === 'bodyweight'
-    ? 'bodyweight'
-    : `${basis === 'bodyweight_plus' ? '+' : ''}${heaviest} kg`;
-  return `${sets.length} ${plural(sets.length, 'set')} · ${reps} · ${weight}`;
+    ? words.workout.bodyweight
+    : `${basis === 'bodyweight_plus' ? '+' : ''}${words.format.kg(heaviest)}`;
+  return words.workout.entrySummary(sets.length, reps, weight);
 }
 
 /* ---------------------------------------------------------------- minutes */

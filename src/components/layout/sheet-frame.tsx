@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaretLeftIcon } from 'phosphor-react-native';
 
 import { useKeyboardHeight, useStableFrame } from './keyboard-lift';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, spacing, typography } from '@/theme';
 
 interface Props {
@@ -68,6 +69,7 @@ export function SheetFrame({
   children,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   /*
     The status bar's height, asked for rather than guessed at.
@@ -115,7 +117,7 @@ export function SheetFrame({
             hitSlop={12}
             style={styles.back}
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t.ui.back}
           >
             <CaretLeftIcon size={17} color={colors.text} />
           </Pressable>

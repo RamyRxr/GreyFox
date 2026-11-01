@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { useStrings } from '@/i18n';
 import { makeStyles } from '@/theme';
 
 import { Button } from '../ui/button';
@@ -71,6 +72,8 @@ export function ExerciseFormSheet({
   initialGroupId, media, onAddMedia, onRemoveMedia, onClose, onSave,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.form;
 
   /*
     A new exercise starts from whatever was parked by the last X, if anything.
@@ -98,7 +101,7 @@ export function ExerciseFormSheet({
   });
   const save = () => {
     if (!form.valid) {
-      Alert.alert('Name required', 'Give the exercise a name before saving.');
+      Alert.alert(words.nameRequired, words.nameRequiredBody);
       return;
     }
     clear();
@@ -131,13 +134,13 @@ export function ExerciseFormSheet({
   };
 
   const head = {
-    title: exercise ? 'Edit exercise' : 'New exercise',
-    subtitle: exercise ? exercise.name : 'Add one to your library',
+    title: exercise ? words.editTitle : t.gym.newExercise,
+    subtitle: exercise ? exercise.name : words.newSubtitle,
     footer: (
       <>
-        <Button variant="secondary" label="Cancel" onPress={abandon} style={styles.action} />
+        <Button variant="secondary" label={t.common.cancel} onPress={abandon} style={styles.action} />
         <Button
-          label={exercise ? 'Save changes' : 'Add exercise'}
+          label={exercise ? t.gym.saveChanges : t.gym.addExercise}
           onPress={save}
           style={styles.action}
         />

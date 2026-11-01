@@ -1,6 +1,7 @@
 import { Directory, File, FileMode, Paths, type FileHandle } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { currentStrings } from '@/i18n/current';
 import { chunkLengths, isSafeMediaName } from '@/lib';
 import { EXERCISE_MEDIA_FOLDER, FOOD_IMAGE_FOLDER } from './media-files';
 
@@ -146,7 +147,7 @@ export function unpackMedia(backup: SQLiteDatabase): boolean {
       // A missing part is a clip with a hole in it. Refused, rather than
       // restored as a file that is quietly corrupt.
       if (row.part !== expected) {
-        throw new Error('This backup is damaged — one of its photos or clips is incomplete.');
+        throw new Error(currentStrings().data.backup.damagedMedia);
       }
       expected += 1;
       /*

@@ -11,7 +11,8 @@ import { Card, CardLabel } from '../layout/card';
 import { ColorHoneycomb } from '../ui/color-honeycomb';
 import { NUTRITION_UNITS } from '../ui/add-field-dialog';
 import { Row } from '../layout/row';
-import { formatCount, parseNumber } from '@/lib';
+import { useStrings } from '@/i18n';
+import { parseNumber } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
@@ -59,6 +60,8 @@ export function NutritionFieldsCard({
   fields, archived, targetOf, onAdd, onUpdate, onArchive, onRestore, onRestoreAll,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.fields;
 
   /** `'new'` while adding, a field id while editing, null when closed. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -116,25 +119,25 @@ export function NutritionFieldsCard({
         to the digits it holds rather than to a round number picked by eye.
       */}
       <View style={styles.fieldRow}>
-        <Text style={styles.fieldTitle}>Name</Text>
+        <Text style={styles.fieldTitle}>{words.name}</Text>
         <View style={[styles.inputBox, styles.nameBox]}>
           <TextField
             style={styles.nameInput}
             value={name}
             onChangeText={setName}
-            placeholder="Fibre"
+            placeholder={words.namePlaceholder}
             placeholderTextColor={colors.textFaint}
-            accessibilityLabel="Field name"
+            accessibilityLabel={words.nameA11y}
           />
         </View>
 
-        <Text style={styles.fieldTitle}>Target</Text>
+        <Text style={styles.fieldTitle}>{words.target}</Text>
         <UnitInput
           value={target}
           onChangeText={setTarget}
           unit={unit}
           digits={unit === 'kcal' ? 4 : 3}
-          accessibilityLabel={`Daily target for ${name}`}
+          accessibilityLabel={words.targetFor(name)}
         />
       </View>
 
@@ -153,7 +156,7 @@ export function NutritionFieldsCard({
               onPress={() => setUnit(option)}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              accessibilityLabel={`Measure in ${option}`}
+              accessibilityLabel={t.food.measureIn(option)}
             >
               <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
                 {option}
@@ -168,23 +171,19 @@ export function NutritionFieldsCard({
         without it a saved target reads as though it rewrote every day before
         — which is exactly what it no longer does. See `lib/target-history.ts`.
       */}
-      <Text style={styles.hint}>
-        Leave the target blank for no goal. A target applies from today; past
-        days keep the one they had. It shows beside the value on Today and as a
-        dashed line on the Graphs chart.
-      </Text>
+      <Text style={styles.hint}>{words.hint}</Text>
 
       <ColorHoneycomb value={color} onChange={setColor} />
 
       <View style={styles.actions}>
         <Button
           variant="secondary"
-          label="Cancel"
+          label={t.common.cancel}
           onPress={() => setEditing(null)}
           style={styles.action}
         />
         <Button
-          label={editing === 'new' ? 'Add field' : 'Save'}
+          label={editing === 'new' ? words.addField : t.common.save}
           onPress={save}
           style={[styles.action, name.trim().length === 0 && styles.disabled]}
         />
@@ -195,7 +194,7 @@ export function NutritionFieldsCard({
   return (
     <>
       <Card>
-        <CardLabel>Values tracked</CardLabel>
+        <CardLabel>{words.tracked}</CardLabel>
 
         {fields.map((field) => (
           <View key={field.id}>
@@ -203,8 +202,8 @@ export function NutritionFieldsCard({
               label={field.name}
               sub={
                 targetOf(field.id)
-                  ? `Target ${formatCount(targetOf(field.id) as number)} ${field.unit} per day`
-                  : `No daily target · ${field.unit}`
+                  ? words.targetPerDay(t.format.count(targetOf(field.id) as number), field.unit)
+                  : words.noTarget(field.unit)
               }
               icon={<View style={[styles.dot, { backgroundColor: field.color }]} />}
               right={
@@ -216,7 +215,7 @@ export function NutritionFieldsCard({
                     hitSlop={10}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: editing === field.id }}
-                    accessibilityLabel={`Edit ${field.name}`}
+                    accessibilityLabel={t.food.edit(field.name)}
                   >
                     <PencilSimpleIcon
                       size={17}
@@ -233,7 +232,7 @@ export function NutritionFieldsCard({
                     onPress={() => archive(field)}
                     hitSlop={10}
                     accessibilityRole="button"
-                    accessibilityLabel={`Archive ${field.name}`}
+                    accessibilityLabel={words.archiveName(field.name)}
                   >
                     <ArchiveIcon size={17} color={colors.textSecondary} />
                   </Pressable>
@@ -246,7 +245,7 @@ export function NutritionFieldsCard({
         ))}
 
         {fields.length === 0 ? (
-          <Row label="No values yet" sub="Add one and it appears on Today" />
+          <Row label={words.noValues} sub={words.noValuesSub} />
         ) : null}
 
         {editing === 'new' ? (
@@ -254,7 +253,7 @@ export function NutritionFieldsCard({
         ) : (
           <Pressable style={styles.add} onPress={beginAdd} accessibilityRole="button">
             <PlusIcon size={14} color={colors.accent} />
-            <Text style={styles.addLabel}>Add a value</Text>
+            <Text style={styles.addLabel}>{words.addValue}</Text>
           </Pressable>
         )}
       </Card>
@@ -265,18 +264,15 @@ export function NutritionFieldsCard({
         undo has to be visible before the action, not after it.
       */}
       <Card>
-        <CardLabel>Archive</CardLabel>
+        <CardLabel>{words.archive}</CardLabel>
 
         {archived.length === 0 ? (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}>
               <ArchiveIcon size={22} color={colors.textFaint} />
             </View>
-            <Text style={styles.emptyTitle}>Nothing archived</Text>
-            <Text style={styles.emptyHint}>
-              Values you archive land here, with every meal that carries them.
-              This is the undo, so nothing you archive is ever really gone.
-            </Text>
+            <Text style={styles.emptyTitle}>{words.nothingArchived}</Text>
+            <Text style={styles.emptyHint}>{words.archiveHint}</Text>
           </View>
         ) : (
           <>
@@ -284,7 +280,7 @@ export function NutritionFieldsCard({
               <Row
                 key={field.id}
                 label={field.name}
-                sub="Hidden from Today and from foods, still in your history"
+                sub={words.archivedSub}
                 icon={
                   <View
                     style={[styles.dot, styles.dotArchived, { backgroundColor: field.color }]}
@@ -296,10 +292,10 @@ export function NutritionFieldsCard({
                     hitSlop={10}
                     style={styles.restore}
                     accessibilityRole="button"
-                    accessibilityLabel={`Restore ${field.name}`}
+                    accessibilityLabel={words.restoreName(field.name)}
                   >
                     <ArrowCounterClockwiseIcon size={14} color={colors.accent} />
-                    <Text style={styles.restoreLabel}>Restore</Text>
+                    <Text style={styles.restoreLabel}>{t.common.restore}</Text>
                   </Pressable>
                 }
                 chevron={false}
@@ -310,12 +306,10 @@ export function NutritionFieldsCard({
               onPress={onRestoreAll}
               style={styles.restoreAll}
               accessibilityRole="button"
-              accessibilityLabel={`Restore all ${archived.length} archived values`}
+              accessibilityLabel={words.restoreAllA11y(archived.length)}
             >
               <ArrowCounterClockwiseIcon size={14} color={colors.accent} />
-              <Text style={styles.restoreAllLabel}>
-                Restore all {archived.length}
-              </Text>
+              <Text style={styles.restoreAllLabel}>{words.restoreAll(archived.length)}</Text>
             </Pressable>
           </>
         )}

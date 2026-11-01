@@ -14,6 +14,7 @@ import {
   useArchivedHourCategories, useHourTargets, useRestoreAllHourCategories,
   useRestoreHourCategory, useSetHourTarget, useUpdateHourCategory,
 } from '@/features/hours';
+import { useStrings } from '@/i18n';
 import {
   HOURS_IN_DAY, fitsFrom, freeTargetHours, maxTargetForNew, maxTargetFrom, parseNumber,
   targetOn, targetsOn, todayKey,
@@ -31,6 +32,8 @@ import type { HourCategory } from '@/types';
  */
 export default function HomeSettingsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.hours;
 
   const all = useAllHourCategories();
   const archived = useArchivedHourCategories();
@@ -101,14 +104,11 @@ export default function HomeSettingsScreen() {
   const saveEdit = () => {
     const name = draftName.trim();
     if (name.length === 0) {
-      Alert.alert('Name required', 'A category needs a name.');
+      Alert.alert(words.nameRequired, words.nameRequiredBody);
       return;
     }
     if (overBudget) {
-      Alert.alert(
-        'That does not fit in a day',
-        `Targets across every category can add up to ${HOURS_IN_DAY} hours at most. This one can go up to ${maxForDraft} h.`,
-      );
+      Alert.alert(words.doesNotFit, words.doesNotFitBody(HOURS_IN_DAY, maxForDraft));
       return;
     }
     if (editingId) {
@@ -137,10 +137,10 @@ export default function HomeSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Hours" divider inline />
+      <ScreenHeader variant="page" subtitle={t.tabs.settings} title={t.settings.hub.hours} divider inline />
 
       <SectionDivider
-        label="Categories"
+        label={words.categories}
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
         value={live.length > 0 ? String(live.length) : undefined}
       />
@@ -158,11 +158,11 @@ export default function HomeSettingsScreen() {
             total={HOURS_IN_DAY}
             caption={
               overBudget
-                ? `${(free === 0 ? 0 : free).toFixed(1)} h free — over by ${(
-                    targetSegments.reduce((sum, segment) => sum + segment.value, 0) -
-                    HOURS_IN_DAY
-                  ).toFixed(1)} h`
-                : `${free.toFixed(1)} h of ${HOURS_IN_DAY} still free`
+                ? words.budgetOver(
+                    free === 0 ? 0 : free,
+                    targetSegments.reduce((sum, segment) => sum + segment.value, 0) - HOURS_IN_DAY,
+                  )
+                : words.budgetFree(free, HOURS_IN_DAY)
             }
           />
         </View>
@@ -173,8 +173,8 @@ export default function HomeSettingsScreen() {
               label={category.name}
               sub={
                 targetOf(category.id)
-                  ? `Target ${targetOf(category.id)} h/day`
-                  : 'No daily target'
+                  ? words.targetSub(targetOf(category.id) as number)
+                  : words.noTarget
               }
               icon={<View style={[styles.dot, { backgroundColor: category.color }]} />}
               right={
@@ -186,7 +186,7 @@ export default function HomeSettingsScreen() {
                     hitSlop={10}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: editingId === category.id }}
-                    accessibilityLabel={`Edit ${category.name}`}
+                    accessibilityLabel={t.settings.rows.edit(category.name)}
                   >
                     <PencilSimpleIcon
                       size={17}
@@ -198,7 +198,7 @@ export default function HomeSettingsScreen() {
                     onPress={() => archive(category)}
                     hitSlop={10}
                     accessibilityRole="button"
-                    accessibilityLabel={`Archive ${category.name}`}
+                    accessibilityLabel={t.settings.rows.archive(category.name)}
                   >
                     <ArchiveIcon size={17} color={colors.textSecondary} />
                   </Pressable>
@@ -215,33 +215,31 @@ export default function HomeSettingsScreen() {
                   the unit it holds and no more.
                 */}
                 <View style={styles.fieldRow}>
-                  <Text style={styles.fieldTitle}>Name</Text>
+                  <Text style={styles.fieldTitle}>{words.name}</Text>
                   <View style={[styles.inputBox, styles.nameBox]}>
                     <TextInput
                       style={styles.nameInput}
                       value={draftName}
                       onChangeText={setDraftName}
-                      placeholder="Reading"
+                      placeholder={words.namePlaceholder}
                       placeholderTextColor={colors.textFaint}
-                      accessibilityLabel="Category name"
+                      accessibilityLabel={words.nameLabel}
                     />
                   </View>
 
-                  <Text style={styles.fieldTitle}>Target</Text>
+                  <Text style={styles.fieldTitle}>{words.target}</Text>
                   <UnitInput
                     value={draftTarget}
                     onChangeText={setDraftTarget}
                     unit="h"
                     digits={2}
                     invalid={overBudget}
-                    accessibilityLabel={`Daily target for ${draftName} in hours`}
+                    accessibilityLabel={words.targetLabel(draftName)}
                   />
                 </View>
 
                 <Text style={[styles.budgetNote, overBudget && styles.budgetNoteOver]}>
-                  {overBudget
-                    ? `Too much — this one can go up to ${maxForDraft} h.`
-                    : `Applies from today; past days keep the target they had. Leave it blank for no target. ${free.toFixed(1)} h of the day are still unclaimed.`}
+                  {overBudget ? words.tooMuch(maxForDraft) : words.appliesFrom(free)}
                 </Text>
 
                 <ColorHoneycomb value={draftColor} onChange={setDraftColor} />
@@ -249,11 +247,11 @@ export default function HomeSettingsScreen() {
                 <View style={styles.actions}>
                   <Button
                     variant="secondary"
-                    label="Cancel"
+                    label={t.common.cancel}
                     onPress={() => setEditingId(null)}
                     style={styles.action}
                   />
-                  <Button label="Save" onPress={saveEdit} style={styles.action} />
+                  <Button label={t.common.save} onPress={saveEdit} style={styles.action} />
                 </View>
               </View>
             ) : null}
@@ -261,14 +259,14 @@ export default function HomeSettingsScreen() {
         ))}
 
         {live.length === 0 ? (
-          <Row label="No categories yet" sub="Add one and it appears on Today" />
+          <Row label={words.noCategories} sub={words.noCategoriesSub} />
         ) : null}
       </Card>
 
-      <AddButton label="Add category" onPress={() => setAdding(true)} />
+      <AddButton label={words.addCategory} onPress={() => setAdding(true)} />
 
       <SectionDivider
-        label="Archive"
+        label={words.archiveSection}
         icon={<ArchiveIcon size={13} color={colors.textSecondary} />}
         value={archived.length > 0 ? String(archived.length) : undefined}
       />
@@ -279,11 +277,8 @@ export default function HomeSettingsScreen() {
             <View style={styles.emptyIcon}>
               <ArchiveIcon size={22} color={colors.textFaint} />
             </View>
-            <Text style={styles.emptyTitle}>Nothing archived</Text>
-            <Text style={styles.emptyHint}>
-              Categories you archive land here, with every hour they hold. This
-              is the undo, so nothing you archive is ever really gone.
-            </Text>
+            <Text style={styles.emptyTitle}>{words.nothingArchived}</Text>
+            <Text style={styles.emptyHint}>{words.nothingArchivedHint}</Text>
           </View>
         ) : (
           <>
@@ -291,7 +286,7 @@ export default function HomeSettingsScreen() {
               <Row
                 key={category.id}
                 label={category.name}
-                sub="Hidden from Today, still in your history"
+                sub={words.archivedSub}
                 icon={<View style={[styles.dot, styles.dotArchived, { backgroundColor: category.color }]} />}
                 right={
                   <Pressable
@@ -299,10 +294,10 @@ export default function HomeSettingsScreen() {
                     hitSlop={10}
                     style={styles.restore}
                     accessibilityRole="button"
-                    accessibilityLabel={`Restore ${category.name}`}
+                    accessibilityLabel={t.settings.rows.restore(category.name)}
                   >
                     <ArrowCounterClockwiseIcon size={14} color={colors.accent} />
-                    <Text style={styles.restoreLabel}>Restore</Text>
+                    <Text style={styles.restoreLabel}>{t.common.restore}</Text>
                   </Pressable>
                 }
               />
@@ -313,12 +308,10 @@ export default function HomeSettingsScreen() {
                 onPress={restoreAll}
                 style={styles.restoreAll}
                 accessibilityRole="button"
-                accessibilityLabel={`Restore all ${archived.length} archived categories`}
+                accessibilityLabel={words.restoreAllLabel(archived.length)}
               >
                 <ArrowCounterClockwiseIcon size={14} color={colors.accent} />
-                <Text style={styles.restoreAllLabel}>
-                  Restore all {archived.length}
-                </Text>
+                <Text style={styles.restoreAllLabel}>{words.restoreAll(archived.length)}</Text>
               </Pressable>
             ) : null}
           </>
@@ -332,20 +325,20 @@ export default function HomeSettingsScreen() {
         would expect months of history to disappear.
       */}
       <SectionDivider
-        label="What the controls do"
+        label={t.settings.controlsHeading}
         icon={<QuestionIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <ControlLegend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
-          title="Edit"
-          body="Rename the category and pick its colour. The colour is what identifies it everywhere — the dot on Today, its band on the chart, its slice of the bar."
+          title={t.common.edit}
+          body={words.editLegend}
         />
         <ControlLegend
           icon={<ArchiveIcon size={16} color={colors.textSecondary} />}
-          title="Archive"
-          body="Hides it from Today and from pickers without touching a single hour you have logged. Past charts keep it, and it can be restored below. This is not delete, and there is no delete."
+          title={t.common.archive}
+          body={words.archiveLegend}
         />
 
       </Card>

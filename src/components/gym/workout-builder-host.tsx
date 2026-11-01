@@ -17,8 +17,9 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
+import { useStrings } from '@/i18n';
 import {
-  ALL_GROUPS, effectiveGroup, filterByGroup, groupsWithExercises, plural, templateSearchText,
+  ALL_GROUPS, effectiveGroup, filterByGroup, groupsWithExercises, templateSearchText,
 } from '@/lib';
 
 import { BarbellIcon, CheckCircleIcon, PlusCircleIcon } from 'phosphor-react-native';
@@ -65,6 +66,8 @@ interface Props {
  */
 export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const styles = useStyles();
+  const strings = useStrings();
+  const words = strings.workout.builder;
 
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
@@ -185,7 +188,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
   const activeGroupName = offeredGroups.find((group) => group.id === activeGroup)?.name;
   const shownExercises = filterByGroup(pickable, activeGroup);
   const groupOptions: FilterOption[] = [
-    { key: ALL_GROUPS, label: 'All', title: 'All groups' },
+    { key: ALL_GROUPS, label: words.allGroupsShort, title: words.allGroups },
     ...offeredGroups.map((group) => ({ key: group.id, label: group.name })),
   ];
 
@@ -212,20 +215,16 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         window
         size="tall"
         visible={choosingTemplate && inspecting === null && !templateFormOpen}
-        title={adding ? 'Add a template' : 'Start from a template'}
+        title={adding ? words.addTemplate : words.startFromTemplate}
         onClose={close}
         items={orderedTemplates}
         keyOf={(template) => template.id}
         nameText={(template) => template.name}
         searchText={(template) => templateSearchText(template, byId)}
-        placeholder="Search templates"
-        emptyHint={
-          templates.length === 0
-            ? 'No templates yet. Write one with the button beside the search and it becomes a day you can start in one tap.'
-            : 'No templates match that.'
-        }
+        placeholder={words.searchTemplates}
+        emptyHint={templates.length === 0 ? words.noTemplates : words.noTemplateMatch}
         onNew={() => openNested('newTemplate')}
-        newLabel="New template"
+        newLabel={words.newTemplate}
         overlay={undo.bar}
         renderItem={(template) => (
           <TemplateCard
@@ -324,11 +323,11 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
         // and a row that is not told so keeps its placeholder.
         extraData={[selected, pinnedExerciseIds, lastPerformed, bestSets, thumbnails]}
         visible={surface === 'exercises' && reading === null}
-        title="Pick exercises"
+        title={words.pickExercises}
         subtitle={
           activeGroupName === undefined
-            ? `${shownExercises.length} ${plural(shownExercises.length, 'exercise')}`
-            : `${shownExercises.length} in ${activeGroupName}`
+            ? strings.workout.exercises(shownExercises.length)
+            : words.inGroup(shownExercises.length, activeGroupName)
         }
         onClose={close}
         items={shownExercises}
@@ -340,7 +339,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
               options={groupOptions}
               value={activeGroup}
               onChange={setGroupFilter}
-              accessibilityLabel="Filter by muscle group"
+              accessibilityLabel={words.filterLabel}
             />
           ) : undefined
         }
@@ -351,15 +350,15 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
             groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? ''
           }`
         }
-        placeholder="Search exercises"
+        placeholder={words.searchExercises}
         emptyHint={
           activeGroupName === undefined
-            ? 'Nothing matches. Add one with the button beside the search.'
-            : `Nothing in ${activeGroupName} matches. Try all groups, or add one with the button beside the search.`
+            ? words.noMatch
+            : words.noMatchInGroup(activeGroupName)
         }
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
         onNew={() => openNested('newExercise')}
-        newLabel="New exercise"
+        newLabel={words.newExercise}
         renderItem={(exercise) => (
           <ExerciseCard
             exercise={exercise}
@@ -378,7 +377,7 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
                   : [...current, exercise.id],
               )
             }
-            deleteVerb={selected.includes(exercise.id) ? 'Remove from today,' : 'Add to today,'}
+            deleteVerb={selected.includes(exercise.id) ? words.removeFromToday : words.addToToday}
             deleteIcon={<SelectMark on={selected.includes(exercise.id)} />}
           />
         )}
@@ -386,12 +385,12 @@ export function WorkoutBuilderHost({ surface, onChangeSurface }: Props) {
           <>
             <Button
               variant="secondary"
-              label="Cancel"
+              label={strings.common.cancel}
               onPress={close}
               style={styles.footerAction}
             />
             <Button
-              label={selected.length === 0 ? 'Done' : `Done · ${selected.length}`}
+              label={selected.length === 0 ? words.confirm : words.confirmCount(selected.length)}
               onPress={() => {
                 if (selected.length === 0) return;
                 selected.forEach(addExerciseToWorkout);

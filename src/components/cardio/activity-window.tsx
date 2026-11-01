@@ -9,9 +9,8 @@ import { RecordCards } from './record-cards';
 import { RouteCarousel } from './route-carousel';
 import { SessionCard } from './session-card';
 import type { ActivityView } from './window-stack';
-import {
-  activityRecords, formatDuration, formatSpeed, MONTH_LONG, plural, todayKey, type ActivityRecords,
-} from '@/lib';
+import { useStrings, type Strings } from '@/i18n';
+import { activityRecords, todayKey, type ActivityRecords } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioSession, CardioType } from '@/types';
 
@@ -34,12 +33,12 @@ interface Props {
  * The line under the name: the activity's own description, or failing that
  * how long it has been recorded — "12 sessions since March".
  */
-function describe(type: CardioType, records: ActivityRecords): string {
+function describe(t: Strings, type: CardioType, records: ActivityRecords): string {
   if (type.description) return type.description;
-  if (records.firstSessionDate === null) return 'No sessions yet';
-  const [year, month] = records.firstSessionDate.split('-').map(Number);
-  const since = year === Number(todayKey().slice(0, 4)) ? MONTH_LONG[month - 1] : `${MONTH_LONG[month - 1]} ${year}`;
-  return `${records.sessions} ${plural(records.sessions, 'session')} since ${since}`;
+  const first = records.firstSessionDate;
+  if (first === null) return t.cardio.noSessionsYet;
+  const since = first.slice(0, 4) === todayKey().slice(0, 4) ? t.dates.monthLong(first) : t.dates.monthYear(first);
+  return t.cardio.activityWindow.since(records.sessions, since);
 }
 
 /**
@@ -59,6 +58,8 @@ export function ActivityWindow({
   visible, type, sessions, view, onChangeView, onClose, onDetails, onSeeAll,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.activityWindow;
   const own = sessions.filter((session) => session.cardioTypeId === type.id);
   const records = activityRecords(own, type.id);
 
@@ -67,7 +68,7 @@ export function ActivityWindow({
       visible={visible}
       size="large"
       title={type.name}
-      subtitle={describe(type, records)}
+      subtitle={describe(t, type, records)}
       onClose={onClose}
       header={<HeaderFigures records={records} />}
     >
@@ -80,10 +81,10 @@ export function ActivityWindow({
       <View style={styles.body} onTouchStart={() => chartFocus.requestClear()}>
         <ActivityChart sessions={own} typeId={type.id} view={view} onChangeView={onChangeView} />
 
-        <SectionDivider label="Records" icon={<TrophyIcon size={13} color={colors.accent} />} />
+        <SectionDivider label={words.records} icon={<TrophyIcon size={13} color={colors.accent} />} />
         <RecordCards records={records} onOpen={onDetails} />
 
-        <SectionDivider label="Routes" icon={<MapTrifoldIcon size={13} color={colors.accent} />} />
+        <SectionDivider label={words.routes} icon={<MapTrifoldIcon size={13} color={colors.accent} />} />
         {own.length > 0 ? (
           <RouteCarousel
             sessions={own}
@@ -91,11 +92,11 @@ export function ActivityWindow({
             onPageChange={(page) => onChangeView({ ...view, page })}
           />
         ) : (
-          <Text style={styles.empty}>No {type.name.toLowerCase()} sessions yet. Their routes will be here.</Text>
+          <Text style={styles.empty}>{words.noRoutes(type.name)}</Text>
         )}
 
         <SectionDivider
-          label="Sessions"
+          label={t.cardio.figures.sessions}
           icon={<ListBulletsIcon size={13} color={colors.accent} />}
           value={String(own.length)}
         />
@@ -116,9 +117,9 @@ export function ActivityWindow({
             onPress={onSeeAll}
             style={({ pressed }) => [styles.more, pressed && styles.pressed]}
             accessibilityRole="button"
-            accessibilityLabel={`See all ${own.length} ${type.name} sessions`}
+            accessibilityLabel={words.seeAll(own.length, type.name)}
           >
-            <Text style={styles.moreLabel}>See more</Text>
+            <Text style={styles.moreLabel}>{t.cardio.seeMore}</Text>
             <CaretRightIcon size={13} color={colors.accent} weight="bold" />
           </Pressable>
         ) : null}
@@ -134,19 +135,21 @@ export function ActivityWindow({
  */
 function HeaderFigures({ records }: { records: ActivityRecords }) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.figures;
   const none = records.sessions === 0;
 
   return (
     <View style={styles.figures}>
-      <Figure label="Sessions" value={none ? '—' : String(records.sessions)} />
-      <Figure label="Distance" value={none ? '—' : `${(records.totalDistanceM / 1000).toFixed(1)} km`} />
+      <Figure label={words.sessions} value={none ? '—' : String(records.sessions)} />
+      <Figure label={words.distance} value={none ? '—' : t.format.km(records.totalDistanceM, 1)} />
       <Figure
-        label="Longest"
-        value={records.longestDuration ? formatDuration(records.longestDuration.durationSeconds) : '—'}
+        label={words.longest}
+        value={records.longestDuration ? t.format.duration(records.longestDuration.durationSeconds) : '—'}
       />
       <Figure
-        label="Avg speed"
-        value={records.averageSpeedKmh === null ? '—' : formatSpeed(records.averageSpeedKmh)}
+        label={words.avgSpeed}
+        value={records.averageSpeedKmh === null ? '—' : t.format.speed(records.averageSpeedKmh)}
       />
     </View>
   );

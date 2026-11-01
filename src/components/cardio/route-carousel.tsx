@@ -4,10 +4,8 @@ import { MapTrifoldIcon } from 'phosphor-react-native';
 
 import { CardioRouteMap } from './route-map';
 import { useSessionTrack } from '@/features/cardio';
-import {
-  averageSpeedKmh, formatDuration, formatFullDate, formatKcal, formatKm, formatSpeed,
-  formatTimeOfDay,
-} from '@/lib';
+import { useStrings } from '@/i18n';
+import { averageSpeedKmh, formatTimeOfDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioSession } from '@/types';
 
@@ -37,6 +35,7 @@ interface Props {
  */
 export function RouteCarousel({ sessions, page, onPageChange }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <View style={styles.wrap}>
@@ -54,7 +53,7 @@ export function RouteCarousel({ sessions, page, onPageChange }: Props) {
       </PagerView>
       {sessions.length > 1 ? (
         <Text style={styles.position} accessibilityLiveRegion="polite">
-          {`${page + 1} of ${sessions.length}`}
+          {t.cardio.carousel.position(page + 1, sessions.length)}
         </Text>
       ) : null}
     </View>
@@ -64,24 +63,26 @@ export function RouteCarousel({ sessions, page, onPageChange }: Props) {
 function RoutePage({ session }: { session: CardioSession }) {
   const styles = useStyles();
   const points = useSessionTrack(session.id);
+  const t = useStrings();
+  const words = t.cardio.figures;
 
   const corners = (
     <>
-      <Corner style={styles.topLeft} label="Duration" value={formatDuration(session.durationSeconds)} />
-      <Corner style={styles.topRight} label="Distance" value={formatKm(session.distanceM)} />
+      <Corner style={styles.topLeft} label={words.duration} value={t.format.duration(session.durationSeconds)} />
+      <Corner style={styles.topRight} label={words.distance} value={t.format.km(session.distanceM)} />
       <Corner
         style={styles.bottomLeft}
-        label="Speed"
-        value={formatSpeed(averageSpeedKmh(session.distanceM, session.durationSeconds))}
+        label={words.speed}
+        value={t.format.speed(averageSpeedKmh(session.distanceM, session.durationSeconds))}
       />
-      <Corner style={styles.bottomRight} label="Calories" value={formatKcal(session.calories ?? 0)} />
+      <Corner style={styles.bottomRight} label={words.calories} value={t.format.kcal(session.calories ?? 0)} />
     </>
   );
 
   return (
     <View style={styles.pageInner}>
       <Text style={styles.when} numberOfLines={1}>
-        {`${formatFullDate(session.sessionDate)} · ${formatTimeOfDay(session.startedAt)}`}
+        {`${t.dates.fullDate(session.sessionDate)} · ${formatTimeOfDay(session.startedAt)}`}
       </Text>
       {points.length > 1 ? (
         <CardioRouteMap points={points} mode="fit" interactive={false} height={MAP_HEIGHT}>
@@ -90,7 +91,7 @@ function RoutePage({ session }: { session: CardioSession }) {
       ) : (
         <View style={[styles.noRoute, { height: MAP_HEIGHT }]}>
           <MapTrifoldIcon size={22} color={colors.textFaint} />
-          <Text style={styles.noRouteText}>No route recorded</Text>
+          <Text style={styles.noRouteText}>{t.cardio.noRouteRecorded}</Text>
           {corners}
         </View>
       )}

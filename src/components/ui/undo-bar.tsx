@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { ArrowUUpLeftIcon } from 'phosphor-react-native';
 
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 /** How long the undo stays offered. Long enough to notice, short enough to go. */
@@ -30,6 +31,7 @@ interface Props {
  */
 export function UndoBar({ message, onUndo, onDismiss }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   useEffect(() => {
     if (message === null) return;
@@ -56,10 +58,10 @@ export function UndoBar({ message, onUndo, onDismiss }: Props) {
           hitSlop={10}
           style={styles.undo}
           accessibilityRole="button"
-          accessibilityLabel={`Undo. ${message}`}
+          accessibilityLabel={t.ui.undo.label(message)}
         >
           <ArrowUUpLeftIcon size={14} color={colors.accent} />
-          <Text style={styles.undoLabel}>Undo</Text>
+          <Text style={styles.undoLabel}>{t.common.undo}</Text>
         </Pressable>
       </View>
     </Animated.View>

@@ -36,6 +36,9 @@ export const MAX_SERIES = 8;
  * A chart raises the question "why is that line missing?" exactly where it is
  * drawn, and the answer used to be three taps away in Settings with no sign
  * that it existed.
+ *
+ * `label` is what a screen reader says for it, whole — "Graph settings for
+ * hours" — so each language can word it its own way.
  */
 export function GraphSettingsButton({ label }: { label: string }) {
   const styles = useGraphStyles();
@@ -46,7 +49,7 @@ export function GraphSettingsButton({ label }: { label: string }) {
       style={styles.sectionSettings}
       onPress={() => router.push('/settings/graphs')}
       accessibilityRole="button"
-      accessibilityLabel={`Graph settings for ${label}`}
+      accessibilityLabel={label}
     >
       <GearIcon size={14} color={colors.textSecondary} />
     </PressableScale>
@@ -74,45 +77,12 @@ export function axisFor(buckets: PeriodBucket[]) {
   return { labels, barWidth: dense ? 6 : 18, barSpacing: dense ? 3 : 16 };
 }
 
-/**
- * What a chart of this unit is called.
- *
- * "By day" said nothing about which of four charts you were looking at. The
- * unit is the only thing that distinguishes them, so it leads.
- */
-export function unitName(unit: string): string {
-  if (unit === 'kcal') return 'Energy';
-  if (unit === 'g') return 'Grams';
-  if (unit === 'mg') return 'Milligrams';
-  if (unit === 'L') return 'Litres';
-  return unit;
-}
-
-/** What one of Hours' bars is: a category in the day view. */
-export function unitFor(view: GraphView): string {
-  return view === 'year' ? 'month' : view === 'day' ? 'category' : 'day';
-}
-
-/** What one bar is everywhere else, where the day view is the day itself. */
-export function timeUnitFor(view: GraphView): string {
-  return view === 'year' ? 'month' : 'day';
-}
-
-/** The span a chart covers, for a sentence rather than a switch label. */
-export function periodWord(view: GraphView): string {
-  return view === 'day' ? 'day' : view;
-}
-
-/**
- * "Totals · 7 days" — what the goals underneath are the sum of.
- *
- * A week's goal is seven daily goals added together, so it is seven times the
- * number set in Settings. Said on the card, that is obvious; unsaid, it looks
- * like the goal has been multiplied by mistake.
- */
-export function totalsLabel(days: number): string {
-  return days > 1 ? `Totals · ${days} days` : 'Totals';
-}
+/*
+  How a chart is worded — "Hours per day", "Totals · 7 days", what a unit's
+  chart is called — is the dictionary's: see `graphs` in `src/i18n`. Each
+  of those is a whole phrase there, because French does not build them from
+  the same pieces in the same order.
+*/
 
 /**
  * A chart's title, and one line saying what it is a chart *of*.

@@ -6,7 +6,7 @@ import { DetailHero } from '../layout/detail-hero';
 import { EmptyState } from '../ui/empty-state';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
-import { formatCount } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
@@ -41,6 +41,8 @@ interface Props {
  */
 export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.detail;
 
   const carried = food
     ? fields.filter((field) => food.per100g[field.id] !== undefined)
@@ -50,15 +52,15 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
     <SheetFrame
       visible={visible}
       // The name is a hero in the body, not chrome. See `DetailHero`.
-      title="Food"
-      subtitle="per 100 g"
+      title={words.title}
+      subtitle={t.food.perHundred}
       onClose={onClose}
       action={
         <Pressable
           onPress={onEdit}
           style={styles.headAction}
           accessibilityRole="button"
-          accessibilityLabel={food ? `Edit ${food.name}` : 'Edit food'}
+          accessibilityLabel={food ? t.food.edit(food.name) : words.editFood}
         >
           <PencilSimpleIcon size={17} color={colors.accent} />
         </Pressable>
@@ -75,12 +77,12 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
               </View>
             )}
             <View style={styles.heroText}>
-              <DetailHero name={food.name} meta={food.note ?? 'Values per 100 g'} />
+              <DetailHero name={food.name} meta={food.note ?? words.valuesPerHundred} />
             </View>
           </View>
 
           <SectionDivider
-            label="Per 100 g"
+            label={t.food.perHundredTitle}
             icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
             value={carried.length > 0 ? String(carried.length) : undefined}
           />
@@ -89,8 +91,8 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
             <Card>
               <EmptyState
                 icon={<ForkKnifeIcon size={26} color={colors.textFaint} />}
-                title="No values yet"
-                hint="Tap the pencil above to add what is on the label."
+                title={words.noValues}
+                hint={words.noValuesHint}
               />
             </Card>
           ) : (
@@ -103,7 +105,7 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
                   <View style={[styles.dot, { backgroundColor: field.color }]} />
                   <Text style={styles.name}>{field.name}</Text>
                   <Text style={styles.value}>
-                    {formatCount(food.per100g[field.id])}
+                    {t.format.count(food.per100g[field.id])}
                   </Text>
                   <Text style={styles.unit}>{field.unit}</Text>
                 </View>
@@ -111,10 +113,7 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
             </View>
           )}
 
-          <Text style={styles.note}>
-            Stored per 100 g, the way a label is written. Logging a portion needs
-            only its weight — the arithmetic happens on read.
-          </Text>
+          <Text style={styles.note}>{words.note}</Text>
         </>
       ) : null}
     </SheetFrame>

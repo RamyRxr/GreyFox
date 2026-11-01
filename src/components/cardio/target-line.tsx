@@ -1,26 +1,27 @@
 import { Text, View } from 'react-native';
 
 import { ProgressBar } from '../ui/progress-bar';
-import { formatClock, formatKcal, formatKm, type CardioTarget, type TargetProgress } from '@/lib';
+import { useStrings, type Strings } from '@/i18n';
+import { formatClock, type CardioTarget, type TargetProgress } from '@/lib';
 import { makeStyles, typography } from '@/theme';
 
 /** A target in its own unit: "5.00 km", "300 kcal", "00:45:00". */
-function formatTargetAmount(target: CardioTarget, amount: number): string {
+function formatTargetAmount(t: Strings, target: CardioTarget, amount: number): string {
   switch (target.kind) {
-    case 'distance': return formatKm(amount);
-    case 'calories': return formatKcal(amount);
+    case 'distance': return t.format.km(amount);
+    case 'calories': return t.format.kcal(amount);
     case 'duration': return formatClock(amount);
     case 'none': return '';
   }
 }
 
-/** "Target · 5.00 km", or "No target". */
-export function describeTarget(target: CardioTarget): string {
+/** "Target · 5.00 km", or "No target" — in the words it is given. */
+export function describeTarget(t: Strings, target: CardioTarget): string {
   switch (target.kind) {
-    case 'distance': return `Target · ${formatKm(target.metres)}`;
-    case 'calories': return `Target · ${formatKcal(target.kcal)}`;
-    case 'duration': return `Target · ${formatClock(target.seconds)}`;
-    case 'none': return 'No target';
+    case 'distance': return t.cardio.target.line(t.format.km(target.metres));
+    case 'calories': return t.cardio.target.line(t.format.kcal(target.kcal));
+    case 'duration': return t.cardio.target.line(formatClock(target.seconds));
+    case 'none': return t.cardio.noTarget;
   }
 }
 
@@ -39,10 +40,11 @@ interface Props {
  */
 export function TargetLine({ target, progress }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   const text = progress.reached
-    ? `Target reached · +${formatTargetAmount(target, progress.over)}`
-    : `${formatTargetAmount(target, progress.remaining)} left`;
+    ? t.cardio.target.reached(formatTargetAmount(t, target, progress.over))
+    : t.cardio.target.left(formatTargetAmount(t, target, progress.remaining));
 
   return (
     <View

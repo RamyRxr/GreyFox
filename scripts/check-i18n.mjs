@@ -20,12 +20,8 @@
  * A string counts only if it has letters left once units and names are taken
  * out (kg, km, kcal, GreyFox…). A line that is genuinely not for people —
  * an error no user sees — is skipped with `// i18n-ignore` on it or above it.
- *
- * Files still waiting for their page are listed in `scripts/i18n-pending.txt`
- * and skipped. The list only shrinks: a listed file with nothing left to
- * translate fails the check until it is taken off.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -33,8 +29,6 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
-
-const PENDING_FILE = join(ROOT, 'scripts', 'i18n-pending.txt');
 
 /** Not screens: the dictionaries themselves, pure logic with English defaults, tests, generated data. */
 const SKIP = [
@@ -162,50 +156,22 @@ function check(path) {
   return findings;
 }
 
-const pending = existsSync(PENDING_FILE)
-  ? readFileSync(PENDING_FILE, 'utf8').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
-  : [];
-
 const files = sourceFiles(join(ROOT, 'src'))
   .map(posix)
   .filter((path) => !SKIP.some((skip) => path.includes(skip)));
 
-const failures = [];
-const finished = [];
-let waiting = 0;
-for (const path of files) {
-  const findings = check(join(ROOT, path));
-  if (pending.includes(path)) {
-    if (findings.length === 0) finished.push(path);
-    else waiting += 1;
-    continue;
-  }
-  failures.push(...findings);
-}
-const missing = pending.filter((path) => !files.includes(path));
-
 if (process.argv.includes('--list')) {
-  // Every file that still has English in it, pending or not — used to build the list.
+  // Every file that still has English in it.
   for (const path of files) if (check(join(ROOT, path)).length > 0) console.log(path);
   process.exit(0);
 }
 
+const failures = files.flatMap((path) => check(join(ROOT, path)));
 if (failures.length > 0) {
-  console.error(`${failures.length} English string(s) outside src/i18n:\n`);
+  console.error(`${failures.length} English string(s) outside src/i18n:
+`);
   for (const failure of failures) console.error(`  ${failure}`);
+  process.exit(1);
 }
-if (finished.length > 0) {
-  console.error('\nTranslated — take these off scripts/i18n-pending.txt:');
-  for (const path of finished) console.error(`  ${path}`);
-}
-if (missing.length > 0) {
-  console.error('\nListed in scripts/i18n-pending.txt but no longer there:');
-  for (const path of missing) console.error(`  ${path}`);
-}
-if (failures.length + finished.length + missing.length > 0) process.exit(1);
 
-console.log(
-  waiting === 0
-    ? 'Every screen speaks through src/i18n.'
-    : `Translated files are clean. ${waiting} file(s) still waiting for their page in scripts/i18n-pending.txt.`,
-);
+console.log('Every screen speaks through src/i18n.');

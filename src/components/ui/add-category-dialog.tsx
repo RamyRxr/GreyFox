@@ -5,6 +5,7 @@ import { WindowFrame } from '../layout/window-frame';
 import { Button } from './button';
 import { ColorHoneycomb } from './color-honeycomb';
 import { HOURS_IN_DAY, parseSubmittedNumber, round1, unsignedText } from '@/lib';
+import { useStrings } from '@/i18n';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -25,6 +26,8 @@ interface Props {
 
 export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.ui.newCategory;
 
   const [name, setName] = useState('');
   // Typed as string, not inferred: `categoryColors` is a const tuple, so the
@@ -71,24 +74,24 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
 
   let budgetNote: string;
   if (overBudget) {
-    budgetNote = `Too much — targets across every category can add up to ${HOURS_IN_DAY} h, so this one can go up to ${limit} h.`;
+    budgetNote = words.overBudget(HOURS_IN_DAY, limit);
   } else if (limit <= 0) {
-    budgetNote = `Your other targets already fill all ${HOURS_IN_DAY} h. Leave this blank, or lower another target first.`;
+    budgetNote = words.full(HOURS_IN_DAY);
   } else {
-    budgetNote = `Applies from today. Up to ${limit} h of the day is still free to aim at.`;
+    budgetNote = words.free(limit);
   }
 
   return (
     <WindowFrame
       visible={visible}
-      title="New hours category"
-      subtitle="Give it a name and choose its color"
+      title={words.title}
+      subtitle={words.subtitle}
       onClose={onCancel}
       footer={
         <>
-          <Button variant="secondary" label="Cancel" onPress={onCancel} style={styles.action} />
+          <Button variant="secondary" label={t.common.cancel} onPress={onCancel} style={styles.action} />
           <Button
-            label="Create"
+            label={t.common.create}
             onPress={handleSubmit}
             style={[styles.action, !canSubmit && styles.disabled]}
           />
@@ -97,23 +100,23 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
     >
       {/* Name Input */}
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Category name</Text>
+        <Text style={styles.sectionLabel}>{words.name}</Text>
         <View style={styles.inputBox}>
           <TextInput
             style={styles.input}
             value={name}
             onChangeText={setName}
-            placeholder="Reading, Sleep, Work…"
+            placeholder={words.placeholder}
             placeholderTextColor={colors.textFaint}
             returnKeyType="next"
-            accessibilityLabel="Category name"
+            accessibilityLabel={words.name}
           />
         </View>
       </View>
 
       {/* Color Selector */}
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Color</Text>
+        <Text style={styles.sectionLabel}>{t.ui.color.title}</Text>
         <View style={styles.colorPreview}>
           <View style={[styles.colorDot, { backgroundColor: color }]} />
           <Text style={styles.colorName}>
@@ -126,8 +129,8 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
       {/* Target Hours (Optional) */}
       <View style={styles.section}>
         <View style={styles.labelRow}>
-          <Text style={styles.sectionLabel}>Daily target</Text>
-          <Text style={styles.optional}>(optional)</Text>
+          <Text style={styles.sectionLabel}>{words.target}</Text>
+          <Text style={styles.optional}>{words.optional}</Text>
         </View>
         <View style={[styles.inputBox, overBudget && styles.inputBoxOver]}>
           <TextInput
@@ -138,7 +141,7 @@ export function AddCategoryDialog({ visible, onCancel, onSubmit, maxTarget }: Pr
             placeholderTextColor={colors.textFaint}
             keyboardType="decimal-pad"
             returnKeyType="done"
-            accessibilityLabel="Daily target hours"
+            accessibilityLabel={words.targetHours}
             accessibilityHint={budgetNote}
           />
           <Text style={styles.inputUnit}>h</Text>

@@ -5,6 +5,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { Day, DayState } from '@/features/days';
+import { useStrings, type Strings } from '@/i18n';
 import { dayNumber, todayKey } from '@/lib';
 import { colors, makeStyles, springs, typography } from '@/theme';
 
@@ -30,7 +31,10 @@ interface CircleProps {
    * passes a shoe. Omit for none — the gold ring alone still says it.
    */
   mark?: ReactNode;
-  /** What a lit day means, for the screen reader: "logged", "cardio session". */
+  /**
+   * What a lit day means, for the screen reader: "logged", "cardio session".
+   * "logged", in the app's language, when not given.
+   */
   litLabel?: string;
 }
 
@@ -53,9 +57,10 @@ interface CircleProps {
  * animations the last time the palette moved — see the note on the theme.
  */
 export function DayCircle({
-  day, initial, selected, interactive, onPress, mark, litLabel = 'logged',
+  day, initial, selected, interactive, onPress, mark, litLabel,
 }: CircleProps) {
   const styles = useWeekStripStyles();
+  const words = useStrings().today.strip;
 
   const logged = day.state === 'completed';
   const isToday = day.date === todayKey();
@@ -110,7 +115,7 @@ export function DayCircle({
       onPressOut={() => { press.value = withSpring(0, springs.lively); }}
       style={styles.cell}
       accessibilityRole="button"
-      accessibilityLabel={`${day.date}, ${describe(day.state, isToday, litLabel)}`}
+      accessibilityLabel={`${day.date}, ${describe(words, day.state, isToday, litLabel ?? words.logged)}`}
       accessibilityState={{ disabled: !interactive, selected }}
     >
       <Text style={[styles.initial, future && styles.dim]}>{initial}</Text>
@@ -136,13 +141,17 @@ export function DayCircle({
   );
 }
 
-function describe(state: DayState, isToday: boolean, litLabel: string): string {
-  const today = isToday ? 'today, ' : '';
+function describe(
+  words: Strings['today']['strip'],
+  state: DayState,
+  isToday: boolean,
+  litLabel: string,
+): string {
   switch (state) {
-    case 'completed': return `${today}${litLabel}`;
-    case 'today-empty': return 'today, nothing logged yet';
-    case 'past-empty': return `${today}nothing logged`;
-    case 'future': return 'in the future';
+    case 'completed': return words.completed(isToday, litLabel);
+    case 'today-empty': return words.todayEmpty;
+    case 'past-empty': return words.pastEmpty(isToday);
+    case 'future': return words.future;
   }
 }
 

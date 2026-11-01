@@ -16,9 +16,8 @@ import {
   measurementBasis, summariseEntry, useExercises, useMeasurementOptions, useWorkout,
 } from '@/features/gym';
 import { useWeightTrend } from '@/features/body';
-import {
-  formatCount, formatDayLabel, formatDuration, formatKg, formatKm, isDateKey, todayKey,
-} from '@/lib';
+import { useStrings } from '@/i18n';
+import { isDateKey, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -35,6 +34,8 @@ import type { DateKey } from '@/types';
  */
 export default function DayDetailsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.graphs.day;
 
   const router = useRouter();
   const params = useLocalSearchParams<{ date: string }>();
@@ -59,6 +60,7 @@ export default function DayDetailsScreen() {
       summary: summariseEntry(
         entry,
         measurementBasis(measurements, byId.get(entry.exerciseId)?.measurementKind ?? ""),
+        t,
       ),
     }))
     .filter((row) => row.summary !== null);
@@ -89,7 +91,7 @@ export default function DayDetailsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Home · day" title="Day details" />
+      <ScreenHeader variant="page" subtitle={words.subtitle} title={words.title} />
 
       <DayStrip selected={date} onSelectDay={setDate} />
 
@@ -101,16 +103,16 @@ export default function DayDetailsScreen() {
       {weight.current !== null ? (
         <>
           <SectionDivider
-            label="Body"
+            label={words.body}
             icon={<ScalesIcon size={13} color={colors.textSecondary} />}
           />
           <Card>
             <View style={styles.weight}>
-              <Text style={styles.weightValue}>{formatKg(weight.current)}</Text>
+              <Text style={styles.weightValue}>{t.format.kg(weight.current)}</Text>
               <Text style={styles.weightNote}>
                 {weighedOnThisDay
-                  ? 'weighed on this day'
-                  : `still in force from ${formatDayLabel(weight.setOn!)}`}
+                  ? words.weighedToday
+                  : words.stillInForce(t.dates.dayLabel(weight.setOn!))}
               </Text>
             </View>
           </Card>
@@ -120,8 +122,8 @@ export default function DayDetailsScreen() {
       {empty ? (
         <Card>
           <EmptyState
-            title="Nothing logged on this day"
-            hint={isToday ? 'Log something from Today.' : 'Open it in Today to fill it in.'}
+            title={words.empty}
+            hint={isToday ? words.emptyToday : words.emptyPast}
           />
         </Card>
       ) : null}
@@ -129,12 +131,12 @@ export default function DayDetailsScreen() {
       {hasHours ? (
         <>
         <SectionDivider
-          label="Hours"
+          label={words.hours}
           icon={<ClockIcon size={13} color={colors.textSecondary} />}
         />
         <Card>
           {/* The rule above already says "Hours"; this says how many. */}
-          <CardLabel>{totalHours.toFixed(1)} h logged</CardLabel>
+          <CardLabel>{words.hoursLogged(totalHours)}</CardLabel>
           {categories.map((category) => {
             const hours = hourEntries[category.id];
             if (hours === undefined) return null;
@@ -142,7 +144,7 @@ export default function DayDetailsScreen() {
               <Row
                 key={category.id}
                 label={category.name}
-                value={`${hours.toFixed(1)} h`}
+                value={words.hoursValue(hours)}
                 icon={<View style={[styles.dot, { backgroundColor: category.color }]} />}
               />
             );
@@ -154,7 +156,7 @@ export default function DayDetailsScreen() {
       {hasNutrition ? (
         <>
         <SectionDivider
-          label="Nutrition"
+          label={words.nutrition}
           icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
         />
         <Card>
@@ -165,12 +167,12 @@ export default function DayDetailsScreen() {
               <Row
                 key={field.id}
                 label={field.name}
-                value={`${formatCount(value, 0)} ${field.unit}`}
+                value={`${t.format.count(value, 0)} ${field.unit}`}
               />
             );
           })}
           {meals.map((meal) => (
-            <Row key={meal.id} label={meal.description} sub="meal" />
+            <Row key={meal.id} label={meal.description} sub={words.meal} />
           ))}
         </Card>
         </>
@@ -179,15 +181,15 @@ export default function DayDetailsScreen() {
       {isToday && loggedExercises.length > 0 ? (
         <>
         <SectionDivider
-          label="Gym"
+          label={words.gym}
           icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         />
         <Card>
-          <CardLabel>{workout.templateName ?? 'Workout'}</CardLabel>
+          <CardLabel>{workout.templateName ?? words.workout}</CardLabel>
           {loggedExercises.map(({ entry, summary }) => (
             <Row
               key={entry.exerciseId}
-              label={byId.get(entry.exerciseId)?.name ?? 'Exercise'}
+              label={byId.get(entry.exerciseId)?.name ?? words.exercise}
               sub={summary ?? undefined}
             />
           ))}
@@ -198,16 +200,16 @@ export default function DayDetailsScreen() {
       {sessions.length > 0 ? (
         <>
         <SectionDivider
-          label="Cardio"
+          label={words.cardio}
           icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
         />
         <Card>
           {sessions.map((session) => (
             <Row
               key={session.id}
-              label={session.title ?? 'Session'}
-              sub={formatDuration(session.durationSeconds)}
-              value={formatKm(session.distanceM)}
+              label={session.title ?? words.session}
+              sub={t.format.duration(session.durationSeconds)}
+              value={t.format.km(session.distanceM)}
             />
           ))}
         </Card>
@@ -215,23 +217,20 @@ export default function DayDetailsScreen() {
       ) : null}
 
       <SectionDivider
-        label="Corrections"
+        label={words.corrections}
         icon={<PencilSimpleIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <Row
-          label="Edit this day"
-          sub="Add or fix hours and nutrition"
+          label={words.edit}
+          sub={words.editSub}
           icon={<PencilSimpleIcon size={17} color={colors.accent} />}
           onPress={() => router.push({ pathname: '/today', params: { date } })}
         />
       </Card>
 
-      <Text style={styles.hint}>
-        Tap a circle above to jump to another day, or the arrows to step one at
-        a time.
-      </Text>
+      <Text style={styles.hint}>{words.hint}</Text>
     </Screen>
   );
 }

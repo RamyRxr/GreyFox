@@ -9,6 +9,7 @@ import { useKeyboardHeight } from './keyboard-lift';
 import { SheetFrame } from './sheet-frame';
 import { WindowFrame } from './window-frame';
 import { matchesQuery, rankMatches } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, spacing, typography } from '@/theme';
 
 interface Props<T> {
@@ -166,11 +167,15 @@ interface Props<T> {
  */
 export function BrowseSheet<T>({
   visible, title, onClose, items, keyOf, nameText, searchText, renderItem, footer,
-  placeholder = 'Search', emptyHint = 'Nothing matches that.', emptyIcon, action, filter,
-  resetKey, onNew, newLabel = 'Create a new one', window: asWindow, size = 'fit', subtitle,
+  placeholder: placeholderProp, emptyHint: emptyHintProp, emptyIcon, action, filter,
+  resetKey, onNew, newLabel: newLabelProp, window: asWindow, size = 'fit', subtitle,
   headActions, overlay, virtualized, extraData,
 }: Props<T>) {
   const styles = useStyles();
+  const t = useStrings();
+  const placeholder = placeholderProp ?? t.common.search;
+  const emptyHint = emptyHintProp ?? t.ui.browse.nothingMatches;
+  const newLabel = newLabelProp ?? t.ui.browse.createNew;
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
 
@@ -222,9 +227,7 @@ export function BrowseSheet<T>({
   );
 
   const widenedNote = widened ? (
-    <Text style={styles.widened}>
-      No name matches “{query.trim()}”. Showing what contains it instead.
-    </Text>
+    <Text style={styles.widened}>{t.ui.browse.widened(query.trim())}</Text>
   ) : null;
 
   const emptyNote = (

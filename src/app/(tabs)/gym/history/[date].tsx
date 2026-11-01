@@ -14,7 +14,8 @@ import {
   mediaSource, useExerciseThumbnails, useLoadResolver, useSessionVolume,
   useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
-import { countSets, formatKg, groupSets, plural, relativeDay } from '@/lib';
+import { useStrings } from '@/i18n';
+import { countSets, groupSets } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -27,6 +28,8 @@ import { colors, makeStyles, typography } from '@/theme';
  */
 export default function WorkoutSessionScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym;
 
   const router = useRouter();
   const params = useLocalSearchParams<{ date: string }>();
@@ -58,11 +61,11 @@ export default function WorkoutSessionScreen() {
   if (!session) {
     return (
       <Screen>
-        <ScreenHeader variant="page" title="Session" subtitle="Workout log" />
+        <ScreenHeader variant="page" title={words.session.title} subtitle={words.workoutLog} />
         <Card>
           <EmptyState
-            title="Session not found"
-            hint="It may have been cleared when the app restarted."
+            title={words.session.notFound}
+            hint={words.session.notFoundHint}
           />
         </Card>
       </Screen>
@@ -102,8 +105,8 @@ export default function WorkoutSessionScreen() {
   const saveAsTemplate = () => {
     if (savedAs || shape.length === 0) return;
     saveTemplate(null, {
-      name: session.templateName ?? `Session ${session.date}`,
-      description: `Saved from the session on ${session.date}.`,
+      name: session.templateName ?? words.session.savedName(session.date),
+      description: words.session.savedDescription(session.date),
       restSeconds: null,
       plannedMinutes: session.minutes,
       exerciseIds: shape,
@@ -129,8 +132,8 @@ export default function WorkoutSessionScreen() {
       */}
       <ScreenHeader
         variant="page"
-        title="Session"
-        subtitle="Workout log"
+        title={words.session.title}
+        subtitle={words.workoutLog}
         control={
           <Pressable
             style={[styles.save, savedAs && styles.saveOn]}
@@ -140,8 +143,8 @@ export default function WorkoutSessionScreen() {
             accessibilityState={{ disabled: savedAs !== null }}
             accessibilityLabel={
               savedAs
-                ? `Already saved as the template "${savedAs.name}"`
-                : 'Save this session as a template'
+                ? words.session.alreadySaved(savedAs.name)
+                : words.session.saveAsTemplate
             }
           >
             <FloppyDiskIcon
@@ -154,8 +157,8 @@ export default function WorkoutSessionScreen() {
       />
 
       <DetailHero
-        name={session.templateName ?? 'Workout'}
-        meta={`${session.date} · ${relativeDay(session.date)}`}
+        name={session.templateName ?? words.workout}
+        meta={`${session.date} · ${t.dates.relativeDay(session.date)}`}
       />
 
       <View style={styles.stepper}>
@@ -163,27 +166,27 @@ export default function WorkoutSessionScreen() {
           direction={-1}
           disabled={!hasOlder}
           onPress={() => setIndex((current) => current + 1)}
-          label="Older session"
+          label={words.session.older}
         />
         <Text style={styles.stepperLabel}>
-          Session {history.length - index} of {history.length}
+          {words.session.position(history.length - index, history.length)}
         </Text>
         <StepButton
           direction={1}
           disabled={!hasNewer}
           onPress={() => setIndex((current) => current - 1)}
-          label="Newer session"
+          label={words.session.newer}
         />
       </View>
 
       <StatRow>
-        <StatTile value={`${session.minutes} min`} label="time" accent />
-        <StatTile value={String(sets)} label={plural(sets, 'set')} />
-        <StatTile value={formatKg(volume)} label="volume" />
+        <StatTile value={`${session.minutes} min`} label={words.time} accent />
+        <StatTile value={String(sets)} label={words.setUnit(sets)} />
+        <StatTile value={t.format.kg(volume)} label={words.volume} />
       </StatRow>
 
       <SectionDivider
-        label="Exercises"
+        label={words.exercises}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         value={String(session.entries.length)}
       />
@@ -218,7 +221,7 @@ export default function WorkoutSessionScreen() {
               <View style={styles.rowText}>
                 <View style={styles.rowHead}>
                   <Text style={styles.rowName} numberOfLines={1}>{entry.name}</Text>
-                  {topSet === best && best > 0 ? <Badge label="Top set" /> : null}
+                  {topSet === best && best > 0 ? <Badge label={words.session.topSet} /> : null}
                 </View>
 
                 <View style={styles.sets}>
@@ -242,7 +245,7 @@ export default function WorkoutSessionScreen() {
                             weight log exists for. See `loadKg`.
                           */}
                           <Text style={styles.setWeight}>
-                            {load(entry.exerciseId, session.date, part)}
+                            {t.format.count(load(entry.exerciseId, session.date, part))}
                           </Text>
                         </Fragment>
                       ))}
@@ -259,9 +262,9 @@ export default function WorkoutSessionScreen() {
                 onPress={() => router.push(`/gym/exercise/${entry.exerciseId}`)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel={`See details for ${entry.name}`}
+                accessibilityLabel={words.seeDetailsFor(entry.name)}
               >
-                <Text style={styles.openLabel}>Details</Text>
+                <Text style={styles.openLabel}>{words.details}</Text>
                 <CaretRightIcon size={13} color={colors.accent} />
               </Pressable>
             </View>
@@ -269,9 +272,7 @@ export default function WorkoutSessionScreen() {
         );
       })}
 
-      <Text style={styles.hint}>
-        Use the arrows above to step through previous sessions.
-      </Text>
+      <Text style={styles.hint}>{words.session.stepHint}</Text>
     </Screen>
   );
 }

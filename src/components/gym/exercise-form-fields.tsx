@@ -12,6 +12,7 @@ import { Field } from '../ui/field';
 import { MediaManager } from './media-manager';
 import { SectionDivider } from '../layout/section-divider';
 import { TextField } from '../ui/text-field';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type {
   DraftMedia, Exercise, MeasurementKind, MeasurementOption, MuscleGroup,
@@ -38,23 +39,7 @@ function hostOf(link: string): string {
  * which is what makes volume mean anything: eight reps at 100 is eight
  * hundred kilos on a barbell and considerably more on a weighted dip.
  */
-const BASES: { basis: MeasurementKind; label: string; hint: string }[] = [
-  {
-    basis: 'weight_reps',
-    label: 'The weight is the whole load',
-    hint: 'A barbell, dumbbells, a machine stack. Type 80 and 80 kg moved.',
-  },
-  {
-    basis: 'bodyweight',
-    label: 'There is no weight to type',
-    hint: 'Push-ups, pull-ups, sit-ups. You log reps, and the load is you.',
-  },
-  {
-    basis: 'bodyweight_plus',
-    label: 'The weight is added on top of you',
-    hint: 'Weighted dips, a belt on pull-ups. Type 20 and it means you plus 20.',
-  },
-];
+const BASES: readonly MeasurementKind[] = ['weight_reps', 'bodyweight', 'bodyweight_plus'];
 
 interface Props {
   form: ExerciseForm;
@@ -90,6 +75,8 @@ export function ExerciseFormFields({
   media, onAddMedia, onRemoveMedia,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.form;
 
   const {
     name, setName, groupId, setGroupId, equipment, setEquipment,
@@ -147,22 +134,18 @@ export function ExerciseFormFields({
 
   return (
     <>
-      <Panel label="Identity" title="What is it called?" icon={<BarbellIcon size={13} color={colors.textSecondary} />}>
-        <Field label="Name" value={name} onChangeText={setName} placeholder="Weighted Dips" />
+      <Panel label={words.identity} title={words.identityTitle} icon={<BarbellIcon size={13} color={colors.textSecondary} />}>
+        <Field label={t.gym.name} value={name} onChangeText={setName} placeholder={words.namePlaceholder} />
         <Field
-          label="Equipment"
+          label={words.equipment}
           value={equipment}
           onChangeText={setEquipment}
-          placeholder="Bodyweight + belt"
+          placeholder={words.equipmentPlaceholder}
         />
-        <Text style={styles.hint}>
-          Equipment shows under the name everywhere the exercise appears, so
-          write what you actually reach for — EZ bar, cable at the mid pulley,
-          the leg press by the window.
-        </Text>
+        <Text style={styles.hint}>{words.equipmentHint}</Text>
       </Panel>
 
-      <Panel label="Group" title="Which muscle group?" icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}>
+      <Panel label={words.group} title={words.groupTitle} icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}>
         <ChipRow>
           {groups.map((group) => (
             <Chip
@@ -177,7 +160,7 @@ export function ExerciseFormFields({
             group you have not created yet is discovered exactly here — while
             filing an exercise that belongs to it.
           */}
-          <Chip label="+ New group" onPress={() => setAddingGroup(true)} />
+          <Chip label={words.newGroup} onPress={() => setAddingGroup(true)} />
         </ChipRow>
 
         {addingGroup ? (
@@ -187,25 +170,25 @@ export function ExerciseFormFields({
             exiting={FadeOut.duration(120)}
           >
             <Field
-              label="Group name"
+              label={words.groupName}
               value={groupName}
               onChangeText={setGroupName}
-              placeholder="Calves"
+              placeholder={words.groupPlaceholder}
             />
             <View style={styles.inlineActions}>
               <Button
                 variant="secondary"
-                label="Cancel"
+                label={t.common.cancel}
                 onPress={() => { setGroupName(''); setAddingGroup(false); }}
                 style={styles.action}
               />
-              <Button label="Add group" onPress={commitGroup} style={styles.action} />
+              <Button label={words.addGroup} onPress={commitGroup} style={styles.action} />
             </View>
           </Animated.View>
         ) : null}
       </Panel>
 
-      <Panel label="Measurement" title="How is a set measured?" icon={<RulerIcon size={13} color={colors.textSecondary} />}>
+      <Panel label={words.measurement} title={words.measurementTitle} icon={<RulerIcon size={13} color={colors.textSecondary} />}>
         <Animated.View style={styles.measurements} layout={LinearTransition.springify()}>
           {measurementOptions.map((option) => {
             const selected = option.id === measurementKind;
@@ -228,7 +211,7 @@ export function ExerciseFormFields({
                 {/* Custom options say so, so the seeded three stay recognisable. */}
                 {!option.builtIn ? (
                   <View style={styles.customTag}>
-                    <Text style={styles.customTagText}>yours</Text>
+                    <Text style={styles.customTagText}>{words.yours}</Text>
                   </View>
                 ) : null}
               </Pressable>
@@ -243,26 +226,27 @@ export function ExerciseFormFields({
             exiting={FadeOut.duration(120)}
           >
             <Field
-              label="Name"
+              label={t.gym.name}
               value={measureName}
               onChangeText={setMeasureName}
-              placeholder="Bodyweight + kg"
+              placeholder={words.measureNamePlaceholder}
             />
             <Field
-              label="Explanation"
+              label={words.explanation}
               value={measureHint}
               onChangeText={setMeasureHint}
-              placeholder="Weighted dips or pull-ups"
+              placeholder={words.explanationPlaceholder}
             />
 
-            <Text style={styles.inlineLabel}>WHEN YOU LOG A SET, WHAT IS THE NUMBER?</Text>
+            <Text style={styles.inlineLabel}>{words.basisQuestion}</Text>
             <View style={styles.bases}>
-              {BASES.map((option) => {
-                const on = option.basis === measureBasis;
+              {BASES.map((basis) => {
+                const on = basis === measureBasis;
+                const option = words.bases[basis];
                 return (
                   <Pressable
-                    key={option.basis}
-                    onPress={() => setMeasureBasis(option.basis)}
+                    key={basis}
+                    onPress={() => setMeasureBasis(basis)}
                     style={[styles.basis, on && styles.basisOn]}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
@@ -275,44 +259,35 @@ export function ExerciseFormFields({
                 );
               })}
             </View>
-            <Text style={styles.hint}>
-              This is the arithmetic, not the wording. Volume is reps times the
-              load, so the app has to know whether the load is what you typed,
-              what you weigh, or both added together. Get it wrong and the
-              number is wrong for months with nothing to point at — the two
-              bodyweight answers use the weight you record on the Today screen.
-            </Text>
+            <Text style={styles.hint}>{words.basisNote}</Text>
 
             <View style={styles.inlineActions}>
               <Button
                 variant="secondary"
-                label="Cancel"
+                label={t.common.cancel}
                 onPress={() => { setMeasureName(''); setAddingMeasure(false); }}
                 style={styles.action}
               />
-              <Button label="Add it" onPress={commitMeasure} style={styles.action} />
+              <Button label={words.addIt} onPress={commitMeasure} style={styles.action} />
             </View>
           </Animated.View>
         ) : (
-          <AddButton label="Add your own" onPress={() => setAddingMeasure(true)} />
+          <AddButton label={words.addYourOwn} onPress={() => setAddingMeasure(true)} />
         )}
       </Panel>
 
-      <Panel label="Technique" title="How do you do it?" icon={<ReadCvLogoIcon size={13} color={colors.textSecondary} />}>
+      <Panel label={words.technique} title={words.techniqueTitle} icon={<ReadCvLogoIcon size={13} color={colors.textSecondary} />}>
         <Field
-          label="Description"
+          label={words.description}
           multiline
           value={description}
           onChangeText={setDescription}
-          placeholder="Lean forward, elbows ~45°, full depth."
+          placeholder={words.descriptionPlaceholder}
         />
-        <Text style={styles.hint}>
-          Form cues are the thing you forget between sessions. This shows on the
-          exercise page and beside you while you log a set.
-        </Text>
+        <Text style={styles.hint}>{words.descriptionHint}</Text>
       </Panel>
 
-      <Panel label="Links" title="Where to watch it" icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}>
+      <Panel label={words.links} title={words.linksTitle} icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}>
         {links.length > 0 ? (
           <Animated.View style={styles.links} layout={LinearTransition.springify()}>
             {links.map((link) => (
@@ -341,7 +316,7 @@ export function ExerciseFormFields({
                   hitSlop={10}
                   style={styles.linkRemove}
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${link}`}
+                  accessibilityLabel={words.removeLink(link)}
                 >
                   <XIcon size={12} color={colors.warm} weight="bold" />
                 </Pressable>
@@ -357,35 +332,32 @@ export function ExerciseFormFields({
               style={styles.linkInput}
               value={draftLink}
               onChangeText={setDraftLink}
-              placeholder="youtube.com/watch?v=…"
+              placeholder={words.linkPlaceholder}
               placeholderTextColor={colors.textFaint}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
               returnKeyType="done"
               onSubmitEditing={addLink}
-              accessibilityLabel="New link"
+              accessibilityLabel={words.newLink}
             />
           </View>
           <Pressable
             onPress={addLink}
             style={[styles.linkButton, draftLink.trim().length === 0 && styles.linkButtonOff]}
             accessibilityRole="button"
-            accessibilityLabel="Add link"
+            accessibilityLabel={words.addLink}
           >
             <PlusIcon size={16} color={colors.onAccent} weight="bold" />
           </Pressable>
         </View>
 
-        <Text style={styles.hint}>
-          A demo video, a form check, an article — as many as you like. Tapping
-          one on the exercise page opens it in your browser.
-        </Text>
+        <Text style={styles.hint}>{words.linksHint}</Text>
       </Panel>
 
       <Panel
-        label="Media"
-        title="Photos & videos"
+        label={words.media}
+        title={words.photosVideos}
         icon={<ImagesIcon size={13} color={colors.textSecondary} />}
       >
         {/*
@@ -408,9 +380,7 @@ export function ExerciseFormFields({
           />
         </View>
         {exercise ? null : (
-          <Text style={styles.hint}>
-            These are attached the moment the exercise is saved.
-          </Text>
+          <Text style={styles.hint}>{words.mediaHint}</Text>
         )}
       </Panel>
     </>

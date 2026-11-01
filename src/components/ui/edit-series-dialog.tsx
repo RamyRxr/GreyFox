@@ -5,12 +5,13 @@ import { WindowFrame } from '../layout/window-frame';
 import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
   visible: boolean;
-  /** "Category" or "Value" — what the thing being edited is called. */
-  kind: string;
+  /** What is being edited — an hours category, or a nutrition value. */
+  kind: 'Category' | 'Value';
   initialName: string;
   initialColor: string;
   onCancel: () => void;
@@ -32,6 +33,8 @@ export function EditSeriesDialog({
   visible, kind, initialName, initialColor, onCancel, onSubmit,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.ui.editSeries;
 
   /*
     Seeded on mount, not synced by an effect. The caller keys this dialog on
@@ -46,14 +49,14 @@ export function EditSeriesDialog({
   return (
     <WindowFrame
       visible={visible}
-      title={`Edit ${kind.toLowerCase()}`}
-      subtitle="The colour marks its line and its target line alike"
+      title={words.title[kind]}
+      subtitle={words.subtitle}
       onClose={onCancel}
       footer={
         <>
-          <Button variant="secondary" label="Cancel" onPress={onCancel} style={styles.action} />
+          <Button variant="secondary" label={t.common.cancel} onPress={onCancel} style={styles.action} />
           <Button
-            label="Save"
+            label={t.common.save}
             onPress={() => canSubmit && onSubmit(name.trim(), color)}
             style={[styles.action, !canSubmit && styles.disabled]}
           />
@@ -61,22 +64,22 @@ export function EditSeriesDialog({
       }
     >
       <View style={styles.section}>
-        <Text style={styles.label}>Name</Text>
+        <Text style={styles.label}>{words.name}</Text>
         <View style={styles.inputBox}>
           <TextField
             style={styles.input}
             value={name}
             onChangeText={setName}
-            placeholder="Name"
+            placeholder={words.name}
             placeholderTextColor={colors.textFaint}
-            accessibilityLabel={`${kind} name`}
+            accessibilityLabel={words.nameOf[kind]}
           />
         </View>
       </View>
 
       <View style={styles.section}>
         <View style={styles.labelRow}>
-          <Text style={styles.label}>Colour</Text>
+          <Text style={styles.label}>{words.colour}</Text>
           <View style={styles.swatchRow}>
             <View style={[styles.swatch, { backgroundColor: color }]} />
             <Text style={styles.hex}>{color.toUpperCase()}</Text>

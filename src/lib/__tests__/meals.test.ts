@@ -1,6 +1,8 @@
+import { food as englishFood } from '@/i18n/en/food';
+import { food as frenchFood } from '@/i18n/fr/food';
 import type { SavedMeal } from '@/types';
 
-import { findMealClash, sameMealContents } from '../meals';
+import { describeMealClash, findMealClash, sameMealContents } from '../meals';
 
 const meal = (id: string, name: string, items: [string, number][]): SavedMeal => ({
   id,
@@ -116,5 +118,42 @@ describe('findMealClash', () => {
   test('still refuses an edited meal that collides with a different one', () => {
     expect(findMealClash(library, 'Chicken and rice', [{ foodId: 'oats', grams: 80 }], 'm2')?.reason)
       .toBe('name');
+  });
+});
+
+/*
+  What a refused save says, in each language.
+
+  The English must read exactly as it always has; the French must name the
+  meal it clashed with inside its own sentence, not tacked on in English order.
+*/
+describe('describeMealClash', () => {
+  const existing = meal('m1', 'Chicken and rice', [['rice', 100]]);
+
+  test('a name clash, in English, word for word as before', () => {
+    expect(describeMealClash({ reason: 'name', existing }, englishFood.clash)).toBe(
+      'You already have a saved meal called "Chicken and rice". Give this one a different name.',
+    );
+  });
+
+  test('a contents clash, in English, word for word as before', () => {
+    expect(describeMealClash({ reason: 'contents', existing }, englishFood.clash)).toBe(
+      'This is the same food and the same weights as "Chicken and rice", which is already saved. '
+        + 'Use that one instead.',
+    );
+  });
+
+  test('a name clash, in French, quotes the name with French guillemets', () => {
+    expect(describeMealClash({ reason: 'name', existing }, frenchFood.clash)).toBe(
+      'Vous avez déjà un repas enregistré nommé « Chicken and rice ». '
+        + 'Donnez un autre nom à celui-ci.',
+    );
+  });
+
+  test('a contents clash, in French', () => {
+    expect(describeMealClash({ reason: 'contents', existing }, frenchFood.clash)).toBe(
+      'Ce sont les mêmes aliments et les mêmes poids que « Chicken and rice », '
+        + 'déjà enregistré. Utilisez plutôt celui-là.',
+    );
   });
 });

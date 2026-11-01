@@ -12,9 +12,10 @@
  * and migrations silently do not run, which is the worst possible failure mode
  * for the one mechanism that protects existing data.
  *
- * `.md` goes the same way, for the privacy policy: `docs/privacy-policy.md`
- * is the one copy, and the app shows that very file rather than a second
- * version of it that would drift.
+ * `.md` goes the same way, for the privacy policy: the app shows
+ * `docs/privacy-policy.md` (and its French translation,
+ * `docs/privacy-policy.fr.md`) rather than a copy inside the code that would
+ * drift.
  */
 module.exports = function babel(api) {
   api.cache(true);

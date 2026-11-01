@@ -11,6 +11,8 @@ import { InProgressCard } from '@/components/cardio/in-progress-card';
 import { SessionCard } from '@/components/cardio/session-card';
 import { useCloseWindowsOnBlur, useWindowStack } from '@/components/cardio/window-stack';
 import { useActiveRecording, useCardioSessions, useCardioTypesById } from '@/features/cardio';
+import { useStrings } from '@/i18n';
+import { builtInName } from '@/i18n/built-in';
 import { todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -30,6 +32,8 @@ const HISTORY = 5;
  */
 export default function TodayCardioScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.today;
   const router = useRouter();
   const params = useLocalSearchParams<{ live?: string }>();
 
@@ -58,20 +62,18 @@ export default function TodayCardioScreen() {
   }, [params.live, hasActive, open, router]);
 
   const headline = active
-    ? 'Session in progress'
-    : doneToday.length > 0 ? 'Another one?' : 'Nothing started yet';
+    ? words.inProgress
+    : doneToday.length > 0 ? words.anotherOne : words.nothingStarted;
   const intro = active
-    ? 'Your session is still recording. Open it to pause, check your route, or finish.'
-    : doneToday.length > 0
-      ? 'Today is already logged below. Start another the same way and it files beside the first.'
-      : "Let's get today's cardio going. Pick how you're moving (a walk, a run, a trail or a ride), set a target if you want one, and press Start.";
+    ? words.introActive
+    : doneToday.length > 0 ? words.introDone : words.introEmpty;
 
   const openDetails = (sessionId: string) => windows.open({ kind: 'details', sessionId });
 
   return (
     <>
       <Screen>
-        <ScreenHeader variant="page" subtitle="Cardio" title="Today's workout" />
+        <ScreenHeader variant="page" subtitle={t.tabs.cardio} title={words.title} />
 
         <View style={styles.intro}>
           <View style={styles.introIcon}>
@@ -105,17 +107,20 @@ export default function TodayCardioScreen() {
               style={({ pressed }) => [styles.pick, pressed && styles.pressed]}
               onPress={() => windows.open(active ? { kind: 'live' } : { kind: 'start' })}
               accessibilityRole="button"
-              accessibilityLabel={active ? 'Back to your session' : 'Pick cardio workout type'}
+              accessibilityLabel={active ? words.backToSession : words.pick}
             >
               <View style={styles.pickIcon}>
                 <PlayIcon size={18} color={colors.accent} weight="fill" />
               </View>
               <View style={styles.pickText}>
                 <Text style={styles.pickTitle}>
-                  {active ? 'Back to your session' : 'Pick cardio workout type'}
+                  {active ? words.backToSession : words.pick}
                 </Text>
                 <Text style={styles.pickSub}>
-                  {active ? `${active.typeName} is still recording` : 'Walk, run, trail or ride'}
+                  {active
+                    // The recorder keeps the stored name; a built-in one is shown in the app's language.
+                    ? words.stillRecording(builtInName(t.language, 'cardioType', active.typeName))
+                    : words.pickHint}
                 </Text>
               </View>
               <CaretRightIcon size={15} color={colors.textFaint} />
@@ -124,11 +129,11 @@ export default function TodayCardioScreen() {
         </View>
 
         <SectionDivider
-          label="History"
+          label={words.history}
           icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
         />
         {history.length === 0 ? (
-          <Text style={styles.empty}>Earlier sessions will appear here.</Text>
+          <Text style={styles.empty}>{words.historyEmpty}</Text>
         ) : (
           <View style={styles.list}>
             {history.map((session) => {
@@ -150,9 +155,9 @@ export default function TodayCardioScreen() {
           onPress={() => router.navigate('/cardio')}
           style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel="See all sessions on the Cardio tab"
+          accessibilityLabel={words.seeAllLabel}
         >
-          <Text style={styles.seeAllLabel}>See all</Text>
+          <Text style={styles.seeAllLabel}>{words.seeAll}</Text>
           <CaretRightIcon size={13} color={colors.accent} weight="bold" />
         </Pressable>
       </Screen>

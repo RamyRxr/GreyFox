@@ -4,8 +4,9 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
 import { TextField } from '../ui/text-field';
+import { useStrings } from '@/i18n';
 import {
-  formatDayLabel, parseNumber, plural, weightMood, type BodyWeightLog, type WeightTrend,
+  parseNumber, weightMood, type BodyWeightLog, type WeightTrend,
 } from '@/lib';
 import { colors, dataPalette, makeStyles, typography } from '@/theme';
 
@@ -67,6 +68,8 @@ export function BodyWeightCard({
   trend, onChange, heightM, onChangeHeight, history, date, editing,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.today.body;
   const mood = weightMood(trend);
 
   /*
@@ -145,10 +148,10 @@ export function BodyWeightCard({
       <View style={styles.quote}>
         <Text style={styles.quoteText}>
           {mood === 'empty'
-            ? 'Add your weight and height, to start following your progress.'
+            ? words.empty
             : mood === 'fresh'
-              ? 'Nice, keep updating your weight value to get better tracking of your progress.'
-              : `Your last weight update was ${trend.daysSince} ${plural(trend.daysSince, 'day')} ago — enter the new one to notice the progress.`}
+              ? words.fresh
+              : words.ageing(trend.daysSince)}
         </Text>
       </View>
 
@@ -159,10 +162,10 @@ export function BodyWeightCard({
               stored={weightText}
               unit="KG"
               onCommit={onChange}
-              accessibilityLabel="Weight in kilograms"
+              accessibilityLabel={words.weightA11y}
             />
           ) : (
-            <Reading value={trend.current === null ? '--' : String(trend.current)} unit="KG" />
+            <Reading value={trend.current === null ? '--' : t.today.figure(trend.current)} unit="KG" />
           )}
 
           {/*
@@ -189,7 +192,7 @@ export function BodyWeightCard({
                 />
               </View>
               <Text style={styles.changeText}>
-                {change > 0 ? '+' : ''}{change} kg
+                {change > 0 ? '+' : ''}{t.format.number(change)} kg
               </Text>
             </View>
           ) : null}
@@ -203,7 +206,7 @@ export function BodyWeightCard({
               stored={heightCm}
               unit="CM"
               onCommit={(cm) => onChangeHeight(cm === null ? null : cm / 100)}
-              accessibilityLabel="Height in centimetres"
+              accessibilityLabel={words.heightA11y}
             />
           ) : (
             <Reading value={heightCm === '' ? '--' : heightCm} unit="CM" />
@@ -225,8 +228,8 @@ export function BodyWeightCard({
       {history.length > 0 ? (
         <View style={styles.history}>
           <View style={styles.historyHead}>
-            <Text style={styles.historyTitle}>Every weigh-in</Text>
-            <Text style={styles.historyCount}>{history.length} recorded</Text>
+            <Text style={styles.historyTitle}>{words.history}</Text>
+            <Text style={styles.historyCount}>{words.recorded(history.length)}</Text>
           </View>
 
           {[...history].reverse().slice(0, HISTORY_SHOWN).map((entry, index, shown) => {
@@ -240,9 +243,9 @@ export function BodyWeightCard({
                     entry.entryDate === date && styles.historyDateNow,
                   ]}
                 >
-                  {formatDayLabel(entry.entryDate)}
+                  {t.dates.dayLabel(entry.entryDate)}
                 </Text>
-                <Text style={styles.historyKg}>{entry.kg} kg</Text>
+                <Text style={styles.historyKg}>{t.today.kg(entry.kg)}</Text>
                 <Text
                   style={[
                     styles.historyDelta,
@@ -250,7 +253,9 @@ export function BodyWeightCard({
                     delta !== null && delta < 0 && { color: colors.warm },
                   ]}
                 >
-                  {delta === null || delta === 0 ? '—' : `${delta > 0 ? '+' : ''}${delta}`}
+                  {delta === null || delta === 0
+                    ? '—'
+                    : `${delta > 0 ? '+' : ''}${t.format.number(delta)}`}
                 </Text>
               </View>
             );
@@ -258,7 +263,7 @@ export function BodyWeightCard({
 
           {history.length > HISTORY_SHOWN ? (
             <Text style={styles.historyMore}>
-              and {history.length - HISTORY_SHOWN} older
+              {words.older(history.length - HISTORY_SHOWN)}
             </Text>
           ) : null}
         </View>

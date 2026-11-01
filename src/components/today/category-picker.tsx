@@ -4,7 +4,7 @@ import { CaretRightIcon, PlusIcon } from 'phosphor-react-native';
 
 import { NameDialog } from '../ui/name-dialog';
 import { WindowFrame } from '../layout/window-frame';
-import { plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { MuscleGroup } from '@/types';
 
@@ -39,6 +39,7 @@ export function CategoryPicker({
   visible, groups, counts, onCancel, onPick, onAddGroup,
 }: Props) {
   const styles = useStyles();
+  const words = useStrings().today.categoryPicker;
 
   const [adding, setAdding] = useState(false);
 
@@ -47,8 +48,8 @@ export function CategoryPicker({
       <WindowFrame
         visible={visible && !adding}
         size="full"
-        title="Which category?"
-        subtitle="Where the new exercise is filed"
+        title={words.title}
+        subtitle={words.subtitle}
         onClose={onCancel}
       >
         {groups.map((group) => {
@@ -59,14 +60,12 @@ export function CategoryPicker({
               style={styles.row}
               onPress={() => onPick(group.id)}
               accessibilityRole="button"
-              accessibilityLabel={`${group.name}, ${count} ${plural(count, 'exercise')}`}
+              accessibilityLabel={`${group.name}, ${words.exercises(count)}`}
             >
               <View style={styles.rowText}>
                 <Text style={styles.rowName}>{group.name}</Text>
                 <Text style={styles.rowCount}>
-                  {count === 0
-                    ? 'No exercises yet'
-                    : `${count} ${plural(count, 'exercise')}`}
+                  {count === 0 ? words.noExercises : words.exercises(count)}
                 </Text>
               </View>
               <CaretRightIcon size={15} color={colors.textFaint} />
@@ -80,16 +79,16 @@ export function CategoryPicker({
           accessibilityRole="button"
         >
           <PlusIcon size={14} color={colors.accent} />
-          <Text style={styles.addLabel}>New category</Text>
+          <Text style={styles.addLabel}>{words.newCategory}</Text>
         </Pressable>
       </WindowFrame>
 
       {/* One window at a time: this one hides while the name is being typed. */}
       <NameDialog
         visible={adding}
-        title="New category"
-        label="Name"
-        placeholder="Calves"
+        title={words.newCategory}
+        label={words.name}
+        placeholder={words.placeholder}
         onCancel={() => setAdding(false)}
         onSubmit={(name) => {
           onAddGroup(name);

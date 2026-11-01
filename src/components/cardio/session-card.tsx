@@ -2,7 +2,8 @@ import { Pressable, Text, View } from 'react-native';
 import { CaretRightIcon } from 'phosphor-react-native';
 
 import { KindIcon } from './kind-icon';
-import { formatDayLabel, formatDuration, formatKcal, formatKm, formatTimeOfDay } from '@/lib';
+import { useStrings } from '@/i18n';
+import { formatTimeOfDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioKind, CardioSession } from '@/types';
 
@@ -30,12 +31,13 @@ interface Props {
 /** One finished cardio session, everywhere a session is listed. */
 export function SessionCard({ session, typeName, kind, lead, onDetails }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
-  const when = `${formatDayLabel(session.sessionDate)} · ${formatTimeOfDay(session.startedAt)}`;
+  const when = `${t.dates.dayLabel(session.sessionDate)} · ${formatTimeOfDay(session.startedAt)}`;
   const figures = [
-    lead === 'icon' ? formatKm(session.distanceM) : null,
-    formatDuration(session.durationSeconds),
-    formatKcal(session.calories ?? 0),
+    lead === 'icon' ? t.format.km(session.distanceM) : null,
+    t.format.duration(session.durationSeconds),
+    t.format.kcal(session.calories ?? 0),
   ].filter((part): part is string => part !== null).join(' · ');
 
   return (
@@ -47,7 +49,7 @@ export function SessionCard({ session, typeName, kind, lead, onDetails }: Props)
       ) : (
         <View style={[styles.disc, styles.distanceDisc]}>
           <Text style={styles.distanceValue} numberOfLines={1} adjustsFontSizeToFit>
-            {(session.distanceM / 1000).toFixed(1)}
+            {(session.distanceM / 1000).toFixed(1).replace('.', t.numbers.decimal)}
           </Text>
           <Text style={styles.distanceUnit}>km</Text>
         </View>
@@ -66,9 +68,9 @@ export function SessionCard({ session, typeName, kind, lead, onDetails }: Props)
         hitSlop={8}
         style={({ pressed }) => [styles.details, pressed && styles.pressed]}
         accessibilityRole="button"
-        accessibilityLabel={`Details of the ${typeName} session, ${when}`}
+        accessibilityLabel={t.cardio.sessionCard.open(typeName, when)}
       >
-        <Text style={styles.detailsLabel}>Details</Text>
+        <Text style={styles.detailsLabel}>{t.cardio.details}</Text>
         <CaretRightIcon size={12} color={colors.accent} weight="bold" />
       </Pressable>
     </View>

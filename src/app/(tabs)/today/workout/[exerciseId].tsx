@@ -22,8 +22,9 @@ import {
   useMeasurementBasis, useMuscleGroups, useWorkoutEntry,
 } from '@/features/gym';
 import { useSettings, useUpdateSettings } from '@/features/settings';
+import { useStrings } from '@/i18n';
 import {
-  bestSet, countSets, formatRest, isWeightRecord, loadKg, parseNumber, plural, relativeDay,
+  bestSet, countSets, isWeightRecord, loadKg, parseNumber,
   round1, splitMusclePictures, todayKey, withNewPart, withNewSet, withoutPart, withoutSet, withPartValue, withRepeat,
 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
@@ -50,6 +51,8 @@ import type { DraftPart, WorkoutSet } from '@/types';
  */
 export default function SetLoggerScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.workout.logger;
 
   const router = useRouter();
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
@@ -71,8 +74,8 @@ export default function SetLoggerScreen() {
   if (!exercise || !entry || !exerciseId) {
     return (
       <Screen>
-        <ScreenHeader variant="page" title="Exercise" subtitle="Gym" />
-        <Text style={styles.missing}>This exercise is not in today&apos;s workout.</Text>
+        <ScreenHeader variant="page" title={t.workout.exercise} subtitle={t.tabs.gym} />
+        <Text style={styles.missing}>{words.notInWorkout}</Text>
       </Screen>
     );
   }
@@ -181,7 +184,7 @@ export default function SetLoggerScreen() {
       <ScreenHeader
         variant="page"
         title={exercise.name}
-        subtitle={[group?.name, exercise.equipment ?? 'No equipment']
+        subtitle={[group?.name, exercise.equipment ?? words.noEquipment]
           .filter(Boolean)
           .join(' · ')}
       />
@@ -193,31 +196,31 @@ export default function SetLoggerScreen() {
         app's rule that gold means an achievement and nothing else does.
       */}
       <SectionDivider
-        label="Marks to beat"
+        label={words.marksToBeat}
         icon={<FireIcon size={13} color={colors.gold} weight="fill" />}
-        value={todayTop ? `today ${measure(todayTop, basis)}` : undefined}
-        caption="What this exercise has done before, so you know what beats it."
+        value={todayTop ? words.todayMark(measure(todayTop, basis, t)) : undefined}
+        caption={words.marksCaption}
       />
 
       <View style={styles.marks}>
         <MarkPanel
           tone="gold"
           icon={<FireIcon size={13} color={colors.gold} weight="fill" />}
-          label="Best ever"
+          label={words.bestEver}
           set={allTime}
           basis={basis}
-          detail={allTime ? `${allTime.reps} ${plural(allTime.reps, 'rep')}` : 'nothing logged yet'}
+          detail={allTime ? t.workout.reps(allTime.reps) : words.nothingYet}
         />
         <MarkPanel
           tone="plain"
           icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
-          label="Last time"
+          label={words.lastTime}
           set={lastBest}
           basis={basis}
           detail={
             lastSession
-              ? `${lastSetCount} ${plural(lastSetCount, 'set')} · ${relativeDay(lastSession.date)}`
-              : 'no previous session'
+              ? words.lastDetail(lastSetCount, t.dates.relativeDay(lastSession.date))
+              : words.noPrevious
           }
         />
       </View>
@@ -229,10 +232,10 @@ export default function SetLoggerScreen() {
         that changes while you are standing there.
       */}
       <SectionDivider
-        label="Sets"
+        label={words.sets}
         icon={<BarbellIcon size={13} color={colors.accent} />}
-        value={sets.length > 0 ? `${doneCount}/${sets.length} logged` : undefined}
-        caption="Add a set, then type the reps and the weight you lifted for it."
+        value={sets.length > 0 ? words.setsLogged(doneCount, sets.length) : undefined}
+        caption={words.setsCaption}
       />
 
       {sets.length === 0 ? (
@@ -241,11 +244,8 @@ export default function SetLoggerScreen() {
             <View style={styles.emptyBadge}>
               <PlusIcon size={17} color={colors.accent} />
             </View>
-            <Text style={styles.emptyTitle}>No sets logged yet</Text>
-            <Text style={styles.emptyBody}>
-              Do the set first, then add it here and type what it actually was —
-              the reps you got and the weight on the bar.
-            </Text>
+            <Text style={styles.emptyTitle}>{words.emptyTitle}</Text>
+            <Text style={styles.emptyBody}>{words.emptyBody}</Text>
           </View>
         </Card>
       ) : (
@@ -266,7 +266,7 @@ export default function SetLoggerScreen() {
         ))
       )}
 
-      <AddButton label={`Add set ${sets.length + 1}`} onPress={addSet} />
+      <AddButton label={words.addSet(sets.length + 1)} onPress={addSet} />
 
       {/*
         Directly under the sets, and dead until one of them is real.
@@ -287,7 +287,7 @@ export default function SetLoggerScreen() {
         accessibilityRole="button"
         accessibilityState={{ checked: entry.done, disabled: !anySetLogged && !entry.done }}
         accessibilityLabel={
-          entry.done ? `Mark ${exercise.name} not done` : `Mark ${exercise.name} done`
+          entry.done ? words.markNotDone(exercise.name) : words.markDone(exercise.name)
         }
       >
         {entry.done ? (
@@ -307,10 +307,10 @@ export default function SetLoggerScreen() {
           ]}
         >
           {entry.done
-            ? 'Mark as not done'
+            ? words.undoDone
             : anySetLogged
-              ? 'Done with this exercise'
-              : 'Log a set first'}
+              ? words.done
+              : words.logFirst}
         </Text>
       </Pressable>
 
@@ -318,10 +318,10 @@ export default function SetLoggerScreen() {
 
       {/* Section three: when to go again. */}
       <SectionDivider
-        label="Rest timer"
+        label={words.restTimer}
         icon={<TimerIcon size={13} color={colors.accent} />}
-        value={formatRest(settings.restTimerSeconds)}
-        caption="Starts when you press play — racking the bar, not typing the number."
+        value={t.format.rest(settings.restTimerSeconds)}
+        caption={words.restCaption}
       />
 
       <Card>
@@ -333,9 +333,9 @@ export default function SetLoggerScreen() {
 
       {/* Section four: the sentence that will be worth reading next week. */}
       <SectionDivider
-        label="Today's note"
+        label={words.note}
         icon={<NoteIcon size={13} color={colors.textSecondary} />}
-        caption="One line for the version of you that trains this again."
+        caption={words.noteCaption}
       />
 
       <Card>
@@ -343,7 +343,7 @@ export default function SetLoggerScreen() {
           style={styles.note}
           value={entry.note}
           onChangeText={(text) => setWorkoutNote(exerciseId, text)}
-          placeholder="Felt strong — try +2.5 kg next session"
+          placeholder={words.notePlaceholder}
           placeholderTextColor={colors.textFaint}
           multiline
         />
@@ -359,10 +359,10 @@ export default function SetLoggerScreen() {
         is the exercise page's job, one tap below.
       */}
       <SectionDivider
-        label="Photos & videos"
+        label={words.media}
         icon={<ImagesIcon size={13} color={colors.textSecondary} />}
         value={movement.length > 0 ? String(movement.length) : undefined}
-        caption="Tap one to see it full size."
+        caption={words.mediaCaption}
       />
 
       <Card>
@@ -371,8 +371,8 @@ export default function SetLoggerScreen() {
         ) : (
           <EmptyState
             icon={<ImagesIcon size={26} color={colors.textFaint} />}
-            title="No photos or videos yet"
-            hint="Add them on the exercise page — the row at the bottom of this screen."
+            title={words.noMedia}
+            hint={words.noMediaHint}
           />
         )}
       </Card>
@@ -385,7 +385,7 @@ export default function SetLoggerScreen() {
       {muscles.length > 0 || knowsMuscles ? (
         <>
           <SectionDivider
-            label="Target muscles"
+            label={words.muscles}
             icon={<PersonSimpleIcon size={13} color={colors.textSecondary} />}
           />
           <Card>
@@ -399,7 +399,7 @@ export default function SetLoggerScreen() {
       ) : null}
 
       <SectionDivider
-        label="Links"
+        label={words.links}
         icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}
         value={exercise.links.length > 0 ? String(exercise.links.length) : undefined}
       />
@@ -407,7 +407,7 @@ export default function SetLoggerScreen() {
       <Card>
         <ExerciseLinks
           links={exercise.links}
-          emptyHint="Add a demo video or a form check on the exercise page."
+          emptyHint={words.noLinks}
         />
       </Card>
 
@@ -430,9 +430,9 @@ export default function SetLoggerScreen() {
         page and Back still comes back here.
       */}
       <SectionDivider
-        label="Exercise"
+        label={words.exercise}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
-        caption="How to do it, every set and the history — the sets here are kept."
+        caption={words.exerciseCaption}
       />
 
       <Card>
@@ -443,7 +443,7 @@ export default function SetLoggerScreen() {
             params: { id: exerciseId },
           })}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${exercise.name} details`}
+          accessibilityLabel={words.openDetailsLabel(exercise.name)}
         >
           {thumb ? (
             <Image source={mediaSource(thumb.uri)} style={styles.detailThumb} contentFit="cover" />
@@ -453,12 +453,12 @@ export default function SetLoggerScreen() {
             </View>
           )}
           <View style={styles.detailText}>
-            <Text style={styles.detailTitle}>Open exercise details</Text>
+            <Text style={styles.detailTitle}>{words.openDetails}</Text>
             <Text style={styles.detailSub} numberOfLines={1}>
               {[
-                `${history.length} past ${plural(history.length, 'session')}`,
-                media.length > 0 ? `${media.length} media` : null,
-                exercise.links.length > 0 ? `${exercise.links.length} links` : null,
+                words.pastSessions(history.length),
+                media.length > 0 ? words.mediaCount(media.length) : null,
+                exercise.links.length > 0 ? words.linkCount(exercise.links.length) : null,
               ].filter(Boolean).join(' · ')}
             </Text>
           </View>
@@ -466,16 +466,14 @@ export default function SetLoggerScreen() {
         </Pressable>
       </Card>
 
-      <Text style={styles.hint}>
-        Sets save as you type. The timer keeps running if you leave this screen.
-      </Text>
+      <Text style={styles.hint}>{words.hint}</Text>
 
 
       <Celebration
         visible={record !== null}
         title={exercise.name}
-        value={`${record} kg`}
-        detail={allTime ? `Previous best ${allTime.weightKg} kg` : 'Your first logged set'}
+        value={record === null ? '' : t.format.kg(record)}
+        detail={allTime ? words.previousBest(t.format.kg(allTime.weightKg)) : words.firstSet}
         onDismiss={() => setRecord(null)}
       />
     </Screen>

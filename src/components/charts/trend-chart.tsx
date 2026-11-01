@@ -6,6 +6,7 @@ import Svg, {
 
 import { chartFocus, useChartFocus } from './chart-focus';
 import { AXIS_W, ChartReading, LABEL_H, PAD_RIGHT, PAD_TOP, ReadingRow, YAxis } from './chart-parts';
+import { useStrings } from '@/i18n';
 import { chart, colors, makeStyles, typography } from '@/theme';
 
 /** One line on the chart. */
@@ -99,6 +100,9 @@ export function TrendChart({
   labels, tooltipLabels, series, unit = '', decimals = 0, height = 150,
 }: Props) {
   const styles = useStyles();
+  const words = useStrings().graphs;
+  /** A figure as the chart shows it — `7.5` in English, `7,5` in French. */
+  const format = (value: number) => words.fixed(value, decimals);
 
   const [width, setWidth] = useState(0);
   const [touched, setTouched] = useState<number | null>(null);
@@ -207,7 +211,7 @@ export function TrendChart({
         onResponderGrant={(event) => take(indexFor(event.nativeEvent.locationX))}
         onResponderMove={(event) => take(indexFor(event.nativeEvent.locationX))}
         accessibilityRole="image"
-        accessibilityLabel={`Chart of ${series.map((line) => line.name).join(', ')}`}
+        accessibilityLabel={words.chart.of(series.map((line) => line.name))}
       >
         {width > 0 ? (
           <Svg width={width} height={height + LABEL_H}>
@@ -344,7 +348,7 @@ export function TrendChart({
               <ReadingRow
                 key={line.id}
                 label={line.name}
-                value={`${format(line.values[active] ?? 0, decimals)}${unit ? ` ${unit}` : ''}`}
+                value={`${format(line.values[active] ?? 0)}${unit ? ` ${unit}` : ''}`}
                 color={line.color}
               />
             ))}
@@ -368,7 +372,7 @@ export function TrendChart({
               <View style={[styles.dot, { backgroundColor: line.color }]} />
               <Text style={styles.legendName} numberOfLines={1}>{line.name}</Text>
               <Text style={styles.legendValue}>
-                {active === null ? 'avg ' : ''}{format(shown, decimals)}{unit ? ` ${unit}` : ''}
+                {active === null ? words.chart.average : ''}{format(shown)}{unit ? ` ${unit}` : ''}
               </Text>
             </View>
           );
@@ -462,10 +466,6 @@ function niceCeiling(peak: number, divisions: number): number {
             : 10
   ) * magnitude;
   return step * divisions;
-}
-
-function format(value: number, decimals: number): string {
-  return value.toFixed(decimals);
 }
 
 function average(values: number[]): number {

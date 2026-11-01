@@ -14,6 +14,7 @@ import { TextField } from '../ui/text-field';
 import { PANEL_MOTION } from '../layout/card-motion';
 import { WindowFrame } from '../layout/window-frame';
 import { pickFromLibrary } from '@/features/media';
+import { useStrings } from '@/i18n';
 import { parseNumber } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
@@ -65,6 +66,8 @@ export function FoodFormSheet({
   visible, food, fields, onClose, onSave, onAddField,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.form;
 
   /*
     Opened once, per food.
@@ -114,7 +117,7 @@ export function FoodFormSheet({
   /* One photo of the food. Permission and failures are handled in `pickFromLibrary`. */
   const pickImage = async () => {
     const [picked] = await pickFromLibrary({
-      kinds: ['image'], multiple: false, quality: 0.7, reason: 'to add one to a food',
+      kinds: ['image'], multiple: false, quality: 0.7, reason: words.pickReason,
     });
     if (picked) setImageUri(picked.uri);
   };
@@ -146,7 +149,7 @@ export function FoodFormSheet({
 
   const save = () => {
     if (name.trim().length === 0) {
-      Alert.alert('Name required', 'Give the food a name before saving.');
+      Alert.alert(words.nameRequired, words.nameRequiredBody);
       return;
     }
 
@@ -178,13 +181,22 @@ export function FoodFormSheet({
   return (
     <WindowFrame
       visible={visible}
-      title={food ? 'Edit food' : 'New food'}
-      subtitle="A name, a photo if you want one, and what is on the label"
+      title={food ? words.editTitle : words.newTitle}
+      subtitle={words.subtitle}
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
-          <Button label={food ? 'Save changes' : 'Add food'} onPress={save} style={styles.action} />
+          <Button
+            variant="secondary"
+            label={t.common.cancel}
+            onPress={onClose}
+            style={styles.action}
+          />
+          <Button
+            label={food ? words.saveChanges : words.addFood}
+            onPress={save}
+            style={styles.action}
+          />
         </>
       }
     >
@@ -201,12 +213,12 @@ export function FoodFormSheet({
         <View style={styles.identity}>
           <View style={styles.grow}>
             <Field
-              label="What is it called"
+              label={words.nameLabel}
               size="title"
               value={name}
               onChangeText={setName}
-              placeholder="Chicken breast"
-              accessibilityLabel="Food name"
+              placeholder={words.namePlaceholder}
+              accessibilityLabel={words.nameA11y}
             />
           </View>
 
@@ -220,14 +232,14 @@ export function FoodFormSheet({
               style={styles.imagePicker}
               onPress={pickImage}
               accessibilityRole="button"
-              accessibilityLabel={imageUri ? 'Replace the photo' : 'Add a photo'}
+              accessibilityLabel={imageUri ? words.replacePhoto : words.addPhoto}
             >
               {imageUri ? (
                 <Image source={{ uri: imageUri }} style={styles.preview} />
               ) : (
                 <>
                   <ImageIcon size={17} color={colors.accent} />
-                  <Text style={styles.imageHint}>Photo</Text>
+                  <Text style={styles.imageHint}>{words.photo}</Text>
                 </>
               )}
             </Pressable>
@@ -237,7 +249,7 @@ export function FoodFormSheet({
                 onPress={() => setImageUri(null)}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel="Remove the photo"
+                accessibilityLabel={words.removePhoto}
               >
                 <XIcon size={10} color={colors.text} weight="bold" />
               </Pressable>
@@ -246,16 +258,16 @@ export function FoodFormSheet({
         </View>
 
         <Field
-          label="Note — optional"
+          label={words.noteLabel}
           value={note}
           onChangeText={setNote}
-          placeholder="Brand, shop, how it is cooked…"
-          accessibilityLabel="Note about this food"
+          placeholder={words.notePlaceholder}
+          accessibilityLabel={words.noteA11y}
         />
       </View>
 
       <SectionDivider
-        label="Which values it carries"
+        label={words.carries}
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
         value={carried.length > 0 ? String(carried.length) : undefined}
       />
@@ -277,7 +289,7 @@ export function FoodFormSheet({
               onPress={() => toggleCarried(field.id)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${field.name}${on ? ', carried' : ', not carried'}`}
+              accessibilityLabel={words.carried(field.name, on)}
             >
               <Text style={[styles.chipLabel, on && styles.chipLabelOn]}>
                 {field.name}
@@ -298,7 +310,7 @@ export function FoodFormSheet({
             onPress={() => setAddingField(true)}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel="Add a new nutrition value"
+            accessibilityLabel={words.addValue}
           >
             <PlusIcon size={14} color={colors.accent} weight="bold" />
           </Pressable>
@@ -312,12 +324,12 @@ export function FoodFormSheet({
           style={styles.newField}
         >
           <View style={styles.newFieldHead}>
-            <Text style={styles.newFieldTitle}>NEW NUTRITION</Text>
+            <Text style={styles.newFieldTitle}>{words.newValueTitle}</Text>
             <Pressable
               onPress={() => setAddingField(false)}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Cancel new nutrition"
+              accessibilityLabel={words.cancelNewValue}
             >
               <XIcon size={14} color={colors.textMuted} />
             </Pressable>
@@ -338,9 +350,9 @@ export function FoodFormSheet({
                 style={styles.newNameInput}
                 value={fieldName}
                 onChangeText={setFieldName}
-                placeholder="Sodium, Fibre…"
+                placeholder={words.newValuePlaceholder}
                 placeholderTextColor={colors.textFaint}
-                accessibilityLabel="New nutrition name"
+                accessibilityLabel={words.newValueA11y}
               />
             </View>
 
@@ -359,7 +371,7 @@ export function FoodFormSheet({
               onPress={() => setUnitsOpen((current) => !current)}
               accessibilityRole="button"
               accessibilityState={{ expanded: unitsOpen }}
-              accessibilityLabel={`Measured in ${fieldUnit}. Tap to change.`}
+              accessibilityLabel={words.measuredIn(fieldUnit)}
             >
               <Text style={styles.selectValue}>{fieldUnit}</Text>
               <CaretDownIcon size={11} color={colors.accent} />
@@ -381,7 +393,7 @@ export function FoodFormSheet({
                     onPress={() => { setFieldUnit(option); setUnitsOpen(false); }}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={`Measure in ${option}`}
+                    accessibilityLabel={t.food.measureIn(option)}
                   >
                     <Text style={[styles.optionLabel, selected && styles.optionLabelOn]}>
                       {option}
@@ -397,13 +409,10 @@ export function FoodFormSheet({
 
           <ColorHoneycomb value={fieldColor} onChange={setFieldColor} />
 
-          <Text style={styles.newFieldHint}>
-            The colour is what identifies it on Today and on the chart. Its
-            daily goal, if it gets one, is set in Settings.
-          </Text>
+          <Text style={styles.newFieldHint}>{words.colourHint}</Text>
 
           <Button
-            label="Create nutrition"
+            label={words.createValue}
             onPress={commitField}
             style={fieldName.trim().length === 0 ? styles.disabled : undefined}
           />
@@ -411,15 +420,13 @@ export function FoodFormSheet({
       ) : null}
 
       <SectionDivider
-        label="Per 100 g"
+        label={t.food.perHundredTitle}
         icon={<ScalesIcon size={13} color={colors.textSecondary} />}
-        caption="As written on the label. Every portion is scaled from these."
+        caption={words.perHundredCaption}
       />
 
       {carried.length === 0 ? (
-        <Text style={styles.warning}>
-          Pick at least one value above, or this food adds nothing to a meal.
-        </Text>
+        <Text style={styles.warning}>{words.pickOne}</Text>
       ) : (
         /*
           The day total's shape, with the figure typed instead of read.
@@ -453,7 +460,7 @@ export function FoodFormSheet({
                     keyboardType="decimal-pad"
                     placeholder="—"
                     placeholderTextColor={colors.textFaint}
-                    accessibilityLabel={`${field.name} per 100 grams`}
+                    accessibilityLabel={words.perHundredGrams(field.name)}
                   />
                   <Text style={styles.cellUnit}>{field.unit}</Text>
                 </View>

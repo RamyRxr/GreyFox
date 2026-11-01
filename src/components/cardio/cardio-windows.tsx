@@ -11,7 +11,7 @@ import type { StackEntry, WindowStack } from './window-stack';
 import {
   startRecording, useActiveRecording, useCardioSessions, useCardioTypesById,
 } from '@/features/cardio';
-import { formatFullDate } from '@/lib';
+import { useStrings } from '@/i18n';
 import type { CardioSession, CardioType } from '@/types';
 
 interface Props {
@@ -64,6 +64,7 @@ interface WindowProps {
 }
 
 function Window({ entry, visible, stack, sessions, sessionsById, typesById }: WindowProps) {
+  const t = useStrings();
   const active = useActiveRecording();
   const openDetails = (sessionId: string) => stack.open({ kind: 'details', sessionId });
 
@@ -79,7 +80,7 @@ function Window({ entry, visible, stack, sessions, sessionsById, typesById }: Wi
               stack.replace({ kind: 'live' });
             } catch (error) {
               Alert.alert(
-                'The session could not be started',
+                t.cardio.windows.startFailed,
                 error instanceof Error ? error.message : String(error),
               );
             }
@@ -130,7 +131,7 @@ function Window({ entry, visible, stack, sessions, sessionsById, typesById }: Wi
       return (
         <SessionsWindow
           visible={visible}
-          title={formatFullDate(entry.date)}
+          title={t.dates.fullDate(entry.date)}
           sessions={sessions.filter((session) => session.sessionDate === entry.date)}
           typesById={typesById}
           lead="icon"
@@ -144,7 +145,7 @@ function Window({ entry, visible, stack, sessions, sessionsById, typesById }: Wi
       return (
         <SessionsWindow
           visible={visible}
-          title={type ? `All ${type.name} Sessions` : 'All Cardio Sessions'}
+          title={type ? t.cardio.windows.allOf(type.name) : t.cardio.windows.all}
           sessions={type ? sessions.filter((session) => session.cardioTypeId === type.id) : sessions}
           typesById={typesById}
           lead={type ? 'distance' : 'icon'}

@@ -5,6 +5,7 @@ import { useAllGymMinutes, useSessionVolume, useWorkoutHistory } from '@/feature
 import { useAllHourEntries, useHourCategories, useHourTargets } from '@/features/hours';
 import { useAllMeals, useNutritionFields, useNutritionTargets } from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
+import { useStrings } from '@/i18n';
 import { buildPeriodData, type PeriodData, type PeriodInputs } from '@/lib';
 import type { GraphView } from '@/types';
 
@@ -29,6 +30,8 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const sessions = useCardioSessions();
   const settings = useSettings();
   const weekStartsOn = settings.startOfWeek;
+  /* The headings and bar letters, in the app's language. */
+  const words = useStrings().dates;
 
   /* See `PeriodInputs.volumeOf` for why this is taken as a hook and passed down. */
   const volumeOf = useSessionVolume();
@@ -36,11 +39,11 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
   return useMemo(() => {
     const input: PeriodInputs = {
       categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
-      workoutHistory, volumeOf, sessions, weekStartsOn,
+      workoutHistory, volumeOf, sessions, weekStartsOn, words,
     };
     return buildPeriodData(period, offset, input);
   }, [
     categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
-    workoutHistory, volumeOf, sessions, weekStartsOn, period, offset,
+    workoutHistory, volumeOf, sessions, weekStartsOn, words, period, offset,
   ]);
 }

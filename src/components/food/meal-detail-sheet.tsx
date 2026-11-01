@@ -5,7 +5,7 @@ import { DetailHero } from '../layout/detail-hero';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
-import { formatCount, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField, SavedMeal } from '@/types';
 
@@ -44,6 +44,8 @@ export function MealDetailSheet({
   visible, meal, foods, fields, onClose, onEdit,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.mealDetail;
 
   const totals = meal ? totalsForItems(meal.items, foods) : {};
   const present = fields.filter((field) => totals[field.id] !== undefined);
@@ -52,15 +54,15 @@ export function MealDetailSheet({
     <SheetFrame
       visible={visible}
       // The name is a hero in the body, not chrome. See `DetailHero`.
-      title="Meal"
-      subtitle="Saved recipe"
+      title={words.title}
+      subtitle={words.subtitle}
       onClose={onClose}
       action={
         <Pressable
           onPress={onEdit}
           style={styles.headAction}
           accessibilityRole="button"
-          accessibilityLabel={meal ? `Edit ${meal.name}` : 'Edit meal'}
+          accessibilityLabel={meal ? t.food.edit(meal.name) : words.editMeal}
         >
           <PencilSimpleIcon size={17} color={colors.accent} />
         </Pressable>
@@ -70,17 +72,15 @@ export function MealDetailSheet({
         <>
           <DetailHero
             name={meal.name}
-            meta={`${meal.items.length} ${plural(meal.items.length, 'ingredient')}`}
+            meta={words.ingredients(meal.items.length)}
           />
 
           <SectionDivider
-            label="What it adds up to"
+            label={words.addsUpTo}
             icon={<BowlFoodIcon size={13} color={colors.textSecondary} />}
           />
           {present.length === 0 ? (
-            <Text style={styles.empty}>
-              None of these foods carry values yet.
-            </Text>
+            <Text style={styles.empty}>{words.noValues}</Text>
           ) : (
             <View style={styles.card}>
               {present.map((field, index) => (
@@ -88,7 +88,7 @@ export function MealDetailSheet({
                   <View style={[styles.dot, { backgroundColor: field.color }]} />
                   <Text style={styles.name}>{field.name}</Text>
                   <Text style={styles.value}>
-                    {formatCount(totals[field.id], 0)}
+                    {t.format.count(totals[field.id], 0)}
                   </Text>
                   <Text style={styles.unit}>{field.unit}</Text>
                 </View>
@@ -97,7 +97,7 @@ export function MealDetailSheet({
           )}
 
           <SectionDivider
-            label="What is in it"
+            label={words.inIt}
             icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
             value={String(meal.items.length)}
           />
@@ -109,7 +109,7 @@ export function MealDetailSheet({
               return (
                 <View key={item.foodId} style={styles.card}>
                   <View style={styles.row}>
-                    <Text style={styles.missing}>Removed food · {item.grams} g</Text>
+                    <Text style={styles.missing}>{words.removed(item.grams)}</Text>
                   </View>
                 </View>
               );
@@ -124,7 +124,7 @@ export function MealDetailSheet({
               <View key={item.foodId} style={styles.card}>
                 <View style={styles.foodHead}>
                   <Text style={styles.foodName}>{food.name}</Text>
-                  <Text style={styles.grams}>{item.grams} g</Text>
+                  <Text style={styles.grams}>{t.food.grams(item.grams)}</Text>
                 </View>
                 {carried.length > 0 ? (
                   <View style={styles.foodValues}>
@@ -132,7 +132,7 @@ export function MealDetailSheet({
                       <View key={field.id} style={styles.pill}>
                         <View style={[styles.pillDot, { backgroundColor: field.color }]} />
                         <Text style={styles.pillText}>
-                          {formatCount(scaled[field.id], 0)} {field.unit}
+                          {t.format.count(scaled[field.id], 0)} {field.unit}
                         </Text>
                       </View>
                     ))}
@@ -142,10 +142,7 @@ export function MealDetailSheet({
             );
           })}
 
-          <Text style={styles.note}>
-            A meal stores its foods and weights, never its totals. Correcting a
-            food corrects every meal that contains it.
-          </Text>
+          <Text style={styles.note}>{t.food.mealStoresFoods}</Text>
         </>
       ) : null}
     </SheetFrame>

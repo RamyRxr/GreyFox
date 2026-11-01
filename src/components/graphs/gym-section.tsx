@@ -8,13 +8,15 @@ import { SectionDivider } from '../layout/section-divider';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import { EmptyState } from '../ui/empty-state';
 import { axisFor, LegendSwatch, useGraphStyles, type SectionProps } from './graph-parts';
-import { formatKg, formatMinutes, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { chart, colors } from '@/theme';
 
 export function GymSection({
   data, view, offset, onView, onStep, onNow, onOpenDay,
 }: SectionProps & { onOpenDay: (index: number) => void }) {
   const styles = useGraphStyles();
+  const t = useStrings();
+  const words = t.graphs.gym;
 
   const { labels, barWidth, barSpacing } = axisFor(data.timeBuckets);
 
@@ -48,9 +50,9 @@ export function GymSection({
   return (
     <>
       <SectionDivider
-        label="Gym"
+        label={words.title}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
-        value={formatMinutes(totalMinutes)}
+        value={t.format.minutes(totalMinutes)}
       />
 
       <PeriodNav
@@ -64,11 +66,11 @@ export function GymSection({
       />
 
       <Card>
-        <CardLabel>Time at the gym</CardLabel>
+        <CardLabel>{words.timeAtGym}</CardLabel>
         {isDay || totalMinutes === 0 ? (
           <EmptyState
-            title={isDay ? `${formatMinutes(totalMinutes)} trained` : 'No sessions here'}
-            hint={isDay ? 'Switch to Week to see it charted.' : 'Log a workout from Today.'}
+            title={isDay ? words.trained(t.format.minutes(totalMinutes)) : words.noSessions}
+            hint={isDay ? t.graphs.switchToWeek : t.graphs.logWorkout}
           />
         ) : (
           <>
@@ -90,7 +92,7 @@ export function GymSection({
                 renderTooltip={(item: { value: number }) => (
                   <View style={styles.barTooltip}>
                     <Text style={styles.barTooltipText}>
-                      {formatMinutes(item.value)}
+                      {t.format.minutes(item.value)}
                     </Text>
                   </View>
                 )}
@@ -107,20 +109,20 @@ export function GymSection({
               />
             </View>
             <View style={styles.legend}>
-              <LegendSwatch color={colors.accent} label="Planned session" />
-              <LegendSwatch color={colors.neutral700} label="Extra" />
-              <Text style={styles.legendLabel}>tap a bar for that day</Text>
+              <LegendSwatch color={colors.accent} label={words.planned} />
+              <LegendSwatch color={colors.neutral700} label={words.extra} />
+              <Text style={styles.legendLabel}>{words.tapBar}</Text>
             </View>
           </>
         )}
       </Card>
 
       <Card>
-        <CardLabel>Exercises done</CardLabel>
+        <CardLabel>{words.exercisesDone}</CardLabel>
         {isDay || totalExercises === 0 ? (
           <EmptyState
-            title={isDay ? `${totalExercises} ${plural(totalExercises, 'exercise')}` : 'Nothing logged here'}
-            hint={isDay ? 'Switch to Week to see it charted.' : 'Log a workout from Today.'}
+            title={isDay ? words.exercises(totalExercises) : words.nothingLogged}
+            hint={isDay ? t.graphs.switchToWeek : t.graphs.logWorkout}
           />
         ) : (
           <View style={styles.chart}>
@@ -138,7 +140,7 @@ export function GymSection({
               rulesColor={chart.grid}
               renderTooltip={(item: { value: number }) => (
                 <View style={styles.barTooltip}>
-                  <Text style={styles.barTooltipText}>{item.value} done</Text>
+                  <Text style={styles.barTooltipText}>{words.done(item.value)}</Text>
                 </View>
               )}
               yAxisColor="transparent"
@@ -157,9 +159,9 @@ export function GymSection({
       </Card>
 
       <StatRow>
-        <StatTile value={formatMinutes(totalMinutes)} label="time trained" accent />
-        <StatTile value={String(gymSessions)} label={plural(gymSessions, 'session')} />
-        <StatTile value={formatKg(totalKg)} label="volume" />
+        <StatTile value={t.format.minutes(totalMinutes)} label={words.timeTrained} accent />
+        <StatTile value={String(gymSessions)} label={words.sessions(gymSessions)} />
+        <StatTile value={t.format.kg(totalKg)} label={words.volume} />
       </StatRow>
     </>
   );

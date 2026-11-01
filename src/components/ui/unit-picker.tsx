@@ -2,6 +2,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { CheckIcon, XIcon } from 'phosphor-react-native';
 
 import { NUTRITION_UNITS } from './add-field-dialog';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -31,6 +32,7 @@ interface Props {
  */
 export function UnitPicker({ visible, label, value, onPick, onClose }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -38,7 +40,7 @@ export function UnitPicker({ visible, label, value, onPick, onClose }: Props) {
         <View style={styles.window}>
           <View style={styles.head}>
             <View style={styles.headText}>
-              <Text style={styles.title}>Measured in</Text>
+              <Text style={styles.title}>{t.ui.unit.title}</Text>
               {label ? (
                 <Text style={styles.subtitle} numberOfLines={1}>{label}</Text>
               ) : null}
@@ -48,7 +50,7 @@ export function UnitPicker({ visible, label, value, onPick, onClose }: Props) {
               hitSlop={12}
               style={styles.close}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t.common.close}
             >
               <XIcon size={15} color={colors.text} weight="bold" />
             </Pressable>
@@ -69,7 +71,7 @@ export function UnitPicker({ visible, label, value, onPick, onClose }: Props) {
                   onPress={() => { onPick(unit); onClose(); }}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={`Measure in ${unit}`}
+                  accessibilityLabel={t.ui.unit.measureIn(unit)}
                 >
                   {selected ? (
                     <CheckIcon size={11} color={colors.accent} weight="bold" />

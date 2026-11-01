@@ -1,4 +1,5 @@
 import { summariseEntry, toWorkoutSets } from '../entry';
+import { fr } from '@/i18n/fr';
 import type { WorkoutEntry } from '@/types';
 
 /**
@@ -103,5 +104,44 @@ describe('summariseEntry', () => {
 
   it('is null when nothing has been typed', () => {
     expect(summariseEntry(entry([[{ reps: '', weightKg: '' }]]), 'weight_reps')).toBeNull();
+  });
+
+  it('writes an added load with a plus', () => {
+    const summary = summariseEntry(entry([[{ reps: '8', weightKg: '12.5' }]]), 'bodyweight_plus');
+
+    expect(summary).toBe('1 set · 8 · +12.5 kg');
+  });
+});
+
+describe('summariseEntry in French', () => {
+  it('agrees the plural and writes the weight with a decimal comma', () => {
+    const summary = summariseEntry(
+      entry([
+        [{ reps: '8', weightKg: '14.5' }, { reps: '4', weightKg: '12' }],
+        [{ reps: '10', weightKg: '12' }],
+      ]),
+      'weight_reps',
+      fr,
+    );
+
+    expect(summary).toBe('2 séries · 8+4/10 · 14,5 kg');
+  });
+
+  it('keeps one set singular', () => {
+    const summary = summariseEntry(entry([[{ reps: '6', weightKg: '60' }]]), 'weight_reps', fr);
+
+    expect(summary).toBe('1 série · 6 · 60 kg');
+  });
+
+  it('says poids du corps for a bodyweight set', () => {
+    const summary = summariseEntry(entry([[{ reps: '12', weightKg: '' }]]), 'bodyweight', fr);
+
+    expect(summary).toBe('1 série · 12 · poids du corps');
+  });
+
+  it('keeps the plus on an added load', () => {
+    const summary = summariseEntry(entry([[{ reps: '8', weightKg: '12.5' }]]), 'bodyweight_plus', fr);
+
+    expect(summary).toBe('1 série · 8 · +12,5 kg');
   });
 });

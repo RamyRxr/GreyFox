@@ -3,9 +3,11 @@ import { Text, View } from 'react-native';
 import { ShieldCheckIcon } from 'phosphor-react-native';
 
 import { Card, Screen, ScreenHeader, SectionDivider } from '@/components';
+import { useStrings } from '@/i18n';
 import { parseDocument } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import policy from '../../../../docs/privacy-policy.md';
+import frenchPolicy from '../../../../docs/privacy-policy.fr.md';
 
 /**
  * The privacy policy, shown from `docs/privacy-policy.md` itself.
@@ -14,25 +16,43 @@ import policy from '../../../../docs/privacy-policy.md';
  * build turns it into text inside the app (`inline-import` in
  * `babel.config.js`). A policy typed out a second time in a screen would be
  * a second policy the day one of them is edited.
+ *
+ * French is the one exception, and a translation rather than a second policy:
+ * `docs/privacy-policy.fr.md`, the same sections in the same order, checked by
+ * the same test for the same promises. Change one, change the other.
+ *
+ * Both are parsed once, here — they are text, not the app's current words —
+ * and the screen picks the one for the language it is showing.
  */
-const DOCUMENT = parseDocument(policy);
+const DOCUMENTS = {
+  en: parseDocument(policy),
+  fr: parseDocument(frenchPolicy),
+};
 
 export default function PrivacyScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const shown = DOCUMENTS[t.language];
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Privacy policy" divider inline />
+      <ScreenHeader
+        variant="page"
+        subtitle={t.tabs.settings}
+        title={t.settings.hub.privacy}
+        divider
+        inline
+      />
 
       <Card>
         <View style={styles.body}>
-          {DOCUMENT.intro.map((text) => (
+          {shown.intro.map((text) => (
             <Text key={text} style={styles.paragraph}>{text}</Text>
           ))}
         </View>
       </Card>
 
-      {DOCUMENT.sections.map((section) => (
+      {shown.sections.map((section) => (
         <Fragment key={section.heading}>
           <SectionDivider
             label={section.heading}

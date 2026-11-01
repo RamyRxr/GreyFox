@@ -5,6 +5,7 @@ import { Card, CardLabel } from '../layout/card';
 import { SectionDivider } from '../layout/section-divider';
 import { Field } from '../ui/field';
 import { KindPicker } from './kind-picker';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles } from '@/theme';
 import type { CardioKind } from '@/types';
 
@@ -29,43 +30,47 @@ interface Props {
  */
 export function CardioTypeForm({ draft, onChange }: Props) {
   const styles = useStyles();
+  const words = useStrings().cardio.typeForm;
   const set = (patch: Partial<CardioTypeDraft>) => onChange({ ...draft, ...patch });
 
   return (
     <>
-      <SectionDivider label="Details" icon={<PencilSimpleIcon size={13} color={colors.textSecondary} />} />
+      <SectionDivider label={words.details} icon={<PencilSimpleIcon size={13} color={colors.textSecondary} />} />
       <Card>
         <View style={[styles.pad, styles.fields]}>
-          <Field label="Name" value={draft.name} onChangeText={(name) => set({ name })} placeholder="Running" />
           <Field
-            label="Description" multiline value={draft.description}
+            label={words.name} value={draft.name} onChangeText={(name) => set({ name })}
+            placeholder={words.namePlaceholder}
+          />
+          <Field
+            label={words.description} multiline value={draft.description}
             onChangeText={(description) => set({ description })}
-            placeholder="Easy pace, usually evenings."
+            placeholder={words.descriptionPlaceholder}
           />
         </View>
       </Card>
 
       <SectionDivider
-        label="Kind of movement"
+        label={words.kindOfMovement}
         icon={<PersonSimpleRunIcon size={13} color={colors.textSecondary} />}
       />
       <Card>
-        <CardLabel>Decides how calories are estimated</CardLabel>
+        <CardLabel>{words.kindNote}</CardLabel>
         <View style={styles.pad}>
           <KindPicker value={draft.kind} onChange={(kind) => set({ kind })} />
         </View>
       </Card>
 
-      <SectionDivider label="Weekly goals" icon={<TargetIcon size={13} color={colors.textSecondary} />} />
+      <SectionDivider label={words.weeklyGoals} icon={<TargetIcon size={13} color={colors.textSecondary} />} />
       <Card>
-        <CardLabel>Optional</CardLabel>
+        <CardLabel>{words.optional}</CardLabel>
         <View style={[styles.pad, styles.fields]}>
           <Field
-            label="Distance" suffix="km" keyboardType="decimal-pad"
+            label={words.distance} suffix="km" keyboardType="decimal-pad"
             value={draft.distanceGoal} onChangeText={(distanceGoal) => set({ distanceGoal })} placeholder="15"
           />
           <Field
-            label="Sessions" suffix="per week" keyboardType="numeric"
+            label={words.sessions} suffix={words.perWeek} keyboardType="numeric"
             value={draft.sessionGoal} onChangeText={(sessionGoal) => set({ sessionGoal })} placeholder="4"
           />
         </View>

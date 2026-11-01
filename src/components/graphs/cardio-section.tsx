@@ -9,13 +9,16 @@ import { StatRow, StatTile } from '../layout/stat-tile';
 import { DeltaChip } from '../ui/delta-chip';
 import { EmptyState } from '../ui/empty-state';
 import { axisFor, useGraphStyles, type SectionProps } from './graph-parts';
-import { formatPace, paceSecondsPerKm, plural } from '@/lib';
+import { useStrings } from '@/i18n';
+import { paceSecondsPerKm } from '@/lib';
 import { chart, colors } from '@/theme';
 
 export function CardioSection({
   data, view, offset, onView, onStep, onNow, onOpenDay,
 }: SectionProps & { onOpenDay: (index: number) => void }) {
   const styles = useGraphStyles();
+  const t = useStrings();
+  const words = t.graphs.cardio;
 
   const { labels, barWidth, barSpacing } = axisFor(data.timeBuckets);
 
@@ -36,9 +39,9 @@ export function CardioSection({
   return (
     <>
       <SectionDivider
-        label="Cardio"
+        label={words.title}
         icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
-        value={`${total.toFixed(1)} km`}
+        value={words.km(total)}
       />
 
       <PeriodNav
@@ -55,10 +58,10 @@ export function CardioSection({
         <CardLabel
           action={<DeltaChip current={total} previous={data.previous.cardioKm} unit="km" />}
         >
-          Distance
+          {words.distance}
         </CardLabel>
         {total === 0 ? (
-          <EmptyState title="Nothing here" hint="Record a session from the Today tab." />
+          <EmptyState title={words.nothingHere} hint={words.record} />
         ) : (
           <View style={styles.chart}>
             <BarChart
@@ -76,7 +79,7 @@ export function CardioSection({
               renderTooltip={(item: { value: number }) => (
                 <View style={styles.barTooltip}>
                   <Text style={styles.barTooltipText}>
-                    {item.value.toFixed(1)} km
+                    {words.km(item.value)}
                   </Text>
                 </View>
               )}
@@ -94,9 +97,9 @@ export function CardioSection({
       </Card>
 
       <StatRow>
-        <StatTile value={total.toFixed(1)} label="km total" accent />
-        <StatTile value={String(activeDays)} label={`active ${plural(activeDays, 'day')}`} />
-        <StatTile value={formatPace(avgPace)} label="avg min/km" />
+        <StatTile value={t.graphs.fixed(total, 1)} label={words.kmTotal} accent />
+        <StatTile value={String(activeDays)} label={words.activeDays(activeDays)} />
+        <StatTile value={t.format.pace(avgPace)} label={words.avgPace} />
       </StatRow>
     </>
   );

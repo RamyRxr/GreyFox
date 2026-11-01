@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from 'phosphor-react-native';
 
-import { delta, formatNumber, isImprovement, type Polarity } from '@/lib';
+import { delta, isImprovement, type Polarity } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -28,6 +29,7 @@ interface Props {
  */
 export function DeltaChip({ current, previous, unit, polarity = 'higher-is-better', percent }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   const result = delta(current, previous);
   const good = isImprovement(result.direction, polarity);
@@ -40,14 +42,14 @@ export function DeltaChip({ current, previous, unit, polarity = 'higher-is-bette
       : MinusIcon;
 
   const amount = percent && result.percent !== null
-    ? `${Math.abs(result.percent).toFixed(0)}%`
-    : `${formatNumber(result.amount)}${unit ? ` ${unit}` : ''}`;
+    ? t.ui.delta.percent(Math.abs(result.percent))
+    : `${t.format.number(result.amount)}${unit ? ` ${unit}` : ''}`;
 
   return (
     <View style={[styles.chip, { borderColor: tint + '55' }]}>
       <Icon size={10} color={tint} weight="bold" />
       <Text style={[styles.label, { color: tint }]}>
-        {result.direction === 'flat' ? 'no change' : amount}
+        {result.direction === 'flat' ? t.ui.delta.noChange : amount}
       </Text>
     </View>
   );

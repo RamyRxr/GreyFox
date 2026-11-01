@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { EyeIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import { PinButton } from './pin-button';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles } from '@/theme';
 
 interface Props {
@@ -53,9 +54,11 @@ interface Props {
  */
 export function CardActions({
   name, pinned, onTogglePin, onInspect, onEdit, onDelete, deleteIcon,
-  deleteVerb = 'Delete',
+  deleteVerb,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.ui.cardActions;
 
   return (
     <View style={styles.actions}>
@@ -65,7 +68,7 @@ export function CardActions({
           onPress={onInspect}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`See what is in ${name}`}
+          accessibilityLabel={words.inspect(name)}
         >
           <EyeIcon size={16} color={colors.textSecondary} />
         </Pressable>
@@ -75,7 +78,7 @@ export function CardActions({
           onPress={onEdit}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`Edit ${name}`}
+          accessibilityLabel={words.edit(name)}
         >
           <PencilSimpleIcon size={16} color={colors.accent} />
         </Pressable>
@@ -85,7 +88,7 @@ export function CardActions({
           onPress={onDelete}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`${deleteVerb} ${name}`}
+          accessibilityLabel={words.act(deleteVerb ?? t.common.delete, name)}
         >
           {deleteIcon ?? <TrashIcon size={16} color={colors.warm} />}
         </Pressable>

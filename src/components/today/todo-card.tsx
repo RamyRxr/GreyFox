@@ -12,6 +12,7 @@ import {
 
 import { AutoHeight } from '../layout/auto-height';
 import { Card } from '../layout/card';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, quadrantColors, springs, typography } from '@/theme';
 import type { TodoItem, TodoQuadrant } from '@/types';
 
@@ -46,22 +47,17 @@ interface Props {
 }
 
 /**
- * What an empty list says — the same words wherever it is empty.
+ * The four boxes, in reading order. Each one's title and hint are in the
+ * dictionary (`today.todo.quadrants`), under the same id.
  *
- * A quadrant used to say "Empty list", which is a label for a state rather
- * than an instruction, and it was the one place on this card that did not tell
- * you what to do next. There is no reason for the four boxes to speak
- * differently from the flat list; it is the same list with a filing system.
+ * What an empty list says is there too, as `nothingYet` — the same words
+ * wherever it is empty. A quadrant used to say "Empty list", which is a label
+ * for a state rather than an instruction, and it was the one place on this
+ * card that did not tell you what to do next. There is no reason for the four
+ * boxes to speak differently from the flat list; it is the same list with a
+ * filing system.
  */
-const NOTHING_YET = 'Nothing planned yet. Write the first thing down.';
-
-/** The four boxes, in reading order, with the colour each one carries. */
-const QUADRANTS: { id: TodoQuadrant; title: string; hint: string }[] = [
-  { id: 'urgent-important', title: 'Urgent · Important', hint: 'Do these first' },
-  { id: 'urgent-only', title: 'Urgent · Not important', hint: 'Get them out of the way' },
-  { id: 'important-only', title: 'Not urgent · Important', hint: 'Give these real time' },
-  { id: 'neither', title: 'Not urgent · Not important', hint: 'Only if the day allows' },
-];
+const QUADRANTS: TodoQuadrant[] = ['urgent-important', 'urgent-only', 'important-only', 'neither'];
 
 /**
  * The day's task list, in one of two shapes.
@@ -88,6 +84,7 @@ export function TodoCard({
   todos, mode, onModeChange, onAdd, onToggle, onRemove, onMove, onOpenTask,
 }: Props) {
   const styles = useStyles();
+  const words = useStrings().today.todo;
 
   /*
     Each mode holds its own tasks, and they do not mix.
@@ -133,10 +130,10 @@ export function TodoCard({
                 onRemove={onRemove}
                 onMove={onMove}
                 onOpenTask={onOpenTask}
-                emptyText={NOTHING_YET}
+                emptyText={words.nothingYet}
               />
               <AddRow
-                placeholder={shown.length === 0 ? 'What needs doing today?' : 'Add a task'}
+                placeholder={shown.length === 0 ? words.firstPlaceholder : words.addPlaceholder}
                 onAdd={(text) => onAdd(text, null)}
               />
             </Animated.View>
@@ -144,18 +141,18 @@ export function TodoCard({
             <View style={styles.matrix}>
               {QUADRANTS.map((quadrant, at) => (
                 <QuadrantBox
-                  key={quadrant.id}
-                  title={quadrant.title}
-                  hint={quadrant.hint}
-                  color={quadrantColors[quadrant.id]}
+                  key={quadrant}
+                  title={words.quadrants[quadrant].title}
+                  hint={words.quadrants[quadrant].hint}
+                  color={quadrantColors[quadrant]}
                   /*
                     Staggered, so the four boxes arrive as a sequence rather
                     than as one block appearing. Fast enough that it reads as
                     the matrix being dealt out, not as four separate events.
                   */
                   delay={at * 55}
-                  todos={todos.filter((todo) => todo.quadrant === quadrant.id)}
-                  onAdd={(text) => onAdd(text, quadrant.id)}
+                  todos={todos.filter((todo) => todo.quadrant === quadrant)}
+                  onAdd={(text) => onAdd(text, quadrant)}
                   onToggle={onToggle}
                   onRemove={onRemove}
                   onMove={onMove}
@@ -180,14 +177,15 @@ export function TodoCard({
  */
 function Heading({ done, total }: { done: number; total: number }) {
   const styles = useStyles();
+  const words = useStrings().today.todo;
 
   return (
     <View style={styles.heading}>
       <View style={styles.rule} />
       <Text style={styles.headingLabel}>
-        TO DO
+        {words.heading}
         {total > 0 ? (
-          <Text style={styles.headingCount}>{'  ·  '}{done}/{total} done</Text>
+          <Text style={styles.headingCount}>{'  ·  '}{words.headingCount(done, total)}</Text>
         ) : null}
       </Text>
       <View style={styles.rule} />
@@ -224,6 +222,7 @@ function ModeTabs({
   onModeChange: (mode: 'simple' | 'matrix') => void;
 }) {
   const styles = useStyles();
+  const words = useStrings().today.todo;
 
   // 0 is the left tab, 1 the right. Not React state: this drives an animation
   // and nothing re-renders when it moves.
@@ -276,12 +275,12 @@ function ModeTabs({
     <View style={styles.modes}>
       <View style={styles.tabs}>
         <Tab
-          label="Simple"
+          label={words.simple}
           active={mode === 'simple'}
           onPress={() => onModeChange('simple')}
         />
         <Tab
-          label="Focus matrix"
+          label={words.matrix}
           active={mode === 'matrix'}
           onPress={() => onModeChange('matrix')}
         />
@@ -312,6 +311,7 @@ function Tab({
   onPress: () => void;
 }) {
   const styles = useStyles();
+  const words = useStrings().today.todo;
 
   return (
     <Pressable
@@ -319,7 +319,7 @@ function Tab({
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={`${label} task list`}
+      accessibilityLabel={words.tabA11y(label)}
     >
       <Text style={[styles.modeLabel, active && styles.modeLabelOn]}>{label}</Text>
     </Pressable>
@@ -352,6 +352,7 @@ function QuadrantBox({
   onOpenTask: (todo: TodoItem) => void;
 }) {
   const styles = useStyles();
+  const words = useStrings().today.todo;
 
   return (
     <Animated.View
@@ -381,10 +382,10 @@ function QuadrantBox({
         onRemove={onRemove}
         onMove={onMove}
         onOpenTask={onOpenTask}
-        emptyText={NOTHING_YET}
+        emptyText={words.nothingYet}
       />
 
-      {onAdd ? <AddRow placeholder="Add a task" onAdd={onAdd} compact /> : null}
+      {onAdd ? <AddRow placeholder={words.addPlaceholder} onAdd={onAdd} compact /> : null}
     </Animated.View>
   );
 }
@@ -457,6 +458,7 @@ function TaskRow({
   onOpen: () => void;
 }) {
   const styles = useStyles();
+  const words = useStrings().today.todo;
 
   const offsetY = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -535,7 +537,7 @@ function TaskRow({
           style={styles.textTarget}
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`Read ${todo.text}`}
+          accessibilityLabel={words.read(todo.text)}
         >
           <Text style={[styles.text, todo.done && styles.textDone]} numberOfLines={1}>
             {todo.text}
@@ -547,7 +549,7 @@ function TaskRow({
           hitSlop={8}
           style={first && styles.arrowOff}
           accessibilityRole="button"
-          accessibilityLabel={`Move ${todo.text} up`}
+          accessibilityLabel={words.up(todo.text)}
           accessibilityState={{ disabled: first }}
         >
           <CaretUpIcon size={13} color={colors.textMuted} weight="bold" />
@@ -558,7 +560,7 @@ function TaskRow({
           hitSlop={8}
           style={last && styles.arrowOff}
           accessibilityRole="button"
-          accessibilityLabel={`Move ${todo.text} down`}
+          accessibilityLabel={words.down(todo.text)}
           accessibilityState={{ disabled: last }}
         >
           <CaretDownIcon size={13} color={colors.textMuted} weight="bold" />
@@ -568,7 +570,7 @@ function TaskRow({
           onPress={onRemove}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`Remove ${todo.text}`}
+          accessibilityLabel={words.remove(todo.text)}
         >
           <TrashIcon size={13} color={colors.textFaint} />
         </Pressable>
@@ -591,6 +593,7 @@ function AddRow({
   compact?: boolean;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   const [draft, setDraft] = useState('');
 
@@ -617,7 +620,7 @@ function AddRow({
       />
       {draft.trim().length > 0 ? (
         <Pressable onPress={submit} hitSlop={10} accessibilityRole="button">
-          <Text style={styles.add}>Add</Text>
+          <Text style={styles.add}>{t.common.add}</Text>
         </Pressable>
       ) : null}
     </View>

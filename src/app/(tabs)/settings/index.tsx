@@ -6,7 +6,7 @@ import {
 
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { APP_VERSION, useSettings, useStreak } from '@/features/settings';
-import { backupAge, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { useTheme } from '@/theme';
 
 /**
@@ -33,10 +33,12 @@ export default function SettingsScreen() {
   const streak = useStreak();
   const { lastBackupAt } = useSettings();
   const { colors } = useTheme();
+  const t = useStrings();
+  const words = t.settings.hub;
 
   return (
     <Screen>
-      <ScreenHeader variant="root" subtitle="Preferences" title="Settings" divider />
+      <ScreenHeader variant="root" subtitle={words.subtitle} title={t.tabs.settings} divider />
 
       {/*
         A status line at the top. The screen went straight into functional
@@ -48,70 +50,70 @@ export default function SettingsScreen() {
       />
 
       <Card>
-        <Row label="Version" value={APP_VERSION} />
-        <Row label="Current streak" value={`${streak} ${plural(streak, 'day')}`} />
+        <Row label={words.version} value={APP_VERSION} />
+        <Row label={words.streak} value={words.streakDays(streak)} />
         <Row
-          label="Last backup"
-          value={backupAge(lastBackupAt)}
+          label={words.lastBackup}
+          value={t.dates.backupAge(lastBackupAt)}
           sub={lastBackupAt === null
-            ? 'Nothing has been exported yet'
-            : 'Anything logged since is only on this phone'}
+            ? words.neverExported
+            : words.onlyOnPhone}
         />
       </Card>
 
       <SectionDivider
-        label="App"
+        label={words.app}
         icon={<GearSixIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <Row
-          label="General"
-          sub="Language, theme, week start, reminders"
+          label={t.settings.general.title}
+          sub={words.generalSub}
           icon={<GearSixIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/general')}
         />
         <Row
-          label="Backup & restore"
-          sub="Export or import everything"
+          label={words.backup}
+          sub={words.backupSub}
           icon={<DownloadSimpleIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/backup')}
         />
         <Row
-          label="About & credits"
-          sub="Where the exercises, foods and maps come from, and the licences"
+          label={words.about}
+          sub={words.aboutSub}
           icon={<InfoIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/about')}
         />
         <Row
-          label="Privacy policy"
-          sub="What stays on your phone, and what goes online"
+          label={words.privacy}
+          sub={words.privacySub}
           icon={<ShieldCheckIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/privacy')}
         />
       </Card>
 
       <SectionDivider
-        label="Domains"
+        label={words.domains}
         icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <Row
-          label="Hours"
-          sub="Categories, their colours and daily targets"
+          label={words.hours}
+          sub={words.hoursSub}
           icon={<ClockIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/home')}
         />
         <Row
-          label="Nutrition"
-          sub="The values you track, their colours and targets"
+          label={words.nutrition}
+          sub={words.nutritionSub}
           icon={<CarrotIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/nutrition')}
         />
         <Row
-          label="Foods & Meals"
-          sub="Ingredients per 100 g, and the recipes built from them"
+          label={words.foodsMeals}
+          sub={words.foodsMealsSub}
           icon={<BowlFoodIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/foods-meals')}
         />
@@ -121,21 +123,21 @@ export default function SettingsScreen() {
           it reads as a caption under the name. See `Row.subCentred`.
         */}
         <Row
-          label="Graphs"
-          sub="What the Home charts draw, across every domain"
+          label={words.graphs}
+          sub={words.graphsSub}
           subCentred
           icon={<ChartLineUpIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/graphs')}
         />
         <Row
-          label="Gym"
-          sub="Templates, rest timer, muscle groups"
+          label={words.gym}
+          sub={words.gymSub}
           icon={<BarbellIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/gym')}
         />
         <Row
-          label="Cardio"
-          sub="Activities and weekly goals"
+          label={words.cardio}
+          sub={words.cardioSub}
           icon={<SneakerMoveIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/cardio')}
         />

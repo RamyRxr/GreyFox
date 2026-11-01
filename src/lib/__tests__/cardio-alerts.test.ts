@@ -4,6 +4,11 @@ import {
 } from '../cardio-alerts';
 import { buildTimeline, timelineCalories, type SeriesPoint } from '../cardio-series';
 import type { CardioTarget } from '../cardio-target';
+import { cardio as enCardio } from '../../i18n/en/cardio';
+import { cardio as frCardio } from '../../i18n/fr/cardio';
+
+const EN = enCardio.alerts;
+const FR = frCardio.alerts;
 
 /**
  * The run alerts: one per kilometre, and "target reached".
@@ -161,30 +166,97 @@ describe('ledgerForRestore', () => {
 describe('alert wording', () => {
   it('says the km, the total time and that km’s time', () => {
     const alert: CardioAlert = { kind: 'km', km: 2, totalSeconds: 760, splitSeconds: 375 };
-    expect(alertText(alert)).toBe('2 km · 12:40 · last km 6:15');
+    expect(alertText(alert, EN)).toBe('2 km · 12:40 · last km 6:15');
   });
 
   it('writes an hour into the total once there is one', () => {
     const alert: CardioAlert = { kind: 'km', km: 12, totalSeconds: 3725, splitSeconds: 310 };
-    expect(alertText(alert)).toBe('12 km · 1:02:05 · last km 5:10');
+    expect(alertText(alert, EN)).toBe('12 km · 1:02:05 · last km 5:10');
   });
 
   it('says the target in its own unit', () => {
-    expect(alertText({ kind: 'target', target: { kind: 'distance', metres: 5000 }, atSeconds: 1800 }))
+    expect(alertText({ kind: 'target', target: { kind: 'distance', metres: 5000 }, atSeconds: 1800 }, EN))
       .toBe('Target reached · 5.00 km');
-    expect(alertText({ kind: 'target', target: { kind: 'calories', kcal: 300 }, atSeconds: 1800 }))
+    expect(alertText({ kind: 'target', target: { kind: 'calories', kcal: 300 }, atSeconds: 1800 }, EN))
       .toBe('Target reached · 300 kcal');
-    expect(alertText({ kind: 'target', target: { kind: 'duration', seconds: 2700 }, atSeconds: 2700 }))
+    expect(alertText({ kind: 'target', target: { kind: 'duration', seconds: 2700 }, atSeconds: 2700 }, EN))
       .toBe('Target reached · 45 min');
   });
 
   it('speaks in words, not symbols', () => {
-    expect(alertSpeech({ kind: 'km', km: 1, totalSeconds: 372, splitSeconds: 372 }))
+    expect(alertSpeech({ kind: 'km', km: 1, totalSeconds: 372, splitSeconds: 372 }, EN))
       .toBe('1 kilometre. 6 minutes 12 seconds. Last kilometre, 6 minutes 12 seconds.');
-    expect(alertSpeech({ kind: 'km', km: 2, totalSeconds: 3725, splitSeconds: 360 }))
+    expect(alertSpeech({ kind: 'km', km: 2, totalSeconds: 3725, splitSeconds: 360 }, EN))
       .toBe('2 kilometres. 1 hour 2 minutes 5 seconds. Last kilometre, 6 minutes.');
-    expect(alertSpeech({ kind: 'target', target: { kind: 'distance', metres: 5000 }, atSeconds: 0 }))
+    expect(alertSpeech({ kind: 'target', target: { kind: 'distance', metres: 5000 }, atSeconds: 0 }, EN))
       .toBe('Target reached. 5 kilometres.');
+  });
+
+  it('speaks every kind of target, and a target with no amount', () => {
+    expect(alertSpeech({ kind: 'target', target: { kind: 'calories', kcal: 300.4 }, atSeconds: 0 }, EN))
+      .toBe('Target reached. 300 calories.');
+    expect(alertSpeech({ kind: 'target', target: { kind: 'duration', seconds: 1800 }, atSeconds: 0 }, EN))
+      .toBe('Target reached. 30 minutes.');
+    expect(alertSpeech({ kind: 'target', target: { kind: 'none' }, atSeconds: 0 }, EN))
+      .toBe('Target reached.');
+  });
+});
+
+/*
+  The same alerts in French. Two things differ beyond the words, and both are
+  silent when wrong: French counts 0 and 1 as singular ("0 seconde",
+  "1 kilomètre"), and a decimal is a comma — on the notification, and in the
+  sentence the voice reads, where "5.5" would be read "cinq point cinq".
+*/
+describe('alert wording in French', () => {
+  it('writes the km line with a French "last km"', () => {
+    expect(alertText({ kind: 'km', km: 2, totalSeconds: 760, splitSeconds: 375 }, FR))
+      .toBe('2 km · 12:40 · dernier km 6:15');
+    expect(alertText({ kind: 'km', km: 12, totalSeconds: 3725, splitSeconds: 310 }, FR))
+      .toBe('12 km · 1:02:05 · dernier km 5:10');
+  });
+
+  it('writes a reached target with a decimal comma', () => {
+    expect(alertText({ kind: 'target', target: { kind: 'distance', metres: 5000 }, atSeconds: 1800 }, FR))
+      .toBe('Objectif atteint · 5,00 km');
+    expect(alertText({ kind: 'target', target: { kind: 'calories', kcal: 1200 }, atSeconds: 1800 }, FR))
+      .toBe('Objectif atteint · 1\u202F200 kcal');
+    expect(alertText({ kind: 'target', target: { kind: 'duration', seconds: 2700 }, atSeconds: 2700 }, FR))
+      .toBe('Objectif atteint · 45 min');
+  });
+
+  it('speaks a km in French, singular below two', () => {
+    expect(alertSpeech({ kind: 'km', km: 1, totalSeconds: 372, splitSeconds: 372 }, FR))
+      .toBe('1 kilomètre. 6 minutes 12 secondes. Dernier kilomètre, 6 minutes 12 secondes.');
+    expect(alertSpeech({ kind: 'km', km: 2, totalSeconds: 3661, splitSeconds: 301 }, FR))
+      .toBe('2 kilomètres. 1 heure 1 minute 1 seconde. Dernier kilomètre, 5 minutes 1 seconde.');
+    expect(alertSpeech({ kind: 'km', km: 3, totalSeconds: 7200, splitSeconds: 0 }, FR))
+      .toBe('3 kilomètres. 2 heures. Dernier kilomètre, 0 seconde.');
+  });
+
+  it('speaks a target in French, with a comma the voice reads as "virgule"', () => {
+    expect(alertSpeech({ kind: 'target', target: { kind: 'distance', metres: 5500 }, atSeconds: 0 }, FR))
+      .toBe('Objectif atteint. 5,5 kilomètres.');
+    expect(alertSpeech({ kind: 'target', target: { kind: 'distance', metres: 1500 }, atSeconds: 0 }, FR))
+      .toBe('Objectif atteint. 1,5 kilomètre.');
+    expect(alertSpeech({ kind: 'target', target: { kind: 'calories', kcal: 300 }, atSeconds: 0 }, FR))
+      .toBe('Objectif atteint. 300 calories.');
+    expect(alertSpeech({ kind: 'target', target: { kind: 'duration', seconds: 2700 }, atSeconds: 0 }, FR))
+      .toBe('Objectif atteint. 45 minutes.');
+    expect(alertSpeech({ kind: 'target', target: { kind: 'none' }, atSeconds: 0 }, FR))
+      .toBe('Objectif atteint.');
+  });
+
+  it('never lets an English word into a French alert', () => {
+    const alerts: CardioAlert[] = [
+      { kind: 'km', km: 4, totalSeconds: 1500, splitSeconds: 370 },
+      { kind: 'target', target: { kind: 'distance', metres: 5000 }, atSeconds: 1800 },
+      { kind: 'target', target: { kind: 'duration', seconds: 3600 }, atSeconds: 3600 },
+    ];
+    for (const alert of alerts) {
+      expect(`${alertText(alert, FR)} ${alertSpeech(alert, FR)}`)
+        .not.toMatch(/\b(last|target|reached|kilometres?|hours?|seconds?)\b/i);
+    }
   });
 });
 

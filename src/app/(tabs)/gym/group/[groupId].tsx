@@ -12,8 +12,8 @@ import {
   useBestSets, useDeleteMuscleGroup, useExerciseThumbnails, useExercisesByGroup,
   useGymActions, useHeaviestLoads, useMuscleGroups, useRenameMuscleGroup,
 } from '@/features/gym';
-import { plural } from '@/lib';
 import { useTogglePin } from '@/features/pins';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -29,6 +29,8 @@ import { colors, makeStyles, typography } from '@/theme';
  */
 export default function ExerciseListScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym;
 
   const router = useRouter();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -79,8 +81,8 @@ export default function ExerciseListScreen() {
       */}
       <ScreenHeader
         variant="page"
-        title="Muscle Group"
-        subtitle="Gym"
+        title={words.group.title}
+        subtitle={t.tabs.gym}
         control={
           /*
             Two controls in the slot that takes one, and the order matters.
@@ -96,7 +98,7 @@ export default function ExerciseListScreen() {
               onPress={() => setConfirmingDelete(true)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Delete ${group?.name ?? 'this group'}`}
+              accessibilityLabel={words.deleteGroup(group?.name)}
             >
               <TrashIcon size={16} color={colors.warm} />
             </Pressable>
@@ -110,7 +112,7 @@ export default function ExerciseListScreen() {
               hitSlop={8}
               accessibilityRole="button"
               accessibilityState={{ expanded: editing }}
-              accessibilityLabel={editing ? 'Done editing' : 'Edit this group'}
+              accessibilityLabel={editing ? words.doneEditing : words.group.editThis}
             >
               <PencilSimpleIcon
                 size={16}
@@ -128,11 +130,11 @@ export default function ExerciseListScreen() {
           answers to one question.
         */
         <Field
-          label="Group name"
+          label={words.group.groupName}
           size="title"
           value={draftName}
           onChangeText={setDraftName}
-          placeholder={group?.name ?? 'Chest'}
+          placeholder={group?.name ?? words.group.namePlaceholder}
         />
       ) : (
         /*
@@ -146,13 +148,13 @@ export default function ExerciseListScreen() {
         */
         <DetailHero
           align="center"
-          name={group?.name ?? 'Exercises'}
-          meta={`${list.length} ${plural(list.length, 'exercise')} in this group`}
+          name={group?.name ?? words.exercises}
+          meta={words.group.meta(list.length)}
         />
       )}
 
       <SectionDivider
-        label="Exercises"
+        label={words.exercises}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         value={list.length > 0 ? String(list.length) : undefined}
       />
@@ -162,25 +164,25 @@ export default function ExerciseListScreen() {
         under it does instead of repeating the word "Exercises" twice running.
       */}
       <PanelCard
-        title="Library"
-        subtitle="Edit to pin, rename or archive"
+        title={words.group.library}
+        subtitle={words.group.librarySub}
         editing={editing}
       >
         {list.length === 0 ? (
           <EmptyState
             icon={<BarbellIcon size={28} color={colors.textFaint} />}
-            title="Nothing here yet"
-            hint="Add the exercises you train in this group, and they appear here."
+            title={words.group.emptyTitle}
+            hint={words.group.emptyHint}
           />
         ) : (
           <PinnedGroups
             kind="exercise"
             items={list}
-            pinnedLabel="Pinned"
-            restLabel="All exercises"
+            pinnedLabel={words.group.pinned}
+            restLabel={words.group.allExercises}
             restIcon={<BarbellIcon size={13} color={colors.textSecondary} />}
-            pinnedEmpty="Nothing pinned yet. Tap the pencil above, then the pin on an exercise, to keep it up here."
-            restEmpty="Every exercise in this group is pinned."
+            pinnedEmpty={words.group.pinnedEmpty}
+            restEmpty={words.group.restEmpty}
             renderItem={(exercise, isPinned) => (
               <LibraryExerciseCard
                 exercise={exercise}
@@ -199,7 +201,7 @@ export default function ExerciseListScreen() {
         )}
       </PanelCard>
 
-      <AddButton label="Add exercise" onPress={() => form.show(null)} />
+      <AddButton label={words.addExercise} onPress={() => form.show(null)} />
 
       <ExerciseFormHost
         key={`exercise-form-${form.opens}`}
@@ -221,12 +223,12 @@ export default function ExerciseListScreen() {
           <View style={styles.footer}>
             <Button
               variant="secondary"
-              label="Discard"
+              label={words.group.discard}
               onPress={() => { setDraftName(group?.name ?? ''); setEditing(false); }}
               style={styles.footerAction}
             />
             <Button
-              label="Save"
+              label={t.common.save}
               onPress={() => {
                 if (groupId && draftName.trim().length > 0) {
                   renameMuscleGroup(groupId, draftName);
@@ -237,11 +239,7 @@ export default function ExerciseListScreen() {
             />
           </View>
 
-          <Text style={styles.note}>
-            Archiving hides an exercise from the library and from templates.
-            Every set you have logged against it stays in your history. Only
-            the name waits for Save — pins and archives apply as you make them.
-          </Text>
+          <Text style={styles.note}>{words.group.note}</Text>
         </>
       ) : null}
     </Screen>
@@ -253,7 +251,7 @@ export default function ExerciseListScreen() {
       an empty library under a name read from a row that is gone.
     */}
     <DeleteGroupNotice
-      groupName={confirmingDelete ? group?.name ?? 'this group' : null}
+      groupName={confirmingDelete ? group?.name ?? words.thisGroup : null}
       onConfirm={() => {
         if (groupId) deleteMuscleGroup(groupId);
         setConfirmingDelete(false);

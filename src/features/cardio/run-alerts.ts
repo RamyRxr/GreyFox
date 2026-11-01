@@ -1,6 +1,7 @@
 import {
   alertsPrepared, cancelTargetAlert, clearAlerts, notify, prepareAlerts, scheduleTargetAlert, speak,
 } from './announcer';
+import { currentStrings } from '@/i18n/current';
 import {
   alertsForStep, alertText, kmMarks, ledgerForRestore, movingSecondsAt, timelineCalories,
   type AlertLedger, type AlertProgress, type CardioAlert, type TrackState,
@@ -57,8 +58,12 @@ function progressAt(active: ActiveRecording, track: TrackState, movingSeconds: n
  *
  * The duration target is not posted here: it was scheduled for this moment
  * and the OS is posting it already. It is spoken only when heard on time.
+ *
+ * The banner is written in the app's language as it is now — the same words
+ * the notification and the voice use for this alert.
  */
 function deliver(active: ActiveRecording, alerts: readonly CardioAlert[], movingNow: number): string | null {
+  const words = currentStrings().cardio.alerts;
   let banner: string | null = null;
   for (const alert of alerts) {
     const scheduled = alert.kind === 'target' && alert.target.kind === 'duration';
@@ -70,7 +75,7 @@ function deliver(active: ActiveRecording, alerts: readonly CardioAlert[], moving
       });
     }
     if (!(scheduled && late)) speak(alert);
-    banner = alertText(alert);
+    banner = alertText(alert, words);
   }
   return banner;
 }

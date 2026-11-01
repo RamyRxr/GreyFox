@@ -9,7 +9,8 @@ import { CardioRouteMap } from './route-map';
 import { SessionFigures } from './session-figures';
 import { CalorieChart, SplitsChart, SpeedChart } from './session-charts';
 import { useSessionSeries } from '@/features/cardio';
-import { formatFullDate, formatTimeOfDay } from '@/lib';
+import { useStrings } from '@/i18n';
+import { formatTimeOfDay } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioKind, CardioSession } from '@/types';
 
@@ -31,6 +32,8 @@ interface Props {
  */
 export function DetailsWindow({ visible, session, typeName, kind, onClose }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.detailsWindow;
   const { height } = useWindowDimensions();
   const series = useSessionSeries(session, kind);
 
@@ -38,7 +41,7 @@ export function DetailsWindow({ visible, session, typeName, kind, onClose }: Pro
     <WindowFrame
       visible={visible}
       size="full"
-      title={formatFullDate(session.sessionDate)}
+      title={t.dates.fullDate(session.sessionDate)}
       subtitle={`${typeName} · ${formatTimeOfDay(session.startedAt)}`}
       onClose={onClose}
     >
@@ -52,37 +55,34 @@ export function DetailsWindow({ visible, session, typeName, kind, onClose }: Pro
 
       {series.hasRoute ? (
         <>
-          <SectionDivider label="Speed" icon={<GaugeIcon size={13} color={colors.accent} />} />
+          <SectionDivider label={t.cardio.figures.speed} icon={<GaugeIcon size={13} color={colors.accent} />} />
           <SpeedChart speed={series.speed} />
         </>
       ) : null}
 
       {session.durationSeconds > 0 ? (
         <>
-          <SectionDivider label="Calories" icon={<FireIcon size={13} color={colors.accent} />} />
+          <SectionDivider label={t.cardio.figures.calories} icon={<FireIcon size={13} color={colors.accent} />} />
           <CalorieChart curve={series.calories} />
         </>
       ) : null}
 
       {series.hasRoute ? (
         <>
-          <SectionDivider label="Time per km" icon={<TimerIcon size={13} color={colors.accent} />} />
+          <SectionDivider label={words.splits} icon={<TimerIcon size={13} color={colors.accent} />} />
           {series.splits.length > 0 ? (
             <SplitsChart splits={series.splits} />
           ) : (
-            <Text style={styles.empty}>Too short for a split: under 10 m of route.</Text>
+            <Text style={styles.empty}>{words.tooShort}</Text>
           )}
         </>
       ) : (
         <>
           <SectionDivider
-            label="Speed and splits"
+            label={words.speedAndSplits}
             icon={<ChartBarIcon size={13} color={colors.textSecondary} />}
           />
-          <Text style={styles.empty}>
-            None for this session. Speed per minute and time per km are measured from the
-            route, and this session has none.
-          </Text>
+          <Text style={styles.empty}>{words.noRouteCharts}</Text>
         </>
       )}
     </WindowFrame>
@@ -92,11 +92,12 @@ export function DetailsWindow({ visible, session, typeName, kind, onClose }: Pro
 /** Instead of an empty map: location was refused or never found, so there is no route to draw. */
 function NoRoute({ height }: { height: number }) {
   const styles = useStyles();
+  const t = useStrings();
   return (
     <View style={[styles.noRoute, { height }]}>
       <MapTrifoldIcon size={22} color={colors.textFaint} />
-      <Text style={styles.noRouteTitle}>No route recorded</Text>
-      <Text style={styles.noRouteHint}>Location was not available while this session ran.</Text>
+      <Text style={styles.noRouteTitle}>{t.cardio.noRouteRecorded}</Text>
+      <Text style={styles.noRouteHint}>{t.cardio.detailsWindow.noRouteHint}</Text>
     </View>
   );
 }

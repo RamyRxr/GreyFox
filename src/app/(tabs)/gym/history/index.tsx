@@ -8,7 +8,8 @@ import {
   Card, EmptyState, Screen, ScreenHeader, SectionDivider, StatRow, StatTile,
 } from '@/components';
 import { useSessionVolume, useWorkoutHistory } from '@/features/gym';
-import { countSets, formatKg, formatMinutes, plural, relativeDay } from '@/lib';
+import { useStrings } from '@/i18n';
+import { countSets } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -21,6 +22,8 @@ import { colors, makeStyles, typography } from '@/theme';
  */
 export default function WorkoutHistoryScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym;
 
   const router = useRouter();
   const history = useWorkoutHistory();
@@ -45,33 +48,33 @@ export default function WorkoutHistoryScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        title="Workout log"
-        subtitle={`Gym · ${history.length} ${plural(history.length, 'session')}`}
+        title={words.workoutLog}
+        subtitle={`${t.tabs.gym} · ${words.sessionCount(history.length)}`}
       />
 
       {history.length === 0 ? (
         <Card>
           <EmptyState
             icon={<BarbellIcon size={30} color={colors.textFaint} />}
-            title="No sessions yet"
-            hint="Finish a workout from the Today tab and it lands here."
+            title={words.noSessionsYet}
+            hint={words.history.emptyHint}
           />
         </Card>
       ) : (
         <>
           <SectionDivider
-            label="All time"
+            label={words.history.allTime}
             icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
           />
 
           <StatRow>
-            <StatTile value={String(history.length)} label={plural(history.length, 'session')} accent />
-            <StatTile value={formatMinutes(totalMinutes)} label="time trained" />
-            <StatTile value={String(totalSets)} label={`${plural(totalSets, 'set')} logged`} />
+            <StatTile value={String(history.length)} label={words.sessionUnit(history.length)} accent />
+            <StatTile value={t.format.minutes(totalMinutes)} label={words.history.timeTrained} />
+            <StatTile value={String(totalSets)} label={words.history.setsLogged(totalSets)} />
           </StatRow>
 
           <SectionDivider
-            label="Sessions"
+            label={words.history.sessions}
             icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
             value={String(history.length)}
           />
@@ -92,17 +95,17 @@ export default function WorkoutHistoryScreen() {
                   <View style={styles.headText}>
                     <Text style={styles.date}>{session.date}</Text>
                     <Text style={styles.relative}>
-                      {session.templateName ?? 'Workout'} · {relativeDay(session.date)}
+                      {session.templateName ?? words.workout} · {t.dates.relativeDay(session.date)}
                     </Text>
                   </View>
                   <CaretRightIcon size={15} color={colors.textFaint} />
                 </View>
 
                 <View style={styles.meta}>
-                  <Meta value={`${session.minutes} min`} label="time" />
-                  <Meta value={String(session.entries.length)} label="exercises" />
-                  <Meta value={String(sets)} label="sets" />
-                  <Meta value={formatKg(volume)} label="volume" />
+                  <Meta value={`${session.minutes} min`} label={words.time} />
+                  <Meta value={String(session.entries.length)} label={words.history.exercises} />
+                  <Meta value={String(sets)} label={words.history.sets} />
+                  <Meta value={t.format.kg(volume)} label={words.volume} />
                 </View>
 
                 <Text style={styles.exercises} numberOfLines={2}>

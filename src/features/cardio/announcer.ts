@@ -3,6 +3,8 @@ import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 
 import { notificationsModule as Notifications } from '@/features/native';
+import { builtInName } from '@/i18n/built-in';
+import { currentStrings } from '@/i18n/current';
 import { alertSpeech, alertText, type CardioAlert } from '@/lib';
 import { useCardioRecording } from '@/stores/cardio-recording';
 
@@ -28,6 +30,13 @@ import { useCardioRecording } from '@/stores/cardio-recording';
  * Inside Expo Go there is no notifications module (see `features/native`):
  * every post reports that it could not be posted, so the live window says the
  * alerts are in the app only — and they are still spoken.
+ *
+ * ## In the app's language, read at the moment of speaking
+ *
+ * Every word here — the channel's name, the notification, the voice and the
+ * language it speaks in — comes from `currentStrings()` when the alert goes
+ * out, never from a value read when this file loaded: a run started in English
+ * and switched to French halfway announces its next kilometre in French.
  */
 
 const CHANNEL_ID = 'cardio-alerts';
@@ -107,9 +116,11 @@ export async function prepareAlerts(): Promise<boolean> {
   if (Notifications === null) return false;
   try {
     if (Platform.OS === 'android') {
+      const channel = currentStrings().cardio.alertChannel;
+      // Setting it again renames it, so the phone's own settings follow the language too.
       await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: 'Run alerts',
-        description: 'Each kilometre, and a reached target, while a cardio session records.',
+        name: channel.name,
+        description: channel.description,
         importance: Notifications.AndroidImportance.HIGH,
         /*
           No `sound`: a channel without one already plays the phone's default
@@ -143,10 +154,15 @@ export function alertsPrepared(): boolean {
   return prepared;
 }
 
-function content(title: string, alert: CardioAlert): NotificationContentInput {
+/**
+ * A notification for an alert, titled with the activity. `activity` is its
+ * stored name, shown in the app's language if it is still a built-in one.
+ */
+function content(activity: string, alert: CardioAlert): NotificationContentInput {
+  const t = currentStrings();
   return {
-    title,
-    body: alertText(alert),
+    title: builtInName(t.language, 'cardioType', activity),
+    body: alertText(alert, t.cardio.alerts),
     sound: 'default',
     vibrate: VIBRATION,
     // `AndroidNotificationPriority.HIGH`, written out so building the content needs no module.
@@ -158,12 +174,12 @@ function content(title: string, alert: CardioAlert): NotificationContentInput {
  * Posts an alert now, replacing the one before. Resolves false when it could
  * not be posted, so the caller can say alerts are in the app only.
  */
-export async function notify(title: string, alert: CardioAlert): Promise<boolean> {
+export async function notify(activity: string, alert: CardioAlert): Promise<boolean> {
   if (Notifications === null) return false;
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: ALERT_ID,
-      content: content(title, alert),
+      content: content(activity, alert),
       trigger: Platform.OS === 'android' ? { channelId: CHANNEL_ID } : null,
     });
     return true;
@@ -172,9 +188,10 @@ export async function notify(title: string, alert: CardioAlert): Promise<boolean
   }
 }
 
-/** Reads an alert aloud. Queued behind anything still being said. */
+/** Reads an alert aloud, in the app's language. Queued behind anything still being said. */
 export function speak(alert: CardioAlert): void {
-  Speech.speak(alertSpeech(alert), { language: 'en' });
+  const t = currentStrings();
+  Speech.speak(alertSpeech(alert, t.cardio.alerts), { language: t.cardio.speechLanguage });
 }
 
 /**
@@ -188,7 +205,7 @@ export function speak(alert: CardioAlert): void {
  * timed from a moment that has passed.
  */
 export function scheduleTargetAlert(
-  title: string,
+  activity: string,
   alert: CardioAlert,
   secondsFromNow: () => number | null,
 ): Promise<boolean> {
@@ -200,7 +217,7 @@ export function scheduleTargetAlert(
       await Notifications.cancelScheduledNotificationAsync(TARGET_ID);
       await Notifications.scheduleNotificationAsync({
         identifier: TARGET_ID,
-        content: content(title, alert),
+        content: content(activity, alert),
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
           // The OS counts whole seconds, and refuses zero.

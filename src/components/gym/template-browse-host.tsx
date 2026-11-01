@@ -12,6 +12,7 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
+import { useStrings } from '@/i18n';
 import { templateSearchText } from '@/lib';
 
 interface Props {
@@ -39,6 +40,7 @@ interface Props {
  * `TemplateDetailSheet` exists to make, and it is kept here.
  */
 export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) {
+  const t = useStrings();
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
   const groups = useMuscleGroups();
@@ -81,20 +83,16 @@ export function TemplateBrowseHost({ visible, onClose, onOpenExercise }: Props) 
         window
         size="tall"
         visible={visible && openId === null && !formOpen}
-        title="Workout templates"
+        title={t.gym.templatesTitle}
         onClose={onClose}
         items={ordered}
         keyOf={(template) => template.id}
         nameText={(template) => template.name}
         searchText={(template) => templateSearchText(template, byId)}
-        placeholder="Search templates"
-        emptyHint={
-          templates.length === 0
-            ? 'No templates yet. Build one with the button beside the search and it becomes a day you can start in one tap.'
-            : 'Nothing matches that.'
-        }
+        placeholder={t.gym.templates.search}
+        emptyHint={templates.length === 0 ? t.gym.templates.empty : t.gym.nothingMatches}
         onNew={() => setForm((current) => ({ subject: 'new', opens: current.opens + 1 }))}
-        newLabel="New template"
+        newLabel={t.gym.newTemplate}
         overlay={undo.bar}
         renderItem={(template) => (
           <TemplateCard

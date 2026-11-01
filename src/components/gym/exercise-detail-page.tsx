@@ -11,6 +11,7 @@ import {
 } from '@/features/gym';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
+import { useStrings } from '@/i18n';
 import { makeStyles } from '@/theme';
 
 /**
@@ -35,6 +36,7 @@ import { makeStyles } from '@/theme';
  */
 export function ExerciseDetailPage() {
   const styles = useStyles();
+  const t = useStrings();
 
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,7 +56,7 @@ export function ExerciseDetailPage() {
   const [openDate, setOpenDate] = useState<string | null>(null);
   const session = history.find((entry) => entry.date === openDate) ?? null;
 
-  const groupName = groups.find((group) => group.id === exercise?.muscleGroupId)?.name ?? 'Gym';
+  const groupName = groups.find((group) => group.id === exercise?.muscleGroupId)?.name ?? t.tabs.gym;
   const measurement = measurementOptions.find(
     (option) => option.id === exercise?.measurementKind,
   );
@@ -100,7 +102,7 @@ export function ExerciseDetailPage() {
       {/* A window over the page, the same as it is over the Settings sheet. */}
       <SessionDetailSheet
         visible={openDate !== null}
-        exerciseName={exercise?.name ?? 'Exercise'}
+        exerciseName={exercise?.name ?? t.gym.exercise}
         entry={session}
         basis={measurementBasis(measurementOptions, exercise?.measurementKind ?? '')}
         restSeconds={settings.restTimerSeconds}

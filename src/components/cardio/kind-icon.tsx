@@ -22,22 +22,6 @@ const ICONS: Record<CardioKind, Icon> = {
   cycling: BicycleIcon,
 };
 
-/** What each kind is called where the kind itself is being chosen. */
-export const KIND_LABELS: Record<CardioKind, string> = {
-  walking: 'Walking',
-  running: 'Running',
-  trail: 'Rough ground',
-  cycling: 'Cycling',
-};
-
-/** One line on what each kind means for the calorie estimate. */
-export const KIND_HINTS: Record<CardioKind, string> = {
-  walking: 'On foot at a walking pace',
-  running: 'Running on a road or track',
-  trail: 'On foot over forest, rocks, sand or hills',
-  cycling: 'On a bike',
-};
-
 interface Props {
   kind: CardioKind;
   size: number;

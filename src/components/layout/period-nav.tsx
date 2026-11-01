@@ -3,6 +3,7 @@ import { ArrowUUpLeftIcon } from 'phosphor-react-native';
 
 import { Segmented } from '../ui/segmented';
 import { StepButton } from '../ui/step-button';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { GraphView } from '@/types';
 
@@ -34,19 +35,21 @@ export function PeriodNav({
   period, onPeriodChange, label, onStep, canGoForward, onNow, atNow, views = VIEWS,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.ui.periodNav;
 
   return (
     <View style={styles.wrap}>
-      <Segmented options={views} value={period} onChange={onPeriodChange} full />
+      <Segmented options={views} labels={t.common.periods} value={period} onChange={onPeriodChange} full />
 
       <View style={styles.nav}>
-        <StepButton direction={-1} onPress={() => onStep(-1)} label={`Previous ${period}`} />
+        <StepButton direction={-1} onPress={() => onStep(-1)} label={words.previous[period]} />
         <Text style={styles.label}>{label}</Text>
         <StepButton
           direction={1}
           onPress={() => onStep(1)}
           disabled={!canGoForward}
-          label={`Next ${period}`}
+          label={words.next[period]}
         />
       </View>
 
@@ -59,11 +62,11 @@ export function PeriodNav({
           style={styles.now}
           onPress={onNow}
           accessibilityRole="button"
-          accessibilityLabel={`Back to this ${period}`}
+          accessibilityLabel={words.backToThis[period]}
         >
           <ArrowUUpLeftIcon size={13} color={colors.today} />
           <Text style={styles.nowLabel}>
-            {period === 'day' ? 'Back to today' : `Back to this ${period}`}
+            {words.backTo[period]}
           </Text>
         </Pressable>
       ) : null}

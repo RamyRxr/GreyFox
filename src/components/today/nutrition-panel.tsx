@@ -6,9 +6,9 @@ import { StackedBar } from '../charts/stacked-bar';
 import { PanelCard } from '../layout/panel-card';
 import { PanelDivider, SectionDivider } from '../layout/section-divider';
 import { AddCell, Grid, GridCell } from './grid-cell';
-import { LOCKED_GOALS_NOTE, targetToText } from './panel-goals';
+import { targetToText } from './panel-goals';
 import type { NutritionPanelState } from './use-nutrition-panel';
-import { formatCount, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
@@ -38,6 +38,8 @@ export function NutritionPanel({
   panel, dimmed, onAddField, onPickUnit, onOpenMeals, onOpenSettings,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.today.nutrition;
   const {
     fields, nutritionTotals, meals, updateField, setFieldOnToday,
     nutritionEdit, fieldTargetDrafts, editFieldTarget, closeNutritionEdit,
@@ -48,14 +50,10 @@ export function NutritionPanel({
   return (
     <>
       <SectionDivider
-        label="Nutrition"
+        label={words.title}
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
-        caption="Set a target for each value and the day tells you where it stands."
-        value={
-          meals.length === 0
-            ? undefined
-            : `${meals.length} ${plural(meals.length, 'meal')}`
-        }
+        caption={words.caption}
+        value={meals.length === 0 ? undefined : words.meals(meals.length)}
       />
 
       {/* No title, for the same reason as Hours above. */}
@@ -79,8 +77,8 @@ export function NutritionPanel({
         */}
         <ProgressBars
           rings={nutritionRings}
-          title="Your progress in each value"
-          empty="Add a value with a daily target and its progress shows here."
+          title={words.progressTitle}
+          empty={words.progressEmpty}
         />
 
         {/* Always, and in the same place as Hours. See the note there. */}
@@ -90,7 +88,7 @@ export function NutritionPanel({
           <View key={bar.unit} style={styles.barWrap}>
             <StackedBar
               segments={bar.segments}
-              caption={`${formatCount(bar.total, 0)} ${bar.unit} tracked`}
+              caption={words.tracked(t.format.count(bar.total, 0), bar.unit)}
             />
           </View>
         ))}
@@ -102,7 +100,7 @@ export function NutritionPanel({
           160" is the whole point of having set one.
         */}
         {nutritionEdit.editing && fieldTargetsLocked ? (
-          <Text style={styles.quietNote}>{LOCKED_GOALS_NOTE}</Text>
+          <Text style={styles.quietNote}>{t.today.lockedGoals}</Text>
         ) : null}
 
         <Grid editing={nutritionEdit.editing} wide>
@@ -133,7 +131,7 @@ export function NutritionPanel({
               }
             />
           ))}
-          {nutritionEdit.editing ? <AddCell label="Add field" onPress={onAddField} /> : null}
+          {nutritionEdit.editing ? <AddCell label={words.addField} onPress={onAddField} /> : null}
         </Grid>
 
         {/*
@@ -141,9 +139,7 @@ export function NutritionPanel({
           rather than tidy. The way back is edit mode, so the note says so.
         */}
         {!nutritionEdit.editing && fields.length > 0 && shownFields.length === 0 ? (
-          <Text style={styles.quietNote}>
-            Every value is hidden. Open edit to bring one back.
-          </Text>
+          <Text style={styles.quietNote}>{words.allHidden}</Text>
         ) : null}
 
         <Pressable
@@ -162,7 +158,7 @@ export function NutritionPanel({
           */}
           <ForkKnifeIcon size={14} color={colors.accent} />
           <Text style={styles.mealsLabel}>
-            Add meal
+            {words.addMeal}
             {meals.length > 0 ? ` · ${meals.length}` : ''}
           </Text>
           <CaretRightIcon size={13} color={colors.accent} />

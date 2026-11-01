@@ -5,6 +5,9 @@ import { useRows } from '@/db/live';
 import { guard } from '@/db/write';
 import * as foodImages from '@/db/repositories/food-images';
 import * as nutrition from '@/db/repositories/nutrition';
+import { useStrings } from '@/i18n';
+import { withBuiltInNames } from '@/i18n/built-in';
+import { currentStrings } from '@/i18n/current';
 import {
   findMealClash, groupTargetChanges, planImage, recentFoodIds, round1, todayKey, type MealClash,
   type TargetHistory,
@@ -32,18 +35,27 @@ export { FoodsProvider } from './foods-provider';
 
 /* ----------------------------------------------------------------- fields */
 
+/**
+ * Fields as shown: a built-in one still named "Protein" reads "Protéines" in
+ * French, one the user named reads as written. See `withBuiltInNames`.
+ */
+function useShown(rows: NutritionField[]): NutritionField[] {
+  const { language } = useStrings();
+  return useMemo(() => withBuiltInNames(language, 'nutritionField', rows), [language, rows]);
+}
+
 /** Live fields, in sort order. Archived ones are hidden from entry screens. */
 export function useNutritionFields(): NutritionField[] {
-  return useRows(nutrition.liveFieldsQuery());
+  return useShown(useRows(nutrition.liveFieldsQuery()));
 }
 
 /** Every field including archived — for Settings and for historical charts. */
 function useAllNutritionFields(): NutritionField[] {
-  return useRows(nutrition.allFieldsQuery());
+  return useShown(useRows(nutrition.allFieldsQuery()));
 }
 
 export function useArchivedNutritionFields(): NutritionField[] {
-  return useRows(nutrition.archivedFieldsQuery());
+  return useShown(useRows(nutrition.archivedFieldsQuery()));
 }
 
 /* ------------------------------------------------------------------ foods */
@@ -57,6 +69,7 @@ export function useArchivedNutritionFields(): NutritionField[] {
 export function useFoods(): Food[] {
   const foods = useContext(FoodsContext);
   if (foods === null) {
+    // i18n-ignore — a wiring mistake for the developer, never shown to anyone using the app.
     throw new Error('useFoods needs a FoodsProvider above it — it is mounted in app/_layout.tsx.');
   }
   return foods;
@@ -92,9 +105,11 @@ function keepImage(uri: string | null, fallback: string | null): string | null {
   try {
     return foodImages.storeFoodImage(plan.source);
   } catch (cause) {
+    // Read now, not at import: the language is whatever the app speaks at this moment.
+    const words = currentStrings().food.photo;
     Alert.alert(
-      'The photo could not be saved',
-      `${fallback ? 'The food kept its previous photo.' : 'The food was saved without one.'} `
+      words.notSaved,
+      `${fallback ? words.keptPrevious : words.savedWithout} `
         + (cause instanceof Error ? cause.message : String(cause)),
     );
     return fallback;
@@ -426,7 +441,7 @@ export function useFoodImageAdoption(ready: boolean) {
       foodImages.adoptLegacyFoodImages();
     } catch (error) {
       Alert.alert(
-        'Some food photos could not be moved into the app',
+        currentStrings().food.photo.notMoved,
         error instanceof Error ? error.message : String(error),
       );
     }

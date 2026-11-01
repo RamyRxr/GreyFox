@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { TimerIcon, XIcon } from 'phosphor-react-native';
 
+import { useStrings } from '@/i18n';
 import { useRestTimer } from '@/stores/rest-timer';
 import { formatClock } from '@/lib';
 import { colors, makeStyles, motion, typography } from '@/theme';
@@ -19,6 +20,7 @@ import { colors, makeStyles, motion, typography } from '@/theme';
  */
 export function RestTimerChip() {
   const styles = useStyles();
+  const t = useStrings();
 
   const remaining = useRestTimer((state) => state.remaining);
   const paused = useRestTimer((state) => state.paused);
@@ -55,7 +57,7 @@ export function RestTimerChip() {
       accessibilityLiveRegion="polite"
     >
       <TimerIcon size={15} color={paused ? colors.gold : colors.accent} />
-      <Text style={styles.label}>{paused ? 'Paused' : 'Rest'}</Text>
+      <Text style={styles.label}>{paused ? t.workout.paused : t.workout.rest.rest}</Text>
       <Text style={styles.time}>{formatClock(remaining)}</Text>
 
       <View style={styles.track}>
@@ -66,7 +68,7 @@ export function RestTimerChip() {
         onPress={stop}
         hitSlop={10}
         accessibilityRole="button"
-        accessibilityLabel="Stop rest timer"
+        accessibilityLabel={t.workout.rest.stop}
       >
         <XIcon size={13} color={colors.textFaint} />
       </Pressable>

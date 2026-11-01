@@ -7,7 +7,8 @@ import {
 } from 'phosphor-react-native';
 
 import { Card } from '../layout/card';
-import { formatKg, parseNumber, plural, unsignedText } from '@/lib';
+import { useStrings } from '@/i18n';
+import { parseNumber, unsignedText } from '@/lib';
 import { colors, makeStyles, motion, typography } from '@/theme';
 import type { DraftPart, DraftSet, WorkoutSet } from '@/types';
 
@@ -38,6 +39,9 @@ export function SetCard({
   onRepeat, onRemove,
 }: SetCardProps) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.workout.setCard;
+  const number = index + 1;
 
   /*
     The set is complete when its *first* part is, not when all of them are.
@@ -105,7 +109,7 @@ export function SetCard({
         </Animated.View>
 
         <Text style={[styles.setTitle, complete && styles.setTitleDone]}>
-          Set {index + 1}
+          {words.title(number)}
         </Text>
 
         {/*
@@ -115,14 +119,12 @@ export function SetCard({
         */}
         {dropped ? (
           <View style={styles.dropPill}>
-            <Text style={styles.dropPillText}>
-              {set.parts.length - 1} {plural(set.parts.length - 1, 'drop')}
-            </Text>
+            <Text style={styles.dropPillText}>{words.drops(set.parts.length - 1)}</Text>
           </View>
         ) : null}
 
         {volume > 0 ? (
-          <Text style={styles.setVolume}>{formatKg(volume)} moved</Text>
+          <Text style={styles.setVolume}>{t.workout.moved(t.format.kg(volume))}</Text>
         ) : null}
       </View>
 
@@ -139,7 +141,7 @@ export function SetCard({
         onPress={onRemove}
         hitSlop={10}
         accessibilityRole="button"
-        accessibilityLabel={`Remove set ${index + 1}`}
+        accessibilityLabel={words.remove(number)}
       >
         <TrashIcon size={14} color={colors.textFaint} />
       </Pressable>
@@ -154,13 +156,13 @@ export function SetCard({
           {partIndex > 0 ? (
             <View style={styles.dropHead}>
               <ArrowBendDownRightIcon size={13} color={colors.textFaint} />
-              <Text style={styles.dropLabel}>Drop {partIndex}</Text>
+              <Text style={styles.dropLabel}>{words.drop(partIndex)}</Text>
               <Pressable
                 style={styles.dropRemove}
                 onPress={() => onRemovePart(partIndex)}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove drop ${partIndex} from set ${index + 1}`}
+                accessibilityLabel={words.removeDrop(partIndex, number)}
               >
                 <XIcon size={12} color={colors.textFaint} />
               </Pressable>
@@ -169,34 +171,34 @@ export function SetCard({
 
           <View style={styles.setInputs}>
             <NumberBox
-              label="Rep :"
+              label={words.repsBox}
               value={part.reps}
               placeholder="--"
               onChangeText={(text) => onChange(partIndex, 'reps', text)}
               accessibilityLabel={
                 partIndex === 0
-                  ? `Set ${index + 1} reps`
-                  : `Set ${index + 1} drop ${partIndex} reps`
+                  ? words.repsLabel(number)
+                  : words.dropRepsLabel(number, partIndex)
               }
             />
 
             {bodyweight ? (
               <View style={styles.box}>
-                <Text style={styles.boxLabel}>Load :</Text>
-                <Text style={styles.boxStaticValue}>Bodyweight</Text>
+                <Text style={styles.boxLabel}>{words.loadBox}</Text>
+                <Text style={styles.boxStaticValue}>{words.bodyweight}</Text>
               </View>
             ) : (
               <NumberBox
-                label="Load :"
+                label={words.loadBox}
                 unit="kg"
                 value={part.weightKg}
-                placeholder="-- KG"
+                placeholder={words.loadPlaceholder}
                 prefix={added ? '+' : undefined}
                 onChangeText={(text) => onChange(partIndex, 'weightKg', text)}
                 accessibilityLabel={
                   partIndex === 0
-                    ? `Set ${index + 1} weight in kilograms`
-                    : `Set ${index + 1} drop ${partIndex} weight in kilograms`
+                    ? words.loadLabel(number)
+                    : words.dropLoadLabel(number, partIndex)
                 }
               />
             )}
@@ -220,11 +222,11 @@ export function SetCard({
           style={styles.addDrop}
           onPress={onAddPart}
           accessibilityRole="button"
-          accessibilityLabel={`Add a drop to set ${index + 1}`}
+          accessibilityLabel={words.addDropLabel(number)}
         >
           <ArrowBendDownRightIcon size={13} color={colors.accent} />
           <Text style={styles.addDropLabel}>
-            {dropped ? 'Add another drop' : 'Drop the weight, same set'}
+            {dropped ? words.addAnotherDrop : words.addDrop}
           </Text>
         </Pressable>
       )}
@@ -234,12 +236,13 @@ export function SetCard({
           style={styles.repeat}
           onPress={onRepeat}
           accessibilityRole="button"
-          accessibilityLabel="Fill this set with the previous numbers"
+          accessibilityLabel={words.repeatLabel}
         >
           <ArrowUUpLeftIcon size={13} color={colors.accent} />
           <Text style={styles.repeatLabel}>
-            Repeat {suggestion.reps}
-            {bodyweight ? ' reps' : ` × ${suggestion.weightKg} kg`}
+            {bodyweight
+              ? words.repeatReps(suggestion.reps)
+              : words.repeatLoad(suggestion.reps, t.format.kg(suggestion.weightKg))}
           </Text>
         </Pressable>
       ) : null}
@@ -326,7 +329,8 @@ const BOX_ROW = 28;
  * one edge and `8` at the other, twice over, for four characters of data.
  * Sized to the figure, the label and the number read as one phrase.
  *
- * 56 holds three digits and the `-- KG` placeholder at this size.
+ * 56 holds three digits and the `-- KG` placeholder at this size. The French
+ * "Poids du corps" takes two lines in 76, which the box's fixed height holds.
  */
 const BOX_FIGURE = 56;
 const BOX_WORD = 76;

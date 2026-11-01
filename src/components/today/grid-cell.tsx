@@ -10,6 +10,7 @@ import { EyeIcon, EyeSlashIcon, PlusIcon } from 'phosphor-react-native';
 import { PressableScale } from '../ui/pressable-scale';
 import { useGridStyles } from './grid-styles';
 import { TargetEditor } from './grid-target-editor';
+import { useStrings } from '@/i18n';
 import { unsignedText } from '@/lib';
 import { colors } from '@/theme';
 
@@ -143,6 +144,8 @@ export function GridCell({
   wide,
 }: Props) {
   const styles = useGridStyles();
+  const t = useStrings();
+  const words = t.today.grid;
 
   const [inputValue, setInputValue] = useState(value);
 
@@ -174,7 +177,7 @@ export function GridCell({
             style={[styles.label, styles.labelEditInput]}
             value={label}
             onChangeText={onChangeLabel}
-            placeholder="Name"
+            placeholder={words.name}
             placeholderTextColor={colors.textFaint}
             returnKeyType="done"
             numberOfLines={1}
@@ -207,7 +210,7 @@ export function GridCell({
             */}
             {reading && wide && target ? (
               <Text style={styles.labelTarget} numberOfLines={1}>
-                · {target}{unit}
+                · {t.today.figure(target)}{unit}
               </Text>
             ) : null}
           </>
@@ -354,7 +357,7 @@ export function GridCell({
               keyboardShouldPersistTaps="handled"
             >
               <Text style={[styles.target, wide && styles.targetWide]} numberOfLines={1}>
-                / {target}
+                / {t.today.figure(target)}
               </Text>
               {unit ? (
                 <Text style={[styles.unit, wide && styles.targetWide]} numberOfLines={1}>
@@ -390,7 +393,7 @@ export function GridCell({
           style={[styles.cell, styles.cellReading, color ? { borderColor: color } : null]}
           onPress={onPress}
           accessibilityRole="button"
-          accessibilityLabel={`${label}, ${value || 'nothing logged'}`}
+          accessibilityLabel={words.cellA11y(label, value)}
         >
           {body}
         </PressableScale>
@@ -423,7 +426,7 @@ export function GridCell({
           onPress={onRemove}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel={`Remove ${label}`}
+          accessibilityLabel={words.remove(label)}
         >
           <View style={styles.removeButtonCircle}>
             <Text style={styles.removeButtonEditText}>×</Text>
@@ -437,9 +440,7 @@ export function GridCell({
           hitSlop={12}
           accessibilityRole="button"
           accessibilityState={{ selected: !hidden }}
-          accessibilityLabel={
-            hidden ? `Show ${label} on Today` : `Hide ${label} from Today`
-          }
+          accessibilityLabel={hidden ? words.show(label) : words.hide(label)}
         >
           <View style={[styles.eyeCircle, hidden && styles.eyeCircleOff]}>
             {hidden ? (

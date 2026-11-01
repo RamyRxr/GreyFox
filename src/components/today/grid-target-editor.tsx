@@ -3,11 +3,9 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { LockSimpleIcon } from 'phosphor-react-native';
 
 import { useGridStyles } from './grid-styles';
+import { useStrings } from '@/i18n';
 import { unsignedText } from '@/lib';
 import { colors } from '@/theme';
-
-/** What a screen reader says about a goal box that will not take typing. */
-const LOCKED_HINT = 'Past days keep the goal they had. Goals can be changed from today on.';
 
 interface Props {
   label: string;
@@ -35,6 +33,9 @@ export function TargetEditor({
   label, unit, targetText, onChangeTarget, targetRejected, targetLocked, onPickUnit,
 }: Props) {
   const styles = useGridStyles();
+  const words = useStrings().today.grid;
+  /** What a screen reader says about a goal box that will not take typing. */
+  const lockedHint = targetLocked ? words.lockedHint : undefined;
 
   if (onPickUnit) {
     /*
@@ -70,8 +71,8 @@ export function TargetEditor({
             placeholderTextColor={colors.textFaint}
             keyboardType="decimal-pad"
             returnKeyType="done"
-            accessibilityLabel={`${label} daily target${unit ? ` in ${unit}` : ''}`}
-            accessibilityHint={targetLocked ? LOCKED_HINT : undefined}
+            accessibilityLabel={words.targetA11y(label, unit)}
+            accessibilityHint={lockedHint}
           />
         </View>
 
@@ -79,7 +80,7 @@ export function TargetEditor({
           style={[styles.valueBox, styles.targetBox, styles.unitChip]}
           onPress={onPickUnit}
           accessibilityRole="button"
-          accessibilityLabel={`${label} unit, currently ${unit ?? 'kcal'}. Tap to choose another.`}
+          accessibilityLabel={words.unitA11y(label, unit ?? 'kcal')}
         >
           <Text style={styles.unitChipLabel} numberOfLines={1}>{unit ?? 'kcal'}</Text>
         </Pressable>
@@ -115,8 +116,8 @@ export function TargetEditor({
         placeholderTextColor={colors.textFaint}
         keyboardType="decimal-pad"
         returnKeyType="done"
-        accessibilityLabel={`${label} daily target in hours`}
-        accessibilityHint={targetLocked ? LOCKED_HINT : undefined}
+        accessibilityLabel={words.hoursTargetA11y(label)}
+        accessibilityHint={lockedHint}
       />
       <Text style={[styles.targetUnit, targetLocked && styles.targetLockedText]}>h</Text>
     </Animated.View>

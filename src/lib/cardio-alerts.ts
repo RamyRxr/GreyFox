@@ -1,4 +1,3 @@
-import { formatDuration, formatKcal, formatKm, plural } from './format';
 import { targetProgress, type CardioTarget } from './cardio-target';
 
 /**
@@ -135,12 +134,47 @@ export function ledgerForRestore(
 
 /* ---------------------------------------------------------------- wording */
 
+/**
+ * The words an alert is written in: one set per language, from the
+ * dictionary (`t.cardio.alerts`).
+ *
+ * Passed in rather than imported, so this module stays pure — the same
+ * arithmetic speaks every language, and a test can hear each one. Required,
+ * not defaulted to English: a caller that forgot the language would otherwise
+ * announce a French run in English and nothing would say so.
+ *
+ * Each sentence is whole here, as a function of its values, because the
+ * languages do not put the pieces in the same order.
+ */
+export interface AlertWords {
+  /** A distance target's amount, from metres: "5.00 km" · "5,00 km". */
+  km: (metres: number) => string;
+  /** A calorie target's amount: "300 kcal". */
+  kcal: (kcal: number) => string;
+  /** A duration target's amount, from seconds: "45 min". */
+  duration: (seconds: number) => string;
+  /** The notification's line for a km, the two times already clocks: "2 km · 12:40 · last km 6:15". */
+  kmLine: (km: number, total: string, split: string) => string;
+  /** The notification's line for a target: "Target reached · 5.00 km". */
+  targetLine: (amount: string) => string;
+  /** Spoken counts, each with its unit and its plural: "1 kilometre", "2 hours". */
+  kilometres: (count: number) => string;
+  calories: (count: number) => string;
+  hours: (count: number) => string;
+  minutes: (count: number) => string;
+  seconds: (count: number) => string;
+  /** A km aloud: "2 kilometres. 12 minutes 40 seconds. Last kilometre, 6 minutes 15 seconds." */
+  kmSpeech: (distance: string, total: string, split: string) => string;
+  /** A target aloud: "Target reached. 5 kilometres." — or "Target reached." with no amount. */
+  targetSpeech: (amount: string | null) => string;
+}
+
 /** The notification's line: "2 km · 12:40 · last km 6:15", "Target reached · 5.00 km". */
-export function alertText(alert: CardioAlert): string {
+export function alertText(alert: CardioAlert, words: AlertWords): string {
   if (alert.kind === 'km') {
-    return `${alert.km} km · ${clock(alert.totalSeconds)} · last km ${clock(alert.splitSeconds)}`;
+    return words.kmLine(alert.km, clock(alert.totalSeconds), clock(alert.splitSeconds));
   }
-  return `Target reached · ${targetAmount(alert.target)}`;
+  return words.targetLine(targetAmount(alert.target, words));
 }
 
 /**
@@ -150,23 +184,24 @@ export function alertText(alert: CardioAlert): string {
  * and "·" as nothing at all, and the runner cannot glance at a screen to
  * resolve it.
  */
-export function alertSpeech(alert: CardioAlert): string {
+export function alertSpeech(alert: CardioAlert, words: AlertWords): string {
   if (alert.kind === 'km') {
-    return `${alert.km} ${plural(alert.km, 'kilometre')}. ${spokenDuration(alert.totalSeconds)}. `
-      + `Last kilometre, ${spokenDuration(alert.splitSeconds)}.`;
+    return words.kmSpeech(
+      words.kilometres(alert.km),
+      spokenDuration(alert.totalSeconds, words),
+      spokenDuration(alert.splitSeconds, words),
+    );
   }
   const target = alert.target;
   switch (target.kind) {
-    case 'distance': {
-      const km = Number((target.metres / METRES_PER_KM).toFixed(2));
-      return `Target reached. ${km} ${plural(km, 'kilometre')}.`;
-    }
+    case 'distance':
+      return words.targetSpeech(words.kilometres(Number((target.metres / METRES_PER_KM).toFixed(2))));
     case 'calories':
-      return `Target reached. ${Math.round(target.kcal)} ${plural(Math.round(target.kcal), 'calorie')}.`;
+      return words.targetSpeech(words.calories(Math.round(target.kcal)));
     case 'duration':
-      return `Target reached. ${spokenDuration(target.seconds)}.`;
+      return words.targetSpeech(spokenDuration(target.seconds, words));
     case 'none':
-      return 'Target reached.';
+      return words.targetSpeech(null);
   }
 }
 
@@ -198,11 +233,11 @@ function targetCrossing(target: CardioTarget, before: AlertProgress, after: Aler
   }
 }
 
-function targetAmount(target: CardioTarget): string {
+function targetAmount(target: CardioTarget, words: AlertWords): string {
   switch (target.kind) {
-    case 'distance': return formatKm(target.metres);
-    case 'calories': return formatKcal(target.kcal);
-    case 'duration': return formatDuration(target.seconds);
+    case 'distance': return words.km(target.metres);
+    case 'calories': return words.kcal(target.kcal);
+    case 'duration': return words.duration(target.seconds);
     case 'none': return '';
   }
 }
@@ -216,16 +251,16 @@ function clock(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
 }
 
-/** "1 hour 2 minutes 5 seconds", "6 minutes", "45 seconds". */
-function spokenDuration(totalSeconds: number): string {
+/** "1 hour 2 minutes 5 seconds", "6 minutes", "45 seconds" — in the words' language. */
+function spokenDuration(totalSeconds: number, words: AlertWords): string {
   const safe = Math.max(0, Math.round(finite(totalSeconds)));
   const hours = Math.floor(safe / 3600);
   const minutes = Math.floor((safe % 3600) / 60);
   const seconds = safe % 60;
   const parts = [
-    hours > 0 ? `${hours} ${plural(hours, 'hour')}` : null,
-    minutes > 0 ? `${minutes} ${plural(minutes, 'minute')}` : null,
-    seconds > 0 || safe === 0 ? `${seconds} ${plural(seconds, 'second')}` : null,
+    hours > 0 ? words.hours(hours) : null,
+    minutes > 0 ? words.minutes(minutes) : null,
+    seconds > 0 || safe === 0 ? words.seconds(seconds) : null,
   ];
   return parts.filter((part): part is string => part !== null).join(' ');
 }

@@ -9,8 +9,9 @@ import { Card, CardLabel } from '../layout/card';
 import { SectionDivider } from '../layout/section-divider';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import { countSets, formatDayLabel, formatKg, formatRest, loadKg, plural, round1, volumeKg } from '@/lib';
+import { countSets, loadKg, round1, volumeKg } from '@/lib';
 import { useWeightResolver } from '@/features/body';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, springs, typography } from '@/theme';
 import type { ExerciseHistoryEntry, MeasurementKind } from '@/types';
 
@@ -51,6 +52,8 @@ export function SessionDetailSheet({
   const styles = useStyles();
   /* Above the guard: a hook cannot be called after an early return. */
   const weightOnDate = useWeightResolver();
+  const t = useStrings();
+  const words = t.workout.detail;
 
   if (!entry) return null;
 
@@ -84,18 +87,18 @@ export function SessionDetailSheet({
     <SheetFrame
       visible={visible}
       inline={inline}
-      title={formatDayLabel(entry.date)}
+      title={t.dates.dayLabel(entry.date)}
       subtitle={exerciseName}
       onClose={onClose}
     >
       <StatRow>
-        <StatTile value={String(setCount)} label={plural(setCount, 'set')} />
-        <StatTile value={formatKg(top)} label="top set" accent />
-        <StatTile value={String(totalReps)} label={plural(totalReps, 'total rep')} />
+        <StatTile value={String(setCount)} label={t.workout.setWord(setCount)} />
+        <StatTile value={t.format.kg(top)} label={words.topSet} accent />
+        <StatTile value={String(totalReps)} label={words.totalReps(totalReps)} />
       </StatRow>
 
       <SectionDivider
-        label="Every set"
+        label={words.everySet}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         value={String(setCount)}
       />
@@ -118,19 +121,19 @@ export function SessionDetailSheet({
       </Card>
 
       <SectionDivider
-        label="That session"
+        label={words.thatSession}
         icon={<TimerIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
-        <CardLabel>Totals</CardLabel>
+        <CardLabel>{words.totals}</CardLabel>
         <View style={styles.totals}>
-          <Total label="Volume" value={formatKg(volume)} hint="reps × weight, added up" />
-          <Total label="Rest" value={formatRest(restSeconds)} hint="between each set" />
+          <Total label={words.volume} value={t.format.kg(volume)} hint={words.volumeHint} />
+          <Total label={words.rest} value={t.format.rest(restSeconds)} hint={words.restHint} />
           <Total
-            label="Average"
-            value={setCount > 0 ? formatKg(volume / totalReps) : '—'}
-            hint="per rep"
+            label={words.average}
+            value={setCount > 0 ? t.format.kg(volume / totalReps) : '—'}
+            hint={words.averageHint}
           />
         </View>
       </Card>
@@ -138,7 +141,7 @@ export function SessionDetailSheet({
       {entry.note ? (
         <Card>
           <CardLabel icon={<NoteIcon size={13} color={colors.textMuted} />}>
-            What you wrote
+            {words.note}
           </CardLabel>
           <Text style={styles.note}>{entry.note}</Text>
         </Card>
@@ -166,6 +169,7 @@ function SetRow({
   delay: number;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   const grown = useSharedValue(0);
 
@@ -187,13 +191,13 @@ function SetRow({
         pointerEvents="none"
       />
       <Text style={styles.setNumber}>
-        {partNumber > 1 ? `↳ DROP ${partNumber - 1}` : `SET ${number}`}
+        {partNumber > 1 ? t.workout.detail.dropRow(partNumber - 1) : t.workout.detail.setRow(number)}
       </Text>
-      <Text style={styles.reps}>{reps} {plural(reps, 'rep')}</Text>
+      <Text style={styles.reps}>{t.workout.reps(reps)}</Text>
       <View style={styles.weightWrap}>
         {isTop ? <FireIcon size={11} color={colors.gold} weight="fill" /> : null}
         <Text style={[styles.weight, isTop && styles.weightTop]}>
-          {weightKg > 0 ? formatKg(weightKg) : 'bodyweight'}
+          {weightKg > 0 ? t.format.kg(weightKg) : t.workout.bodyweight}
         </Text>
       </View>
     </View>

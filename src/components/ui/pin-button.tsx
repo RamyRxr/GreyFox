@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { PushPinIcon } from 'phosphor-react-native';
 
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, springs } from '@/theme';
 
 /** How far the pin tips over once it is stuck in. */
@@ -35,6 +36,7 @@ interface Props {
  */
 export function PinButton({ pinned, onPress, label }: Props) {
   const styles = useStyles();
+  const words = useStrings().ui.cardActions;
 
   /*
     Pulled out of the worklet rather than read inside it.
@@ -78,7 +80,7 @@ export function PinButton({ pinned, onPress, label }: Props) {
       onPressOut={() => { pressed.value = withSpring(0, springs.lively); }}
       accessibilityRole="button"
       accessibilityState={{ selected: pinned }}
-      accessibilityLabel={pinned ? `Unpin ${label}` : `Pin ${label}`}
+      accessibilityLabel={pinned ? words.unpin(label) : words.pin(label)}
     >
       <Animated.View style={[styles.button, buttonStyle]}>
         <Animated.View style={iconStyle}>

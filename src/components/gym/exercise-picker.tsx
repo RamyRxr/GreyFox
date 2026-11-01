@@ -6,7 +6,7 @@ import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
 import { SearchField } from '../ui/search-field';
 import { WindowFrame } from '../layout/window-frame';
-import { plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MuscleGroup } from '@/types';
 
@@ -46,6 +46,8 @@ export function ExercisePicker({
   visible, exercises, groups, excludeIds = [], onCancel, onConfirm, onOpenExercise,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.picker;
 
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState('');
@@ -97,17 +99,13 @@ export function ExercisePicker({
     <WindowFrame
       visible={visible}
       size="tall"
-      title="Add exercises"
-      subtitle="Tap a name to read it first"
+      title={words.title}
+      subtitle={words.subtitle}
       onClose={onCancel}
-      header={<SearchField value={query} onChangeText={setQuery} placeholder="Search exercises" />}
+      header={<SearchField value={query} onChangeText={setQuery} placeholder={t.gym.searchExercises} />}
       footer={
         <Button
-          label={
-            selected.length === 0
-              ? 'Select some exercises'
-              : `Add ${selected.length} ${plural(selected.length, 'exercise')}`
-          }
+          label={selected.length === 0 ? words.selectSome : words.addN(selected.length)}
           onPress={() => selected.length > 0 && onConfirm(selected)}
           style={[styles.confirm, selected.length === 0 && styles.disabled]}
         />
@@ -145,7 +143,7 @@ export function ExercisePicker({
                 style={styles.checkTarget}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
-                accessibilityLabel={`Select ${exercise.name}`}
+                accessibilityLabel={words.select(exercise.name)}
               >
                 <View style={[styles.check, on && styles.checkOn]}>
                   {on ? <CheckIcon size={12} color={colors.onAccent} weight="bold" /> : null}
@@ -156,7 +154,7 @@ export function ExercisePicker({
                 style={styles.rowText}
                 onPress={() => onOpenExercise(exercise.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${exercise.name}`}
+                accessibilityLabel={t.gym.openName(exercise.name)}
               >
                 <Text style={styles.rowName}>{exercise.name}</Text>
                 {exercise.equipment ? <Text style={styles.rowSub}>{exercise.equipment}</Text> : null}
@@ -169,8 +167,8 @@ export function ExercisePicker({
         ItemSeparatorComponent={RowGap}
         ListEmptyComponent={
           <EmptyState
-            title={query ? 'Nothing matches' : 'Nothing left to add'}
-            hint={query ? 'Try a different search.' : 'Every exercise in your library is already here.'}
+            title={query ? words.noMatch : words.nothingLeft}
+            hint={query ? words.noMatchHint : words.nothingLeftHint}
           />
         }
         contentContainerStyle={styles.list}

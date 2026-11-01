@@ -9,6 +9,7 @@ import { Screen } from '../layout/screen';
 import { ScreenHeader } from '../layout/screen-header';
 import { SectionDivider } from '../layout/section-divider';
 import { useSessionsOn, useWorkoutTemplates } from '@/features/gym';
+import { useStrings } from '@/i18n';
 import { todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { BuilderSurface } from './workout-builder-host';
@@ -27,6 +28,8 @@ interface Props {
  */
 export function WorkoutStartScreen({ onChangeSurface }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.workout.start;
 
   const templates = useWorkoutTemplates();
   /*
@@ -51,26 +54,24 @@ export function WorkoutStartScreen({ onChangeSurface }: Props) {
   return (
       <>
         <Screen>
-          <ScreenHeader variant="page" subtitle="Today" title="Today's workout" />
+          <ScreenHeader variant="page" subtitle={t.tabs.today} title={t.workout.title} />
 
           <View style={styles.intro}>
             <View style={styles.introIcon}>
               <BarbellIcon size={26} color={colors.accent} />
             </View>
             <Text style={styles.introTitle}>
-              {again ? 'Another one?' : 'Nothing planned yet'}
+              {again ? words.againTitle : words.emptyTitle}
             </Text>
             <Text style={styles.introBody}>
-              {again
-                ? 'Today is already logged below. Start a second session the same three ways, and it files alongside the first.'
-                : "Let's build today's workout. Start from a day you have saved, write a new one, or just pick the exercises you feel like doing."}
+              {again ? words.againBody : words.emptyBody}
             </Text>
           </View>
 
           {again ? (
             <>
               <SectionDivider
-                label="Done today"
+                label={t.workout.doneToday}
                 icon={<BarbellIcon size={13} color={colors.accent} />}
                 value={String(finished.length)}
               />
@@ -86,17 +87,20 @@ export function WorkoutStartScreen({ onChangeSurface }: Props) {
           ) : null}
 
           <SectionDivider
-            label={again ? 'Start another' : 'How to start'}
+            label={again ? words.startAnother : words.howToStart}
             icon={<PlayIcon size={13} color={colors.textSecondary} />}
           />
 
           <Mode
             icon={<ClipboardTextIcon size={20} color={colors.accent} />}
-            title="Use a template"
+            title={words.useTemplate}
             sub={
               templates.length === 0
-                ? 'You have not saved any days yet'
-                : `${templates.length} saved · ${templates.map((template) => template.name).join(' · ')}`
+                ? words.noTemplates
+                : words.savedTemplates(
+                  templates.length,
+                  templates.map((template) => template.name).join(' · '),
+                )
             }
             disabled={templates.length === 0}
             onPress={() => onChangeSurface('template')}
@@ -104,22 +108,19 @@ export function WorkoutStartScreen({ onChangeSurface }: Props) {
 
           <Mode
             icon={<PlusIcon size={20} color={colors.accent} />}
-            title="Create a template"
-            sub="Write a day you can repeat, then start it"
+            title={words.createTemplate}
+            sub={words.createTemplateSub}
             onPress={() => onChangeSurface('newTemplate')}
           />
 
           <Mode
             icon={<BarbellIcon size={20} color={colors.accent} />}
-            title="Pick exercises"
-            sub="Choose what you feel like doing, today only"
+            title={words.pickExercises}
+            sub={words.pickExercisesSub}
             onPress={() => onChangeSurface('exercises')}
           />
 
-          <Text style={styles.introNote}>
-            Nothing is saved as a template unless you ask for it — picking
-            exercises builds today&apos;s session and nothing else.
-          </Text>
+          <Text style={styles.introNote}>{words.note}</Text>
         </Screen>
 
       </>
@@ -137,6 +138,7 @@ function Mode({
   onPress: () => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <Card>
@@ -148,7 +150,7 @@ function Mode({
         ]}
         onPress={disabled ? undefined : onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${title}. ${sub}`}
+        accessibilityLabel={t.workout.start.modeLabel(title, sub)}
         accessibilityState={{ disabled }}
       >
         <View style={styles.modeIcon}>{icon}</View>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
-import { formatKg, plural } from '@/lib';
+import { useStrings, type Strings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { MeasurementKind, WorkoutSet } from '@/types';
 
@@ -23,6 +23,7 @@ interface MarkProps {
  */
 export function MarkPanel({ tone, icon, label, set, basis, detail }: MarkProps) {
   const styles = useStyles();
+  const t = useStrings();
 
   const gold = tone === 'gold';
   return (
@@ -32,18 +33,22 @@ export function MarkPanel({ tone, icon, label, set, basis, detail }: MarkProps) 
         <Text style={styles.markLabel}>{label.toUpperCase()}</Text>
       </View>
       <Text style={[styles.markValue, gold && { color: colors.gold }]}>
-        {set ? measure(set, basis) : '—'}
+        {set ? measure(set, basis, t) : '—'}
       </Text>
-      <Text style={styles.markDetail} numberOfLines={1}>{detail}</Text>
+      {/*
+        Two lines at most: every English caption fits on one, and a French
+        one ("3 séries · la semaine dernière") wraps rather than being cut.
+      */}
+      <Text style={styles.markDetail} numberOfLines={2}>{detail}</Text>
     </View>
   );
 }
 
 
-/** How one set reads as a headline figure. */
-export function measure(set: WorkoutSet, basis: MeasurementKind): string {
-  if (basis === 'bodyweight') return `${set.reps} ${plural(set.reps, 'rep')}`;
-  return `${basis === 'bodyweight_plus' ? '+' : ''}${formatKg(set.weightKg)}`;
+/** How one set reads as a headline figure, in the language `t` is. */
+export function measure(set: WorkoutSet, basis: MeasurementKind, t: Strings): string {
+  if (basis === 'bodyweight') return t.workout.repsShort(set.reps);
+  return `${basis === 'bodyweight_plus' ? '+' : ''}${t.format.kg(set.weightKg)}`;
 }
 
 const useStyles = makeStyles((t) => ({

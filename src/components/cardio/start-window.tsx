@@ -8,6 +8,7 @@ import { Button } from '../ui/button';
 import { KindIcon } from './kind-icon';
 import { TargetStep } from './target-step';
 import { useCardioTypes } from '@/features/cardio';
+import { useStrings } from '@/i18n';
 import {
   targetFromInput, type CardioTarget, type TargetInput, type TargetKind,
 } from '@/lib';
@@ -36,6 +37,7 @@ const EMPTY_INPUT: TargetInput = { kcal: '', km: '', hours: '', minutes: '' };
  */
 export function StartWindow({ visible, onClose, onStart }: Props) {
   const styles = useStyles();
+  const words = useStrings().cardio.start;
   const types = useCardioTypes();
 
   const [type, setType] = useState<CardioType | null>(null);
@@ -54,8 +56,8 @@ export function StartWindow({ visible, onClose, onStart }: Props) {
     return (
       <WindowFrame
         visible={visible}
-        title="Pick cardio workout"
-        subtitle={`${types.length} in total`}
+        title={words.title}
+        subtitle={words.count(types.length)}
         onClose={onClose}
       >
         <PanelDivider />
@@ -79,9 +81,7 @@ export function StartWindow({ visible, onClose, onStart }: Props) {
           ))}
         </View>
         {types.length === 0 ? (
-          <Text style={styles.empty}>
-            No activities yet. Add one in Settings → Cardio, then come back here.
-          </Text>
+          <Text style={styles.empty}>{words.empty}</Text>
         ) : null}
       </WindowFrame>
     );
@@ -91,7 +91,7 @@ export function StartWindow({ visible, onClose, onStart }: Props) {
     <WindowFrame
       visible={visible}
       title={type.name}
-      subtitle="Choose a target"
+      subtitle={words.chooseTarget}
       onClose={onClose}
       actions={
         <Pressable
@@ -99,14 +99,14 @@ export function StartWindow({ visible, onClose, onStart }: Props) {
           hitSlop={12}
           style={styles.back}
           accessibilityRole="button"
-          accessibilityLabel="Back to the activities"
+          accessibilityLabel={words.back}
         >
           <CaretLeftIcon size={16} color={colors.text} weight="bold" />
         </Pressable>
       }
       footer={
         <Button
-          label="Start"
+          label={words.start}
           icon={<PlayIcon size={15} color={colors.onAccent} weight="fill" />}
           disabled={target === null}
           onPress={target === null ? undefined : () => onStart(type, target)}

@@ -1,7 +1,8 @@
 import {
-  backupAge as englishBackupAge, dayNumber, dayOfWeek, daysBetween, formatDayLabel, formatFullDate,
-  formatWeekRange, fullMonthName, localDateKey, monthName, relativeDay as englishRelativeDay,
-  todayKey, weekdayInitials as englishWeekdayInitials,
+  backupAge as englishBackupAge, dayNumber, dayOfWeek, daysBetween, formatDayLabel,
+  formatDayMonth, formatFullDate, formatMonthYear, formatWeekRange, fullMonthName, localDateKey,
+  monthInitials as englishMonthInitials, monthName, relativeDay as englishRelativeDay, todayKey,
+  weekdayInitials as englishWeekdayInitials,
 } from '@/lib';
 import type { DateKey } from '@/types';
 
@@ -33,6 +34,12 @@ export interface DateFormats {
   relativeDay: (date: DateKey, today?: DateKey) => string;
   /** The same, capitalised, and "Never" with no backup — a settings row's value. */
   backupAge: (exportedAt: string | null, today?: DateKey) => string;
+  /** "Aug 14" · "14 août" — a day's heading on Graphs, a chart's date. */
+  dayMonth: (date: DateKey) => string;
+  /** "August 2026" · "août 2026" — a month's heading on Graphs. */
+  monthYear: (date: DateKey) => string;
+  /** The year chart's twelve letters, January first: J F M A… — the same in both. */
+  monthInitials: () => string[];
 }
 
 export const ENGLISH_DATES: DateFormats = {
@@ -44,6 +51,9 @@ export const ENGLISH_DATES: DateFormats = {
   weekRange: formatWeekRange,
   relativeDay: englishRelativeDay,
   backupAge: englishBackupAge,
+  dayMonth: formatDayMonth,
+  monthYear: formatMonthYear,
+  monthInitials: englishMonthInitials,
 };
 
 const FR_MONTH_SHORT = [
@@ -103,4 +113,8 @@ export const FRENCH_DATES: DateFormats = {
     const said = frRelativeDay(localDateKey(new Date(exportedAt)), today);
     return said.charAt(0).toUpperCase() + said.slice(1);
   },
+  dayMonth: frDayMonth,
+  // Lower case, as French writes a month on its own: "août 2026".
+  monthYear: (date) => `${FR_MONTH_LONG[month(date)]} ${date.slice(0, 4)}`,
+  monthInitials: () => FR_MONTH_LONG.map((name) => name[0].toUpperCase()),
 };

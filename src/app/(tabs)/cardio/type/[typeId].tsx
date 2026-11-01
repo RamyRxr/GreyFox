@@ -5,6 +5,7 @@ import { Alert, Text } from 'react-native';
 import { Button, Screen, ScreenHeader } from '@/components';
 import { CardioTypeForm, type CardioTypeDraft } from '@/components/cardio/cardio-type-form';
 import { useCardioType, useUpdateCardioType } from '@/features/cardio';
+import { useStrings } from '@/i18n';
 import { parseNumber } from '@/lib';
 import { makeStyles, typography } from '@/theme';
 import type { CardioType } from '@/types';
@@ -31,6 +32,8 @@ export default function EditCardioTypeScreen() {
 
 function EditForm({ type }: { type: CardioType }) {
   const router = useRouter();
+  const t = useStrings();
+  const words = t.cardio.editType;
   const updateCardioType = useUpdateCardioType();
 
   const [draft, setDraft] = useState<CardioTypeDraft>(() => ({
@@ -43,7 +46,7 @@ function EditForm({ type }: { type: CardioType }) {
 
   const save = () => {
     if (draft.name.trim().length === 0) {
-      Alert.alert('Name required', 'An activity needs a name.');
+      Alert.alert(t.cardio.typeForm.nameRequired, words.nameMissing);
       return;
     }
     const km = parseNumber(draft.distanceGoal);
@@ -59,19 +62,20 @@ function EditForm({ type }: { type: CardioType }) {
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Activity" title={type.name} />
+      <ScreenHeader variant="page" subtitle={words.subtitle} title={type.name} />
       <CardioTypeForm draft={draft} onChange={setDraft} />
-      <Button label="Save changes" onPress={save} />
+      <Button label={words.save} onPress={save} />
     </Screen>
   );
 }
 
 function Missing() {
   const styles = useStyles();
+  const words = useStrings().cardio.editType;
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Activity" title="Not found" />
-      <Text style={styles.missing}>This activity no longer exists.</Text>
+      <ScreenHeader variant="page" subtitle={words.subtitle} title={words.notFound} />
+      <Text style={styles.missing}>{words.gone}</Text>
     </Screen>
   );
 }

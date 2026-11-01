@@ -13,12 +13,14 @@ import {
   WorkoutStartScreen,
 } from '@/components';
 import {
-  isEntryComplete, measurementBasis, mediaSource, settleWorkoutDay, summariseEntry, toWorkoutSets,
-  useExerciseThumbnails, useExercises, useGymActions, useLastSessionSummary,
-  useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates, volumeKg,
+  type LastPerformed, isEntryComplete, measurementBasis, mediaSource, settleWorkoutDay,
+  summariseEntry, toWorkoutSets, useExerciseThumbnails, useExercises, useGymActions,
+  useLastPerformedAll, useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates,
+  volumeKg,
 } from '@/features/gym';
 import { useWeightOn } from '@/features/body';
-import { countSets, formatClock, formatKg, plural, todayKey } from '@/lib';
+import { useStrings } from '@/i18n';
+import { countSets, formatClock, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
 
@@ -36,12 +38,15 @@ const MINUTES_PER_EXERCISE = 5;
  */
 export default function WorkoutScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.workout.session;
 
   const router = useRouter();
   const workout = useWorkout();
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
-  const lastSessionSummary = useLastSessionSummary();
+  /* Read as numbers and written here, so the weight follows the language. */
+  const lastPerformed = useLastPerformedAll();
   const {
     removeExerciseFromWorkout, startWorkoutTimer, cancelWorkout,
     pauseWorkout, resumeWorkout, finishWorkout,
@@ -107,8 +112,8 @@ export default function WorkoutScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        subtitle={`${workout.templateName ?? 'Workout'} · in progress`}
-        title="Today's workout"
+        subtitle={words.inProgress(workout.templateName ?? t.workout.untitled)}
+        title={t.workout.title}
       />
 
       <RestTimerChip />
@@ -129,7 +134,7 @@ export default function WorkoutScreen() {
               color={workout.pausedAt ? colors.gold : colors.accent}
             />
             <Text style={styles.sessionLabel}>
-              {workout.pausedAt ? 'Paused' : 'Session running'}
+              {workout.pausedAt ? t.workout.paused : words.running}
             </Text>
             {/*
               Keyed on the pause, so a resume mounts a fresh clock whose first
@@ -155,7 +160,7 @@ export default function WorkoutScreen() {
                 <PauseIcon size={15} color={colors.text} weight="fill" />
               )}
               <Text style={styles.pauseLabel}>
-                {workout.pausedAt ? 'Resume' : 'Pause'}
+                {workout.pausedAt ? words.resume : words.pause}
               </Text>
             </Pressable>
 
@@ -165,7 +170,7 @@ export default function WorkoutScreen() {
               accessibilityRole="button"
             >
               <StopIcon size={15} color={colors.onAccent} weight="fill" />
-              <Text style={styles.finishLabel}>Finish</Text>
+              <Text style={styles.finishLabel}>{words.finish}</Text>
             </Pressable>
           </View>
 
@@ -183,10 +188,10 @@ export default function WorkoutScreen() {
             style={styles.cancelSession}
             onPress={() => { cancelWorkout(); router.back(); }}
             accessibilityRole="button"
-            accessibilityLabel="Discard this workout without saving it"
+            accessibilityLabel={words.discardLabel}
           >
             <XCircleIcon size={15} color={colors.warm} />
-            <Text style={styles.cancelLabel}>Discard workout</Text>
+            <Text style={styles.cancelLabel}>{words.discard}</Text>
           </Pressable>
         </View>
       ) : (
@@ -196,12 +201,12 @@ export default function WorkoutScreen() {
           accessibilityRole="button"
         >
           <PlayIcon size={15} color={colors.onAccent} weight="fill" />
-          <Text style={styles.startSessionLabel}>Start workout</Text>
+          <Text style={styles.startSessionLabel}>{words.start}</Text>
         </Pressable>
       )}
 
       <SectionDivider
-        label="Progress"
+        label={words.progress}
         icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
       />
 
@@ -222,7 +227,7 @@ export default function WorkoutScreen() {
               <Text style={styles.progressOf}>/{workout.entries.length}</Text>
             </Text>
             <Text style={styles.progressWord}>
-              {remaining === 0 ? 'all logged' : 'exercises logged'}
+              {remaining === 0 ? words.allLogged : words.exercisesLogged}
             </Text>
           </View>
 
@@ -231,13 +236,13 @@ export default function WorkoutScreen() {
           <View style={styles.progressStats}>
             <View style={styles.progressPill}>
               <BarbellIcon size={12} color={colors.gold} />
-              <Text style={styles.progressPillText}>{formatKg(totalKg)} moved</Text>
+              <Text style={styles.progressPillText}>{t.workout.moved(t.format.kg(totalKg))}</Text>
             </View>
             {remaining > 0 ? (
               <View style={styles.progressPill}>
                 <TimerIcon size={12} color={colors.textSecondary} />
                 <Text style={styles.progressPillText}>
-                  ~{remaining * MINUTES_PER_EXERCISE} min left
+                  {words.minutesLeft(remaining * MINUTES_PER_EXERCISE)}
                 </Text>
               </View>
             ) : null}
@@ -246,7 +251,7 @@ export default function WorkoutScreen() {
       </Card>
 
       <SectionDivider
-        label="Exercises"
+        label={words.exercises}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         value={String(workout.entries.length)}
       />
@@ -258,7 +263,7 @@ export default function WorkoutScreen() {
             entry={entry}
             exercise={byId.get(entry.exerciseId)}
             basis={measurementBasis(measurements, byId.get(entry.exerciseId)?.measurementKind ?? "")}
-            last={lastSessionSummary[entry.exerciseId]}
+            last={lastPerformed[entry.exerciseId]}
             thumbnail={thumbnails[entry.exerciseId]}
             onOpen={() => router.push(`/today/workout/${entry.exerciseId}`)}
             onRemove={() => removeExerciseFromWorkout(entry.exerciseId)}
@@ -278,10 +283,10 @@ export default function WorkoutScreen() {
       {finished.length > 0 ? (
         <>
           <SectionDivider
-            label="Done today"
+            label={t.workout.doneToday}
             icon={<CheckIcon size={13} color={colors.accent} weight="bold" />}
             value={String(finished.length)}
-            caption="Already finished and filed. This one files alongside them."
+            caption={words.doneTodayCaption}
           />
           {finished.map((session, index) => (
             <FinishedSessionCard
@@ -292,7 +297,7 @@ export default function WorkoutScreen() {
             />
           ))}
           <SectionDivider
-            label="Add to today"
+            label={words.addToToday}
             icon={<PlusIcon size={13} color={colors.textSecondary} />}
           />
         </>
@@ -303,9 +308,10 @@ export default function WorkoutScreen() {
           style={styles.growButton}
           onPress={() => setSurface('exercises')}
           accessibilityRole="button"
+          accessibilityLabel={words.addExercisesLabel}
         >
           <PlusIcon size={15} color={colors.accent} weight="bold" />
-          <Text style={styles.growLabel}>Add exercises</Text>
+          <Text style={styles.growLabel}>{words.addExercises}</Text>
         </Pressable>
 
         <Pressable
@@ -313,9 +319,10 @@ export default function WorkoutScreen() {
           onPress={templates.length === 0 ? undefined : () => setSurface('addTemplate')}
           accessibilityRole="button"
           accessibilityState={{ disabled: templates.length === 0 }}
+          accessibilityLabel={words.addTemplateLabel}
         >
           <ClipboardTextIcon size={15} color={colors.accent} />
-          <Text style={styles.growLabel}>Add a template</Text>
+          <Text style={styles.growLabel}>{words.addTemplate}</Text>
         </Pressable>
       </View>
     </Screen>
@@ -334,7 +341,8 @@ interface CardProps {
   exercise: Exercise | undefined;
   /** The resolved measurement basis — see `measurementBasis`. */
   basis: MeasurementKind;
-  last: string | undefined;
+  /** What it did last time, if it has been done before. */
+  last: LastPerformed | undefined;
   /** The exercise's first photo, if it has one. */
   thumbnail: string | undefined;
   onOpen: () => void;
@@ -363,6 +371,8 @@ function WorkoutRow({
   entry, exercise, basis, last, thumbnail, onOpen, onRemove,
 }: CardProps) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.workout.session;
 
   /*
     Sets, not rows. A set dropped into a second weight is one set in two
@@ -371,15 +381,15 @@ function WorkoutRow({
   */
   const setCount = countSets(toWorkoutSets(entry));
   const complete = isEntryComplete(entry);
-  const summary = summariseEntry(entry, basis);
+  const summary = summariseEntry(entry, basis, t);
 
   const subtitle = setCount > 0
-    ? `${setCount} ${plural(setCount, 'set')} logged`
+    ? words.setsLogged(setCount)
     : entry.done
-      ? 'Marked done'
+      ? words.markedDone
       : last
-        ? `Last: ${last}`
-        : 'Tap to log';
+        ? words.last(words.lastSummary(last.sets, last.reps, t.format.kg(last.topKg)))
+        : words.tapToLog;
 
   return (
     <View style={[styles.card, complete && styles.cardDone]}>
@@ -398,7 +408,7 @@ function WorkoutRow({
 
         <View style={styles.rowText}>
           <Text style={[styles.name, complete && styles.nameDone]} numberOfLines={1}>
-            {exercise?.name ?? 'Exercise'}
+            {exercise?.name ?? t.workout.exercise}
           </Text>
           <Text style={styles.sub} numberOfLines={1}>{subtitle}</Text>
         </View>
@@ -431,7 +441,7 @@ function WorkoutRow({
         hitSlop={8}
         style={styles.remove}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${exercise?.name ?? 'exercise'} from today`}
+        accessibilityLabel={words.removeFromToday(exercise?.name)}
       >
         <TrashIcon size={15} color={colors.textFaint} />
       </Pressable>

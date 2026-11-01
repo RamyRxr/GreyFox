@@ -3,22 +3,8 @@ import { CheckCircleIcon, CircleIcon } from 'phosphor-react-native';
 
 import { WindowFrame } from '../layout/window-frame';
 import { colors, makeStyles, typography } from '@/theme';
-import type { TodoItem, TodoQuadrant } from '@/types';
-
-/**
- * What each box of the matrix is called, for the line under the title.
- *
- * Spelled out here rather than imported from `TodoCard`: the card's own
- * copy carries a title *and* a hint for the box it draws, and this needs
- * four words. Exporting that array to take a quarter of it would tie the
- * reader's subtitle to the matrix's layout.
- */
-const QUADRANT_LABELS: Record<TodoQuadrant, string> = {
-  'urgent-important': 'Urgent and important',
-  'urgent-only': 'Urgent, not important',
-  'important-only': 'Important, not urgent',
-  neither: 'Neither urgent nor important',
-};
+import { useStrings } from '@/i18n';
+import type { TodoItem } from '@/types';
 
 interface Props {
   /** The task being read, or null when nothing is open. */
@@ -45,12 +31,17 @@ interface Props {
  */
 export function TaskReader({ task, onClose }: Props) {
   const styles = useStyles();
+  /*
+    What each box of the matrix is called, for the line under the title —
+    the reader's own four words, not the card's title-and-hint pairs.
+  */
+  const words = useStrings().today.task;
 
   return (
     <WindowFrame
       visible={task !== null}
-      title="Task"
-      subtitle={task?.quadrant ? QUADRANT_LABELS[task.quadrant] : 'From your list'}
+      title={words.title}
+      subtitle={task?.quadrant ? words.quadrants[task.quadrant] : words.fromList}
       onClose={onClose}
     >
       <View style={styles.body}>
@@ -60,7 +51,7 @@ export function TaskReader({ task, onClose }: Props) {
           ) : (
             <CircleIcon size={17} color={colors.textMuted} />
           )}
-          <Text style={styles.stateLabel}>{task?.done ? 'Done' : 'Still to do'}</Text>
+          <Text style={styles.stateLabel}>{task?.done ? words.done : words.stillToDo}</Text>
         </View>
 
         {/* No `numberOfLines`. Being able to read all of it is the whole point. */}

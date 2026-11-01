@@ -7,7 +7,8 @@ import {
   AddButton, Card, Row, Screen, ScreenHeader, SectionDivider,
 } from '@/components';
 import { useCardioTypes } from '@/features/cardio';
-import { formatKm, MAX_ACCURACY_M, plural } from '@/lib';
+import { useStrings, type Strings } from '@/i18n';
+import { MAX_ACCURACY_M } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -19,16 +20,18 @@ import { colors, makeStyles, typography } from '@/theme';
  */
 export default function CardioSettingsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.settings;
 
   const router = useRouter();
   const types = useCardioTypes();
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Cardio" divider inline />
+      <ScreenHeader variant="page" subtitle={t.tabs.settings} title={t.tabs.cardio} divider inline />
 
       <SectionDivider
-        label="Activities"
+        label={words.activities}
         icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
         value={types.length > 0 ? String(types.length) : undefined}
       />
@@ -38,45 +41,43 @@ export default function CardioSettingsScreen() {
           <Row
             key={type.id}
             label={type.name}
-            sub={describeGoals(type.weeklyDistanceGoalM, type.weeklySessionGoal)}
+            sub={describeGoals(t, type.weeklyDistanceGoalM, type.weeklySessionGoal)}
             onPress={() => router.push(`/cardio/type/${type.id}`)}
           />
         ))}
       </Card>
 
-      <AddButton label="Add activity" onPress={() => router.push('/cardio/type/new')} />
+      <AddButton label={words.addActivity} onPress={() => router.push('/cardio/type/new')} />
 
       <SectionDivider
-        label="Recording"
+        label={words.recording}
         icon={<RecordIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <Row
-          label="GPS accuracy filter"
-          sub={`Discards fixes worse than ${MAX_ACCURACY_M} m so distance is not inflated`}
+          label={words.accuracyFilter}
+          sub={words.accuracyHint(MAX_ACCURACY_M)}
           value={`${MAX_ACCURACY_M} m`}
         />
         <Row
-          label="Keep route data"
-          sub="Every session stores its full track for the map"
-          value="On"
+          label={words.keepRoutes}
+          sub={words.keepRoutesHint}
+          value={words.on}
         />
       </Card>
 
-      <Text style={styles.note}>
-        Distances are kilometres and pace is min/km throughout — the app is
-        metric only.
-      </Text>
+      <Text style={styles.note}>{words.note}</Text>
     </Screen>
   );
 }
 
-function describeGoals(distanceM: number | null, sessions: number | null): string {
+function describeGoals(t: Strings, distanceM: number | null, sessions: number | null): string {
+  const words = t.cardio.settings;
   const parts: string[] = [];
-  if (distanceM) parts.push(`${formatKm(distanceM, 0)}/week`);
-  if (sessions) parts.push(`${sessions} ${plural(sessions, 'session')}/week`);
-  return parts.length > 0 ? parts.join(' · ') : 'No weekly goal';
+  if (distanceM) parts.push(words.distanceGoal(t.format.km(distanceM, 0)));
+  if (sessions) parts.push(words.sessionGoal(sessions));
+  return parts.length > 0 ? parts.join(' · ') : words.noGoal;
 }
 
 const useStyles = makeStyles((t) => ({

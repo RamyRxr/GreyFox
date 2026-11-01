@@ -5,7 +5,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ChartBarIcon } from 'phosphor-react-native';
 
-import { formatNumber } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, spacing, springs, typography } from '@/theme';
 
 /**
@@ -85,6 +85,8 @@ interface Props {
  */
 export function ProgressBars({ rings, title, empty }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const number = t.format.number;
 
   return (
     <View style={styles.wrap}>
@@ -97,7 +99,7 @@ export function ProgressBars({ rings, title, empty }: Props) {
               <ChartBarIcon size={18} color={colors.textFaint} />
             </View>
             <Text style={styles.emptyText}>
-              {empty ?? 'Set a daily target and its progress shows here.'}
+              {empty ?? t.graphs.progress.empty}
             </Text>
           </View>
         ) : (
@@ -113,9 +115,9 @@ export function ProgressBars({ rings, title, empty }: Props) {
                 <View style={styles.head}>
                   <Text style={styles.name} numberOfLines={1}>{ring.label}</Text>
                   <Text style={[styles.value, met && { color: ring.color }]}>
-                    {formatNumber(ring.current)}
+                    {number(ring.current)}
                     <Text style={styles.target}>
-                      {' / '}{formatNumber(ring.target)} {ring.unit}
+                      {' / '}{number(ring.target)} {ring.unit}
                     </Text>
                   </Text>
                 </View>
@@ -123,9 +125,9 @@ export function ProgressBars({ rings, title, empty }: Props) {
                 <View
                   style={styles.track}
                   accessibilityRole="progressbar"
-                  accessibilityLabel={
-                    `${ring.label}, ${formatNumber(ring.current)} of ${formatNumber(ring.target)} ${ring.unit}`
-                  }
+                  accessibilityLabel={t.graphs.progress.of(
+                    ring.label, number(ring.current), number(ring.target), ring.unit,
+                  )}
                 >
                   {Array.from({ length: TICKS }, (unused, index) => (
                     <Tick

@@ -20,8 +20,9 @@ import {
   useSetAllNutritionTargetsOnGraph, useSetNutritionFieldOnGraph,
   useSetNutritionFieldTargetOnGraph, useUpdateNutritionField,
 } from '@/features/nutrition';
+import { useStrings } from '@/i18n';
 import {
-  formatCount, HOURS_IN_DAY, freeTargetHours, hasEverHadTarget, targetOn, targetsOn, todayKey,
+  HOURS_IN_DAY, freeTargetHours, hasEverHadTarget, targetOn, targetsOn, todayKey,
 } from '@/lib';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
@@ -48,6 +49,8 @@ interface Editing {
  */
 export default function GraphsSettingsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.graphs;
 
   const categories = useHourCategories();
   const fields = useNutritionFields();
@@ -130,8 +133,8 @@ export default function GraphsSettingsScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        title="Graphs"
-        subtitle="Settings · what the Home charts draw"
+        title={t.settings.hub.graphs}
+        subtitle={words.subtitle(t.tabs.settings)}
         divider
         inline
       />
@@ -139,24 +142,24 @@ export default function GraphsSettingsScreen() {
       {/* ------------------------------------------------------------ hours */}
 
       <SectionDivider
-        label="Hours"
+        label={t.settings.hub.hours}
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
         value={`${categories.filter((c) => c.showOnGraph).length}/${categories.length}`}
       />
 
       <Card>
-        <CardLabel>Everything at once</CardLabel>
+        <CardLabel>{words.everythingAtOnce}</CardLabel>
         <MasterRow
           icon={<ChartLineIcon size={17} color={colors.textSecondary} />}
-          label="Show the hours chart"
-          sub={allCategoriesOn ? 'Every category is drawn' : 'Some categories are hidden'}
+          label={words.showHoursChart}
+          sub={allCategoriesOn ? words.everyCategoryDrawn : words.someCategoriesHidden}
           value={allCategoriesOn}
           onValueChange={setAllCategories}
         />
         <MasterRow
           icon={<PulseIcon size={17} color={colors.textSecondary} />}
-          label="Show every target line"
-          sub={allCategoryTargetsOn ? 'Every goal is drawn' : 'Some goals are hidden'}
+          label={words.showEveryTarget}
+          sub={allCategoryTargetsOn ? words.everyGoalDrawn : words.someGoalsHidden}
           value={allCategoryTargetsOn}
           onValueChange={setAllCategoryTargets}
         />
@@ -164,12 +167,12 @@ export default function GraphsSettingsScreen() {
 
       {targetSegments.length > 0 ? (
         <Card>
-          <CardLabel>The goals you are drawing</CardLabel>
+          <CardLabel>{words.goalsDrawn}</CardLabel>
           <View style={styles.budget}>
             <StackedBar
               segments={targetSegments}
               total={HOURS_IN_DAY}
-              caption={`${claimed.toFixed(1)} h of ${HOURS_IN_DAY} claimed · ${unclaimed.toFixed(1)} h unclaimed`}
+              caption={words.claimed(claimed, HOURS_IN_DAY, unclaimed)}
             />
           </View>
         </Card>
@@ -179,8 +182,8 @@ export default function GraphsSettingsScreen() {
         <Card>
           <EmptyState
             icon={<ClockIcon size={28} color={colors.textFaint} />}
-            title="No categories yet"
-            hint="Add one under Settings → Hours and it appears here."
+            title={t.settings.hours.noCategories}
+            hint={words.noCategoriesHint}
           />
         </Card>
       ) : (
@@ -193,8 +196,8 @@ export default function GraphsSettingsScreen() {
               color={category.color}
               sub={
                 hourTargetOf(category.id)
-                  ? `${hourTargetOf(category.id)} h/day`
-                  : 'No target'
+                  ? words.hourTarget(hourTargetOf(category.id) as number)
+                  : words.noTarget
               }
               onGraph={category.showOnGraph}
               targetOnGraph={category.showTargetOnGraph}
@@ -210,24 +213,24 @@ export default function GraphsSettingsScreen() {
       {/* -------------------------------------------------------- nutrition */}
 
       <SectionDivider
-        label="Nutrition"
+        label={t.settings.hub.nutrition}
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
         value={`${fields.filter((f) => f.showOnGraph).length}/${fields.length}`}
       />
 
       <Card>
-        <CardLabel>Everything at once</CardLabel>
+        <CardLabel>{words.everythingAtOnce}</CardLabel>
         <MasterRow
           icon={<ChartLineIcon size={17} color={colors.textSecondary} />}
-          label="Show the nutrition charts"
-          sub={allFieldsOn ? 'Every value is drawn' : 'Some values are hidden'}
+          label={words.showNutritionCharts}
+          sub={allFieldsOn ? words.everyValueDrawn : words.someValuesHidden}
           value={allFieldsOn}
           onValueChange={setAllFields}
         />
         <MasterRow
           icon={<PulseIcon size={17} color={colors.textSecondary} />}
-          label="Show every target line"
-          sub={allFieldTargetsOn ? 'Every goal is drawn' : 'Some goals are hidden'}
+          label={words.showEveryTarget}
+          sub={allFieldTargetsOn ? words.everyGoalDrawn : words.someGoalsHidden}
           value={allFieldTargetsOn}
           onValueChange={setAllFieldTargets}
         />
@@ -237,8 +240,8 @@ export default function GraphsSettingsScreen() {
         <Card>
           <EmptyState
             icon={<ForkKnifeIcon size={28} color={colors.textFaint} />}
-            title="No values yet"
-            hint="Add one under Settings → Nutrition and it appears here."
+            title={words.noValues}
+            hint={words.noValuesHint}
           />
         </Card>
       ) : (
@@ -251,8 +254,8 @@ export default function GraphsSettingsScreen() {
               color={field.color}
               sub={
                 fieldTargetOf(field.id)
-                  ? `${formatCount(fieldTargetOf(field.id) as number)} ${field.unit}/day`
-                  : `No target · ${field.unit}`
+                  ? words.fieldTarget(t.format.count(fieldTargetOf(field.id) as number), field.unit)
+                  : words.noTargetUnit(field.unit)
               }
               onGraph={field.showOnGraph}
               targetOnGraph={field.showTargetOnGraph}
@@ -268,33 +271,30 @@ export default function GraphsSettingsScreen() {
       {/* ------------------------------------------------------------ notes */}
 
       <Card>
-        <CardLabel>What the controls do</CardLabel>
+        <CardLabel>{t.settings.controlsHeading}</CardLabel>
         <ControlLegend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
-          title="Edit"
-          body="Rename the series and pick its colour. One colour serves both marks — the line and its dashed target — because they are the same series said twice."
+          title={t.common.edit}
+          body={words.editLegend}
         />
         <ControlLegend
           icon={<ChartLineIcon size={16} color={colors.textSecondary} />}
-          title="Line"
-          body="Whether it is drawn at all. Turning it off changes nothing about the data; the series stays live on Today and in every total. It just stops competing for space on a chart that only carries a few lines legibly."
+          title={words.line}
+          body={words.lineLegend}
         />
         <ControlLegend
           icon={<PulseIcon size={16} color={colors.textSecondary} />}
-          title="Target line"
-          body="Whether its goal is drawn as a dashed line across the chart. Greyed out when the series has no target — set one on Hours or on Nutrition first. Turning the line off takes its target with it: a goal floating over a series you cannot see means nothing."
+          title={words.targetLine}
+          body={words.targetLineLegend}
         />
         <ControlLegend
           icon={<ClockIcon size={16} color={colors.textSecondary} />}
-          title="Everything at once"
-          body="The two switches at the top of each section are the same switches, written across every row. They read as on only when every row is on, so a single row turned off turns the master off with it."
+          title={words.everythingAtOnce}
+          body={words.everythingLegend}
         />
       </Card>
 
-      <Text style={styles.note}>
-        Nothing here changes what is recorded. It only decides what the Home tab
-        draws — the numbers are the same either way.
-      </Text>
+      <Text style={styles.note}>{words.note}</Text>
 
     </Screen>
 
@@ -361,6 +361,7 @@ function SeriesRow({
   onToggleTarget: (value: boolean) => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <View style={[styles.series, index > 0 && styles.divided]}>
@@ -378,7 +379,7 @@ function SeriesRow({
         hitSlop={10}
         style={styles.edit}
         accessibilityRole="button"
-        accessibilityLabel={`Edit ${name}`}
+        accessibilityLabel={t.settings.rows.edit(name)}
       >
         <PencilSimpleIcon size={16} color={colors.accent} />
       </Pressable>
@@ -389,7 +390,7 @@ function SeriesRow({
           <Toggle
             value={onGraph}
             onValueChange={onToggleGraph}
-            label={`Draw ${name} on the chart`}
+            label={t.settings.graphs.drawLine(name)}
           />
         </View>
         <View style={[styles.toggleCell, !hasTarget && styles.disabled]}>
@@ -397,7 +398,7 @@ function SeriesRow({
           <Toggle
             value={hasTarget && targetOnGraph}
             onValueChange={(value) => hasTarget && onToggleTarget(value)}
-            label={`Draw ${name}'s target line`}
+            label={t.settings.graphs.drawTarget(name)}
           />
         </View>
       </View>

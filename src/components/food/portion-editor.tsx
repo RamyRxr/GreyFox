@@ -2,7 +2,8 @@ import { Pressable, Text, View } from 'react-native';
 import { MagnifyingGlassIcon, TrashIcon } from 'phosphor-react-native';
 
 import { TextField } from '../ui/text-field';
-import { formatCount, parseNumber, round1 } from '@/lib';
+import { useStrings } from '@/i18n';
+import { parseNumber, round1 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 import type { Portion } from '@/lib';
@@ -14,6 +15,7 @@ interface Props {
   onChange: (next: Portion[]) => void;
   /** What the chosen portions add up to, so the caller computes it once. */
   totals: Record<string, number>;
+  /** The heading over the list. "FROM YOUR LIBRARY" when not given. */
   label?: string;
   /**
    * Opens the food picker — see `FoodPicker`. The window holding this editor
@@ -47,10 +49,13 @@ interface Props {
  * cards below.
  */
 export function PortionEditor({
-  foods, fields, portions, onChange, totals, label = 'FROM YOUR LIBRARY',
+  foods, fields, portions, onChange, totals, label,
   onChooseFoods, showTotals = true,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.portions;
+  const chooseLabel = portions.length === 0 ? words.chooseFoods : words.addOrRemove;
 
   const foodById = (id: string) => foods.find((food) => food.id === id);
 
@@ -66,18 +71,16 @@ export function PortionEditor({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>{label ?? words.fromLibrary}</Text>
 
       <Pressable
         style={styles.choose}
         onPress={onChooseFoods}
         accessibilityRole="button"
-        accessibilityLabel={portions.length === 0 ? 'Choose foods' : 'Add or remove foods'}
+        accessibilityLabel={chooseLabel}
       >
         <MagnifyingGlassIcon size={15} color={colors.accent} />
-        <Text style={styles.chooseLabel}>
-          {portions.length === 0 ? 'Choose foods' : 'Add or remove foods'}
-        </Text>
+        <Text style={styles.chooseLabel}>{chooseLabel}</Text>
       </Pressable>
 
       {portions.map((portion) => {
@@ -107,7 +110,7 @@ export function PortionEditor({
                 onPress={() => remove(food)}
                 hitSlop={10}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove ${food.name}`}
+                accessibilityLabel={t.food.removeFood(food.name)}
               >
                 <TrashIcon size={15} color={colors.textFaint} />
               </Pressable>
@@ -119,16 +122,14 @@ export function PortionEditor({
                   <View key={field.id} style={styles.contributionItem}>
                     <View style={[styles.contributionDot, { backgroundColor: field.color }]} />
                     <Text style={styles.contributionValue}>
-                      {round1(value)}
+                      {t.format.number(round1(value))}
                     </Text>
                     <Text style={styles.contributionLabel}>{field.name}</Text>
                   </View>
                 ))}
               </View>
             ) : (
-              <Text style={styles.contributionEmpty}>
-                No values on this food yet
-              </Text>
+              <Text style={styles.contributionEmpty}>{t.food.noValuesOnFood}</Text>
             )}
 
             <View style={styles.gramsBox}>
@@ -137,7 +138,7 @@ export function PortionEditor({
                 value={portion.grams}
                 onChangeText={(text) => setGrams(portion.foodId, text)}
                 keyboardType="decimal-pad"
-                accessibilityLabel={`${food.name} weight in grams`}
+                accessibilityLabel={t.food.weightInGrams(food.name)}
               />
               <Text style={styles.gramsUnit}>g</Text>
             </View>
@@ -149,7 +150,7 @@ export function PortionEditor({
         <View style={styles.totals}>
           {fields.map((field) => (
             <View key={field.id} style={styles.total}>
-              <Text style={styles.totalValue}>{formatCount(totals[field.id] ?? 0, 0)}</Text>
+              <Text style={styles.totalValue}>{t.format.count(totals[field.id] ?? 0, 0)}</Text>
               <Text style={styles.totalLabel}>{field.name}</Text>
             </View>
           ))}

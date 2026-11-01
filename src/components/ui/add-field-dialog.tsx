@@ -6,6 +6,7 @@ import { Button } from './button';
 import { TextField } from './text-field';
 import { ColorHoneycomb } from './color-honeycomb';
 import { parseSubmittedNumber } from '@/lib';
+import { useStrings } from '@/i18n';
 import { categoryColors, colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -29,6 +30,8 @@ interface Props {
 
 export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.ui.newField;
 
   const [name, setName] = useState('');
   const [unit, setUnit] = useState<string>('g');
@@ -72,14 +75,14 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
   return (
     <WindowFrame
       visible={visible}
-      title="New nutrition field"
-      subtitle="Give it a name, a unit and a color"
+      title={words.title}
+      subtitle={words.subtitle}
       onClose={onCancel}
       footer={
         <>
-          <Button variant="secondary" label="Cancel" onPress={onCancel} style={styles.action} />
+          <Button variant="secondary" label={t.common.cancel} onPress={onCancel} style={styles.action} />
           <Button
-            label="Create"
+            label={t.common.create}
             onPress={handleSubmit}
             style={[styles.action, !canSubmit && styles.disabled]}
           />
@@ -97,23 +100,23 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
       <View style={styles.section}>
         <View style={styles.pairRow}>
           <View style={styles.grow}>
-            <Text style={styles.sectionLabel}>Field name</Text>
+            <Text style={styles.sectionLabel}>{words.name}</Text>
             <View style={styles.inputBox}>
               <TextField
                 style={styles.input}
                 value={name}
                 onChangeText={setName}
-                placeholder="Fibre, Sugar…"
+                placeholder={words.placeholder}
                 placeholderTextColor={colors.textFaint}
                 returnKeyType="next"
-                accessibilityLabel="Field name"
+                accessibilityLabel={words.name}
               />
             </View>
           </View>
 
           <View style={styles.targetColumn}>
             <View style={styles.labelRow}>
-              <Text style={styles.sectionLabel}>Target</Text>
+              <Text style={styles.sectionLabel}>{words.target}</Text>
             </View>
             <View style={styles.inputBox}>
               <TextField
@@ -124,18 +127,18 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
                 placeholderTextColor={colors.textFaint}
                 keyboardType="decimal-pad"
                 returnKeyType="done"
-                accessibilityLabel="Daily target"
+                accessibilityLabel={words.dailyTarget}
               />
               <Text style={styles.inputUnit}>{unit}</Text>
             </View>
           </View>
         </View>
-        <Text style={styles.optional}>A target is optional</Text>
+        <Text style={styles.optional}>{words.optional}</Text>
       </View>
 
       {/* Unit */}
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Unit</Text>
+        <Text style={styles.sectionLabel}>{t.ui.unit.unit}</Text>
         <View style={styles.units}>
           {NUTRITION_UNITS.map((option) => {
             const selected = option === unit;
@@ -146,7 +149,7 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
                 onPress={() => setUnit(option)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                accessibilityLabel={`Measure in ${option}`}
+                accessibilityLabel={t.ui.unit.measureIn(option)}
               >
                 <Text style={[styles.unitLabel, selected && styles.unitLabelOn]}>
                   {option}
@@ -159,7 +162,7 @@ export function AddFieldDialog({ visible, onCancel, onSubmit }: Props) {
 
       {/* Color */}
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Color</Text>
+        <Text style={styles.sectionLabel}>{t.ui.color.title}</Text>
         <View style={styles.colorPreview}>
           <View style={[styles.colorDot, { backgroundColor: color }]} />
           <Text style={styles.colorName}>{color.toUpperCase()}</Text>

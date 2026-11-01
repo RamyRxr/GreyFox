@@ -1,6 +1,8 @@
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 
+import { currentStrings } from '@/i18n/current';
+
 /** A file chosen from the phone's library: what it is, and where the picker left it. */
 export interface PickedMedia {
   kind: 'image' | 'video';
@@ -14,7 +16,10 @@ interface PickOptions {
   multiple: boolean;
   /** JPEG quality the picker hands back, 0 to 1. */
   quality: number;
-  /** Finishes "GreyFox needs access to your photos …" when access is refused. */
+  /**
+   * Finishes "GreyFox needs access to your photos …" when access is refused,
+   * in the app's language — the caller reads it from its own dictionary.
+   */
   reason: string;
 }
 
@@ -41,7 +46,8 @@ export async function pickFromLibrary({
   try {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permission needed', `GreyFox needs access to your photos ${reason}.`);
+      const words = currentStrings().data.media;
+      Alert.alert(words.permissionTitle, words.permissionBody(reason));
       return [];
     }
 
@@ -58,7 +64,7 @@ export async function pickFromLibrary({
     }));
   } catch (cause) {
     Alert.alert(
-      'Could not open your library',
+      currentStrings().data.media.libraryFailed,
       cause instanceof Error ? cause.message : String(cause),
     );
     return [];

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Alert, AppState } from 'react-native';
 
 import { guard } from '@/db/write';
+import { phoneStrings, type Strings } from '@/i18n';
 import * as repo from '@/db/repositories/gym';
 import {
   sessionMinutes, templateWasFollowed, todayKey, workoutDayAction, type WorkoutDayAction,
@@ -180,15 +181,36 @@ export function settleWorkoutDay(now: Date = new Date()): WorkoutDayAction {
       );
       recordSession(state, templates, state.touchedAt ? new Date(state.touchedAt) : now);
     } catch (cause) {
+      const words = failureWords();
       Alert.alert(
-        'An earlier workout could not be saved',
-        `It is still open in today's workout. ${cause instanceof Error ? cause.message : ''}`.trim(),
+        words.bankFailedTitle,
+        words.bankFailedBody(cause instanceof Error ? cause.message : ''),
       );
       return 'keep';
     }
   }
   state.clear();
   return action;
+}
+
+/**
+ * The words for a session that could not be saved, in the app's language.
+ *
+ * Loaded only when they are needed: `i18n/current` reads the settings row, so
+ * importing it at the top would open the database for anything that imports
+ * this file — the workout-day tests included — just to have a failure message
+ * ready.
+ */
+function failureWords(): Strings['gym']['session'] {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { currentStrings } = require('@/i18n/current') as typeof import('@/i18n/current');
+    return currentStrings().gym.session;
+  } catch {
+    // No database to read the setting from: the phone's language, as
+    // `currentStrings` itself falls back to. The message must still be said.
+    return phoneStrings().gym.session;
+  }
 }
 
 /**

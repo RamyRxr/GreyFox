@@ -5,6 +5,7 @@ import type { VideoPlayer } from 'expo-video';
 
 import { WindowFrame } from '../layout/window-frame';
 import { mediaSource } from '@/features/gym';
+import { useStrings } from '@/i18n';
 import { makeStyles, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
 
@@ -87,12 +88,14 @@ interface Props {
  * about to replace is the one you meant.
  */
 export function MediaViewer({ item, onClose }: Props) {
+  const words = useStrings().gym.media;
+
   return (
     <WindowFrame
       visible={item !== null}
       size="tall"
-      title={item?.kind === 'video' ? 'Video' : 'Photo'}
-      subtitle={item?.kind === 'video' ? 'Tap the frame for full screen' : undefined}
+      title={item?.kind === 'video' ? words.video : words.photo}
+      subtitle={item?.kind === 'video' ? words.tapFullScreen : undefined}
       onClose={onClose}
     >
       {/*
@@ -124,15 +127,12 @@ function Viewed({ item }: { item: DraftMedia }) {
 /** Shown when the running build predates `expo-video` being added. */
 function Unavailable() {
   const styles = useStyles();
+  const words = useStrings().gym.media;
 
   return (
     <View style={styles.unavailable}>
-      <Text style={styles.unavailableTitle}>Video needs a new build</Text>
-      <Text style={styles.unavailableBody}>
-        Playback is a native module, so it only appears in a development build
-        made after it was added. Run `npx expo run:android` once and clips play
-        here. Photos are unaffected.
-      </Text>
+      <Text style={styles.unavailableTitle}>{words.unavailableTitle}</Text>
+      <Text style={styles.unavailableBody}>{words.unavailableBody}</Text>
     </View>
   );
 }
@@ -148,6 +148,7 @@ function Unavailable() {
  */
 function Clip({ uri }: { uri: string }) {
   const styles = useStyles();
+  const words = useStrings().gym.media;
 
   // Non-null by construction: `Viewed` renders `Unavailable` otherwise.
   const { useVideoPlayer, VideoView } = video!;
@@ -185,7 +186,7 @@ function Clip({ uri }: { uri: string }) {
         contentFit="contain"
       />
 
-      <Text style={styles.speedLabel}>SPEED</Text>
+      <Text style={styles.speedLabel}>{words.speed}</Text>
       <View style={styles.speeds}>
         {SPEEDS.map((rate) => {
           const on = rate === speed;
@@ -196,10 +197,10 @@ function Clip({ uri }: { uri: string }) {
               onPress={() => setSpeed(rate)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`Play at ${rate} times speed`}
+              accessibilityLabel={words.playAt(rate)}
             >
               <Text style={[styles.speedText, on && styles.speedTextOn]}>
-                {rate}&times;
+                {words.rate(rate)}
               </Text>
             </Pressable>
           );

@@ -1,5 +1,21 @@
+import { data as englishData } from '@/i18n/en/data';
 import { canChangeTargetOn, isRedundantChange } from '@/lib/target-history';
 import type { DateKey } from '@/types';
+
+/**
+ * A goal set on a day already past — refused by `targetWrite`.
+ *
+ * A class rather than a plain `Error` so `guard` can recognise it and say it
+ * in the app's language. The message itself is English, for logs and tests:
+ * this file stays free of the database, which `currentStrings()` reads, so the
+ * rule here can be tested on its own.
+ */
+export class PastGoalError extends Error {
+  constructor() {
+    super(englishData.pastGoal);
+    this.name = 'PastGoalError';
+  }
+}
 
 /** What writing one value against one date should actually do. */
 export type DatedWrite = 'ignore' | 'clear' | 'revive' | 'insert';
@@ -79,9 +95,7 @@ export function targetWrite(
   from: DateKey,
   value: number | null,
 ): TargetWrite {
-  if (!canChangeTargetOn(from)) {
-    throw new Error('A past day keeps the goal it had. Goals can be changed from today on.');
-  }
+  if (!canChangeTargetOn(from)) throw new PastGoalError();
 
   const live = rows.filter((row) => row.deletedAt === null);
   const existing = live.find((row) => row.effectiveFrom === from)

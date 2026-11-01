@@ -7,6 +7,7 @@ import {
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
 import { APP_VERSION } from '@/features/settings';
 import { OPEN_SOURCE_LICENCES } from '@/features/settings/licences-data';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -26,63 +27,62 @@ import { colors, makeStyles, typography } from '@/theme';
 export default function AboutScreen() {
   const styles = useStyles();
   const router = useRouter();
+  const t = useStrings();
+  const words = t.settings.about;
 
   // A link nothing on the phone can open is not worth an error; the text says where it goes.
   const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="About" divider inline />
+      <ScreenHeader variant="page" subtitle={t.tabs.settings} title={words.title} divider inline />
 
       <Card>
-        <Row label="GreyFox" value={`Version ${APP_VERSION}`} />
-        <Row label="Made by" value="Ramy (RamyRxr)" />
+        <Row label="GreyFox" value={words.version(APP_VERSION)} />
+        <Row label={words.madeBy} value="Ramy (RamyRxr)" />
       </Card>
 
-      <SectionDivider label="Credits" icon={<InfoIcon size={13} color={colors.textSecondary} />} />
+      <SectionDivider label={words.credits} icon={<InfoIcon size={13} color={colors.textSecondary} />} />
 
       <Card>
         <Row
-          label="Exercise data by RepDB (repdb.co)"
-          sub="The 643 exercises in the starting library, their steps, muscles and pictures"
+          label={words.repdb}
+          sub={words.repdbSub}
           icon={<BarbellIcon size={17} color={colors.accent} />}
           onPress={() => open('https://repdb.co')}
           chevron
         />
         <Row
-          label="Food values: USDA FoodData Central"
-          sub="184 of the 200 starting foods; the rest from home recipes or a label"
+          label={words.usda}
+          sub={words.usdaSub}
           icon={<BowlFoodIcon size={17} color={colors.textSecondary} />}
           onPress={() => open('https://fdc.nal.usda.gov')}
           chevron
         />
         <Row
-          label="Maps © OpenStreetMap contributors"
-          sub="Tiles by OpenFreeMap, map style © OpenMapTiles"
+          label={words.maps}
+          sub={words.mapsSub}
           icon={<MapTrifoldIcon size={17} color={colors.textSecondary} />}
           onPress={() => open('https://www.openstreetmap.org/copyright')}
           chevron
         />
       </Card>
 
-      <Text style={styles.note}>
-        Exercise information is for general guidance and is not medical advice. Check with a
-        doctor before starting a new training programme.
-      </Text>
+      <Text style={styles.note}>{words.medicalNote}</Text>
 
-      <SectionDivider label="Legal" icon={<ScalesIcon size={13} color={colors.textSecondary} />} />
+      <SectionDivider label={words.legal} icon={<ScalesIcon size={13} color={colors.textSecondary} />} />
 
       <Card>
         <Row
-          label="Privacy policy"
-          sub="What stays on your phone, and the two things that go online"
+          label={t.settings.hub.privacy}
+          sub={words.privacySub}
           icon={<ShieldCheckIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/privacy')}
           chevron
         />
         <Row
-          label="Open-source licences"
-          sub={`The ${OPEN_SOURCE_LICENCES.length} packages GreyFox is built on`}
+          label={words.licences}
+          sub={words.licencesSub(OPEN_SOURCE_LICENCES.length)}
           icon={<ScalesIcon size={17} color={colors.textSecondary} />}
           onPress={() => router.push('/settings/licences')}
           chevron

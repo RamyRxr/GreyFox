@@ -5,7 +5,7 @@ import {
 } from 'phosphor-react-native';
 
 import { CARD_MOTION } from '../layout/card-motion';
-import { plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { categoryColors, colors, innerEdge, makeStyles, typography } from '@/theme';
 import type { MuscleGroup } from '@/types';
 
@@ -47,6 +47,7 @@ interface Props {
  */
 export function MuscleGroupGrid({ groups, counts, onSelect, onMove, onAdd }: Props) {
   const styles = useStyles();
+  const words = useStrings().gym.grid;
 
   return (
     <View style={styles.grid}>
@@ -80,12 +81,12 @@ export function MuscleGroupGrid({ groups, counts, onSelect, onMove, onAdd }: Pro
             style={styles.add}
             onPress={onAdd}
             accessibilityRole="button"
-            accessibilityLabel="Add a muscle group"
+            accessibilityLabel={words.addGroupLabel}
           >
             <View style={styles.addMark}>
               <PlusIcon size={18} color={colors.accent} weight="bold" />
             </View>
-            <Text style={styles.addLabel}>Add group</Text>
+            <Text style={styles.addLabel}>{words.addGroup}</Text>
           </Pressable>
         </Animated.View>
       ) : null}
@@ -107,6 +108,7 @@ function GroupCard({
   onMoveDown: () => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <Animated.View style={styles.cell} layout={CARD_MOTION.layout}>
@@ -114,7 +116,7 @@ function GroupCard({
         style={styles.card}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${group.name}, ${count} ${plural(count, 'exercise')}, position ${position}`}
+        accessibilityLabel={t.gym.grid.tileLabel(group.name, count, position)}
       >
         {/*
           An identity tile rather than a photo. A muscle group has no image and
@@ -139,7 +141,7 @@ function GroupCard({
             <View style={styles.countRow}>
               <BarbellIcon size={11} color={colors.textFaint} />
               <Text style={styles.count}>
-                {count} {plural(count, 'exercise')}
+                {t.gym.exerciseCount(count)}
               </Text>
             </View>
           </View>
@@ -157,13 +159,13 @@ function GroupCard({
           direction={-1}
           disabled={isFirst}
           onPress={onMoveUp}
-          label={`Move ${group.name} up`}
+          label={t.gym.grid.moveUp(group.name)}
         />
         <Arrow
           direction={1}
           disabled={isLast}
           onPress={onMoveDown}
-          label={`Move ${group.name} down`}
+          label={t.gym.grid.moveDown(group.name)}
         />
       </View>
     </Animated.View>

@@ -3,6 +3,7 @@ import { FlatList, Text, View } from 'react-native';
 
 import { Card, Row, Screen, ScreenHeader } from '@/components';
 import { OPEN_SOURCE_LICENCES, type OpenSourceLicence } from '@/features/settings/licences-data';
+import { useStrings } from '@/i18n';
 import { makeStyles, typography } from '@/theme';
 
 /**
@@ -16,6 +17,8 @@ import { makeStyles, typography } from '@/theme';
  */
 export default function LicencesScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.licences;
   const [open, setOpen] = useState<string | null>(null);
 
   return (
@@ -28,13 +31,18 @@ export default function LicencesScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            <ScreenHeader variant="page" subtitle="About" title="Open-source licences" divider inline />
-            <Text style={styles.intro}>
-              GreyFox is built on these {OPEN_SOURCE_LICENCES.length} open-source packages, each
-              under its own licence. Their Android parts also include libraries from Google
-              (AndroidX, Firebase), Square (OkHttp), Bumptech (Glide), Meta (Fresco, Hermes) and
-              MapLibre, under the Apache 2.0, MIT and BSD licences.
-            </Text>
+            <ScreenHeader
+              variant="page"
+              subtitle={t.settings.about.title}
+              title={t.settings.about.licences}
+              divider
+              inline
+            />
+            <Text style={styles.intro}>{words.intro(OPEN_SOURCE_LICENCES.length)}</Text>
+            {/* The texts stay as written: the original is the version that holds. */}
+            {words.originalLanguage ? (
+              <Text style={styles.intro}>{words.originalLanguage}</Text>
+            ) : null}
           </View>
         }
         renderItem={({ item }) => (

@@ -54,6 +54,20 @@ describe('French dates', () => {
     expect(fr.monthShort('2026-02-10')).toBe('févr.');
     expect(fr.monthLong('2026-02-10')).toBe('février');
   });
+
+  test('a day heading puts the day first, and the first is "1er"', () => {
+    expect(fr.dayMonth('2026-08-14')).toBe('14 août');
+    expect(fr.dayMonth('2026-11-01')).toBe('1er nov.');
+  });
+
+  test('a month heading is lower case, with its year', () => {
+    expect(fr.monthYear('2026-08-01')).toBe('août 2026');
+    expect(fr.monthYear('2027-01-31')).toBe('janvier 2027');
+  });
+
+  test('the year chart has twelve letters, from janvier', () => {
+    expect(fr.monthInitials()).toEqual(['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']);
+  });
 });
 
 describe('English dates are what the app always wrote', () => {
@@ -67,5 +81,12 @@ describe('English dates are what the app always wrote', () => {
   test('relative days and the week range', () => {
     expect(en.relativeDay('2026-10-27', '2026-10-28')).toBe('yesterday');
     expect(en.weekRange(['2026-08-31', '2026-09-06'])).toBe('Aug 31 – Sep 6');
+  });
+
+  test('the Graphs headings and the year chart letters', () => {
+    expect(en.dayMonth('2026-08-14')).toBe('Aug 14');
+    expect(en.dayMonth('2026-11-01')).toBe('Nov 1');
+    expect(en.monthYear('2026-08-01')).toBe('August 2026');
+    expect(en.monthInitials()).toEqual(['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']);
   });
 });

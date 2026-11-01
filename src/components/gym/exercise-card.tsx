@@ -8,7 +8,7 @@ import { Card } from '../layout/card';
 import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
 import { mediaSource, type BestSet, type LastPerformed } from '@/features/gym';
-import { formatKg, relativeDay } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise } from '@/types';
 
@@ -66,6 +66,7 @@ export function ExerciseCard({
   deleteIcon, deleteVerb,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   // A best that comes from the last session is the same fact twice. Showing the
   // flame only when the record is older than the last session is what makes it
@@ -82,7 +83,7 @@ export function ExerciseCard({
             style={styles.body}
             onPress={onOpen}
             accessibilityRole="button"
-            accessibilityLabel={`${exercise.name} details`}
+            accessibilityLabel={t.gym.detailsOf(exercise.name)}
           >
             <ExerciseCardHead exercise={exercise} thumbUri={thumbUri} />
 
@@ -99,7 +100,7 @@ export function ExerciseCard({
                   */}
                   {last.topKg > 0 ? (
                     <View style={styles.pill}>
-                      <Text style={styles.pillText}>{formatKg(last.topKg)}</Text>
+                      <Text style={styles.pillText}>{t.format.kg(last.topKg)}</Text>
                     </View>
                   ) : null}
                   <View style={styles.pill}>
@@ -108,12 +109,12 @@ export function ExerciseCard({
                     </Text>
                   </View>
                   <View style={styles.pill}>
-                    <Text style={styles.pillText}>{relativeDay(last.date)}</Text>
+                    <Text style={styles.pillText}>{t.dates.relativeDay(last.date)}</Text>
                   </View>
                 </>
               ) : (
                 <View style={styles.pill}>
-                  <Text style={styles.pillMuted}>Never logged</Text>
+                  <Text style={styles.pillMuted}>{t.gym.neverLogged}</Text>
                 </View>
               )}
 
@@ -121,7 +122,7 @@ export function ExerciseCard({
                 <View style={[styles.pill, styles.pillBest]}>
                   <FireIcon size={10} color={colors.gold} weight="fill" />
                   <Text style={[styles.pillText, styles.pillTextBest]}>
-                    {best.reps} × {formatKg(best.weightKg)}
+                    {best.reps} × {t.format.kg(best.weightKg)}
                   </Text>
                 </View>
               ) : null}
@@ -152,6 +153,7 @@ export function ExerciseCard({
  */
 export function ExerciseCardHead({ exercise, thumbUri }: { exercise: Exercise; thumbUri: string | undefined }) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <View style={styles.head}>
@@ -174,7 +176,7 @@ export function ExerciseCardHead({ exercise, thumbUri }: { exercise: Exercise; t
       <View style={styles.names}>
         <Text style={styles.name} numberOfLines={1}>{exercise.name}</Text>
         <Text style={styles.equipment} numberOfLines={1}>
-          {exercise.equipment ?? 'No equipment'}
+          {exercise.equipment ?? t.gym.noEquipment}
         </Text>
       </View>
     </View>

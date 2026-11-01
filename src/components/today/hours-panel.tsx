@@ -7,8 +7,9 @@ import { StackedBar } from '../charts/stacked-bar';
 import { PanelCard } from '../layout/panel-card';
 import { PanelDivider, SectionDivider } from '../layout/section-divider';
 import { AddCell, Grid, GridCell } from './grid-cell';
-import { LOCKED_GOALS_NOTE, targetToText } from './panel-goals';
+import { targetToText } from './panel-goals';
 import type { HoursPanelState, RefusedHours } from './use-hours-panel';
+import { useStrings } from '@/i18n';
 import { HOURS_IN_DAY, parseNumber, round1 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
@@ -37,6 +38,8 @@ interface Props {
  */
 export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.today.hours;
   const {
     categories, hourEntries, enterHours, refusal, releaseRefusal, archiveCategory, updateCategory,
     hoursEdit, targetDrafts, rejectedTargets, editTarget, closeHoursEdit,
@@ -47,10 +50,10 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
   return (
     <>
       <SectionDivider
-        label="Hours"
+        label={words.title}
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
-        value={`${totalHours.toFixed(1)} h`}
-        caption="Give the day a shape by setting a target for what matters."
+        value={words.total(totalHours)}
+        caption={words.caption}
       />
 
       {/*
@@ -77,8 +80,8 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
         */}
         <ProgressBars
           rings={hourRings}
-          title="Your progress in each category"
-          empty="Add a category with a daily target and its progress shows here."
+          title={words.progressTitle}
+          empty={words.progressEmpty}
         />
 
         {/*
@@ -102,7 +105,7 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
             <StackedBar
               segments={hourSegments}
               total={24}
-              caption={`${(24 - totalHours).toFixed(1)} h unaccounted`}
+              caption={words.unaccounted(24 - totalHours)}
             />
           </View>
         ) : null}
@@ -129,7 +132,7 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
             <StackedBar
               segments={targetSegments}
               total={HOURS_IN_DAY}
-              caption={`${freeHours.toFixed(1)} h of ${HOURS_IN_DAY} still free to aim at`}
+              caption={words.freeToAim(freeHours, HOURS_IN_DAY)}
             />
           </View>
         ) : null}
@@ -140,7 +143,7 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
           number", and the answer is a rule rather than a fault.
         */}
         {hoursEdit.editing && targetsLocked ? (
-          <Text style={styles.quietNote}>{LOCKED_GOALS_NOTE}</Text>
+          <Text style={styles.quietNote}>{t.today.lockedGoals}</Text>
         ) : null}
 
         <Grid editing={hoursEdit.editing}>
@@ -167,7 +170,7 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
               onChangeLabel={(text) => updateCategory(category.id, { name: text })}
             />
           ))}
-          {hoursEdit.editing ? <AddCell label="Add category" onPress={onAddCategory} /> : null}
+          {hoursEdit.editing ? <AddCell label={words.addCategory} onPress={onAddCategory} /> : null}
         </Grid>
       </PanelCard>
     </>
@@ -184,6 +187,7 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
  */
 function RefusalNotice({ refusal, name }: { refusal: RefusedHours; name?: string }) {
   const styles = useStyles();
+  const words = useStrings().today.hours;
 
   return (
     <Animated.View
@@ -194,7 +198,7 @@ function RefusalNotice({ refusal, name }: { refusal: RefusedHours; name?: string
     >
       <WarningCircleIcon size={15} color={colors.warm} weight="fill" />
       <Text style={styles.refusalText}>
-        {`${name ?? 'That value'} wasn't saved: ${round1(refusal.hours)} h would make this day ${round1(refusal.dayTotal)} h, and a day only has ${HOURS_IN_DAY}. Lower it, or free up time in another category.`}
+        {words.refused(name, round1(refusal.hours), round1(refusal.dayTotal), HOURS_IN_DAY)}
       </Text>
     </Animated.View>
   );

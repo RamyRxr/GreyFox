@@ -9,9 +9,9 @@ import { SectionDivider } from '../layout/section-divider';
 import { DeltaChip } from '../ui/delta-chip';
 import { EmptyState } from '../ui/empty-state';
 import {
-  axisFor, ChartHeading, GraphSettingsButton, MAX_SERIES, periodWord, totalsLabel, unitFor,
-  type SectionProps,
+  axisFor, ChartHeading, GraphSettingsButton, MAX_SERIES, type SectionProps,
 } from './graph-parts';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles } from '@/theme';
 import type { HourCategory } from '@/types';
 
@@ -19,6 +19,7 @@ export function HoursSection({
   data, view, offset, categories, onView, onStep, onNow,
 }: SectionProps & { categories: HourCategory[] }) {
   const styles = useStyles();
+  const words = useStrings().graphs;
 
   const { labels } = axisFor(data.buckets);
 
@@ -72,9 +73,9 @@ export function HoursSection({
   return (
     <>
       <SectionDivider
-        label="Hours"
+        label={words.hours.title}
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
-        value={`${total.toFixed(0)} h`}
+        value={words.hours.total(total)}
       />
 
       <PeriodNav
@@ -89,17 +90,17 @@ export function HoursSection({
 
       <Card>
         <ChartHeading
-          title={`Hours per ${unitFor(view)}`}
-          caption={`Where your ${periodWord(view)} went, category by category. Dashed lines are your daily goals.`}
+          title={words.hours.chartTitle[view]}
+          caption={words.hours.caption(view)}
           action={
             <View style={styles.cardActions}>
               <DeltaChip current={total} previous={data.previous.hours} unit="h" />
-              <GraphSettingsButton label="hours" />
+              <GraphSettingsButton label={words.hours.settings} />
             </View>
           }
         />
         {trend.length === 0 ? (
-          <EmptyState title="Nothing to chart yet" hint="Log a few days first." />
+          <EmptyState title={words.nothingToChart} hint={words.hours.empty} />
         ) : (
           <TrendChart
             labels={labels}
@@ -112,7 +113,7 @@ export function HoursSection({
       </Card>
 
       <Card>
-        <CardLabel>{totalsLabel(spanDays)}</CardLabel>
+        <CardLabel>{words.totals(spanDays)}</CardLabel>
         {totals.map(({ category, entry }) => (
           <CategoryBar
             key={category.id}

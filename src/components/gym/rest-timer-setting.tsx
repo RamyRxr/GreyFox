@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Card } from '../layout/card';
 import { Stepper } from '../ui/stepper';
 import { useSettings, useUpdateSettings } from '@/features/settings';
-import { formatRestTight } from '@/lib';
+import { useStrings } from '@/i18n';
 import { makeStyles, typography } from '@/theme';
 
 /** One tap of the stepper. Rest is adjusted in fives, never in ones. */
@@ -35,22 +35,23 @@ const REST_STEPPER_WIDTH = 150;
  */
 export function RestTimerSetting() {
   const styles = useStyles();
+  const t = useStrings();
   const restSeconds = useSettings().restTimerSeconds;
   const updateSettings = useUpdateSettings();
 
   return (
     <Card>
       <View style={styles.rest}>
-        <Text style={styles.restLabel}>Rest time between sets :</Text>
+        <Text style={styles.restLabel}>{t.gym.restSetting.label}</Text>
         <View style={styles.restStepper}>
           <Stepper
             value={restSeconds}
-            display={formatRestTight(restSeconds)}
+            display={t.format.restTight(restSeconds)}
             min={REST_MIN_SECONDS}
             max={REST_MAX_SECONDS}
             step={REST_STEP_SECONDS}
             onChange={(next) => updateSettings({ restTimerSeconds: next })}
-            label="rest"
+            label={t.gym.restSetting.stepper}
           />
         </View>
       </View>

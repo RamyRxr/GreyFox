@@ -2,6 +2,8 @@ import type {
   CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
 } from '@/types';
 
+import { FRENCH_DATES } from '@/i18n/dates';
+
 import { buildPeriodData, type PeriodInputs } from '../period-data';
 
 /**
@@ -198,5 +200,44 @@ describe('buildPeriodData — the period before', () => {
   it('cannot go forward from the current period', () => {
     expect(buildPeriodData('week', 0, input).canGoForward).toBe(false);
     expect(buildPeriodData('week', -1, input).canGoForward).toBe(true);
+  });
+});
+
+describe('buildPeriodData — in French', () => {
+  const french: PeriodInputs = { ...input, words: FRENCH_DATES };
+
+  it('heads each period the French way', () => {
+    expect(buildPeriodData('day', -2, french).label).toBe('30 sept.');
+    expect(buildPeriodData('week', 0, french).label).toBe('28 sept. – 4 oct.');
+    expect(buildPeriodData('month', -1, french).label).toBe('septembre 2026');
+    expect(buildPeriodData('year', 0, french).label).toBe('2026');
+  });
+
+  it('letters the week from Monday as L M M J V S D, and the day bar with its date', () => {
+    expect(buildPeriodData('week', 0, french).buckets.map((bucket) => bucket.label))
+      .toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
+    expect(buildPeriodData('day', -2, french).timeBuckets[0].label).toBe('30 sept.');
+  });
+
+  it('changes the words and nothing else', () => {
+    const { label: frLabel, buckets: frBuckets, timeBuckets: frTime, ...frFigures } =
+      buildPeriodData('month', -1, french);
+    const { label: enLabel, buckets: enBuckets, timeBuckets: enTime, ...enFigures } =
+      buildPeriodData('month', -1, input);
+    expect(frFigures).toEqual(enFigures);
+    expect(frBuckets.map((bucket) => bucket.dates)).toEqual(enBuckets.map((bucket) => bucket.dates));
+    expect(frTime.map((bucket) => bucket.dates)).toEqual(enTime.map((bucket) => bucket.dates));
+    expect(enLabel).toBe('September 2026');
+    expect(frLabel).not.toBe(enLabel);
+  });
+});
+
+describe('buildPeriodData — English is what it always was', () => {
+  it('heads and letters the periods in English when no words are given', () => {
+    expect(buildPeriodData('week', 0, input).label).toBe('Sep 28 – Oct 4');
+    expect(buildPeriodData('week', 0, input).buckets.map((bucket) => bucket.label))
+      .toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+    expect(buildPeriodData('year', 0, input).buckets.map((bucket) => bucket.label))
+      .toEqual(['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']);
   });
 });

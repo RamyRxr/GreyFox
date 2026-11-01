@@ -12,7 +12,7 @@ import { BrowseSheet } from '../layout/browse-sheet';
 import { SheetFrame } from '../layout/sheet-frame';
 import { WindowFrame } from '../layout/window-frame';
 import { Stepper } from '../ui/stepper';
-import { formatRestTight, formatSpanHm } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MuscleGroup, WorkoutTemplate } from '@/types';
 
@@ -82,6 +82,8 @@ export function TemplateFormSheet({
   initialExerciseIds = [], onNewExercise, onClose, onSave,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.templateForm;
 
   const [name, setName] = useState(template?.name ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
@@ -114,13 +116,13 @@ export function TemplateFormSheet({
     );
 
   const head = {
-    title: template ? 'Edit template' : 'New template',
-    subtitle: template ? template.name : 'A repeatable session',
+    title: template ? words.editTitle : t.gym.newTemplate,
+    subtitle: template ? template.name : words.newSubtitle,
     footer: (
       <>
-        <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
+        <Button variant="secondary" label={t.common.cancel} onPress={onClose} style={styles.action} />
         <Button
-          label={template ? 'Save changes' : 'Add template'}
+          label={template ? t.gym.saveChanges : words.addTemplate}
           onPress={save}
           style={[styles.action, trimmed.length === 0 && styles.off]}
         />
@@ -133,19 +135,19 @@ export function TemplateFormSheet({
       {/* ---------------------------------------------------------- identity */}
 
       <SectionDivider
-        label="The day"
+        label={words.theDay}
         icon={<ClipboardTextIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
-        <CardLabel>What it is called</CardLabel>
+        <CardLabel>{words.whatCalled}</CardLabel>
         <View style={styles.fields}>
           <Field
-            label="Name"
+            label={t.gym.name}
             size="title"
             value={name}
             onChangeText={setName}
-            placeholder="Push day"
+            placeholder={words.namePlaceholder}
             leading={
               <BarbellIcon
                 size={17}
@@ -154,10 +156,10 @@ export function TemplateFormSheet({
             }
           />
           <Field
-            label="Description"
+            label={t.gym.form.description}
             value={description}
             onChangeText={setDescription}
-            placeholder="Heavy chest, light triceps"
+            placeholder={words.descriptionPlaceholder}
             multiline
             leading={
               <NoteIcon
@@ -166,17 +168,14 @@ export function TemplateFormSheet({
               />
             }
           />
-          <Text style={styles.hint}>
-            The description shows under the name on this day&apos;s own page. One
-            line about what it is for is usually enough.
-          </Text>
+          <Text style={styles.hint}>{words.descriptionHint}</Text>
         </View>
       </Card>
 
       {/* ----------------------------------------------------------- pacing */}
 
       <SectionDivider
-        label="Pacing"
+        label={words.pacing}
         icon={<TimerIcon size={13} color={colors.textSecondary} />}
       />
 
@@ -194,7 +193,7 @@ export function TemplateFormSheet({
         half and has to be read before that half means anything.
       */}
       <Card>
-        <CardLabel>How the day is paced</CardLabel>
+        <CardLabel>{words.pacingLabel}</CardLabel>
 
         {/*
           Both halves are always live now.
@@ -209,39 +208,35 @@ export function TemplateFormSheet({
         */}
         <View style={styles.split}>
           <View style={styles.half}>
-            <Text style={styles.halfLabel}>REST</Text>
+            <Text style={styles.halfLabel}>{words.restCaps}</Text>
             <Stepper
               value={rest}
-              display={formatRestTight(rest)}
+              display={t.format.restTight(rest)}
               min={0}
               max={REST_MAX}
               step={REST_STEP}
               onChange={setRest}
-              label="rest"
+              label={words.restStepper}
             />
           </View>
 
           <View style={styles.splitRule} />
 
           <View style={styles.half}>
-            <Text style={styles.halfLabel}>DURATION</Text>
+            <Text style={styles.halfLabel}>{words.durationCaps}</Text>
             <Stepper
               value={minutes}
-              display={formatSpanHm(minutes)}
+              display={t.format.spanHm(minutes)}
               min={0}
               max={MINUTES_MAX}
               step={MINUTES_STEP}
               onChange={setMinutes}
-              label="workout duration"
+              label={words.durationStepper}
             />
         </View>
         </View>
 
-        <Text style={styles.cardHint}>
-          Duration is a plan, never a measurement. Once this day has actually
-          been run, its page shows the real average instead and this becomes the
-          fallback. Leave it at zero for no plan at all.
-        </Text>
+        <Text style={styles.cardHint}>{words.durationHint}</Text>
       </Card>
 
       {/* -------------------------------------------------------- exercises */}
@@ -255,19 +250,16 @@ export function TemplateFormSheet({
         here, and Save means saved.
       */}
       <SectionDivider
-        label="What is in it"
+        label={words.whatsIn}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         value={chosen.length > 0 ? String(chosen.length) : undefined}
       />
 
       <Card>
-        <CardLabel>Exercises</CardLabel>
+        <CardLabel>{t.gym.exercises}</CardLabel>
 
         {chosen.length === 0 ? (
-          <Text style={styles.cardHint}>
-            Nothing in it yet. A day needs at least one exercise before it can
-            start a session.
-          </Text>
+          <Text style={styles.cardHint}>{words.emptyHint}</Text>
         ) : (
           <View style={styles.chosen}>
             {chosen.map((id) => {
@@ -278,10 +270,10 @@ export function TemplateFormSheet({
                   style={styles.chosenChip}
                   onPress={() => toggle(id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${exercise?.name ?? 'exercise'}`}
+                  accessibilityLabel={words.removeChosen(exercise?.name)}
                 >
                   <Text style={styles.chosenLabel} numberOfLines={1}>
-                    {exercise?.name ?? 'Removed exercise'}
+                    {exercise?.name ?? t.gym.removedExercise}
                   </Text>
                   <MinusIcon size={11} color={colors.accent} weight="bold" />
                 </Pressable>
@@ -293,7 +285,7 @@ export function TemplateFormSheet({
         <View style={styles.chooseWrap}>
           <Button
             variant="secondary"
-            label={chosen.length === 0 ? 'Choose exercises' : 'Change what is in it'}
+            label={chosen.length === 0 ? words.choose : words.change}
             onPress={() => setChoosing(true)}
           />
         </View>
@@ -338,7 +330,7 @@ export function TemplateFormSheet({
         window
         size="tall"
         visible={choosing}
-        title="Choose exercises"
+        title={words.choose}
         onClose={() => setChoosing(false)}
         items={exercises}
         // Hundreds of rows, drawn a screen at a time; a tick redraws its row.
@@ -351,7 +343,7 @@ export function TemplateFormSheet({
             groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? ''
           }`
         }
-        placeholder="Search exercises"
+        placeholder={t.gym.searchExercises}
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
         /*
           One sentence, wrapped by a narrow column rather than by hand.
@@ -360,13 +352,9 @@ export function TemplateFormSheet({
           `empty` is capped and centred instead, so it lands on about three
           lines on anything and stays readable on everything else.
         */
-        emptyHint={
-          exercises.length === 0
-            ? 'Your library is empty. Create an exercise with the button beside the search, and it can go in this day.'
-            : 'Nothing matches that. Try a different search, or create it with the button beside the search.'
-        }
+        emptyHint={exercises.length === 0 ? words.libraryEmpty : words.noMatch}
         onNew={onNewExercise}
-        newLabel="New exercise"
+        newLabel={t.gym.newExercise}
         renderItem={(exercise) => {
           const on = chosen.includes(exercise.id);
           return (
@@ -383,7 +371,7 @@ export function TemplateFormSheet({
               <View style={styles.pickText}>
                 <Text style={styles.pickName} numberOfLines={1}>{exercise.name}</Text>
                 <Text style={styles.pickSub} numberOfLines={1}>
-                  {groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? 'Gym'}
+                  {groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? t.tabs.gym}
                   {exercise.equipment ? ` · ${exercise.equipment}` : ''}
                 </Text>
               </View>
@@ -394,12 +382,12 @@ export function TemplateFormSheet({
           <>
             <Button
               variant="secondary"
-              label="Cancel"
+              label={t.common.cancel}
               onPress={() => { setChosen(initialExerciseIds); setChoosing(false); }}
               style={styles.action}
             />
             <Button
-              label={chosen.length === 0 ? 'OK' : `OK · ${chosen.length}`}
+              label={chosen.length === 0 ? t.common.ok : `${t.common.ok} · ${chosen.length}`}
               onPress={() => setChoosing(false)}
               style={styles.action}
             />

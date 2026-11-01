@@ -8,7 +8,8 @@ import { FoodPicker } from './food-picker';
 import { PortionEditor } from './portion-editor';
 import { SheetFrame } from '../layout/sheet-frame';
 import { totalsForItems } from '@/features/nutrition';
-import { choosePortions, formatCount, toItems, toPortions, type Portion } from '@/lib';
+import { useStrings } from '@/i18n';
+import { choosePortions, toItems, toPortions, type Portion } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -42,6 +43,8 @@ export function MealFormSheet({
   visible, meal, foods, fields, onClose, onSave, onSaveFood, onAddField,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.mealForm;
 
   /*
     Opened once, per meal — the caller keys this sheet on what is being edited,
@@ -65,11 +68,11 @@ export function MealFormSheet({
   const save = () => {
     const trimmed = name.trim();
     if (trimmed.length === 0) {
-      Alert.alert('Name required', 'Give the meal a name before saving.');
+      Alert.alert(t.food.form.nameRequired, words.nameRequiredBody);
       return;
     }
     if (items.length === 0) {
-      Alert.alert('Nothing in it', 'Add at least one food and its weight.');
+      Alert.alert(words.emptyTitle, words.emptyBody);
       return;
     }
     onSave(trimmed, items);
@@ -89,13 +92,22 @@ export function MealFormSheet({
     <>
     <SheetFrame
       visible={visible && !addingFood && !picking}
-      title={meal ? 'Edit meal' : 'New meal'}
-      subtitle="Foods and weights"
+      title={meal ? t.food.mealEntry.editTitle : t.food.mealEntry.newTitle}
+      subtitle={words.subtitle}
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
-          <Button label={meal ? 'Save' : 'Add meal'} onPress={save} style={styles.action} />
+          <Button
+            variant="secondary"
+            label={t.common.cancel}
+            onPress={onClose}
+            style={styles.action}
+          />
+          <Button
+            label={meal ? t.common.save : t.food.mealEntry.addMeal}
+            onPress={save}
+            style={styles.action}
+          />
         </>
       }
     >
@@ -104,28 +116,28 @@ export function MealFormSheet({
         straight onto the background read as a single undifferentiated column.
       */}
       <View style={styles.panel}>
-        <Text style={styles.section}>WHAT IS IT CALLED?</Text>
+        <Text style={styles.section}>{words.calledHeading}</Text>
       <View style={styles.nameBox}>
         <TextField
           style={styles.nameInput}
           value={name}
           onChangeText={setName}
-          placeholder="Usual breakfast"
+          placeholder={t.food.mealEntry.namePlaceholder}
           placeholderTextColor={colors.textFaint}
-          accessibilityLabel="Meal name"
+          accessibilityLabel={words.nameA11y}
         />
       </View>
       </View>
 
       {present.length > 0 ? (
         <View style={styles.panel}>
-          <Text style={styles.section}>IT ADDS UP TO</Text>
+          <Text style={styles.section}>{words.addsUpHeading}</Text>
         <View style={styles.totals}>
           {present.map((field) => (
             <View key={field.id} style={styles.pill}>
               <View style={[styles.pillDot, { backgroundColor: field.color }]} />
               <Text style={styles.pillText}>
-                {formatCount(totals[field.id], 0)} {field.unit}
+                {t.format.count(totals[field.id], 0)} {field.unit}
               </Text>
             </View>
           ))}
@@ -140,16 +152,13 @@ export function MealFormSheet({
           portions={portions}
           onChange={setPortions}
           totals={totals}
-          label="WHAT IS IN IT"
+          label={words.inItHeading}
           onChooseFoods={() => setPicking(true)}
           showTotals={false}
         />
       </View>
 
-      <Text style={styles.note}>
-        A meal stores its foods and weights, never its totals. Correcting a food
-        corrects every meal that contains it.
-      </Text>
+      <Text style={styles.note}>{t.food.mealStoresFoods}</Text>
 
     </SheetFrame>
 

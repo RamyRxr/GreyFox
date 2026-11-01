@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ProgressBar } from '../ui/progress-bar';
-import { formatCount } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -43,13 +43,17 @@ export function CategoryBar({
   name, color, total, goal, days, peak, unit = 'h', decimals = 1,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.graphs.goal;
 
   const reached = goal !== null && goal > 0 && total >= goal;
   const progress = goal !== null && goal > 0
     ? total / goal
     : peak > 0 ? total / peak : 0;
 
-  const show = (value: number) => formatCount(value, decimals);
+  const show = (value: number) => t.format.count(value, decimals);
+  /** "56 h" — a figure and its unit, as the goal line says it. */
+  const withUnit = (value: number) => `${show(value)} ${unit}`;
 
   return (
     <View style={styles.row}>
@@ -65,25 +69,15 @@ export function CategoryBar({
 
       <Text style={styles.goal}>
         {goal === null || goal <= 0
-          ? 'No goal set'
+          ? words.none
           : reached
-            ? `Goal ${show(goal)} ${unit}${daysNote(days)} · reached${
-              total > goal ? ` · ${show(total - goal)} ${unit} over` : ''}`
-            : `Goal ${show(goal)} ${unit}${daysNote(days)} · ${show(goal - total)} ${unit} to go`}
+            // " (7 days)" after the goal says where it came from: a week's goal
+            // is seven daily ones added up. See `graphs.goal`.
+            ? words.reached(withUnit(goal), days, total > goal ? withUnit(total - goal) : null)
+            : words.toGo(withUnit(goal), days, withUnit(goal - total))}
       </Text>
     </View>
   );
-}
-
-/**
- * " (7 days)" — where the goal came from.
- *
- * A week's goal is seven daily goals added up, and a figure seven times bigger
- * than the one set in Settings needs to say why on the spot. Left off for a
- * single day, where there is nothing to explain.
- */
-function daysNote(days: number | undefined): string {
-  return days && days > 1 ? ` (${days} days)` : '';
 }
 
 const useStyles = makeStyles((t) => ({

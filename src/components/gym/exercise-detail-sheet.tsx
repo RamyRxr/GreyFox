@@ -17,10 +17,9 @@ import { SectionDivider } from '../layout/section-divider';
 import { SetBarChart, type SessionBars } from '../charts/set-bar-chart';
 import { SheetFrame } from '../layout/sheet-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
-import {
-  bestSet, countSets, formatDayLabel, formatKg, formatRest, groupSets, loadKg, plural, round1,
-} from '@/lib';
+import { bestSet, countSets, groupSets, loadKg, round1 } from '@/lib';
 import { useWeightResolver } from '@/features/body';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia, Exercise, ExerciseHistoryEntry, MeasurementKind } from '@/types';
 
@@ -73,6 +72,8 @@ export function ExerciseDetailSheet({
   onAddMedia, onRemoveMedia, onOpenSession,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.detail;
   /* Above the guard: a hook cannot be called after an early return. */
   const weightOnDate = useWeightResolver();
 
@@ -113,8 +114,8 @@ export function ExerciseDetailSheet({
     basis,
   );
   const bestTile = basis === 'bodyweight'
-    ? { value: best ? String(best.reps) : '—', label: 'reps best' }
-    : { value: best && best.loadKg > 0 ? String(best.loadKg) : '—', label: 'kg best' };
+    ? { value: best ? String(best.reps) : '—', label: words.repsBest }
+    : { value: best && best.loadKg > 0 ? t.format.number(best.loadKg) : '—', label: words.kgBest };
   /* Nothing to celebrate when every set of a weighted exercise was at zero. */
   const markedBest = best !== null && (basis === 'bodyweight' || best.loadKg > 0) ? best : null;
   /*
@@ -155,7 +156,7 @@ export function ExerciseDetailSheet({
         the exercise. One line naming where in the library you are is the
         useful half.
       */
-      title={`${groupName} group`}
+      title={words.groupTitle(groupName)}
       onClose={onClose}
       /*
         Three verbs, not one.
@@ -176,7 +177,7 @@ export function ExerciseDetailSheet({
               hitSlop={6}
               accessibilityRole="button"
               accessibilityState={{ selected: pinned }}
-              accessibilityLabel={pinned ? `Unpin ${exercise.name}` : `Pin ${exercise.name}`}
+              accessibilityLabel={pinned ? t.gym.unpinName(exercise.name) : t.gym.pinName(exercise.name)}
             >
               <PushPinIcon
                 size={16}
@@ -191,7 +192,7 @@ export function ExerciseDetailSheet({
             style={[styles.headIcon, styles.headIconAccent]}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`Edit ${exercise.name}`}
+            accessibilityLabel={t.gym.editName(exercise.name)}
           >
             <PencilSimpleIcon size={16} color={colors.accent} />
           </Pressable>
@@ -202,7 +203,7 @@ export function ExerciseDetailSheet({
               style={styles.headIcon}
               hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel={`Archive ${exercise.name}`}
+              accessibilityLabel={t.gym.archiveName(exercise.name)}
             >
               <TrashIcon size={16} color={colors.warm} />
             </Pressable>
@@ -218,7 +219,7 @@ export function ExerciseDetailSheet({
       <DetailHero
         align="center"
         name={exercise.name}
-        meta={`${groupName} · ${exercise.equipment ?? 'No equipment set'}`}
+        meta={`${groupName} · ${exercise.equipment ?? words.noEquipmentSet}`}
         badge={
           <View style={styles.kindPill}>
             <Text style={styles.kindText}>{measurementName}</Text>
@@ -236,21 +237,21 @@ export function ExerciseDetailSheet({
         four figures it has no visible relationship to.
       */}
       <SectionDivider
-        label="At a glance"
+        label={words.atAGlance}
         icon={<FireIcon size={13} color={colors.gold} weight="fill" />}
       />
 
       <StatRow>
-        <StatTile value={String(history.length)} label={`${plural(history.length, 'time')} done`} />
+        <StatTile value={String(history.length)} label={t.gym.timesDone(history.length)} />
         <StatTile value={bestTile.value} label={bestTile.label} accent />
-        <StatTile value={setCount > 0 ? avgReps.toFixed(1) : '—'} label="avg reps" />
-        <StatTile value={formatRest(restSeconds)} label="rest" />
+        <StatTile value={setCount > 0 ? t.format.count(avgReps, 1) : '—'} label={words.avgReps} />
+        <StatTile value={t.format.rest(restSeconds)} label={t.gym.rest} />
       </StatRow>
 
       {/* ----------------------------------------------------------- chart */}
 
       <SectionDivider
-        label="Every set"
+        label={words.everySet}
         icon={<ChartBarIcon size={13} color={colors.textSecondary} />}
         value={setCount > 0 ? String(setCount) : undefined}
       />
@@ -259,8 +260,8 @@ export function ExerciseDetailSheet({
         {sessions.length === 0 ? (
           <EmptyState
             icon={<ChartBarIcon size={28} color={colors.textFaint} />}
-            title="Nothing logged yet"
-            hint="Log this exercise from the Today tab and every set appears here."
+            title={t.gym.nothingLogged}
+            hint={words.chartEmptyHint}
           />
         ) : (
           <View style={styles.chartWrap}>
@@ -279,7 +280,7 @@ export function ExerciseDetailSheet({
       {exercise.primaryMuscles.length + exercise.secondaryMuscles.length > 0 ? (
         <>
           <SectionDivider
-            label="Muscles worked"
+            label={words.musclesWorked}
             icon={<PersonSimpleIcon size={13} color={colors.textSecondary} />}
           />
           <Card>
@@ -291,7 +292,7 @@ export function ExerciseDetailSheet({
       {/* ----------------------------------------------------------- media */}
 
       <SectionDivider
-        label="Photos & videos"
+        label={words.photosVideos}
         icon={<ImagesIcon size={13} color={colors.textSecondary} />}
         value={media.length > 0 ? String(media.length) : undefined}
       />
@@ -303,7 +304,7 @@ export function ExerciseDetailSheet({
       {/* ----------------------------------------------------------- links */}
 
       <SectionDivider
-        label="Links"
+        label={words.links}
         icon={<LinkSimpleIcon size={13} color={colors.textSecondary} />}
         value={exercise.links.length > 0 ? String(exercise.links.length) : undefined}
       />
@@ -311,7 +312,7 @@ export function ExerciseDetailSheet({
       <Card>
         <ExerciseLinks
           links={exercise.links}
-          emptyHint="Add a demo video or a form check when you edit this exercise."
+          emptyHint={words.linksEmptyHint}
         />
       </Card>
 
@@ -323,7 +324,7 @@ export function ExerciseDetailSheet({
       */}
 
       <SectionDivider
-        label="How to do it"
+        label={words.howTo}
         icon={<ReadCvLogoIcon size={13} color={colors.textSecondary} />}
       />
 
@@ -353,18 +354,14 @@ export function ExerciseDetailSheet({
             ))}
           </View>
         ) : (
-          <Text style={styles.descriptionEmpty}>
-            No cues written yet. Tap the pencil above and add what you keep
-            forgetting between sessions — where the bar sits, how far to
-            descend, what the last rep should feel like.
-          </Text>
+          <Text style={styles.descriptionEmpty}>{words.noCues}</Text>
         )}
       </Card>
 
       {/* --------------------------------------------------------- history */}
 
       <SectionDivider
-        label="History"
+        label={words.history}
         icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
         value={history.length > 0 ? String(history.length) : undefined}
       />
@@ -372,8 +369,8 @@ export function ExerciseDetailSheet({
       {history.length === 0 ? (
         <Card>
           <EmptyState
-            title="No sessions yet"
-            hint="Every day you log this exercise gets a row here."
+            title={t.gym.noSessionsYet}
+            hint={words.historyEmptyHint}
           />
         </Card>
       ) : (
@@ -389,10 +386,7 @@ export function ExerciseDetailSheet({
         ))
       )}
 
-      <Text style={styles.note}>
-        Tap any day to see that session set by set. The flame marks the heaviest
-        you have ever gone on this exercise.
-      </Text>
+      <Text style={styles.note}>{words.note}</Text>
 
     </SheetFrame>
   );
@@ -408,6 +402,7 @@ function HistoryRow({
   onPress: () => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   /*
     Sets separated by `·`, drops within a set joined by `+`, so `8+4 · 10 · 10`
@@ -424,28 +419,28 @@ function HistoryRow({
         style={styles.historyRow}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${formatDayLabel(entry.date)}, ${sets.length} ${plural(sets.length, 'set')}`}
+        accessibilityLabel={`${t.dates.dayLabel(entry.date)}, ${t.gym.setCount(sets.length)}`}
       >
         <View style={styles.historyText}>
           <View style={styles.historyHead}>
-            <Text style={styles.historyDate}>{formatDayLabel(entry.date)}</Text>
+            <Text style={styles.historyDate}>{t.dates.dayLabel(entry.date)}</Text>
             {isBest ? (
               <View style={styles.bestBadge}>
                 <FireIcon size={10} color={colors.gold} weight="fill" />
-                <Text style={styles.bestText}>Best</Text>
+                <Text style={styles.bestText}>{t.gym.detail.best}</Text>
               </View>
             ) : null}
           </View>
 
           <Text style={styles.historySets} numberOfLines={1}>
-            {sets.length} {plural(sets.length, 'set')} · {reps} · {totalReps} {plural(totalReps, 'rep')}
+            {`${t.gym.setCount(sets.length)} · ${reps} · ${t.gym.repCount(totalReps)}`}
           </Text>
-          <Text style={styles.historyRest}>{formatRest(restSeconds)} rest</Text>
+          <Text style={styles.historyRest}>{t.gym.restLine(t.format.rest(restSeconds))}</Text>
         </View>
 
         <View style={styles.historyRight}>
           <Text style={[styles.historyWeight, isBest && styles.historyWeightBest]}>
-            {entry.topSetKg > 0 ? formatKg(entry.topSetKg) : 'bodyweight'}
+            {entry.topSetKg > 0 ? t.format.kg(entry.topSetKg) : t.gym.bodyweight}
           </Text>
           <CaretRightIcon size={14} color={colors.textFaint} />
         </View>

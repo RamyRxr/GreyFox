@@ -6,7 +6,8 @@ import { Button } from '../ui/button';
 import { FoodPickCard } from './food-card';
 import { useRecentFoodIds } from '@/features/nutrition';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
-import { formatCount, pickingOrder, plural } from '@/lib';
+import { useStrings } from '@/i18n';
+import { pickingOrder } from '@/lib';
 import { colors, makeStyles } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
@@ -64,6 +65,9 @@ export function FoodPicker({
   visible, foods, fields, multiple = false, selectedIds, onPick, onClose, onAddFood,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.picker;
+  const count = t.format.count(foods.length, 0);
 
   const pinnedIds = usePinnedIds('food');
   const recentIds = useRecentFoodIds();
@@ -113,21 +117,17 @@ export function FoodPicker({
       size="full"
       virtualized
       visible={visible}
-      title={multiple ? 'Choose foods' : 'Choose a food'}
-      subtitle={`${formatCount(foods.length, 0)} ${plural(foods.length, 'food')} · pinned and recent first`}
+      title={multiple ? words.chooseFoods : words.chooseFood}
+      subtitle={words.subtitle(count, foods.length)}
       onClose={onClose}
       items={items}
       keyOf={(food) => food.id}
       searchText={(food) => food.name}
-      placeholder={`Search ${formatCount(foods.length, 0)} foods`}
-      emptyHint={
-        onAddFood
-          ? 'No food matches that. Add it with the + beside the search.'
-          : 'No food matches that.'
-      }
+      placeholder={words.search(count)}
+      emptyHint={onAddFood ? words.noMatchAdd : words.noMatch}
       emptyIcon={<ForkKnifeIcon size={24} color={colors.textFaint} />}
       onNew={onAddFood}
-      newLabel="New food"
+      newLabel={words.newFood}
       extraData={{ draft, pinnedIds }}
       renderItem={(food) => (
         <FoodPickCard
@@ -143,9 +143,14 @@ export function FoodPicker({
       footer={
         multiple ? (
           <>
-            <Button variant="secondary" label="Cancel" onPress={onClose} style={styles.action} />
             <Button
-              label={draft.length === 0 ? 'Done' : `Done · ${draft.length}`}
+              variant="secondary"
+              label={t.common.cancel}
+              onPress={onClose}
+              style={styles.action}
+            />
+            <Button
+              label={draft.length === 0 ? t.common.done : words.doneCount(draft.length)}
               onPress={finish}
               style={styles.action}
             />

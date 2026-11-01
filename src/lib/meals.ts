@@ -77,10 +77,25 @@ export function findMealClash(
   return null;
 }
 
-/** What to tell someone whose meal was refused. */
-export function describeMealClash(clash: MealClash): string {
-  if (clash.reason === 'name') {
-    return `You already have a saved meal called "${clash.existing.name}". Give this one a different name.`;
-  }
-  return `This is the same food and the same weights as "${clash.existing.name}", which is already saved. Use that one instead.`;
+/**
+ * The two sentences a refusal can be, in one language — `food.clash` in the
+ * app's dictionary. Each takes the clashing meal's name, so every language
+ * puts it where its own sentence needs it.
+ */
+export interface MealClashWords {
+  nameTaken: (name: string) => string;
+  sameContents: (name: string) => string;
+}
+
+/**
+ * What to tell someone whose meal was refused.
+ *
+ * The words are passed in rather than written here, so this stays pure and
+ * speaks whichever language the screen does — the screen hands it
+ * `useStrings().food.clash`.
+ */
+export function describeMealClash(clash: MealClash, words: MealClashWords): string {
+  return clash.reason === 'name'
+    ? words.nameTaken(clash.existing.name)
+    : words.sameContents(clash.existing.name);
 }

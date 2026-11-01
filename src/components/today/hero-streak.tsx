@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { FireIcon } from 'phosphor-react-native';
 
-import { plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, motion, typography } from '@/theme';
 
 interface Props {
@@ -23,6 +23,7 @@ interface Props {
  */
 export function HeroStreak({ streak, caption }: Props) {
   const styles = useStyles();
+  const words = useStrings().today.streak;
 
   const display = useCountUp(streak);
 
@@ -31,7 +32,7 @@ export function HeroStreak({ streak, caption }: Props) {
       <View style={styles.numberRow}>
         <FireIcon size={30} color={colors.gold} weight="fill" />
         <Text style={styles.number}>{display}</Text>
-        <Text style={styles.unit}>{plural(streak, 'day')}</Text>
+        <Text style={styles.unit}>{words.unit(streak)}</Text>
       </View>
       <Text style={styles.caption}>{caption}</Text>
     </View>

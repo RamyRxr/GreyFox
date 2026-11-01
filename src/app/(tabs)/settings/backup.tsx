@@ -13,7 +13,7 @@ import {
 import { restartApp } from '@/features/native';
 import { useSettings } from '@/features/settings';
 import { eraseEverything } from '@/features/settings/erase';
-import { backupAge, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { useCardioRecording } from '@/stores/cardio-recording';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -27,6 +27,8 @@ import { colors, makeStyles, typography } from '@/theme';
  */
 export default function BackupSettingsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.backup;
 
   // Read from the settings row, which the export writes — screen state forgot
   // it the moment this screen closed.
@@ -43,10 +45,10 @@ export default function BackupSettingsScreen() {
     try {
       const name = await exportBackup();
       if (name === null) {
-        Alert.alert('No share sheet', 'This device cannot share files.');
+        Alert.alert(words.noShareSheet, words.noShareSheetBody);
       }
     } catch (cause) {
-      fail('Export failed', cause);
+      fail(words.exportFailed, cause);
     } finally {
       setBusy(false);
     }
@@ -69,41 +71,31 @@ export default function BackupSettingsScreen() {
 
       const summary = inspectBackup(uri);
       const holds = [
-        `${summary.hourEntries} logged ${plural(summary.hourEntries, 'hour')}`,
-        `${summary.meals} ${plural(summary.meals, 'meal')}`,
-        `${summary.workouts} ${plural(summary.workouts, 'workout')}`,
-        `${summary.cardioSessions} cardio ${plural(summary.cardioSessions, 'session')}`,
+        words.holds.hours(summary.hourEntries),
+        words.holds.meals(summary.meals),
+        words.holds.workouts(summary.workouts),
+        words.holds.cardio(summary.cardioSessions),
         // Only when there are any: a backup from before media was carried has none to count.
-        ...(summary.mediaFiles > 0
-          ? [`${summary.mediaFiles} ${plural(summary.mediaFiles, 'photo or clip', 'photos and clips')}`]
-          : []),
+        ...(summary.mediaFiles > 0 ? [words.holds.media(summary.mediaFiles)] : []),
       ];
       Alert.alert(
-        'Replace everything on this device?',
-        `That backup holds ${holds.slice(0, -1).join(', ')} and ${holds[holds.length - 1]}.
-
-`
-        + 'Everything currently in the app is deleted and replaced. This cannot be undone.',
+        words.replaceTitle,
+        words.replaceBody(holds),
         [
-          { text: 'Cancel', style: 'cancel', onPress: discardStagedBackup },
+          { text: t.common.cancel, style: 'cancel', onPress: discardStagedBackup },
           {
-            text: 'Replace',
+            text: words.replace,
             style: 'destructive',
             onPress: async () => {
               try {
                 applyBackup();
               } catch (cause) {
-                fail('Restore failed', cause);
+                fail(words.restoreFailed, cause);
                 return;
               }
               // Starts again on the restored database; asks only if this build cannot restart itself.
               if (!(await restartApp())) {
-                Alert.alert(
-                  'Restored — close and reopen the app',
-                  'The database has been replaced. GreyFox has to be fully closed and '
-                  + 'reopened before it can read it; until then the screens are still '
-                  + 'holding the old one.',
-                );
+                Alert.alert(words.restoredTitle, words.restoredBody);
               }
             },
           },
@@ -111,7 +103,7 @@ export default function BackupSettingsScreen() {
       );
     } catch (cause) {
       discardStagedBackup();
-      fail('That file could not be read', cause);
+      fail(words.unreadable, cause);
     } finally {
       setBusy(false);
     }
@@ -127,13 +119,10 @@ export default function BackupSettingsScreen() {
     setBusy(true);
     try {
       if (!(await eraseEverything())) {
-        Alert.alert(
-          'Deleted — close and reopen the app',
-          'Everything has been deleted. Close GreyFox fully and open it again to start fresh.',
-        );
+        Alert.alert(words.erasedTitle, words.erasedBody);
       }
     } catch (cause) {
-      fail('Delete failed', cause);
+      fail(words.deleteFailed, cause);
     } finally {
       setBusy(false);
     }
@@ -142,89 +131,82 @@ export default function BackupSettingsScreen() {
   const runErase = () => {
     if (busy) return;
     if (recording) {
-      Alert.alert(
-        'A cardio session is recording',
-        'Finish or discard it first, then delete.',
-      );
+      Alert.alert(words.recordingTitle, words.recordingBody);
       return;
     }
     const lastExport = lastBackupAt === null
-      ? 'You have never exported a backup.'
-      : `Last export: ${backupAge(lastBackupAt)}.`;
+      ? words.neverExported
+      : words.lastExportWas(t.dates.backupAge(lastBackupAt));
     Alert.alert(
-      'Delete all data?',
-      'Every logged hour, meal, workout and cardio route, every photo and clip, and '
-      + 'all your settings are erased from this phone. GreyFox then starts again as '
-      + `if it had just been installed. This cannot be undone.\n\n${lastExport}`,
+      words.eraseTitle,
+      words.eraseBody(lastExport),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Export first', onPress: () => { void runExport(); } },
-        { text: 'Delete everything', style: 'destructive', onPress: () => { void doErase(); } },
+        { text: t.common.cancel, style: 'cancel' },
+        { text: words.exportFirst, onPress: () => { void runExport(); } },
+        { text: words.deleteEverything, style: 'destructive', onPress: () => { void doErase(); } },
       ],
     );
   };
 
   return (
     <Screen>
-      <ScreenHeader variant="page" subtitle="Settings" title="Backup & restore" divider inline />
+      <ScreenHeader
+        variant="page"
+        subtitle={t.tabs.settings}
+        title={t.settings.hub.backup}
+        divider
+        inline
+      />
 
       <Card>
         <CardLabel icon={<WarningIcon size={14} color={colors.gold} />}>
-          The phone is the only copy
+          {words.onlyCopy}
         </CardLabel>
-        <Text style={styles.body}>
-          Nothing is uploaded anywhere. Uninstalling the app deletes every entry,
-          every exercise and every recorded route. An export is the only way any
-          of it survives.
-        </Text>
+        <Text style={styles.body}>{words.onlyCopyBody}</Text>
       </Card>
 
       <SectionDivider
-        label="Export"
+        label={words.exportSection}
         icon={<DownloadSimpleIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <Row
-          label="Export backup"
-          sub="Everything, photos and clips included, as one file for the share sheet"
+          label={words.exportRow}
+          sub={words.exportSub}
           icon={<DownloadSimpleIcon size={17} color={colors.accent} />}
           onPress={runExport}
         />
-        <Row label="Last export" value={backupAge(lastBackupAt)} />
+        <Row label={words.lastExport} value={t.dates.backupAge(lastBackupAt)} />
       </Card>
 
       <SectionDivider
-        label="Restore"
+        label={words.restoreSection}
         icon={<UploadSimpleIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <Row
-          label="Import backup"
-          sub="Replaces everything currently on this device"
+          label={words.importRow}
+          sub={words.importSub}
           icon={<UploadSimpleIcon size={17} color={colors.textSecondary} />}
           onPress={runImport}
         />
       </Card>
 
-      <Button label={busy ? 'Working…' : 'Export now'} onPress={runExport} />
+      <Button label={busy ? words.working : words.exportNow} onPress={runExport} />
 
-      <Text style={styles.note}>
-        One file holds everything: every entry, every recorded route, your food
-        photos, and the photos and clips on each exercise. Keep it somewhere that
-        is not this phone.
-      </Text>
+      <Text style={styles.note}>{words.note}</Text>
 
       <SectionDivider
-        label="Delete"
+        label={words.deleteSection}
         icon={<TrashIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <Row
-          label="Delete all data"
-          sub="Erases everything on this phone and starts fresh"
+          label={words.deleteAll}
+          sub={words.deleteAllSub}
           icon={<TrashIcon size={17} color={colors.warm} />}
           danger
           onPress={runErase}

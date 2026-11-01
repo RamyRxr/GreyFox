@@ -4,6 +4,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, StopIcon } from 'phosphor-react-native';
 
 import { AnimatedDigits } from '../ui/animated-digits';
+import { useStrings } from '@/i18n';
 import { useRestTimer } from '@/stores/rest-timer';
 import { formatClock } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
@@ -60,6 +61,8 @@ interface Props {
  */
 export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.workout.rest;
 
   // Subscribing to booleans and the duration only — never to `remaining`, so
   // this component renders on start/pause/stop rather than on every tick.
@@ -159,13 +162,13 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
         <View style={styles.center}>
           <TimerText fallback={defaultSeconds} active={active} paused={paused} />
           <Text style={styles.caption}>
-            {paused ? 'paused' : active ? 'resting' : 'rest timer'}
+            {paused ? words.ringPaused : active ? words.ringResting : words.ringIdle}
           </Text>
         </View>
       </View>
 
       <View style={styles.controls}>
-        <Adjust label={`−${STEP}s`} onPress={() => adjust(-STEP)} />
+        <Adjust label={`−${t.format.rest(STEP)}`} onPress={() => adjust(-STEP)} />
 
         <Pressable
           style={[styles.play, paused && styles.playPaused]}
@@ -176,7 +179,7 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
           }}
           accessibilityRole="button"
           accessibilityLabel={
-            !active ? 'Start rest timer' : paused ? 'Resume rest timer' : 'Pause rest timer'
+            !active ? words.start : paused ? words.resume : words.pause
           }
         >
           {active && !paused ? (
@@ -186,7 +189,7 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
           )}
         </Pressable>
 
-        <Adjust label={`+${STEP}s`} onPress={() => adjust(STEP)} />
+        <Adjust label={`+${t.format.rest(STEP)}`} onPress={() => adjust(STEP)} />
       </View>
 
       {active ? (
@@ -195,23 +198,23 @@ export function RestTimerRing({ defaultSeconds, onChangeDefault }: Props) {
             onPress={() => start(duration)}
             style={styles.secondaryButton}
             accessibilityRole="button"
-            accessibilityLabel="Restart rest timer"
+            accessibilityLabel={words.restart}
           >
             <ArrowCounterClockwiseIcon size={15} color={colors.textSecondary} />
-            <Text style={styles.secondaryLabel}>Restart</Text>
+            <Text style={styles.secondaryLabel}>{words.restartButton}</Text>
           </Pressable>
           <Pressable
             onPress={stop}
             style={[styles.secondaryButton, styles.stopButton]}
             accessibilityRole="button"
-            accessibilityLabel="Stop rest timer"
+            accessibilityLabel={words.stop}
           >
             <StopIcon size={15} color={colors.warm} weight="fill" />
-            <Text style={[styles.secondaryLabel, { color: colors.warm }]}>Stop</Text>
+            <Text style={[styles.secondaryLabel, { color: colors.warm }]}>{words.stopButton}</Text>
           </Pressable>
         </View>
       ) : (
-        <Text style={styles.hint}>Starts only when you press play</Text>
+        <Text style={styles.hint}>{words.hint}</Text>
       )}
     </View>
   );

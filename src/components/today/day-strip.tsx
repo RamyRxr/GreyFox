@@ -7,7 +7,8 @@ import { DayCircle, useWeekStripStyles } from './week-strip-parts';
 import { StepButton } from '../ui/step-button';
 import { useWeek } from '@/features/days';
 import { useSettings } from '@/features/settings';
-import { addDays, formatFullDate, todayKey, weekdayInitials } from '@/lib';
+import { useStrings } from '@/i18n';
+import { addDays, todayKey } from '@/lib';
 import { colors } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -44,9 +45,11 @@ interface Props {
  */
 export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
   const styles = useWeekStripStyles();
+  const t = useStrings();
+  const words = t.today.strip;
 
   const settings = useSettings();
-  const initials = weekdayInitials(settings.startOfWeek);
+  const initials = t.dates.weekdayInitials(settings.startOfWeek);
 
   /*
     Three weeks, not one.
@@ -83,7 +86,7 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
         <StepButton
           direction={-1}
           onPress={() => onSelectDay(addDays(selected, -1))}
-          label="Previous day"
+          label={words.previousDay}
         />
 
         {/*
@@ -96,14 +99,14 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
           entering={FadeIn.duration(190)}
           style={styles.date}
         >
-          {formatFullDate(selected)}
+          {t.dates.fullDate(selected)}
         </Animated.Text>
 
         <StepButton
           direction={1}
           disabled={!canGoForward}
           onPress={() => onSelectDay(addDays(selected, 1))}
-          label="Next day"
+          label={words.nextDay}
         />
       </View>
 
@@ -138,10 +141,10 @@ export function DayStrip({ selected, onSelectDay, allowFuture }: Props) {
           style={styles.jump}
           onPress={() => onSelectDay(todayKey())}
           accessibilityRole="button"
-          accessibilityLabel="Jump to today"
+          accessibilityLabel={words.jumpToday}
         >
           <ArrowUUpLeftIcon size={13} color={colors.today} />
-          <Text style={styles.jumpLabel}>Jump to today</Text>
+          <Text style={styles.jumpLabel}>{words.jumpToday}</Text>
         </Pressable>
       ) : null}
     </View>

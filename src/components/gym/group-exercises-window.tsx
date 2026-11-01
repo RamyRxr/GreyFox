@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { BarbellIcon, TrashIcon } from 'phosphor-react-native';
 
 import { BrowseSheet } from '../layout/browse-sheet';
-import { plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles } from '@/theme';
 import type { Exercise, MuscleGroup } from '@/types';
 
@@ -42,14 +42,15 @@ export function GroupExercisesWindow({
   visible, group, exercises, renderExercise, onClose, onNew, onDelete, overlay, extraData,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <BrowseSheet
       window
       size="tall"
       visible={visible}
-      title={group?.name ?? 'Exercises'}
-      subtitle={`${exercises.length} ${plural(exercises.length, 'exercise')}`}
+      title={group?.name ?? t.gym.exercises}
+      subtitle={t.gym.exerciseCount(exercises.length)}
       onClose={onClose}
       items={exercises}
       keyOf={(exercise) => exercise.id}
@@ -59,8 +60,8 @@ export function GroupExercisesWindow({
       // A group can hold well over a hundred exercises: drawn a screen at a time.
       virtualized
       extraData={extraData}
-      placeholder="Search exercises"
-      emptyHint="No exercise in this group matches that."
+      placeholder={t.gym.searchExercises}
+      emptyHint={t.gym.group.windowEmpty}
       emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
       overlay={overlay}
       /*
@@ -73,14 +74,14 @@ export function GroupExercisesWindow({
         past every result to reach.
       */
       onNew={onNew}
-      newLabel="Add an exercise to this group"
+      newLabel={t.gym.group.windowNew}
       headActions={
         <Pressable
           style={styles.delete}
           onPress={onDelete}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`Delete ${group?.name ?? 'this group'}`}
+          accessibilityLabel={t.gym.deleteGroup(group?.name)}
         >
           <TrashIcon size={16} color={colors.warm} />
         </Pressable>

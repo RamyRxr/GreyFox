@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { KIND_HINTS, KIND_LABELS, KindIcon } from './kind-icon';
+import { KindIcon } from './kind-icon';
+import { useStrings } from '@/i18n';
 import { CARDIO_KINDS } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioKind } from '@/types';
@@ -17,9 +18,13 @@ interface Props {
  * Running" is a run over rough ground, "Ride Bike" is cycling, and a ride
  * priced as a run is exactly the error the old flat estimate made. Four
  * choices, one per model in `lib/cardio-energy.ts`.
+ *
+ * What each is called, and the line on what it means for the estimate, are
+ * the dictionary's (`t.cardio.kinds`).
  */
 export function KindPicker({ value, onChange }: Props) {
   const styles = useStyles();
+  const { labels, hints } = useStrings().cardio.kinds;
 
   return (
     <View style={styles.list} accessibilityRole="radiogroup">
@@ -32,12 +37,12 @@ export function KindPicker({ value, onChange }: Props) {
             style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed]}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
-            accessibilityLabel={`${KIND_LABELS[kind]}. ${KIND_HINTS[kind]}`}
+            accessibilityLabel={`${labels[kind]}. ${hints[kind]}`}
           >
             <KindIcon kind={kind} size={20} color={selected ? colors.accent : colors.textSecondary} />
             <View style={styles.text}>
-              <Text style={styles.name}>{KIND_LABELS[kind]}</Text>
-              <Text style={styles.hint}>{KIND_HINTS[kind]}</Text>
+              <Text style={styles.name}>{labels[kind]}</Text>
+              <Text style={styles.hint}>{hints[kind]}</Text>
             </View>
             <View style={[styles.radio, selected && styles.radioOn]}>
               {selected ? <View style={styles.radioDot} /> : null}

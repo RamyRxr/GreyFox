@@ -3,7 +3,7 @@ import { CaretRightIcon } from 'phosphor-react-native';
 
 import { WindowFrame } from '../layout/window-frame';
 import { SessionFigures } from './session-figures';
-import { formatFullDate } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioSession } from '@/types';
 
@@ -19,12 +19,14 @@ interface Props {
 /** What Finish opens: the day, the target against what was done, and the four figures. */
 export function SummaryWindow({ visible, session, typeName, onClose, onDetails }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.summary;
 
   return (
     <WindowFrame
       visible={visible}
-      title={session ? formatFullDate(session.sessionDate) : 'Saving…'}
-      subtitle={`${typeName} · finished`}
+      title={session ? t.dates.fullDate(session.sessionDate) : words.saving}
+      subtitle={words.finished(typeName)}
       onClose={onClose}
     >
       {session ? (
@@ -34,9 +36,9 @@ export function SummaryWindow({ visible, session, typeName, onClose, onDetails }
             onPress={onDetails}
             style={({ pressed }) => [styles.details, pressed && styles.pressed]}
             accessibilityRole="button"
-            accessibilityLabel="Open this session's details"
+            accessibilityLabel={words.openDetails}
           >
-            <Text style={styles.detailsLabel}>Details</Text>
+            <Text style={styles.detailsLabel}>{t.cardio.details}</Text>
             <CaretRightIcon size={13} color={colors.accent} weight="bold" />
           </Pressable>
         </>

@@ -1,8 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
-import {
-  formatDayLabel, formatDuration, formatKm, formatSpeed, type ActivityRecords, plural, type SessionRecord,
-} from '@/lib';
+import { useStrings } from '@/i18n';
+import type { ActivityRecords, SessionRecord } from '@/lib';
 import { makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -23,37 +22,37 @@ interface Props {
  */
 export function RecordCards({ records, onOpen }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.records;
 
   const { longestDistance, longestDuration, highestSpeed } = records;
   const secondary = (record: SessionRecord | null, figure: (record: SessionRecord) => string) =>
-    record === null ? 'No sessions yet' : `${figure(record)} · ${formatDayLabel(record.sessionDate)}`;
+    record === null ? t.cardio.noSessionsYet : `${figure(record)} · ${t.dates.dayLabel(record.sessionDate)}`;
 
   return (
     <View style={styles.grid}>
       <RecordCard
-        label="Longest distance"
-        value={longestDistance ? formatKm(longestDistance.distanceM) : '—'}
-        note={secondary(longestDistance, (record) => formatDuration(record.durationSeconds))}
+        label={words.longestDistance}
+        value={longestDistance ? t.format.km(longestDistance.distanceM) : '—'}
+        note={secondary(longestDistance, (record) => t.format.duration(record.durationSeconds))}
         onPress={longestDistance ? () => onOpen(longestDistance.sessionId) : undefined}
       />
       <RecordCard
-        label="Longest duration"
-        value={longestDuration ? formatDuration(longestDuration.durationSeconds) : '—'}
-        note={secondary(longestDuration, (record) => formatKm(record.distanceM))}
+        label={words.longestDuration}
+        value={longestDuration ? t.format.duration(longestDuration.durationSeconds) : '—'}
+        note={secondary(longestDuration, (record) => t.format.km(record.distanceM))}
         onPress={longestDuration ? () => onOpen(longestDuration.sessionId) : undefined}
       />
       <RecordCard
-        label="Highest speed"
-        value={highestSpeed ? formatSpeed(highestSpeed.speedKmh) : '—'}
-        note={secondary(highestSpeed, (record) => formatKm(record.distanceM))}
+        label={words.highestSpeed}
+        value={highestSpeed ? t.format.speed(highestSpeed.speedKmh) : '—'}
+        note={secondary(highestSpeed, (record) => t.format.km(record.distanceM))}
         onPress={highestSpeed ? () => onOpen(highestSpeed.sessionId) : undefined}
       />
       <RecordCard
-        label="Average speed"
-        value={records.averageSpeedKmh === null ? '—' : formatSpeed(records.averageSpeedKmh)}
-        note={records.sessions === 0
-          ? 'No sessions yet'
-          : `over ${records.sessions} ${plural(records.sessions, 'session')}`}
+        label={t.cardio.figures.averageSpeed}
+        value={records.averageSpeedKmh === null ? '—' : t.format.speed(records.averageSpeedKmh)}
+        note={records.sessions === 0 ? t.cardio.noSessionsYet : words.over(records.sessions)}
       />
     </View>
   );
@@ -68,6 +67,7 @@ function RecordCard({
   onPress?: () => void;
 }) {
   const styles = useStyles();
+  const words = useStrings().cardio.records;
 
   return (
     <Pressable
@@ -75,7 +75,7 @@ function RecordCard({
       disabled={!onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityLabel={`${label}, ${value}, ${note}${onPress ? '. Open that session.' : ''}`}
+      accessibilityLabel={(onPress ? words.describeOpen : words.describe)(label, value, note)}
     >
       <Text style={styles.label}>{label}</Text>
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>

@@ -2,6 +2,7 @@ import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { ArrowSquareOutIcon, LinkSimpleIcon } from 'phosphor-react-native';
 
 import { EmptyState } from '../ui/empty-state';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -19,12 +20,13 @@ interface Props {
  */
 export function ExerciseLinks({ links, emptyHint }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   if (links.length === 0) {
     return (
       <EmptyState
         icon={<LinkSimpleIcon size={26} color={colors.textFaint} />}
-        title="No links yet"
+        title={t.gym.links.none}
         hint={emptyHint}
       />
     );
@@ -36,9 +38,9 @@ export function ExerciseLinks({ links, emptyHint }: Props) {
         <Pressable
           key={link}
           style={styles.link}
-          onPress={() => openLink(link)}
+          onPress={() => openLink(link, t.gym.links.couldNotOpen)}
           accessibilityRole="link"
-          accessibilityLabel={`Open ${link}`}
+          accessibilityLabel={t.gym.openName(link)}
         >
           <LinkSimpleIcon size={15} color={colors.accent} />
           <Text style={styles.linkText} numberOfLines={1}>{link}</Text>
@@ -62,9 +64,9 @@ function normaliseUrl(url: string): string {
  * typed with a stray character did nothing at all, silently, with the row
  * still looking like a button that works.
  */
-function openLink(link: string): void {
+function openLink(link: string, failedTitle: string): void {
   Linking.openURL(normaliseUrl(link)).catch(() => {
-    Alert.alert('Could not open that link', link);
+    Alert.alert(failedTitle, link);
   });
 }
 

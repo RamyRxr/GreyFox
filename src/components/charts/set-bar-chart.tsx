@@ -8,7 +8,8 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { formatAxisTick, formatKg, monthName, plural, setAxisTicks } from '@/lib';
+import { useStrings } from '@/i18n';
+import { setAxisTicks } from '@/lib';
 import { makeStyles, springs, typography } from '@/theme';
 
 /** One piece of work: a weight, and the reps done at it. */
@@ -120,6 +121,10 @@ type LabelEdge = 'start' | 'end' | null;
  */
 export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.graphs.sets;
+  /** 'YYYY-MM-DD' -> "Aug 19" · "19 août". */
+  const dateTick = t.dates.dayMonth;
 
   /** `${dayIndex}:${setIndex}:${bandIndex}` of the band whose part is showing. */
   const [selected, setSelected] = useState<string | null>(null);
@@ -163,7 +168,7 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
         <View style={[styles.gutter, { height }]} pointerEvents="none">
           {ticks.map((tick) => (
             <Text key={tick} style={[styles.tickLabel, { top: yOf(tick) - 8 }]}>
-              {formatAxisTick(tick)}
+              {t.format.axisTick(tick)}
             </Text>
           ))}
         </View>
@@ -241,13 +246,13 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
                     onPress={onSelectDay ? () => onSelectDay(session.date) : undefined}
                     hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
                     accessibilityRole={onSelectDay ? 'button' : undefined}
-                    accessibilityLabel={onSelectDay ? `Open ${formatDateTick(session.date)}` : undefined}
+                    accessibilityLabel={onSelectDay ? words.openDay(dateTick(session.date)) : undefined}
                   >
                     <Text
                       style={[styles.dateLabel, dayHasSelection && styles.dateLabelActive]}
                       numberOfLines={1}
                     >
-                      {formatDateTick(session.date)}
+                      {dateTick(session.date)}
                     </Text>
                   </Pressable>
                 </View>
@@ -260,14 +265,14 @@ export function SetBarChart({ sessions, height = 150, onSelectDay }: Props) {
       <View style={styles.footer}>
         <Text style={styles.hint}>
           {sessions.some((session) => session.sets.some((set) => set.length > 1))
-            ? 'Tap a band for its weight · a split bar is a dropped set'
+            ? words.hintDrop
             : onSelectDay
-              ? 'Tap a bar for its weight · a date opens that day'
-              : 'Tap a bar for its weight · reps sit above'}
+              ? words.hintOpen
+              : words.hintReps}
         </Text>
         <View style={styles.legendItem}>
           <View style={styles.swatch} />
-          <Text style={styles.hint}>best</Text>
+          <Text style={styles.hint}>{words.best}</Text>
         </View>
       </View>
     </View>
@@ -298,6 +303,7 @@ function SetBar({
   onSelectBand: (bandIndex: number) => void;
 }) {
   const styles = useStyles();
+  const kg = useStrings().format.kg;
 
   const bands = toBands(parts, ceiling, area);
 
@@ -344,7 +350,7 @@ function SetBar({
         >
           <Animated.View entering={FadeIn.duration(140)} style={styles.weightPill}>
             <Text style={styles.weightPillText} numberOfLines={1}>
-              {shown.part.reps} × {formatKg(shown.part.weightKg)}
+              {shown.part.reps} × {kg(shown.part.weightKg)}
             </Text>
           </Animated.View>
         </View>
@@ -385,6 +391,7 @@ function Band({
   onPress: () => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
 
   const bandStyle = useAnimatedStyle(() => ({
     height: band.height * grown.value,
@@ -397,7 +404,7 @@ function Band({
       hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
-      accessibilityLabel={`${band.part.reps} ${plural(band.part.reps, 'rep')} at ${formatKg(band.part.weightKg)}`}
+      accessibilityLabel={t.graphs.sets.part(band.part.reps, t.format.kg(band.part.weightKg))}
     >
       <Animated.View
         style={[
@@ -455,11 +462,6 @@ function toBands(parts: SetBarPart[], ceiling: number, area: number): BandSpec[]
     */
     return { part, height: Math.max(MIN_BAND, (span / ceiling) * area) };
   });
-}
-
-/** 'YYYY-MM-DD' -> 'Aug 19'. */
-function formatDateTick(date: string): string {
-  return `${monthName(date)} ${Number(date.split('-')[2])}`;
 }
 
 /**

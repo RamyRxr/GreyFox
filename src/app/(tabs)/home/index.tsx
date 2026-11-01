@@ -10,6 +10,7 @@ import { useHourCategories } from '@/features/hours';
 import { useNutritionFields } from '@/features/nutrition';
 import { usePeriodData, type PeriodData } from '@/features/home';
 import { useSettings, useStreak } from '@/features/settings';
+import { useStrings } from '@/i18n';
 import { todayKey } from '@/lib';
 import type { GraphView } from '@/types';
 
@@ -31,6 +32,7 @@ import type { GraphView } from '@/types';
  */
 export default function HomeScreen() {
   const router = useRouter();
+  const words = useStrings().graphs;
   const streak = useStreak();
   const categories = useHourCategories();
   const fields = useNutritionFields();
@@ -122,8 +124,8 @@ export default function HomeScreen() {
       */}
       <ScreenHeader
         variant="root"
-        title="Graphs"
-        subtitle="A closer look at your progress across the day, week, month and year"
+        title={words.title}
+        subtitle={words.subtitle}
         streak={streak}
       />
 
@@ -167,12 +169,12 @@ export default function HomeScreen() {
         onOpenDay={(index) => openDay(cardioData, index)}
       />
 
-      <SectionDivider label="Browse" />
+      <SectionDivider label={words.browse} />
 
       <Card>
         <Row
-          label="Day details"
-          sub="Everything logged on a single day"
+          label={words.dayDetails}
+          sub={words.dayDetailsSub}
           onPress={() => router.push(`/home/day/${todayKey()}`)}
         />
       </Card>

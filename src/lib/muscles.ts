@@ -9,6 +9,8 @@
  * guessed at; `library-data.test.ts` fails if the library ever ships one.
  */
 
+import type { Language } from '@/types';
+
 /** The regions the body map can colour in. */
 export type BodyRegion =
   | 'abs' | 'adductors' | 'biceps' | 'calves' | 'chest' | 'deltoids' | 'forearm'
@@ -18,6 +20,8 @@ export type BodyRegion =
 interface Muscle {
   /** What a lifter calls it. */
   label: string;
+  /** What a French-speaking lifter calls it. */
+  labelFr: string;
   /** Where it is coloured in on the body map. */
   region: BodyRegion;
 }
@@ -29,37 +33,37 @@ interface Muscle {
   hip — are the gluteus medius and its neighbours (gluteal).
 */
 export const MUSCLES: Readonly<Record<string, Muscle>> = {
-  abductors: { label: 'Outer hips', region: 'gluteal' },
-  adductors: { label: 'Inner thighs', region: 'adductors' },
-  anterior_deltoid: { label: 'Front delts', region: 'deltoids' },
-  biceps_brachii: { label: 'Biceps', region: 'biceps' },
-  brachialis: { label: 'Brachialis', region: 'biceps' },
-  brachioradialis: { label: 'Brachioradialis', region: 'forearm' },
-  erector_spinae: { label: 'Lower back', region: 'lower-back' },
-  forearm_extensors: { label: 'Forearm extensors', region: 'forearm' },
-  forearm_flexors: { label: 'Forearm flexors', region: 'forearm' },
-  forearms: { label: 'Forearms', region: 'forearm' },
-  gastrocnemius: { label: 'Calves', region: 'calves' },
-  gluteus_maximus: { label: 'Glutes', region: 'gluteal' },
-  gluteus_medius: { label: 'Side glutes', region: 'gluteal' },
-  hamstrings: { label: 'Hamstrings', region: 'hamstring' },
-  hip_flexors: { label: 'Hip flexors', region: 'quadriceps' },
-  lateral_deltoid: { label: 'Side delts', region: 'deltoids' },
-  latissimus_dorsi: { label: 'Lats', region: 'upper-back' },
-  obliques: { label: 'Obliques', region: 'obliques' },
-  pectoralis_major: { label: 'Chest', region: 'chest' },
-  posterior_deltoid: { label: 'Rear delts', region: 'deltoids' },
-  quadratus_lumborum: { label: 'Deep lower back', region: 'lower-back' },
-  quadriceps: { label: 'Quads', region: 'quadriceps' },
-  rectus_abdominis: { label: 'Abs', region: 'abs' },
-  rhomboids: { label: 'Rhomboids', region: 'upper-back' },
-  serratus_anterior: { label: 'Serratus', region: 'obliques' },
-  soleus: { label: 'Soleus', region: 'calves' },
-  supraspinatus: { label: 'Rotator cuff', region: 'deltoids' },
-  tibialis_anterior: { label: 'Shins', region: 'tibialis' },
-  transverse_abdominis: { label: 'Deep core', region: 'abs' },
-  trapezius: { label: 'Traps', region: 'trapezius' },
-  triceps_brachii: { label: 'Triceps', region: 'triceps' },
+  abductors: { label: 'Outer hips', labelFr: 'Abducteurs', region: 'gluteal' },
+  adductors: { label: 'Inner thighs', labelFr: 'Adducteurs', region: 'adductors' },
+  anterior_deltoid: { label: 'Front delts', labelFr: 'Deltoïdes antérieurs', region: 'deltoids' },
+  biceps_brachii: { label: 'Biceps', labelFr: 'Biceps', region: 'biceps' },
+  brachialis: { label: 'Brachialis', labelFr: 'Brachial', region: 'biceps' },
+  brachioradialis: { label: 'Brachioradialis', labelFr: 'Brachio-radial', region: 'forearm' },
+  erector_spinae: { label: 'Lower back', labelFr: 'Lombaires', region: 'lower-back' },
+  forearm_extensors: { label: 'Forearm extensors', labelFr: "Extenseurs de l'avant-bras", region: 'forearm' },
+  forearm_flexors: { label: 'Forearm flexors', labelFr: "Fléchisseurs de l'avant-bras", region: 'forearm' },
+  forearms: { label: 'Forearms', labelFr: 'Avant-bras', region: 'forearm' },
+  gastrocnemius: { label: 'Calves', labelFr: 'Mollets', region: 'calves' },
+  gluteus_maximus: { label: 'Glutes', labelFr: 'Fessiers', region: 'gluteal' },
+  gluteus_medius: { label: 'Side glutes', labelFr: 'Moyen fessier', region: 'gluteal' },
+  hamstrings: { label: 'Hamstrings', labelFr: 'Ischio-jambiers', region: 'hamstring' },
+  hip_flexors: { label: 'Hip flexors', labelFr: 'Fléchisseurs de la hanche', region: 'quadriceps' },
+  lateral_deltoid: { label: 'Side delts', labelFr: 'Deltoïdes latéraux', region: 'deltoids' },
+  latissimus_dorsi: { label: 'Lats', labelFr: 'Dorsaux', region: 'upper-back' },
+  obliques: { label: 'Obliques', labelFr: 'Obliques', region: 'obliques' },
+  pectoralis_major: { label: 'Chest', labelFr: 'Pectoraux', region: 'chest' },
+  posterior_deltoid: { label: 'Rear delts', labelFr: 'Deltoïdes postérieurs', region: 'deltoids' },
+  quadratus_lumborum: { label: 'Deep lower back', labelFr: 'Carré des lombes', region: 'lower-back' },
+  quadriceps: { label: 'Quads', labelFr: 'Quadriceps', region: 'quadriceps' },
+  rectus_abdominis: { label: 'Abs', labelFr: 'Abdos', region: 'abs' },
+  rhomboids: { label: 'Rhomboids', labelFr: 'Rhomboïdes', region: 'upper-back' },
+  serratus_anterior: { label: 'Serratus', labelFr: 'Dentelé antérieur', region: 'obliques' },
+  soleus: { label: 'Soleus', labelFr: 'Soléaire', region: 'calves' },
+  supraspinatus: { label: 'Rotator cuff', labelFr: 'Coiffe des rotateurs', region: 'deltoids' },
+  tibialis_anterior: { label: 'Shins', labelFr: 'Tibias', region: 'tibialis' },
+  transverse_abdominis: { label: 'Deep core', labelFr: 'Transverse', region: 'abs' },
+  trapezius: { label: 'Traps', labelFr: 'Trapèzes', region: 'trapezius' },
+  triceps_brachii: { label: 'Triceps', labelFr: 'Triceps', region: 'triceps' },
 };
 
 /** How strongly a region is coloured: 2 for a main muscle, 1 for a helper. */
@@ -91,9 +95,15 @@ export function bodyHighlights(
   return [...strength].map(([region, intensity]) => ({ region, intensity }));
 }
 
-/** A muscle's everyday name, or the slug made readable if this file has none. */
-export function muscleLabel(slug: string): string {
-  return MUSCLES[slug]?.label ?? slug.replace(/_/g, ' ');
+/**
+ * A muscle's everyday name in the app's language, or the slug made readable
+ * if this file has none. English unless told otherwise, so a caller that
+ * forgets the language still gets a name rather than nothing.
+ */
+export function muscleLabel(slug: string, language: Language = 'en'): string {
+  const muscle = MUSCLES[slug];
+  if (!muscle) return slug.replace(/_/g, ' ');
+  return language === 'fr' ? muscle.labelFr : muscle.label;
 }
 
 /** Muscles as stored: comma-separated slugs, or `null` for none. */

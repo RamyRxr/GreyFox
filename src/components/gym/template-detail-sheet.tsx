@@ -13,7 +13,7 @@ import { SectionDivider } from '../layout/section-divider';
 import { WindowFrame } from '../layout/window-frame';
 import { StatRow, StatTile } from '../layout/stat-tile';
 import type { BestSet, LastPerformed } from '@/features/gym';
-import { formatRest, formatSpanHm, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -63,6 +63,8 @@ export function TemplateDetailSheet({
   onTogglePinExercise, onRemoveExercise, onAddExercises, overlay,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.templates;
 
   const [editing, setEditing] = useState(false);
 
@@ -89,7 +91,7 @@ export function TemplateDetailSheet({
     with the history rather than with the setting it silently replaced.
   */
   const lengthValue = template.plannedMinutes !== null
-    ? formatSpanHm(template.plannedMinutes)
+    ? t.format.spanHm(template.plannedMinutes)
     : '—';
 
   const close = () => {
@@ -114,7 +116,7 @@ export function TemplateDetailSheet({
     <WindowFrame
       visible={visible}
       title={template.name}
-      subtitle={`${template.exerciseIds.length} ${plural(template.exerciseIds.length, 'exercise')}`}
+      subtitle={t.gym.exerciseCount(template.exerciseIds.length)}
       onClose={close}
       overlay={overlay}
       actions={
@@ -123,7 +125,7 @@ export function TemplateDetailSheet({
           style={[styles.action, editing && styles.actionOn]}
           accessibilityRole="button"
           accessibilityState={{ expanded: editing }}
-          accessibilityLabel={editing ? 'Done editing' : `Edit ${template.name}`}
+          accessibilityLabel={editing ? t.gym.doneEditing : t.gym.editName(template.name)}
         >
           {editing
             ? <CheckIcon size={17} color={colors.onAccent} weight="bold" />
@@ -132,14 +134,14 @@ export function TemplateDetailSheet({
       }
     >
       <StatRow>
-        <StatTile value={lengthValue} label="planned" />
-        <StatTile value={formatRest(restSeconds)} label={overrides ? 'rest · custom' : 'rest'} accent />
-        <StatTile value={String(history.times)} label={`${plural(history.times, 'time')} done`} />
+        <StatTile value={lengthValue} label={words.planned} />
+        <StatTile value={t.format.rest(restSeconds)} label={overrides ? words.restCustom : t.gym.rest} accent />
+        <StatTile value={String(history.times)} label={t.gym.timesDone(history.times)} />
       </StatRow>
 
       {template.description ? (
         <Card>
-          <CardLabel>What it is for</CardLabel>
+          <CardLabel>{words.whatFor}</CardLabel>
           <Text style={styles.description}>{template.description}</Text>
         </Card>
       ) : null}
@@ -155,15 +157,15 @@ export function TemplateDetailSheet({
               style={styles.detailsRow}
               onPress={onEditDetails}
               accessibilityRole="button"
-              accessibilityLabel="Edit name, rest and planned length"
+              accessibilityLabel={words.editDetailsLabel}
             >
               <SlidersHorizontalIcon size={17} color={colors.accent} />
               <View style={styles.detailsText}>
-                <Text style={styles.detailsTitle}>Name, rest & length</Text>
+                <Text style={styles.detailsTitle}>{words.editDetails}</Text>
                 <Text style={styles.detailsHint}>
                   {overrides
-                    ? `Overriding the global rest with ${formatRest(restSeconds)}`
-                    : `Following the global rest of ${formatRest(defaultRestSeconds)}`}
+                    ? words.overriding(t.format.rest(restSeconds))
+                    : words.following(t.format.rest(defaultRestSeconds))}
                 </Text>
               </View>
             </Pressable>
@@ -172,7 +174,7 @@ export function TemplateDetailSheet({
       ) : null}
 
       <SectionDivider
-        label="Exercises"
+        label={t.gym.exercises}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         value={present.length > 0 ? String(present.length) : undefined}
       />
@@ -181,12 +183,8 @@ export function TemplateDetailSheet({
         <Card>
           <EmptyState
             icon={<BarbellIcon size={28} color={colors.textFaint} />}
-            title="Nothing in this template yet"
-            hint={
-              editing
-                ? 'Add exercises from your library below.'
-                : 'Tap the pencil above to add exercises from your library.'
-            }
+            title={words.emptyTitle}
+            hint={editing ? words.emptyEditing : words.emptyReading}
           />
         </Card>
       ) : null}
@@ -219,21 +217,18 @@ export function TemplateDetailSheet({
             */
             onDelete={editing ? () => onRemoveExercise(exercise.id) : undefined}
             deleteIcon={<MinusCircleIcon size={17} color={colors.warm} weight="fill" />}
-            deleteVerb="Remove from this template,"
+            deleteVerb={words.removeVerb}
           />
         ))}
       </View>
 
       {missing > 0 ? (
-        <Text style={styles.missing}>
-          {missing} {plural(missing, 'exercise')} in this template
-          {missing === 1 ? ' is' : ' are'} no longer in your library.
-        </Text>
+        <Text style={styles.missing}>{words.missing(missing)}</Text>
       ) : null}
 
       {editing ? (
         <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(110)}>
-          <AddButton label="Add exercise" onPress={onAddExercises} />
+          <AddButton label={t.gym.addExercise} onPress={onAddExercises} />
         </Animated.View>
       ) : null}
     </WindowFrame>

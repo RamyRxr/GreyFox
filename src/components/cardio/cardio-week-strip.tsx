@@ -6,7 +6,8 @@ import { DayCircle, useWeekStripStyles } from '../today/week-strip-parts';
 import { StepButton } from '../ui/step-button';
 import { SwipeDeck } from '../ui/swipe-deck';
 import { dayState, type Day } from '@/features/days';
-import { formatWeekRange, periodDates, todayKey, weekdayInitials } from '@/lib';
+import { useStrings } from '@/i18n';
+import { periodDates, todayKey } from '@/lib';
 import { colors } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -39,8 +40,10 @@ export function CardioWeekStrip({
   offset, weekStartsOn, sessionsOn, onChangeOffset, onPressDay,
 }: Props) {
   const styles = useWeekStripStyles();
+  const t = useStrings();
+  const words = t.cardio.weekStrip;
 
-  const initials = weekdayInitials(weekStartsOn);
+  const initials = t.dates.weekdayInitials(weekStartsOn);
   const atNow = offset >= 0;
   const today = todayKey();
   const weekOf = (step: number): Day[] =>
@@ -58,11 +61,11 @@ export function CardioWeekStrip({
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <StepButton direction={-1} onPress={() => step(-1)} label="Previous week" />
+        <StepButton direction={-1} onPress={() => step(-1)} label={words.previous} />
         <Animated.Text key={dates[0]} entering={FadeIn.duration(190)} style={styles.date}>
-          {formatWeekRange(dates)}
+          {t.dates.weekRange(dates)}
         </Animated.Text>
-        <StepButton direction={1} disabled={atNow} onPress={() => step(1)} label="Next week" />
+        <StepButton direction={1} disabled={atNow} onPress={() => step(1)} label={words.next} />
       </View>
 
       <SwipeDeck
@@ -80,7 +83,7 @@ export function CardioWeekStrip({
                 interactive={day.state === 'completed'}
                 onPress={() => onPressDay(day.date)}
                 mark={<SneakerMoveIcon size={9} color={colors.gold} weight="fill" />}
-                litLabel={describeCount(sessionsOn.get(day.date) ?? 0)}
+                litLabel={words.lit(sessionsOn.get(day.date) ?? 0)}
               />
             ))}
           </View>
@@ -92,16 +95,12 @@ export function CardioWeekStrip({
           style={styles.jump}
           onPress={() => onChangeOffset(0)}
           accessibilityRole="button"
-          accessibilityLabel="Back to this week"
+          accessibilityLabel={words.backToThisWeek}
         >
           <ArrowUUpLeftIcon size={13} color={colors.today} />
-          <Text style={styles.jumpLabel}>Back to this week</Text>
+          <Text style={styles.jumpLabel}>{words.backToThisWeek}</Text>
         </Pressable>
       ) : null}
     </View>
   );
-}
-
-function describeCount(count: number): string {
-  return count === 1 ? 'one cardio session' : `${count} cardio sessions`;
 }

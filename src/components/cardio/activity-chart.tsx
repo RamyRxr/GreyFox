@@ -10,10 +10,11 @@ import { PeriodNav } from '../layout/period-nav';
 import { axisScale } from './chart-kit';
 import type { ActivityView } from './window-stack';
 import { useSettings } from '@/features/settings';
+import { useStrings } from '@/i18n';
 import {
-  dayOfWeek, formatDayLabel, formatDuration, formatKm, MONTH_LONG, MONTH_SHORT, periodDates,
-  periodLabel, totalsByDay, totalsByMonth, WEEKDAY_SHORT, type PeriodSlot, type SessionLike,
+  periodDates, periodLabel, totalsByDay, totalsByMonth, type PeriodSlot, type SessionLike,
 } from '@/lib';
+import type { DateKey } from '@/types';
 import { colors, makeStyles, typography } from '@/theme';
 
 const VIEWS = ['week', 'month', 'year'] as const;
@@ -52,6 +53,8 @@ interface Props {
  */
 export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.chart;
   const settings = useSettings();
 
   const [width, setWidth] = useState(0);
@@ -95,15 +98,18 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
   };
   const baseY = yAt(0);
 
+  /** The first of a year view's month, for its names. */
+  const monthOf = (index: number): DateKey => `${year}-${String(index + 1).padStart(2, '0')}-01`;
   const labelFor = (index: number): string => {
-    if (view.period === 'year') return MONTH_SHORT[index];
-    if (view.period === 'week') return WEEKDAY_SHORT[dayOfWeek(dates[index])];
+    if (view.period === 'year') return t.dates.monthShort(monthOf(index));
+    if (view.period === 'week') return words.weekday(dates[index]);
     const day = index + 1;
     return day === 1 || day % 5 === 0 ? String(day) : '';
   };
   const nameFor = (index: number): string => (view.period === 'year'
-    ? `${MONTH_LONG[index]} ${year}`
-    : formatDayLabel(dates[index]));
+    ? t.dates.monthYear(monthOf(index))
+    : t.dates.dayLabel(dates[index]));
+  const heading = periodLabel(view.period, dates, t.dates);
 
   const indexFor = (locationX: number): number | null => {
     if (slotW <= 0) return null;
@@ -134,6 +140,7 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
   };
 
   const total = km.reduce((sum, value) => sum + value, 0);
+  const totalM = slots.reduce((sum, slot) => sum + slot.distanceM, 0);
 
   return (
     <View style={styles.wrap}>
@@ -141,7 +148,7 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
         views={VIEWS}
         period={view.period}
         onPeriodChange={(period) => onChangeView({ ...view, period: period === 'day' ? 'week' : period, offset: 0 })}
-        label={periodLabel(view.period, dates)}
+        label={heading}
         onStep={(direction) => onChangeView({ ...view, offset: view.offset + direction })}
         canGoForward={view.offset < 0}
         onNow={() => onChangeView({ ...view, offset: 0 })}
@@ -155,7 +162,7 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
           onStartShouldSetResponder={() => true}
           onResponderGrant={(event) => take(event.nativeEvent.locationX)}
           accessibilityRole="image"
-          accessibilityLabel={`${total.toFixed(1)} km in ${periodLabel(view.period, dates)}`}
+          accessibilityLabel={words.summary(t.format.km(totalM, 1), heading)}
         >
           {width > 0 ? (
             <Svg width={width} height={HEIGHT + LABEL_H}>
@@ -201,17 +208,20 @@ export function ActivityChart({ sessions, typeId, view, onChangeView }: Props) {
 
           {active !== null && width > 0 ? (
             <ChartReading title={nameFor(active)} x={xCentre(active)} chartWidth={width} width={TOOLTIP_W}>
-              <ReadingRow label="Distance" value={formatKm(slots[active].distanceM)} />
-              <ReadingRow label="Duration" value={formatDuration(slots[active].durationSeconds)} />
+              <ReadingRow label={t.cardio.figures.distance} value={t.format.km(slots[active].distanceM)} />
+              <ReadingRow
+                label={t.cardio.figures.duration}
+                value={t.format.duration(slots[active].durationSeconds)}
+              />
               {slots[active].sessions > 1 ? (
-                <ReadingRow label="Sessions" value={String(slots[active].sessions)} />
+                <ReadingRow label={t.cardio.figures.sessions} value={String(slots[active].sessions)} />
               ) : null}
             </ChartReading>
           ) : null}
         </View>
 
         <Text style={styles.caption}>
-          {total > 0 ? 'km per ' + (view.period === 'year' ? 'month' : 'day') + ' · tap a bar for its day' : 'Nothing recorded in this period.'}
+          {total > 0 ? (view.period === 'year' ? words.perMonth : words.perDay) : words.empty}
         </Text>
       </View>
     </View>

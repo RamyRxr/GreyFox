@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import { openDatabaseSync } from 'expo-sqlite';
 import * as Sharing from 'expo-sharing';
 
+import { currentStrings } from '@/i18n/current';
 import { exportFileName, todayKey } from '@/lib';
 import {
   countPackedMedia, discardStagedMedia, packMedia, putBackMedia, swapInMedia, unpackMedia,
@@ -109,7 +110,7 @@ export async function exportBackup(): Promise<string | null> {
 
   await Sharing.shareAsync(target.uri, {
     mimeType: 'application/x-sqlite3',
-    dialogTitle: 'GreyFox backup',
+    dialogTitle: currentStrings().data.backup.shareTitle,
   });
 
   updateSettings({ lastBackupAt: exportedAt });
@@ -148,9 +149,7 @@ export function inspectBackup(uri: string): BackupSummary {
 
     const missing = REQUIRED_TABLES.filter((name) => !tables.includes(name));
     if (missing.length > 0) {
-      throw new Error(
-        `This is not a GreyFox backup — it is missing ${missing.length} of the tables the app needs.`,
-      );
+      throw new Error(currentStrings().data.backup.notGreyFox(missing.length));
     }
 
     const count = (table: string) =>
@@ -192,7 +191,7 @@ export function inspectBackup(uri: string): BackupSummary {
 export function applyBackup(): void {
   const staging = databaseFile(RESTORE_NAME);
   if (!staging.exists) {
-    throw new Error('Nothing to restore — inspect a backup first.');
+    throw new Error(currentStrings().data.backup.nothingStaged);
   }
 
   const candidate = openDatabaseSync(RESTORE_NAME);
@@ -214,7 +213,7 @@ export function applyBackup(): void {
     discardStagedMedia();
     const reason = cause instanceof Error ? cause.message : String(cause);
     // The connection is closed either way, so the app has to be reopened.
-    throw new Error(`${reason} Nothing was replaced. Close and reopen GreyFox before trying again.`);
+    throw new Error(currentStrings().data.backup.restoreFailed(reason));
   }
 
   try {

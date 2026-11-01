@@ -14,7 +14,7 @@ import {
   useSavedMealActions, useSavedMeals,
 } from '@/features/nutrition';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
-import { formatCount, formatFieldValue, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
@@ -44,6 +44,8 @@ const DETAILED_PORTIONS = 2;
  */
 export default function FoodsMealsSettingsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.foodsMeals;
 
   const foods = useFoods();
   const savedMeals = useSavedMeals();
@@ -107,12 +109,12 @@ export default function FoodsMealsSettingsScreen() {
   */
   const deleteFood = (food: Food) => {
     removeFood(food.id);
-    undo.offer(`${food.name} deleted`, () => restoreFood(food.id));
+    undo.offer(words.deleted(food.name), () => restoreFood(food.id));
   };
 
   const deleteMeal = (meal: SavedMeal) => {
     removeSavedMeal(meal.id);
-    undo.offer(`${meal.name} deleted`, () => restoreSavedMeal(meal.id));
+    undo.offer(words.deleted(meal.name), () => restoreSavedMeal(meal.id));
   };
 
   const saveFood = (
@@ -169,8 +171,8 @@ export default function FoodsMealsSettingsScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        title="Foods & Meals"
-        subtitle={`Settings · ${foods.length} ${plural(foods.length, 'food')} · ${savedMeals.length} ${plural(savedMeals.length, 'meal')}`}
+        title={t.settings.hub.foodsMeals}
+        subtitle={words.subtitle(t.tabs.settings, foods.length, savedMeals.length)}
         divider
         inline
       />
@@ -184,7 +186,7 @@ export default function FoodsMealsSettingsScreen() {
         says so in its own comment: a chapter break rather than another box.
       */}
       <SectionDivider
-        label="Foods"
+        label={words.foods}
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
         value={foods.length > 0 ? String(foods.length) : undefined}
       />
@@ -193,8 +195,8 @@ export default function FoodsMealsSettingsScreen() {
         <Card>
           <EmptyState
             icon={<ForkKnifeIcon size={28} color={colors.textFaint} />}
-            title="No foods yet"
-            hint="Save what you eat often, with its values per 100 g, and logging becomes a weight."
+            title={words.noFoods}
+            hint={words.noFoodsHint}
           />
         </Card>
       ) : null}
@@ -203,17 +205,17 @@ export default function FoodsMealsSettingsScreen() {
 
       {foods.length > PREVIEW ? (
         <SeeAllLink
-          label={`See all ${formatCount(foods.length, 0)} foods`}
+          label={words.seeAllFoods(t.format.count(foods.length, 0))}
           onPress={() => setBrowsing('foods')}
         />
       ) : null}
 
-      <AddButton label="Add food" onPress={() => foodForm.show('new')} />
+      <AddButton label={words.addFood} onPress={() => foodForm.show('new')} />
 
       {/* ------------------------------------------------------------ meals */}
 
       <SectionDivider
-        label="Saved meals"
+        label={words.savedMeals}
         icon={<BowlFoodIcon size={13} color={colors.textSecondary} />}
         value={savedMeals.length > 0 ? String(savedMeals.length) : undefined}
       />
@@ -222,12 +224,8 @@ export default function FoodsMealsSettingsScreen() {
         <Card>
           <EmptyState
             icon={<BowlFoodIcon size={28} color={colors.textFaint} />}
-            title={foods.length === 0 ? 'Add some foods first' : 'No saved meals yet'}
-            hint={
-              foods.length === 0
-                ? 'A meal is foods and weights, so the library has to have something in it.'
-                : 'Save what you eat regularly and logging it becomes one tap.'
-            }
+            title={foods.length === 0 ? words.addFoodsFirst : words.noMeals}
+            hint={foods.length === 0 ? words.addFoodsFirstHint : words.noMealsHint}
           />
         </Card>
       ) : null}
@@ -236,7 +234,7 @@ export default function FoodsMealsSettingsScreen() {
 
       {savedMeals.length > PREVIEW ? (
         <SeeAllLink
-          label={`See all ${savedMeals.length} meals`}
+          label={words.seeAllMeals(savedMeals.length)}
           onPress={() => setBrowsing('meals')}
         />
       ) : null}
@@ -246,12 +244,9 @@ export default function FoodsMealsSettingsScreen() {
         recipe editor can create a food from inside itself, so hiding this on an
         empty library only hid the way out of being empty.
       */}
-      <AddButton label="Add meal" onPress={() => mealForm.show('new')} />
+      <AddButton label={words.addMeal} onPress={() => mealForm.show('new')} />
 
-      <Text style={styles.note}>
-        A meal stores its foods and weights, never its totals. Correcting a food
-        corrects every meal that contains it.
-      </Text>
+      <Text style={styles.note}>{t.food.mealStoresFoods}</Text>
 
     </Screen>
 
@@ -264,14 +259,14 @@ export default function FoodsMealsSettingsScreen() {
 
     <BrowseSheet
       visible={browsing === 'foods' && !overlaid}
-      title="All foods"
+      title={words.allFoods}
       onClose={() => setBrowsing(null)}
       items={orderedFoods}
       keyOf={(food) => food.id}
       searchText={(food) => food.name}
       renderItem={(food) => renderFood(food, false)}
-      subtitle={`${formatCount(foods.length, 0)} ${plural(foods.length, "food")}`}
-      placeholder={`Search ${formatCount(foods.length, 0)} foods`}
+      subtitle={words.foodCount(t.format.count(foods.length, 0), foods.length)}
+      placeholder={words.searchFoods(t.format.count(foods.length, 0))}
       overlay={undo.bar}
       virtualized
       extraData={pinnedFoodIds}
@@ -279,7 +274,7 @@ export default function FoodsMealsSettingsScreen() {
 
     <BrowseSheet
       visible={browsing === 'meals' && !overlaid}
-      title="All meals"
+      title={words.allMeals}
       onClose={() => setBrowsing(null)}
       items={orderedMeals}
       keyOf={(meal) => meal.id}
@@ -295,7 +290,7 @@ export default function FoodsMealsSettingsScreen() {
         ].join(' ')
       }
       renderItem={(meal) => renderMeal(meal)}
-      placeholder="Search meals or ingredients"
+      placeholder={words.searchMeals}
       overlay={undo.bar}
     />
 
@@ -368,6 +363,8 @@ function MealCard({
   onDelete: () => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.foodsMeals;
 
   const totals = totalsForItems(meal.items, foods);
   const shown = fields.filter((field) => totals[field.id] !== undefined).slice(0, 4);
@@ -376,7 +373,7 @@ function MealCard({
     const food = foods.find((candidate) => candidate.id === item.foodId);
     // A food deleted from the library leaves a visible gap rather than
     // silently shrinking the recipe.
-    return `${food ? food.name : 'Removed food'} ${item.grams} g`;
+    return t.food.portion(food ? food.name : t.food.removedFood, item.grams);
   });
   const rest = meal.items.length - portions.length;
 
@@ -388,7 +385,7 @@ function MealCard({
           style={styles.cardBody}
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`${meal.name} details`}
+          accessibilityLabel={words.details(meal.name)}
         >
           <Text style={styles.name} numberOfLines={1}>{meal.name}</Text>
 
@@ -397,14 +394,14 @@ function MealCard({
               <View key={field.id} style={styles.pill}>
                 <View style={[styles.pillDot, { backgroundColor: field.color }]} />
                 <Text style={styles.pillText} numberOfLines={1}>
-                  {formatFieldValue(field, totals[field.id])}
+                  {t.food.fieldValue(field, totals[field.id])}
                 </Text>
               </View>
             ))}
           </View>
 
           <Text style={styles.portions} numberOfLines={1}>
-            {portions.join('  ·  ')}{rest > 0 ? `  ·  +${rest} more` : ''}
+            {portions.join('  ·  ')}{rest > 0 ? words.morePortions(rest) : ''}
           </Text>
         </Pressable>
 

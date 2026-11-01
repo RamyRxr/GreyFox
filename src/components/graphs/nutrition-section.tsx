@@ -7,11 +7,10 @@ import { PeriodNav } from '../layout/period-nav';
 import { SectionDivider } from '../layout/section-divider';
 import { EmptyState } from '../ui/empty-state';
 import {
-  axisFor, ChartHeading, GraphSettingsButton, MAX_SERIES, periodWord, timeUnitFor, totalsLabel,
-  unitName, type SectionProps,
+  axisFor, ChartHeading, GraphSettingsButton, MAX_SERIES, type SectionProps,
 } from './graph-parts';
 import type { PeriodData } from '@/features/home';
-import { formatKcal } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors } from '@/theme';
 import type { GraphView, NutritionField } from '@/types';
 
@@ -24,12 +23,14 @@ import type { GraphView, NutritionField } from '@/types';
  * reading: an axis carries one unit, so kcal and grams were never on the same
  * one to begin with. This is the rule the Today panel's bars already follow.
  *
- * Which fields appear is the graph toggle on Settings → Food, exactly as the
+ * Which fields appear is the graph toggle on Settings → Graphs, exactly as the
  * Hours section reads its own.
  */
 export function NutritionSection({
   data, view, offset, fields, onView, onStep, onNow,
 }: SectionProps & { fields: NutritionField[] }) {
+  const t = useStrings();
+  const words = t.graphs;
   const { labels } = axisFor(data.timeBuckets);
 
   const visible = fields.filter(
@@ -52,9 +53,9 @@ export function NutritionSection({
   return (
     <>
       <SectionDivider
-        label="Nutrition"
+        label={words.nutrition.title}
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
-        value={kcalTotal > 0 ? formatKcal(kcalTotal) : undefined}
+        value={kcalTotal > 0 ? t.format.kcal(kcalTotal) : undefined}
       />
 
       <PeriodNav
@@ -69,10 +70,10 @@ export function NutritionSection({
 
       {unitGroups.length === 0 ? (
         <Card>
-          <CardLabel>By {timeUnitFor(view)}</CardLabel>
+          <CardLabel>{words.nutrition.byBucket[view]}</CardLabel>
           <EmptyState
-            title="Nothing to chart yet"
-            hint="Turn a value on under Settings → Food."
+            title={words.nothingToChart}
+            hint={words.nutrition.empty}
           />
         </Card>
       ) : (
@@ -82,7 +83,7 @@ export function NutritionSection({
       )}
 
       <Card>
-        <CardLabel>{totalsLabel(spanDays)}</CardLabel>
+        <CardLabel>{words.totals(spanDays)}</CardLabel>
         {visible.map((field) => {
           const entry = data.nutritionTotals[field.id] ?? { total: 0, goal: null, days: 0 };
           // Scaled against the biggest total *in the same unit*, so a bar
@@ -123,6 +124,7 @@ function UnitChart({
   labels: string[];
   view: GraphView;
 }) {
+  const words = useStrings().graphs.nutrition;
   const plotted = group.fields.slice(0, MAX_SERIES);
 
   // One entry per field, with its target riding on it. See the hours chart for
@@ -138,9 +140,9 @@ function UnitChart({
   return (
     <Card>
       <ChartHeading
-        title={`${unitName(group.unit)} per ${timeUnitFor(view)}`}
-        caption={`${plotted.map((field) => field.name).join(', ')} — measured in ${group.unit}, across this ${periodWord(view)}.`}
-        action={<GraphSettingsButton label="nutrition" />}
+        title={words.chartTitle(group.unit, view)}
+        caption={words.caption(plotted.map((field) => field.name), group.unit, view)}
+        action={<GraphSettingsButton label={words.settings} />}
       />
       <TrendChart
         labels={labels}

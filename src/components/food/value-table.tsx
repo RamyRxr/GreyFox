@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
-import { formatCount } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { NutritionField } from '@/types';
 
@@ -64,6 +64,8 @@ export function ValueTable({
   fields, values, faded, onToggle, onEdit, editing,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.values;
 
   const rows: NutritionField[][] = [];
   for (let at = 0; at < fields.length; at += PER_ROW) {
@@ -78,7 +80,7 @@ export function ValueTable({
         <Text style={styles.name} numberOfLines={1}>{field.name}</Text>
         <View style={[styles.rule, { backgroundColor: field.color }]} />
         <Text style={styles.value} numberOfLines={1}>
-          {value === undefined ? '—' : formatCount(value, 0)}
+          {value === undefined ? '—' : t.format.count(value, 0)}
           <Text style={styles.unit}> {field.unit}</Text>
         </Text>
       </>
@@ -92,7 +94,7 @@ export function ValueTable({
         onPress={() => onToggle(field.id)}
         accessibilityRole="button"
         accessibilityState={{ selected: !dim }}
-        accessibilityLabel={`${field.name}, ${dim ? 'hidden' : 'shown'}. Tap to change.`}
+        accessibilityLabel={words.toggle(field.name, dim)}
       >
         {body}
       </Pressable>
@@ -138,9 +140,7 @@ export function ValueTable({
             style={[styles.corner, editing && styles.cornerOn]}
             accessibilityRole="button"
             accessibilityState={{ expanded: editing }}
-            accessibilityLabel={
-              editing ? 'Done choosing values' : 'Choose which values to show'
-            }
+            accessibilityLabel={editing ? words.doneChoosing : words.choose}
           >
             {editing ? (
               <CheckIcon size={12} color={colors.onAccent} weight="bold" />
@@ -152,10 +152,7 @@ export function ValueTable({
       </View>
 
       {editing ? (
-        <Text style={styles.hint}>
-          Tap a value to show or hide it here. This changes the reading, not
-          what was eaten.
-        </Text>
+        <Text style={styles.hint}>{words.hint}</Text>
       ) : null}
     </View>
   );

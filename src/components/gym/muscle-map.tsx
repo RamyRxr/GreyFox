@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import Body, { type ExtendedBodyPart, type Slug } from 'react-native-body-highlighter';
 
+import { useStrings } from '@/i18n';
 import { bodyHighlights, muscleLabel } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -48,6 +49,8 @@ const PARTS: readonly Slug[] = [
  */
 export function MuscleMap({ primary, secondary }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.muscles;
   const [width, setWidth] = useState(0);
 
   const scale = width > 0 ? Math.min(MAX_SCALE, (width - GAP) / (FIGURE_WIDTH * 2)) : 0;
@@ -64,18 +67,20 @@ export function MuscleMap({ primary, secondary }: Props) {
   };
   const data: ExtendedBodyPart[] = PARTS.map((slug) => ({ slug, color: tone(slug) }));
 
-  const main = unique(primary.map(muscleLabel));
-  const helpers = unique(secondary.map(muscleLabel)).filter((label) => !main.includes(label));
+  const label = (slug: string) => muscleLabel(slug, t.language);
+  const main = unique(primary.map(label));
+  const helpers = unique(secondary.map(label)).filter((name) => !main.includes(name));
 
   return (
     <View
       style={styles.wrap}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessible
-      accessibilityLabel={describe(main, helpers)}
+      accessibilityLabel={words.describe(main, helpers)}
     >
       {scale > 0 ? (
         <View style={styles.figures} importantForAccessibility="no-hide-descendants">
+          {/* i18n-ignore: the figure's two sides, as the library names them. */}
           {(['front', 'back'] as const).map((side) => (
             <Body
               key={side}
@@ -89,8 +94,8 @@ export function MuscleMap({ primary, secondary }: Props) {
       ) : null}
 
       <View style={styles.legend}>
-        {main.length > 0 ? <LegendRow tone={colors.accentFill} title="Main" names={main} /> : null}
-        {helpers.length > 0 ? <LegendRow tone={helperTone} title="Helps" names={helpers} /> : null}
+        {main.length > 0 ? <LegendRow tone={colors.accentFill} title={words.main} names={main} /> : null}
+        {helpers.length > 0 ? <LegendRow tone={helperTone} title={words.helps} names={helpers} /> : null}
       </View>
     </View>
   );
@@ -111,11 +116,6 @@ function LegendRow({ tone, title, names }: { tone: string; title: string; names:
 
 function unique(labels: string[]): string[] {
   return [...new Set(labels)];
-}
-
-function describe(main: string[], helpers: string[]): string {
-  const parts = [main.length > 0 ? `Main: ${main.join(', ')}` : '', helpers.length > 0 ? `Helps: ${helpers.join(', ')}` : ''];
-  return `Muscles worked. ${parts.filter(Boolean).join('. ')}`;
 }
 
 const useStyles = makeStyles((t) => ({

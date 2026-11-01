@@ -6,7 +6,7 @@ import { ExerciseCardHead } from './exercise-card';
 import { CardActions } from '../ui/card-actions';
 import { CARD_MOTION } from '../layout/card-motion';
 import type { BestSet } from '@/features/gym';
-import { formatKg, plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise } from '@/types';
 
@@ -48,6 +48,7 @@ export function LibraryExerciseCard({
   onOpen, onTogglePin, onEdit, onArchive,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   /*
     A bodyweight set with no weight on record has no load to print, and
@@ -55,8 +56,8 @@ export function LibraryExerciseCard({
   */
   const bestLabel = best
     ? best.weightKg > 0
-      ? `${best.reps} × ${formatKg(best.weightKg)}`
-      : `${best.reps} ${plural(best.reps, 'rep')}`
+      ? `${best.reps} × ${t.format.kg(best.weightKg)}`
+      : t.gym.repCount(best.reps)
     : null;
 
   return (
@@ -65,14 +66,14 @@ export function LibraryExerciseCard({
         style={styles.body}
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${exercise.name} details`}
+        accessibilityLabel={t.gym.detailsOf(exercise.name)}
       >
         <ExerciseCardHead exercise={exercise} thumbUri={thumbUri} />
 
         <View style={styles.pillGrid}>
           {bestLabel === null ? (
             <View style={styles.pill}>
-              <Text style={styles.pillMuted}>Never logged</Text>
+              <Text style={styles.pillMuted}>{t.gym.neverLogged}</Text>
             </View>
           ) : (
             <>
@@ -83,8 +84,8 @@ export function LibraryExerciseCard({
               */}
               {heaviestKg !== undefined && heaviestKg > 0 ? (
                 <View style={styles.pill}>
-                  <Text style={styles.pillLabel}>Max</Text>
-                  <Text style={styles.pillText}>{formatKg(heaviestKg)}</Text>
+                  <Text style={styles.pillLabel}>{t.gym.libraryCard.max}</Text>
+                  <Text style={styles.pillText}>{t.format.kg(heaviestKg)}</Text>
                 </View>
               ) : null}
               <View style={[styles.pill, styles.pillBest]}>
@@ -109,7 +110,7 @@ export function LibraryExerciseCard({
             onTogglePin={onTogglePin}
             onEdit={onEdit}
             onDelete={onArchive}
-            deleteVerb="Archive"
+            deleteVerb={t.common.archive}
           />
         ) : (
           /*
@@ -122,9 +123,9 @@ export function LibraryExerciseCard({
             onPress={onOpen}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel={`See details for ${exercise.name}`}
+            accessibilityLabel={t.gym.seeDetailsFor(exercise.name)}
           >
-            <Text style={styles.detailsLabel}>Details</Text>
+            <Text style={styles.detailsLabel}>{t.gym.details}</Text>
             <CaretRightIcon size={12} color={colors.accent} />
           </Pressable>
         )}

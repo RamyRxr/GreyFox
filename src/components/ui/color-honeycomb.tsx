@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
+import { useStrings } from '@/i18n';
 import { colors, dataPalette, makeStyles, typography } from '@/theme';
 
 /* ---------------------------------------------------------------- palette */
@@ -146,6 +147,7 @@ const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
  */
 export function ColorHoneycomb({ value, onChange }: Props) {
   const styles = useStyles();
+  const words = useStrings().ui.color;
 
   /*
     The typed value is kept separately while it is being typed. Half a hex code
@@ -228,13 +230,11 @@ export function ColorHoneycomb({ value, onChange }: Props) {
           maxLength={7}
           placeholder={dataPalette[0]}
           placeholderTextColor={colors.textFaint}
-          accessibilityLabel="Colour hex code"
+          accessibilityLabel={words.hexCode}
         />
       </View>
 
-      <Text style={styles.hint}>
-        Tap a colour, or type a hex code to match one you already use.
-      </Text>
+      <Text style={styles.hint}>{words.hint}</Text>
     </View>
   );
 }

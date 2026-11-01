@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SquaresFourIcon } from 'phosphor-react-native';
 
 import { KindIcon } from './kind-icon';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { CardioKind } from '@/types';
 
@@ -47,6 +48,7 @@ const REVEAL = 24;
  */
 export function ActivityFilter({ options, value, onChange, bleed }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   /* The instance, not the component: since React Native 0.88 `ScrollView` is a function component. */
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -84,7 +86,7 @@ export function ActivityFilter({ options, value, onChange, bleed }: Props) {
             ]}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            accessibilityLabel={option.id === null ? 'All activities' : option.name}
+            accessibilityLabel={option.id === null ? t.cardio.tab.allActivities : option.name}
           >
             <View style={styles.icon}>
               {option.kind ? (

@@ -18,7 +18,8 @@ import {
 } from '@/features/gym';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
-import { plural, templateSearchText } from '@/lib';
+import { useStrings } from '@/i18n';
+import { templateSearchText } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
@@ -49,6 +50,8 @@ const PREVIEW = 3;
  */
 export default function GymSettingsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.gym;
 
   const templates = useWorkoutTemplates();
   const exercises = useExercises();
@@ -116,7 +119,7 @@ export default function GymSettingsScreen() {
     as it animates away.
   */
   const confirmGroupName = groups.find((group) => group.id === confirmDeleteGroup)?.name
-    ?? 'this group';
+    ?? words.thisGroup;
   const groupExercises = useExercisesByGroup(groupSheet.subject ?? '');
   const orderedGroupExercises = usePinFirst('exercise', groupExercises);
 
@@ -169,7 +172,7 @@ export default function GymSettingsScreen() {
     // The repository reports which templates it pulled the exercise out of, so
     // the undo puts it back in exactly those and not in every template.
     const templateIds = archiveExercise(exercise.id);
-    undo.offer(`${exercise.name} removed`, () => restoreExercise(exercise.id, templateIds));
+    undo.offer(words.removed(exercise.name), () => restoreExercise(exercise.id, templateIds));
   };
 
 
@@ -215,8 +218,8 @@ export default function GymSettingsScreen() {
       <Screen>
         <ScreenHeader
           variant="page"
-          title="Gym"
-          subtitle={`Settings · ${templates.length} ${plural(templates.length, 'template')} · ${exercises.length} ${plural(exercises.length, 'exercise')}`}
+          title={t.settings.hub.gym}
+          subtitle={words.subtitle(t.tabs.settings, templates.length, exercises.length)}
           divider
           inline
         />
@@ -224,7 +227,7 @@ export default function GymSettingsScreen() {
         {/* -------------------------------------------------------- templates */}
 
         <SectionDivider
-          label="Workout templates"
+          label={words.templates}
           icon={<ClipboardTextIcon size={13} color={colors.textSecondary} />}
           value={templates.length > 0 ? String(templates.length) : undefined}
         />
@@ -233,8 +236,8 @@ export default function GymSettingsScreen() {
           <Card>
             <EmptyState
               icon={<ClipboardTextIcon size={28} color={colors.textFaint} />}
-              title="No templates yet"
-              hint="A template is a session you repeat — the exercises, the order, and how long you rest."
+              title={words.noTemplates}
+              hint={words.noTemplatesHint}
             />
           </Card>
         ) : null}
@@ -243,20 +246,20 @@ export default function GymSettingsScreen() {
 
         {templates.length > PREVIEW ? (
           <SeeAllLink
-            label={`See all ${templates.length} templates`}
+            label={words.seeAllTemplates(templates.length)}
             onPress={() => setBrowsingTemplates(true)}
           />
         ) : null}
 
         <AddButton
-          label="Add template"
+          label={words.addTemplate}
           onPress={() => templateForm.show('new')}
         />
 
         {/* ------------------------------------------------------- rest timer */}
 
         <SectionDivider
-          label="Rest timer"
+          label={words.restTimer}
           icon={<TimerIcon size={13} color={colors.textSecondary} />}
         />
 
@@ -265,10 +268,10 @@ export default function GymSettingsScreen() {
         {/* ----------------------------------------------- groups & exercises */}
 
         <SectionDivider
-          label="Muscle groups"
+          label={words.muscleGroups}
           icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
           value={String(groups.length)}
-          caption="Tap one to see its exercises. The arrows set the order the Gym tab shows them in."
+          caption={words.groupsCaption}
         />
 
         <MuscleGroupGrid
@@ -279,11 +282,7 @@ export default function GymSettingsScreen() {
           onAdd={() => setAddingGroup(true)}
         />
 
-        <Text style={styles.note}>
-          These groups are a starting point, not a fixed list. Deleting one
-          takes its exercises out of the library with it; the sets you have
-          already logged against them stay in your history.
-        </Text>
+        <Text style={styles.note}>{words.note}</Text>
       </Screen>
 
       {/*
@@ -293,7 +292,7 @@ export default function GymSettingsScreen() {
 
       <BrowseSheet
         visible={browsingTemplates && !formOpen && !detailOpen && !overExercise}
-        title="All templates"
+        title={words.allTemplates}
         onClose={() => setBrowsingTemplates(false)}
         items={orderedTemplates}
         keyOf={(template) => template.id}
@@ -301,7 +300,7 @@ export default function GymSettingsScreen() {
         nameText={(template) => template.name}
         searchText={(template) => templateSearchText(template, exercisesById)}
         renderItem={(template) => renderTemplate(template)}
-        placeholder="Search templates or exercises"
+        placeholder={words.searchTemplates}
         overlay={undo.bar}
       />
 
@@ -415,9 +414,9 @@ export default function GymSettingsScreen() {
       */}
       <NameDialog
         visible={addingGroup}
-        title="New muscle group"
-        label="Name"
-        placeholder="Calves"
+        title={words.newGroup}
+        label={t.settings.hours.name}
+        placeholder={words.groupPlaceholder}
         onCancel={() => setAddingGroup(false)}
         onSubmit={(name) => { addGroup(name); setAddingGroup(false); }}
       />

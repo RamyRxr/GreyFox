@@ -1,21 +1,12 @@
 import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { useStrings } from '@/i18n';
 import { unsignedText, type TargetInput, type TargetKind } from '@/lib';
 import { colors, makeStyles, motion, typography } from '@/theme';
 
-interface Option {
-  kind: TargetKind;
-  name: string;
-  hint: string;
-}
-
-const OPTIONS: readonly Option[] = [
-  { kind: 'calories', name: 'Calories burned', hint: 'Stop when you have burned this much' },
-  { kind: 'distance', name: 'Distance', hint: 'Go this far' },
-  { kind: 'duration', name: 'Duration', hint: 'Go for this long' },
-  { kind: 'none', name: 'No target', hint: 'Just record' },
-];
+/** In the order they are offered. Their names and hints are the dictionary's (`t.cardio.target`). */
+const OPTIONS: readonly TargetKind[] = ['calories', 'distance', 'duration', 'none'];
 
 interface Props {
   chosen: TargetKind | null;
@@ -34,16 +25,19 @@ interface Props {
  */
 export function TargetStep({ chosen, onChoose, input, onChangeInput }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.target;
 
   return (
     <View style={styles.wrap}>
       <View style={styles.options} accessibilityRole="radiogroup">
-        {OPTIONS.map((option) => {
-          const selected = option.kind === chosen;
+        {OPTIONS.map((kind) => {
+          const selected = kind === chosen;
+          const option = words.options[kind];
           return (
             <Pressable
-              key={option.kind}
-              onPress={() => onChoose(option.kind)}
+              key={kind}
+              onPress={() => onChoose(kind)}
               style={({ pressed }) => [
                 styles.option,
                 selected && styles.optionSelected,
@@ -78,7 +72,7 @@ export function TargetStep({ chosen, onChoose, input, onChangeInput }: Props) {
               unit="kcal"
               placeholder="300"
               keyboard="number-pad"
-              label="Calories to burn"
+              label={words.caloriesLabel}
             />
           ) : null}
           {chosen === 'distance' ? (
@@ -86,9 +80,9 @@ export function TargetStep({ chosen, onChoose, input, onChangeInput }: Props) {
               value={input.km}
               onChange={(km) => onChangeInput({ ...input, km })}
               unit="km"
-              placeholder="5.00"
+              placeholder={`5${t.numbers.decimal}00`}
               keyboard="decimal-pad"
-              label="Distance in kilometres"
+              label={words.distanceLabel}
             />
           ) : null}
           {chosen === 'duration' ? (
@@ -99,7 +93,7 @@ export function TargetStep({ chosen, onChoose, input, onChangeInput }: Props) {
                 unit="h"
                 placeholder="0"
                 keyboard="number-pad"
-                label="Hours"
+                label={words.hoursLabel}
               />
               <BigInput
                 value={input.minutes}
@@ -107,7 +101,7 @@ export function TargetStep({ chosen, onChoose, input, onChangeInput }: Props) {
                 unit="min"
                 placeholder="30"
                 keyboard="number-pad"
-                label="Minutes, 0 to 59"
+                label={words.minutesLabel}
               />
             </View>
           ) : null}

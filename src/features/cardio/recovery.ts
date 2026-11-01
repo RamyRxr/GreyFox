@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Alert, AppState } from 'react-native';
 
+import { currentStrings } from '@/i18n/current';
 import { flushRecording, reconcileLocation, recoverRecording } from './recorder';
 
 /**
@@ -20,7 +21,7 @@ export function useCardioRecovery(ready: boolean) {
       recoverRecording();
     } catch (error) {
       Alert.alert(
-        'An unfinished cardio session could not be restored',
+        currentStrings().cardio.recorder.recoveryFailed,
         error instanceof Error ? error.message : String(error),
       );
     }

@@ -14,10 +14,8 @@ import { SessionCard } from '@/components/cardio/session-card';
 import { useCloseWindowsOnBlur, useWindowStack } from '@/components/cardio/window-stack';
 import { useCardioSessions, useCardioTypes, useCardioTypesById } from '@/features/cardio';
 import { useSettings, useStreak } from '@/features/settings';
-import {
-  activityStats, formatDuration, formatKcal, formatKm, formatSpeed, periodDates,
-  plural, sessionsByDay, weekSummary,
-} from '@/lib';
+import { useStrings } from '@/i18n';
+import { activityStats, periodDates, sessionsByDay, weekSummary } from '@/lib';
 import { colors, layout, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -40,6 +38,9 @@ const RECENT_SHOWN = 5;
  */
 export default function CardioScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.tab;
+  const figures = t.cardio.figures;
 
   const settings = useSettings();
   const streak = useStreak();
@@ -78,12 +79,8 @@ export default function CardioScreen() {
       <Screen>
         <ScreenHeader
           variant="root"
-          title="Cardio"
-          subtitle={
-            thisWeek.sessions === 0
-              ? 'Nothing logged this week'
-              : `${thisWeek.sessions} ${plural(thisWeek.sessions, 'session')} this week`
-          }
+          title={t.tabs.cardio}
+          subtitle={thisWeek.sessions === 0 ? words.nothingThisWeek : words.thisWeek(thisWeek.sessions)}
           streak={streak}
         />
 
@@ -100,7 +97,7 @@ export default function CardioScreen() {
         <View style={styles.week}>
           <ActivityFilter
             options={[
-              { id: null, name: 'All' },
+              { id: null, name: words.all },
               ...types.map((type) => ({ id: type.id, name: type.name, kind: type.kind })),
             ]}
             value={filter}
@@ -109,19 +106,19 @@ export default function CardioScreen() {
           />
 
           <FigureGrid>
-            <FigureCard label="Distance" value={formatKm(shownWeek.distanceM, 1)} />
-            <FigureCard label="Duration" value={formatDuration(shownWeek.durationSeconds)} />
-            <FigureCard label="Calories burned" value={formatKcal(shownWeek.calories)} />
+            <FigureCard label={figures.distance} value={t.format.km(shownWeek.distanceM, 1)} />
+            <FigureCard label={figures.duration} value={t.format.duration(shownWeek.durationSeconds)} />
+            <FigureCard label={figures.caloriesBurned} value={t.format.kcal(shownWeek.calories)} />
             <FigureCard
-              label="Average speed"
-              value={shownWeek.averageSpeedKmh === null ? '—' : formatSpeed(shownWeek.averageSpeedKmh)}
+              label={figures.averageSpeed}
+              value={shownWeek.averageSpeedKmh === null ? '—' : t.format.speed(shownWeek.averageSpeedKmh)}
             />
             <FigureCard
-              label="Average per cardio day"
+              label={words.averagePerDay}
               value={
                 shownWeek.averageDurationPerDaySeconds === null
                   ? '—'
-                  : formatDuration(shownWeek.averageDurationPerDaySeconds)
+                  : t.format.duration(shownWeek.averageDurationPerDaySeconds)
               }
               full
             />
@@ -131,7 +128,7 @@ export default function CardioScreen() {
         {/* -------------------------------------------------- activities */}
 
         <SectionDivider
-          label="Activities"
+          label={words.activities}
           icon={<SneakerMoveIcon size={13} color={colors.textSecondary} />}
           value={types.length > 0 ? String(types.length) : undefined}
         />
@@ -153,15 +150,13 @@ export default function CardioScreen() {
         {/* ------------------------------------------------------ recent */}
 
         <SectionDivider
-          label="Recent"
+          label={words.recent}
           icon={<ClockCounterClockwiseIcon size={13} color={colors.textSecondary} />}
         />
         {sessions.length === 0 ? (
           <View style={styles.empty}>
             <CalendarBlankIcon size={20} color={colors.textFaint} />
-            <Text style={styles.emptyText}>
-              No sessions yet. Start one from Today, and it shows up here.
-            </Text>
+            <Text style={styles.emptyText}>{words.empty}</Text>
           </View>
         ) : (
           <>
@@ -184,9 +179,9 @@ export default function CardioScreen() {
               onPress={() => windows.open({ kind: 'all', typeId: null })}
               style={({ pressed }) => [styles.more, pressed && styles.pressed]}
               accessibilityRole="button"
-              accessibilityLabel="See all cardio sessions"
+              accessibilityLabel={words.seeAll}
             >
-              <Text style={styles.moreLabel}>See more</Text>
+              <Text style={styles.moreLabel}>{t.cardio.seeMore}</Text>
               <CaretRightIcon size={13} color={colors.accent} weight="bold" />
             </Pressable>
           </>

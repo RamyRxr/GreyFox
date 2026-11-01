@@ -14,6 +14,7 @@ import { ValueTable, useVisibleValues } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 
 import { totalsForItems } from '@/features/nutrition';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles } from '@/theme';
 import {
   choosePortions, describeMealClash, parseNumber, round1, sameMealContents, toItems, toPortions,
@@ -66,6 +67,8 @@ export function MealEntrySheet({
   onClose, onSave, onSaveRecipe, onUnsaveRecipe, onDelete, onAddFood,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.mealEntry;
 
   /*
     Seeded on mount. The caller keys this window on what is being logged, so
@@ -138,7 +141,7 @@ export function MealEntrySheet({
       onUnsaveRecipe(savedAs.id);
       return;
     }
-    setClash(onSaveRecipe(name.trim() || 'Saved meal', items));
+    setClash(onSaveRecipe(name.trim() || words.defaultSavedName, items));
   };
 
   const toggleRecipe = (saved: SavedMeal) => {
@@ -181,7 +184,7 @@ export function MealEntrySheet({
       .map((item) => foods.find((food) => food.id === item.foodId)?.name)
       .filter(Boolean)
       .join(', ');
-    onSave(name.trim() || fromFoods || 'Meal', description.trim(), items);
+    onSave(name.trim() || fromFoods || words.defaultName, description.trim(), items);
   };
 
   /*
@@ -196,11 +199,11 @@ export function MealEntrySheet({
   const confirmDelete = () => {
     if (!onDelete) return;
     Alert.alert(
-      'Delete this meal?',
-      'It comes off the day. The foods in it stay in your library.',
+      words.deleteTitle,
+      words.deleteBody,
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: onDelete },
+        { text: t.common.cancel, style: 'cancel' },
+        { text: t.common.delete, style: 'destructive', onPress: onDelete },
       ],
     );
   };
@@ -211,8 +214,8 @@ export function MealEntrySheet({
     <>
     <WindowFrame
       visible={visible && !picking}
-      title={meal ? 'Edit meal' : 'New meal'}
-      subtitle="What you ate, and what was in it"
+      title={meal ? words.editTitle : words.newTitle}
+      subtitle={words.subtitle}
       onClose={onClose}
       /*
         Done to the meal, not steps in making one — so they sit in the head
@@ -228,11 +231,7 @@ export function MealEntrySheet({
               style={[styles.headButton, savedAs && styles.headButtonOn]}
               accessibilityRole="button"
               accessibilityState={{ selected: savedAs !== null }}
-              accessibilityLabel={
-                savedAs
-                  ? `Remove "${savedAs.name}" from your saved meals`
-                  : 'Save this as a reusable meal'
-              }
+              accessibilityLabel={savedAs ? words.unsave(savedAs.name) : words.save}
             >
               <BookmarkSimpleIcon
                 size={16}
@@ -248,7 +247,7 @@ export function MealEntrySheet({
               hitSlop={8}
               style={styles.headButton}
               accessibilityRole="button"
-              accessibilityLabel="Delete this meal from the day"
+              accessibilityLabel={words.deleteFromDay}
             >
               <TrashIcon size={16} color={colors.warm} />
             </Pressable>
@@ -259,12 +258,12 @@ export function MealEntrySheet({
         <>
           <Button
             variant="secondary"
-            label="Cancel"
+            label={t.common.cancel}
             onPress={onClose}
             style={styles.action}
           />
           <Button
-            label={meal ? 'Save changes' : 'Add meal'}
+            label={meal ? words.saveChanges : words.addMeal}
             onPress={() => canSave && save()}
             style={[styles.action, !canSave && styles.disabled]}
           />
@@ -284,26 +283,26 @@ export function MealEntrySheet({
       */}
       <View style={styles.head}>
         <Field
-          label="Name of the meal"
+          label={words.nameLabel}
           size="title"
           value={name}
           /* Typing is the fix for a name clash, so it clears the warning. */
           onChangeText={(text) => { setName(text); setClash(null); }}
-          placeholder="Usual breakfast"
+          placeholder={words.namePlaceholder}
         />
 
         <Field
-          label="Note"
+          label={words.noteLabel}
           value={description}
           onChangeText={setDescription}
-          placeholder="Where it was from, how it went…"
+          placeholder={words.notePlaceholder}
           multiline
         />
       </View>
 
       <View style={styles.section}>
         <SectionDivider
-          label="What it comes to"
+          label={words.comesTo}
           icon={<SparkleIcon size={13} color={colors.textSecondary} />}
         />
         {/*
@@ -322,7 +321,7 @@ export function MealEntrySheet({
       {savedMeals.length > 0 ? (
         <View style={styles.section}>
           <SectionDivider
-            label="Start from a recipe"
+            label={words.fromRecipe}
             icon={<BookmarkSimpleIcon size={13} color={colors.textSecondary} />}
             value={recipes.length > 0 ? String(recipes.length) : undefined}
           />
@@ -342,7 +341,7 @@ export function MealEntrySheet({
                   onPress={() => toggleRecipe(saved)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${saved.name}${on ? ', added' : ''}`}
+                  accessibilityLabel={words.recipeChip(saved.name, on)}
                 >
                   {on ? (
                     <CheckIcon size={11} color={colors.accent} weight="bold" />
@@ -369,7 +368,7 @@ export function MealEntrySheet({
       */}
       <View style={styles.section}>
         <SectionDivider
-          label="What is in it"
+          label={words.inIt}
           icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
           value={portions.length > 0 ? String(portions.length) : undefined}
         />
@@ -385,7 +384,7 @@ export function MealEntrySheet({
       </View>
       <CentreNotice
         visible={clash !== null}
-        message={clash ? describeMealClash(clash) : ''}
+        message={clash ? describeMealClash(clash, t.food.clash) : ''}
         onDismiss={() => setClash(null)}
       />
     </WindowFrame>

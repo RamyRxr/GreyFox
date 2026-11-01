@@ -12,7 +12,8 @@ import {
   useNutritionFields, useNutritionTargets, useRestoreAllNutritionFields,
   useRestoreNutritionField, useSetNutritionTarget, useUpdateNutritionField,
 } from '@/features/nutrition';
-import { plural, targetOn, todayKey } from '@/lib';
+import { useStrings } from '@/i18n';
+import { targetOn, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 
 /**
@@ -30,6 +31,8 @@ import { colors, makeStyles, typography } from '@/theme';
  */
 export default function NutritionSettingsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.settings.nutrition;
 
   const fields = useNutritionFields();
   const archivedFields = useArchivedNutritionFields();
@@ -52,14 +55,14 @@ export default function NutritionSettingsScreen() {
     <Screen>
       <ScreenHeader
         variant="page"
-        title="Nutrition"
-        subtitle={`Settings · ${fields.length} ${plural(fields.length, 'value')} tracked`}
+        title={t.settings.hub.nutrition}
+        subtitle={words.subtitle(t.tabs.settings, fields.length)}
         divider
         inline
       />
 
       <SectionDivider
-        label="Values tracked"
+        label={words.valuesTracked}
         icon={<CarrotIcon size={13} color={colors.textSecondary} />}
         value={fields.length > 0 ? String(fields.length) : undefined}
       />
@@ -85,28 +88,25 @@ export default function NutritionSettingsScreen() {
         months of meals to disappear.
       */}
       <SectionDivider
-        label="What the controls do"
+        label={t.settings.controlsHeading}
         icon={<QuestionIcon size={13} color={colors.textSecondary} />}
       />
 
       <Card>
         <ControlLegend
           icon={<PencilSimpleIcon size={16} color={colors.accent} />}
-          title="Edit"
-          body="Rename the value, choose its unit, set a daily target and pick its colour. The colour is what identifies it everywhere — the dot on Today, its slice of the bar, its line on the chart."
+          title={t.common.edit}
+          body={words.editLegend}
         />
         <ControlLegend
           icon={<ArchiveIcon size={16} color={colors.textSecondary} />}
-          title="Archive"
-          body="Hides it from Today and from foods without touching a single meal you have logged. Past charts keep it, and it can be restored above. This is not delete, and there is no delete."
+          title={t.common.archive}
+          body={words.archiveLegend}
         />
 
       </Card>
 
-      <Text style={styles.note}>
-        Foods and saved meals live under Settings → Foods &amp; Meals. A food is
-        a row of numbers under these values, so these come first.
-      </Text>
+      <Text style={styles.note}>{words.note}</Text>
     </Screen>
   );
 }

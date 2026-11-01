@@ -1,4 +1,5 @@
 import { useTemplateActions } from '@/features/gym';
+import { useStrings } from '@/i18n';
 import type { Exercise, WorkoutTemplate } from '@/types';
 import type { Undo } from '../ui/undo-bar';
 
@@ -23,16 +24,17 @@ export function useTemplateDeletes(
   const {
     deleteTemplate, restoreTemplate, removeExerciseFromTemplate, addExerciseToTemplate,
   } = useTemplateActions();
+  const words = useStrings().gym.templates;
 
   return {
     deleteTemplate: (template: Named) => {
       deleteTemplate(template.id);
-      undo.offer(`${template.name} deleted`, () => restoreTemplate(template.id));
+      undo.offer(words.deleted(template.name), () => restoreTemplate(template.id));
     },
     removeExercise: (template: Named, exerciseId: string) => {
       removeExerciseFromTemplate(template.id, exerciseId);
       undo.offer(
-        `${exercisesById.get(exerciseId)?.name ?? 'Exercise'} removed from ${template.name}`,
+        words.removedFrom(exercisesById.get(exerciseId)?.name, template.name),
         () => addExerciseToTemplate(template.id, exerciseId),
       );
     },

@@ -4,6 +4,8 @@ import * as bodyRepo from '@/db/repositories/body';
 import * as repo from '@/db/repositories/cardio';
 import type { RecordedPoint } from '@/db/repositories/cardio';
 import { IN_EXPO_GO } from '@/features/native';
+import { builtInName } from '@/i18n/built-in';
+import { currentStrings } from '@/i18n/current';
 import {
   acceptFix, buildTimeline, DEFAULT_BODY_WEIGHT_KG, EMPTY_LEDGER, EMPTY_TRACK, fixMovingSeconds,
   movingSecondsAt, pauseClock, resumeClock, startClock, targetColumns,
@@ -211,6 +213,16 @@ function serial<T>(operation: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/**
+ * The words the recorder shows outside any screen, in the app's language as
+ * it is now — read at the moment of use, never when this file loaded.
+ * `typeName` is the stored name, shown translated if it is still a built-in.
+ */
+function recorderWords(typeName: string) {
+  const t = currentStrings();
+  return { words: t.cardio.recorder, activity: builtInName(t.language, 'cardioType', typeName) };
+}
+
 async function startLocation(typeName: string): Promise<void> {
   const mine = ++generation;
   const stale = () => mine !== generation || read() === null;
@@ -237,14 +249,15 @@ async function startLocation(typeName: string): Promise<void> {
       const started = await serial(async () => {
         // Checked inside the queue: a Pause queued ahead of this has already run.
         if (stale()) return false;
+        const { words, activity } = recorderWords(typeName);
         await Location.startLocationUpdatesAsync(CARDIO_LOCATION_TASK, {
           ...LOCATION_OPTIONS,
           activityType: Location.ActivityType.Fitness,
           pausesUpdatesAutomatically: false,
           showsBackgroundLocationIndicator: true,
           foregroundService: {
-            notificationTitle: `${typeName} in progress`,
-            notificationBody: 'GreyFox is recording your route.',
+            notificationTitle: words.serviceTitle(activity),
+            notificationBody: words.serviceBody,
             /*
               Swiping the app away ends the service with it. The session is not
               lost — the row and the route so far are on disk, and the next launch
@@ -438,14 +451,23 @@ export function startRecording({ type, target }: StartInput): string {
     if (recovered) return recovered.sessionId;
   }
 
+  /*
+    The stored name, not the one the picker showed: the screens pass a
+    built-in activity already translated ("Course"), and the session keeps
+    the name its row holds ("Running") so every place that shows it can put
+    it in whatever language the app is in by then.
+  */
+  const storedName = repo.allTypesQuery().all().find((candidate) => candidate.id === type.id)?.name
+    ?? type.name;
   const now = Date.now();
   const date = todayKey();
   const weight = sessionWeight(date);
+  const { words, activity } = recorderWords(storedName);
   const sessionId = repo.startRecording({
     cardioTypeId: type.id,
     sessionDate: date,
     startedAt: new Date(now).toISOString(),
-    title: `${type.name} session`,
+    title: words.sessionTitle(activity),
     ...targetColumns(target),
   });
 
@@ -457,7 +479,7 @@ export function startRecording({ type, target }: StartInput): string {
     active: {
       sessionId,
       typeId: type.id,
-      typeName: type.name,
+      typeName: storedName,
       kind: type.kind,
       target,
       weightKg: weight.kg,
@@ -481,7 +503,7 @@ export function startRecording({ type, target }: StartInput): string {
     The alerts' permission prompt after the location one — two prompts at
     once is one too many — and whatever happened to the first.
   */
-  void startLocation(type.name).finally(() => {
+  void startLocation(storedName).finally(() => {
     void beginAlerts(sessionId);
   });
   return sessionId;

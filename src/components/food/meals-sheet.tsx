@@ -13,7 +13,8 @@ import { ValueTable, useVisibleValues } from './value-table';
 import { useSheet } from '../layout/use-sheet';
 import { WindowFrame } from '../layout/window-frame';
 import { usePinFirst } from '@/features/pins';
-import { formatFieldValue, formatFullDate, todayKey } from '@/lib';
+import { useStrings } from '@/i18n';
+import { todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { MealClash } from '@/lib';
 import type { Food, Meal, MealItem, NutritionField, SavedMeal } from '@/types';
@@ -90,6 +91,8 @@ export function MealsSheet({
   onAddField,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.meals;
 
   /*
     Composing happens in its own window.
@@ -167,12 +170,8 @@ export function MealsSheet({
     */}
     <WindowFrame
       visible={visible && !busy}
-      title={isToday ? "Today's Meals & Foods" : 'Meals & Foods'}
-      subtitle={
-        isToday
-          ? 'Eating better starts with knowing what you actually ate.'
-          : formatFullDate(date)
-      }
+      title={isToday ? words.titleToday : words.title}
+      subtitle={isToday ? words.subtitleToday : t.dates.fullDate(date)}
       onClose={onClose}
       /*
         Pinned, not scrolled to.
@@ -185,7 +184,7 @@ export function MealsSheet({
         <>
           <Pressable style={styles.add} onPress={beginAdd} accessibilityRole="button">
             <PlusIcon size={14} color={colors.accent} />
-            <Text style={styles.addLabel}>Add a meal</Text>
+            <Text style={styles.addLabel}>{words.addMeal}</Text>
           </Pressable>
 
           <Pressable
@@ -194,29 +193,26 @@ export function MealsSheet({
             accessibilityRole="button"
           >
             <PlusIcon size={14} color={colors.accent} />
-            <Text style={styles.addLabel}>Add a food</Text>
+            <Text style={styles.addLabel}>{words.addFood}</Text>
           </Pressable>
         </>
       }
     >
       <SectionDivider
-        label="Day total"
+        label={words.dayTotal}
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
       />
 
       <ValueTable fields={summary.shown} values={totals} {...summary.props} />
 
       <SectionDivider
-        label="Logged"
+        label={words.logged}
         icon={<BowlFoodIcon size={13} color={colors.textSecondary} />}
         value={meals.length > 0 ? String(meals.length) : undefined}
       />
 
       {meals.length === 0 ? (
-        <EmptyState
-          title="Nothing logged yet"
-          hint="Add what you ate and the totals add themselves up."
-        />
+        <EmptyState title={words.emptyTitle} hint={words.emptyHint} />
       ) : (
         meals.map((meal) => (
           <LoggedMeal
@@ -283,7 +279,7 @@ export function MealsSheet({
       */
       onSave={(pickedFoodId, grams) => {
         const picked = foods.find((candidate) => candidate.id === pickedFoodId);
-        onAdd(picked?.name ?? 'Food', '', [{ foodId: pickedFoodId, grams }]);
+        onAdd(picked?.name ?? words.defaultFoodName, '', [{ foodId: pickedFoodId, grams }]);
         foodEntry.hide();
       }}
       onAddFood={() => { setFoodFormOpens((n) => n + 1); setAddingFood(true); }}
@@ -327,6 +323,8 @@ function LoggedMeal({
   onOpen: () => void;
 }) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.meals;
 
   const shown = fields
     .filter((field) => (meal.values[field.id] ?? 0) > 0)
@@ -336,7 +334,7 @@ function LoggedMeal({
     const food = foods.find((candidate) => candidate.id === item.foodId);
     // A food deleted from the library leaves a visible gap rather than
     // silently shrinking the meal.
-    return `${food ? food.name : 'Removed food'} ${item.grams} g`;
+    return t.food.portion(food ? food.name : t.food.removedFood, item.grams);
   });
   const rest = meal.items.length - portions.length;
 
@@ -345,7 +343,7 @@ function LoggedMeal({
       style={styles.meal}
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${meal.name}, details`}
+      accessibilityLabel={words.mealDetails(meal.name)}
     >
       <Text style={styles.mealName} numberOfLines={1}>{meal.name}</Text>
 
@@ -361,21 +359,21 @@ function LoggedMeal({
             <View key={field.id} style={styles.pill}>
               <View style={[styles.pillDot, { backgroundColor: field.color }]} />
               <Text style={styles.pillText} numberOfLines={1}>
-                {formatFieldValue(field, meal.values[field.id])}
+                {t.food.fieldValue(field, meal.values[field.id])}
               </Text>
             </View>
           ))}
         </View>
 
         <View style={styles.details}>
-          <Text style={styles.detailsLabel}>Details</Text>
+          <Text style={styles.detailsLabel}>{words.details}</Text>
           <CaretRightIcon size={11} color={colors.accent} />
         </View>
       </View>
 
       {portions.length > 0 ? (
         <Text style={styles.portions} numberOfLines={1}>
-          {portions.join('  ·  ')}{rest > 0 ? `  ·  +${rest} more` : ''}
+          {portions.join('  ·  ')}{rest > 0 ? `  ·  ${words.more(rest)}` : ''}
         </Text>
       ) : meal.description ? (
         <Text style={styles.portions} numberOfLines={1}>{meal.description}</Text>

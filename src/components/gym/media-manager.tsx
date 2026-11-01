@@ -9,7 +9,8 @@ import {
 import { MediaViewer } from './media-viewer';
 import { mediaSource } from '@/features/gym';
 import { pickFromLibrary, type PickedMedia } from '@/features/media';
-import { plural } from '@/lib';
+import { useStrings } from '@/i18n';
+import { currentStrings } from '@/i18n/current';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DraftMedia } from '@/types';
 
@@ -38,6 +39,7 @@ interface Props {
  * picker.
  */
 function pickMedia(
+  reason: string,
   restrictTo?: 'image' | 'video',
 ): Promise<PickedMedia[]> {
   return pickFromLibrary({
@@ -51,7 +53,7 @@ function pickMedia(
     */
     multiple: true,
     quality: 0.8,
-    reason: 'to attach them to an exercise',
+    reason,
   });
 }
 
@@ -82,10 +84,9 @@ export function attachAll(
     }
   }
   if (failed === 0) return;
-  Alert.alert(
-    `${failed} ${plural(failed, 'file')} could not be attached`,
-    `It may still be downloading from the cloud, or the phone may be out of space.\n\n${reason}`,
-  );
+  // Read here, not passed in: the form host calls this after its save, outside any render.
+  const words = currentStrings().gym.media;
+  Alert.alert(words.attachFailed(failed), words.attachFailedBody(reason));
 }
 
 /**
@@ -114,13 +115,15 @@ export function attachAll(
  */
 export function MediaManager({ media, onAdd, onRemove }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym.media;
 
   const [openId, setOpenId] = useState<string | null>(null);
   const hasImage = media.some((item) => item.kind === 'image');
   const hasVideo = media.some((item) => item.kind === 'video');
 
   const pick = async (kind?: 'image' | 'video') => {
-    if (onAdd) attachAll(await pickMedia(kind), onAdd);
+    if (onAdd) attachAll(await pickMedia(words.pickReason, kind), onAdd);
   };
 
   return (
@@ -138,14 +141,14 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
               style={styles.tileOpen}
               onPress={() => setOpenId(item.id)}
               accessibilityRole="button"
-              accessibilityLabel={`Open this ${item.kind}`}
+              accessibilityLabel={words.open(item.kind)}
             >
               {item.kind === 'image' ? (
                 <Image source={mediaSource(item.uri)} style={styles.image} contentFit="cover" />
               ) : (
                 <View style={styles.videoTile}>
                   <PlayCircleIcon size={24} color={colors.accentBright} weight="fill" />
-                  <Text style={styles.videoLabel}>Video</Text>
+                  <Text style={styles.videoLabel}>{words.video}</Text>
                 </View>
               )}
             </Pressable>
@@ -156,7 +159,7 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
                 onPress={() => onRemove(item.id)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove this ${item.kind}`}
+                accessibilityLabel={words.remove(item.kind)}
               >
                 <TrashIcon size={11} color={colors.bg} weight="bold" />
               </Pressable>
@@ -168,7 +171,8 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
         {onAdd && !hasImage ? (
           <Slot
             icon={<ImageIcon size={19} color={colors.accent} />}
-            label="Photo"
+            label={words.photo}
+            accessibilityLabel={words.addPhoto}
             onPress={() => pick('image')}
           />
         ) : null}
@@ -176,7 +180,8 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
         {onAdd && !hasVideo ? (
           <Slot
             icon={<VideoCameraIcon size={19} color={colors.accent} />}
-            label="Video"
+            label={words.video}
+            accessibilityLabel={words.addVideo}
             onPress={() => pick('video')}
           />
         ) : null}
@@ -194,7 +199,8 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
         {onAdd ? (
           <Slot
             icon={<PlusIcon size={19} color={colors.textMuted} />}
-            label="More"
+            label={words.more}
+            accessibilityLabel={words.addMore}
             muted
             onPress={() => pick()}
           />
@@ -210,10 +216,12 @@ export function MediaManager({ media, onAdd, onRemove }: Props) {
 }
 
 function Slot({
-  icon, label, muted, onPress,
+  icon, label, accessibilityLabel, muted, onPress,
 }: {
   icon: React.ReactNode;
   label: string;
+  /** What the slot does, read out: "Add a photo". */
+  accessibilityLabel: string;
   /** The catch-all slot, which names no particular kind. */
   muted?: boolean;
   onPress: () => void;
@@ -229,7 +237,7 @@ function Slot({
       ]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={muted ? 'Add photos or videos' : `Add a ${label.toLowerCase()}`}
+      accessibilityLabel={accessibilityLabel}
     >
       {icon}
       <Text style={[styles.slotLabel, muted && styles.slotLabelMuted]}>{label}</Text>

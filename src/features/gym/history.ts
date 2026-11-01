@@ -327,18 +327,6 @@ export function useLastPerformedAll(): Record<string, LastPerformed> {
   });
 }
 
-/** The "Last: 3×8 · 40 kg" line under an exercise not yet logged today. */
-export function useLastSessionSummary(): Record<string, string> {
-  const all = useLastPerformedAll();
-  return useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const [exerciseId, last] of Object.entries(all)) {
-      out[exerciseId] = `${last.sets}×${last.reps} · ${last.topKg} kg`;
-    }
-    return out;
-  }, [all]);
-}
-
 const bestSetsOnce = onceFrom<Record<string, BestSet>>();
 
 /**

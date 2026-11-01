@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { MapTrifoldIcon } from 'phosphor-react-native';
 
 import { mapLibreModule } from '@/features/native';
+import { useStrings } from '@/i18n';
 import type { SeriesPoint } from '@/lib';
 import { makeStyles, typography, useTheme } from '@/theme';
 
@@ -52,6 +53,7 @@ export function CardioRouteMap({
   points, mode, interactive = true, height = 260, children,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
   const { colors, scheme } = useTheme();
 
   const geometry = useMemo(() => routeGeometry(points), [points]);
@@ -61,9 +63,7 @@ export function CardioRouteMap({
     return (
       <View style={[styles.wrap, styles.unavailable, { height }]}>
         <MapTrifoldIcon size={22} color={colors.textFaint} />
-        <Text style={styles.unavailableText}>
-          The map shows in the installed app. Expo Go cannot draw it.
-        </Text>
+        <Text style={styles.unavailableText}>{t.cardio.mapInExpoGo}</Text>
         {children}
       </View>
     );
@@ -128,7 +128,7 @@ export function CardioRouteMap({
 
       {children}
 
-      {/* Required by OpenFreeMap, and small enough not to compete with the route. */}
+      {/* Required by OpenFreeMap, and small enough not to compete with the route. Names, the same in every language: i18n-ignore */}
       <Text style={styles.credit} pointerEvents="none">© OpenMapTiles · OpenStreetMap</Text>
     </View>
   );

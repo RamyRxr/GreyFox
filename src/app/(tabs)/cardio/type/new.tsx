@@ -8,6 +8,7 @@ import {
 } from '@/components';
 import { CardioTypeForm, type CardioTypeDraft } from '@/components/cardio/cardio-type-form';
 import { useAddCardioType, useCardioPresets } from '@/features/cardio';
+import { useStrings } from '@/i18n';
 import { parseNumber } from '@/lib';
 import { colors, makeStyles } from '@/theme';
 
@@ -28,6 +29,8 @@ const EMPTY: CardioTypeDraft = {
  */
 export default function NewCardioTypeScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.newType;
 
   const router = useRouter();
   const addCardioType = useAddCardioType();
@@ -37,7 +40,7 @@ export default function NewCardioTypeScreen() {
 
   const save = () => {
     if (draft.name.trim().length === 0) {
-      Alert.alert('Name required', 'Give the activity a name before saving.');
+      Alert.alert(t.cardio.typeForm.nameRequired, words.nameMissing);
       return;
     }
     const km = parseNumber(draft.distanceGoal);
@@ -55,11 +58,11 @@ export default function NewCardioTypeScreen() {
 
   return (
     <Screen>
-      <ScreenHeader variant="modal" subtitle="Cardio" title="Add activity" />
+      <ScreenHeader variant="modal" subtitle={t.tabs.cardio} title={words.title} />
 
-      <SectionDivider label="Presets" icon={<SparkleIcon size={13} color={colors.textSecondary} />} />
+      <SectionDivider label={words.presets} icon={<SparkleIcon size={13} color={colors.textSecondary} />} />
       <Card>
-        <CardLabel>Start from one of these</CardLabel>
+        <CardLabel>{words.presetsNote}</CardLabel>
         <View style={styles.pad}>
           <ChipRow>
             {cardioPresets.map((preset) => (
@@ -76,7 +79,7 @@ export default function NewCardioTypeScreen() {
 
       <CardioTypeForm draft={draft} onChange={setDraft} />
 
-      <Button label="Save activity" onPress={save} />
+      <Button label={words.save} onPress={save} />
     </Screen>
   );
 }

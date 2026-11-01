@@ -2,7 +2,7 @@ import { FlatList, Text } from 'react-native';
 
 import { WindowFrame } from '../layout/window-frame';
 import { SessionCard } from './session-card';
-import { plural } from '@/lib';
+import { useStrings } from '@/i18n';
 import { makeStyles, typography } from '@/theme';
 import type { CardioSession, CardioType } from '@/types';
 
@@ -31,12 +31,13 @@ export function SessionsWindow({
   visible, title, subtitle, sessions, typesById, lead, onClose, onDetails,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   return (
     <WindowFrame
       visible={visible}
       title={title}
-      subtitle={subtitle ?? `${sessions.length} ${plural(sessions.length, 'session')}`}
+      subtitle={subtitle ?? t.cardio.sessionCount(sessions.length)}
       onClose={onClose}
       scroll={false}
     >
@@ -58,7 +59,7 @@ export function SessionsWindow({
             />
           );
         }}
-        ListEmptyComponent={<Text style={styles.empty}>No sessions yet.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{t.cardio.sessionsWindow.empty}</Text>}
       />
     </WindowFrame>
   );

@@ -3,7 +3,9 @@ import { CaretRightIcon } from 'phosphor-react-native';
 
 import { KindIcon } from './kind-icon';
 import { useLiveFigures, useNow } from '@/features/cardio';
-import { formatClock, formatKm } from '@/lib';
+import { useStrings } from '@/i18n';
+import { builtInName } from '@/i18n/built-in';
+import { formatClock } from '@/lib';
 import type { ActiveRecording } from '@/stores/cardio-recording';
 import { colors, makeStyles, typography } from '@/theme';
 
@@ -20,6 +22,10 @@ interface Props {
  */
 export function InProgressCard({ active, onPress }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.cardio.inProgress;
+  // The recorder keeps the stored name; a built-in one is shown in the app's language.
+  const activity = builtInName(t.language, 'cardioType', active.typeName);
   const running = active.clock.runningSince !== null;
   const now = useNow(running);
   const figures = useLiveFigures(active, now);
@@ -29,22 +35,22 @@ export function InProgressCard({ active, onPress }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${active.typeName}, ${running ? 'in progress' : 'paused'}. Open the session.`}
+      accessibilityLabel={words.open(activity, running)}
     >
       <View style={styles.disc}>
         <KindIcon kind={active.kind} size={20} color={colors.onAccent} weight="bold" />
       </View>
       <View style={styles.text}>
         <View style={styles.titleRow}>
-          <Text style={styles.title} numberOfLines={1}>{active.typeName}</Text>
+          <Text style={styles.title} numberOfLines={1}>{activity}</Text>
           <View style={[styles.badge, !running && styles.badgePaused]}>
             <Text style={[styles.badgeText, !running && styles.badgeTextPaused]}>
-              {running ? 'In progress' : 'Paused'}
+              {running ? words.inProgress : words.paused}
             </Text>
           </View>
         </View>
         <Text style={styles.figures}>
-          {`${formatClock(figures.movingSeconds)} · ${formatKm(figures.distanceM)}`}
+          {`${formatClock(figures.movingSeconds)} · ${t.format.km(figures.distanceM)}`}
         </Text>
       </View>
       <CaretRightIcon size={15} color={colors.textSecondary} />

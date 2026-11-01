@@ -17,7 +17,7 @@ import {
 } from '@/features/gym';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useStreak } from '@/features/settings';
-import { formatKg, plural, relativeDay } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, innerEdge, makeStyles, typography } from '@/theme';
 
 /**
@@ -35,6 +35,8 @@ import { colors, innerEdge, makeStyles, typography } from '@/theme';
  */
 export default function MuscleGroupsScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.gym;
 
   const router = useRouter();
   const groups = useMuscleGroups();
@@ -74,8 +76,8 @@ export default function MuscleGroupsScreen() {
     <Screen>
       <ScreenHeader
         variant="root"
-        title="Gym"
-        subtitle={`${exercises.length} ${plural(exercises.length, 'exercise')} · ${groups.length} ${plural(groups.length, 'category', 'categories')}`}
+        title={t.tabs.gym}
+        subtitle={`${words.exerciseCount(exercises.length)} · ${words.categoryCount(groups.length)}`}
         streak={streak}
       />
 
@@ -100,27 +102,27 @@ export default function MuscleGroupsScreen() {
           style={styles.search}
           onPress={() => setSearching(true)}
           accessibilityRole="search"
-          accessibilityLabel="Search exercises"
+          accessibilityLabel={words.searchExercises}
         >
           <MagnifyingGlassIcon size={15} color={colors.textMuted} />
-          <Text style={styles.searchLabel}>Search exercises</Text>
+          <Text style={styles.searchLabel}>{words.searchExercises}</Text>
         </Pressable>
 
         <AddBeside
           icon={<BarbellIcon size={16} color={colors.accent} />}
-          label="New exercise"
+          label={words.newExercise}
           onPress={() => setPickingCategory(true)}
         />
         <AddBeside
           icon={<ClipboardTextIcon size={16} color={colors.accent} />}
-          label="New template"
+          label={words.newTemplate}
           onPress={() => setBrowsingTemplates(true)}
         />
       </View>
 
       {/* Was a hand-rolled uppercase label; the app has a rule for this. */}
       <SectionDivider
-        label="Categories"
+        label={words.home.categories}
         icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
         value={String(groups.length)}
         /*
@@ -141,7 +143,7 @@ export default function MuscleGroupsScreen() {
             onPress={() => router.push('/settings/gym')}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Category settings"
+            accessibilityLabel={words.home.categorySettings}
           >
             <GearSixIcon size={14} color={colors.textSecondary} />
           </Pressable>
@@ -159,7 +161,7 @@ export default function MuscleGroupsScreen() {
                 style={[styles.tile, empty && styles.tileEmpty]}
                 onPress={() => router.push(`/gym/group/${group.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`${group.name}, ${count} ${plural(count, 'exercise')}`}
+                accessibilityLabel={`${group.name}, ${words.exerciseCount(count)}`}
               >
                 <Text style={[styles.tileName, empty && styles.tileNameEmpty]}>
                   {group.name}
@@ -169,7 +171,7 @@ export default function MuscleGroupsScreen() {
                     {count}
                   </Text>
                   <Text style={styles.tileUnit}>
-                    {plural(count, 'exercise')}
+                    {words.exerciseUnit(count)}
                   </Text>
                 </View>
               </Pressable>
@@ -179,7 +181,7 @@ export default function MuscleGroupsScreen() {
       </View>
 
       <SectionDivider
-        label="Browse"
+        label={words.home.browse}
         icon={<ClipboardTextIcon size={13} color={colors.textSecondary} />}
       />
 
@@ -198,10 +200,10 @@ export default function MuscleGroupsScreen() {
           <ClipboardTextIcon size={20} color={colors.accent} />
         </View>
         <View style={styles.featureText}>
-          <Text style={styles.featureTitle}>Workout templates</Text>
+          <Text style={styles.featureTitle}>{words.templatesTitle}</Text>
           <Text style={styles.featureSub}>
             {templates.length === 0
-              ? 'Build a repeatable session'
+              ? words.home.templatesEmpty
               : templates.map((template) => template.name).join(' · ')}
           </Text>
         </View>
@@ -217,11 +219,11 @@ export default function MuscleGroupsScreen() {
           <ClockCounterClockwiseIcon size={20} color={colors.gold} />
         </View>
         <View style={styles.featureText}>
-          <Text style={styles.featureTitle}>Workout log</Text>
+          <Text style={styles.featureTitle}>{words.workoutLog}</Text>
           <Text style={styles.featureSub}>
             {lastSession
-              ? `${history.length} ${plural(history.length, 'session')} · last ${relativeDay(lastSession.date)}`
-              : 'Nothing logged yet'}
+              ? words.home.logSummary(history.length, t.dates.relativeDay(lastSession.date))
+              : words.nothingLogged}
           </Text>
         </View>
         <CaretRightIcon size={15} color={colors.textFaint} />
@@ -230,7 +232,7 @@ export default function MuscleGroupsScreen() {
       {recent.length > 0 ? (
         <>
         <SectionDivider
-          label="Recent"
+          label={words.home.recent}
           icon={<BarbellIcon size={13} color={colors.textSecondary} />}
         />
         <View style={styles.section}>
@@ -245,8 +247,8 @@ export default function MuscleGroupsScreen() {
                 <Text style={styles.recentName} numberOfLines={1}>{exercise.name}</Text>
                 <Text style={styles.recentBest}>
                   {bestSets[exercise.id]
-                    ? `${bestSets[exercise.id].reps} × ${formatKg(bestSets[exercise.id].weightKg)}`
-                    : 'No sets yet'}
+                    ? `${bestSets[exercise.id].reps} × ${t.format.kg(bestSets[exercise.id].weightKg)}`
+                    : words.home.noSetsYet}
                 </Text>
                 {/*
                   The real series, or nothing. This drew the same five
@@ -304,7 +306,7 @@ export default function MuscleGroupsScreen() {
         window
         size="tall"
         visible={searching && reading === null}
-        title="Search exercises"
+        title={words.searchExercises}
         onClose={() => setSearching(false)}
         items={exercises}
         // Hundreds of exercises: drawn a screen at a time. The rows also read
@@ -318,15 +320,11 @@ export default function MuscleGroupsScreen() {
             groups.find((group) => group.id === exercise.muscleGroupId)?.name ?? ''
           }`
         }
-        placeholder="Search exercises"
-        emptyHint={
-          exercises.length === 0
-            ? 'Your library is empty. Add an exercise with the button beside the search.'
-            : 'Nothing matches that.'
-        }
+        placeholder={words.searchExercises}
+        emptyHint={exercises.length === 0 ? words.home.libraryEmpty : words.nothingMatches}
         emptyIcon={<BarbellIcon size={24} color={colors.textFaint} />}
         onNew={() => { setSearching(false); setPickingCategory(true); }}
-        newLabel="New exercise"
+        newLabel={words.newExercise}
         renderItem={(exercise) => (
           <ExerciseCard
             exercise={exercise}
@@ -358,9 +356,9 @@ export default function MuscleGroupsScreen() {
 
       <NameDialog
         visible={addingCategory}
-        title="New category"
-        label="Name"
-        placeholder="Calves"
+        title={words.home.newCategory}
+        label={words.name}
+        placeholder={words.home.categoryPlaceholder}
         onCancel={() => setAddingCategory(false)}
         onSubmit={(name) => {
           addMuscleGroup(name);

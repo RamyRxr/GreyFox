@@ -2,6 +2,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { WarningIcon } from 'phosphor-react-native';
 
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -49,10 +50,14 @@ interface Props {
  * `warm` would read as "something went wrong", and nothing did.
  */
 export function CentreNotice({
-  visible, message, onDismiss, action = 'Got it',
-  title = 'Already saved', onConfirm, confirmLabel = 'Delete',
+  visible, message, onDismiss, action: actionProp,
+  title: titleProp, onConfirm, confirmLabel: confirmLabelProp,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const action = actionProp ?? t.ui.notice.gotIt;
+  const title = titleProp ?? t.ui.notice.alreadySaved;
+  const confirmLabel = confirmLabelProp ?? t.common.delete;
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onDismiss}>
@@ -62,7 +67,7 @@ export function CentreNotice({
         style={styles.scrim}
       >
         {/* Anywhere outside the box dismisses it — there is nothing to confirm. */}
-        <Pressable style={styles.scrimFill} onPress={onDismiss} accessibilityLabel="Dismiss" />
+        <Pressable style={styles.scrimFill} onPress={onDismiss} accessibilityLabel={t.ui.notice.dismiss} />
 
         <Animated.View entering={ZoomIn.duration(170)} style={styles.box}>
           <View style={styles.head}>

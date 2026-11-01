@@ -18,7 +18,9 @@ import {
 import { isEntryComplete, useSessionsOn, useWorkout } from '@/features/gym';
 import { useActiveRecording, useCardioOn } from '@/features/cardio';
 import { useSettings, useStreak, useUpdateSettings } from '@/features/settings';
-import { formatFullDate, formatKm, isDateKey, plural, todayKey } from '@/lib';
+import { useStrings } from '@/i18n';
+import { builtInName } from '@/i18n/built-in';
+import { isDateKey, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey, NutritionField, TodoItem } from '@/types';
 
@@ -36,6 +38,8 @@ import type { DateKey, NutritionField, TodoItem } from '@/types';
  */
 export default function TodayScreen() {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.today.screen;
 
   const router = useRouter();
   const params = useLocalSearchParams<{ date?: string }>();
@@ -121,18 +125,14 @@ export default function TodayScreen() {
     <Screen>
       <ScreenHeader
         variant="root"
-        subtitle={isToday ? 'Today' : isFuture ? 'Planning ahead' : 'Catching up'}
-        title={isToday ? greeting() : formatFullDate(date).split(',')[0]}
+        subtitle={isToday ? t.common.today : isFuture ? words.subtitleFuture : words.subtitlePast}
+        title={isToday ? greeting(words.greeting) : words.dayTitle(t.dates.fullDate(date))}
         streak={streak}
       />
 
       <HeroStreak
         streak={streak}
-        caption={
-          streak === 0
-            ? 'Log anything today to start a streak'
-            : `${activeDays} of 7 days active this week`
-        }
+        caption={streak === 0 ? words.streakStart : words.activeDays(activeDays)}
       />
 
       <DayStrip selected={date} onSelectDay={setDate} allowFuture />
@@ -140,9 +140,7 @@ export default function TodayScreen() {
       {!isToday ? (
         <View style={styles.contextNote}>
           <Text style={styles.contextText}>
-            {isFuture
-              ? 'Planning ahead. Entries here stay put, and the streak picks them up when the day arrives.'
-              : 'Filling in a past day. Clearing a field removes the entry rather than storing a zero.'}
+            {isFuture ? words.futureNote : words.pastNote}
           </Text>
         </View>
       ) : null}
@@ -154,13 +152,9 @@ export default function TodayScreen() {
         the order the day actually runs in.
       */}
       <SectionDivider
-        label="Plan"
+        label={words.plan}
         icon={<ListChecksIcon size={13} color={colors.textSecondary} />}
-        caption={
-          settings.todoMode === 'matrix'
-            ? 'Sort the day by what is urgent and what actually matters.'
-            : 'Give the day a direction by writing down what you mean to do.'
-        }
+        caption={settings.todoMode === 'matrix' ? words.planMatrix : words.planSimple}
       />
 
       <TodoCard
@@ -203,9 +197,9 @@ export default function TodayScreen() {
         it are scored by it.
       */}
       <SectionDivider
-        label="Body"
+        label={words.body}
         icon={<ScalesIcon size={13} color={colors.textSecondary} />}
-        value={weightTrend.current !== null ? `${weightTrend.current} kg` : undefined}
+        value={weightTrend.current !== null ? t.today.kg(weightTrend.current) : undefined}
         /*
           The card reads by default and only asks when told to. Weight is a
           number you change once a week and look at every day, so the fields
@@ -219,7 +213,7 @@ export default function TodayScreen() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityState={{ expanded: bodyEditing }}
-            accessibilityLabel={bodyEditing ? 'Done editing body' : 'Edit weight and height'}
+            accessibilityLabel={bodyEditing ? words.bodyDone : words.bodyEdit}
           >
             {bodyEditing
               ? <CheckIcon size={14} color={colors.onAccent} weight="bold" />
@@ -241,7 +235,7 @@ export default function TodayScreen() {
       {isToday ? (
         <>
           <SectionDivider
-            label="Training"
+            label={words.training}
             icon={<BarbellIcon size={13} color={colors.textSecondary} />}
           />
 
@@ -256,13 +250,17 @@ export default function TodayScreen() {
             */}
             <SummaryCard
               icon={<BarbellIcon size={20} color={colors.accent} />}
-              title="Today's workout"
+              title={words.workoutTitle}
               sub={
                 workout.entries.length > 0
-                  ? `${workout.templateName ?? 'In progress'} · ${doneExercises}/${workout.entries.length} done`
+                  ? words.workoutProgress(
+                    workout.templateName ?? words.inProgress,
+                    doneExercises,
+                    workout.entries.length,
+                  )
                   : doneToday.length > 0
-                    ? `${doneToday.length} ${plural(doneToday.length, 'session')} logged. Go again?`
-                    : 'Nothing yet. Pick a day and get under the bar.'
+                    ? words.sessionsLogged(doneToday.length)
+                    : words.workoutNothing
               }
               onPress={() => router.push('/today/workout')}
             />
@@ -277,14 +275,19 @@ export default function TodayScreen() {
             */}
             <SummaryCard
               icon={<SneakerMoveIcon size={20} color={colors.accent} />}
-              title="Cardio"
+              title={words.cardioTitle}
               sub={
                 recording
-                  ? `${recording.typeName} · ${recording.clock.runningSince === null ? 'paused' : 'in progress'}`
+                  ? words.recordingState(
+                    builtInName(t.language, 'cardioType', recording.typeName),
+                    recording.clock.runningSince === null,
+                  )
                   : cardioToday.length === 0
-                    ? 'Nothing yet. Get out the door?'
-                    : `${cardioToday.length} ${plural(cardioToday.length, 'session')}`
-                      + ` · ${formatKm(cardioToday.reduce((sum, s) => sum + s.distanceM, 0), 1)}`
+                    ? words.cardioNothing
+                    : words.cardioSessions(
+                      cardioToday.length,
+                      t.format.km(cardioToday.reduce((sum, s) => sum + s.distanceM, 0), 1),
+                    )
               }
               /*
                 A running session opens straight into its live window: the card
@@ -356,11 +359,12 @@ export default function TodayScreen() {
   );
 }
 
-function greeting(): string {
+/** The greeting for the hour, in the words the screen hands it. */
+function greeting(words: { morning: string; afternoon: string; evening: string }): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return words.morning;
+  if (hour < 18) return words.afternoon;
+  return words.evening;
 }
 
 interface SummaryProps {

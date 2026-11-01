@@ -7,6 +7,7 @@ import { XIcon } from 'phosphor-react-native';
 
 import { WINDOW_MOTION } from './card-motion';
 import { useKeyboardHeight, useStableFrame, windowLift } from './keyboard-lift';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, motion, spacing, typography } from '@/theme';
 
 interface Props {
@@ -88,6 +89,7 @@ export function WindowFrame({
   children,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   /*
     The keyboard moves this window; it does not resize it.
@@ -170,7 +172,7 @@ export function WindowFrame({
               hitSlop={12}
               style={styles.close}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t.common.close}
             >
               <XIcon size={16} color={colors.text} weight="bold" />
             </Pressable>

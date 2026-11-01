@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { LightningIcon } from 'phosphor-react-native';
 
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, motion, typography } from '@/theme';
 
 interface Props {
@@ -27,6 +28,7 @@ interface Props {
  */
 export function Celebration({ visible, title, value, detail, onDismiss }: Props) {
   const styles = useStyles();
+  const words = useStrings().today.celebration;
 
   const burst = useState(() => new Animated.Value(0))[0];
   const lift = useState(() => new Animated.Value(0))[0];
@@ -101,7 +103,7 @@ export function Celebration({ visible, title, value, detail, onDismiss }: Props)
           >
             <View style={styles.badge}>
               <LightningIcon size={13} color={colors.gold} weight="fill" />
-              <Text style={styles.badgeLabel}>PERSONAL RECORD</Text>
+              <Text style={styles.badgeLabel}>{words.badge}</Text>
             </View>
             <Text style={styles.value}>{value}</Text>
             <Text style={styles.title}>{title}</Text>

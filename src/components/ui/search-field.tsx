@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { MagnifyingGlassIcon, XCircleIcon } from 'phosphor-react-native';
 
 import { TextField } from './text-field';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 
 interface Props {
@@ -28,8 +29,10 @@ interface Props {
  * The clear button appears only once there is something to clear. A permanent
  * one is a permanent invitation to wonder what it does.
  */
-export function SearchField({ value, onChangeText, placeholder = 'Search' }: Props) {
+export function SearchField({ value, onChangeText, placeholder: placeholderProp }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const placeholder = placeholderProp ?? t.common.search;
 
   const [focused, setFocused] = useState(false);
 
@@ -60,7 +63,7 @@ export function SearchField({ value, onChangeText, placeholder = 'Search' }: Pro
             onPress={() => onChangeText('')}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
+            accessibilityLabel={t.ui.search.clear}
           >
             <XCircleIcon size={16} color={colors.textMuted} weight="fill" />
           </Pressable>

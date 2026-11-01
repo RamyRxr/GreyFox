@@ -2,9 +2,10 @@ import type {
   CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
 } from '@/types';
 
-import { weekdayInitials } from './dates';
 import { round1 } from './format';
-import { monthDates, periodDates, periodLabel } from './periods';
+import {
+  ENGLISH_PERIOD_WORDS, monthDates, periodDates, periodLabel, type PeriodWords,
+} from './periods';
 import { todayKey } from './streak';
 import { goalOver, type TargetHistory } from './target-history';
 
@@ -161,8 +162,6 @@ export interface PeriodData {
 
 /* -------------------------------------------------------------- calendar */
 
-const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-
 /**
  * How those dates are grouped into bars.
  *
@@ -175,6 +174,7 @@ function bucketsFor(
   dates: DateKey[],
   weekStartsOn: 0 | 1,
   categories: HourCategory[],
+  words: PeriodWords,
 ): PeriodBucket[] {
   if (period === 'day') {
     return categories.map((category) => ({
@@ -184,7 +184,7 @@ function bucketsFor(
     }));
   }
   if (period === 'week') {
-    const initials = weekdayInitials(weekStartsOn);
+    const initials = words.weekdayInitials(weekStartsOn);
     return dates.map((date, index) => ({
       label: initials[index],
       showLabel: true,
@@ -193,7 +193,7 @@ function bucketsFor(
   }
   if (period === 'year') {
     const year = Number(dates[0].slice(0, 4));
-    return MONTH_INITIALS.map((label, index) => ({
+    return words.monthInitials().map((label, index) => ({
       label,
       showLabel: true,
       dates: monthDates(year, index + 1),
@@ -219,9 +219,10 @@ function timeBucketsFor(
   period: GraphView,
   dates: DateKey[],
   buckets: PeriodBucket[],
+  words: PeriodWords,
 ): PeriodBucket[] {
   if (period !== 'day') return buckets;
-  return [{ label: periodLabel(period, dates), showLabel: true, dates }];
+  return [{ label: periodLabel(period, dates, words), showLabel: true, dates }];
 }
 
 /* ------------------------------------------------------------- the period */
@@ -250,6 +251,11 @@ export interface PeriodInputs {
   weekStartsOn: 0 | 1;
   /** The day the periods are counted back from. Today, unless a test says. */
   today?: DateKey;
+  /**
+   * How the headings and bar letters are written — the app's language, as
+   * `t.dates`. English when absent. Words only: no figure depends on them.
+   */
+  words?: PeriodWords;
 }
 
 function sum(values: number[]): number {
@@ -273,11 +279,12 @@ function computePeriod(period: GraphView, offset: number, input: PeriodInputs) {
   const {
     categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
     workoutHistory, volumeOf, sessions, weekStartsOn, today = todayKey(),
+    words = ENGLISH_PERIOD_WORDS,
   } = input;
 
   const dates = periodDates(period, offset, weekStartsOn, today);
-  const buckets = bucketsFor(period, dates, weekStartsOn, categories);
-  const timeBuckets = timeBucketsFor(period, dates, buckets);
+  const buckets = bucketsFor(period, dates, weekStartsOn, categories, words);
+  const timeBuckets = timeBucketsFor(period, dates, buckets, words);
 
   /** Where each date sits in `dates`, so a bucket can sum without re-deriving. */
   const indexOf = new Map<DateKey, number>();
@@ -433,7 +440,7 @@ function computePeriod(period: GraphView, offset: number, input: PeriodInputs) {
   };
 
   return {
-    label: periodLabel(period, dates),
+    label: periodLabel(period, dates, words),
     dates,
     buckets,
     timeBuckets,

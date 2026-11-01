@@ -1,4 +1,5 @@
 import { CentreNotice } from '../ui/centre-notice';
+import { useStrings } from '@/i18n';
 
 interface Props {
   /** The group being deleted, or null when nothing is being confirmed. */
@@ -28,17 +29,16 @@ interface Props {
  * disagree.
  */
 export function DeleteGroupNotice({ groupName, onConfirm, onDismiss }: Props) {
+  const t = useStrings();
+  const words = t.gym.deleteGroupNotice;
+
   return (
     <CentreNotice
       visible={groupName !== null}
-      title="Delete this group?"
-      message={
-        `If you delete ${groupName ?? 'this group'}, every exercise in it goes `
-        + 'too — they leave the library and every template. Sets you have '
-        + 'already logged against them stay in your history.'
-      }
-      action="Keep it"
-      confirmLabel="Delete group"
+      title={words.title}
+      message={words.message(groupName ?? t.gym.thisGroup)}
+      action={words.keep}
+      confirmLabel={words.confirm}
       onConfirm={onConfirm}
       onDismiss={onDismiss}
     />

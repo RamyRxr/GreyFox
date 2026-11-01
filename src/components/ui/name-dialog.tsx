@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { WindowFrame } from '../layout/window-frame';
 import { Button } from './button';
 import { Field } from './field';
+import { useStrings } from '@/i18n';
 import { makeStyles } from '@/theme';
 
 interface Props {
@@ -34,6 +35,7 @@ export function NameDialog({
   visible, title, label, placeholder, secondLabel, secondPlaceholder, onCancel, onSubmit,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
 
   const [value, setValue] = useState('');
   const [second, setSecond] = useState('');
@@ -62,9 +64,9 @@ export function NameDialog({
       onClose={onCancel}
       footer={
         <>
-          <Button variant="secondary" label="Cancel" onPress={onCancel} style={styles.action} />
+          <Button variant="secondary" label={t.common.cancel} onPress={onCancel} style={styles.action} />
           <Button
-            label="Add"
+            label={t.common.add}
             onPress={() => canSubmit && onSubmit(value.trim(), second.trim())}
             style={[styles.action, !canSubmit && styles.disabled]}
           />

@@ -6,7 +6,7 @@ import { Card } from '../layout/card';
 import { CARD_MOTION } from '../layout/card-motion';
 import { CardActions } from '../ui/card-actions';
 import { PinButton } from '../ui/pin-button';
-import { formatFieldValue } from '@/lib';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
@@ -31,6 +31,7 @@ export function FoodSummary({
   nameLines?: number;
 }) {
   const styles = useStyles();
+  const words = useStrings().food;
   const shown = fields
     .filter((field) => food.per100g[field.id] !== undefined)
     .slice(0, VALUES_PER_CARD);
@@ -47,7 +48,7 @@ export function FoodSummary({
         )}
         <View style={styles.names}>
           <Text style={styles.name} numberOfLines={nameLines}>{food.name}</Text>
-          <Text style={styles.per}>per 100 g</Text>
+          <Text style={styles.per}>{words.perHundred}</Text>
         </View>
       </View>
 
@@ -62,13 +63,13 @@ export function FoodSummary({
             <View key={field.id} style={styles.pill}>
               <View style={[styles.pillDot, { backgroundColor: field.color }]} />
               <Text style={styles.pillText} numberOfLines={1}>
-                {formatFieldValue(field, food.per100g[field.id])}
+                {words.fieldValue(field, food.per100g[field.id])}
               </Text>
             </View>
           ))}
         </View>
       ) : (
-        <Text style={styles.noValues}>No values on this food yet</Text>
+        <Text style={styles.noValues}>{words.noValuesOnFood}</Text>
       )}
     </View>
   );
@@ -98,6 +99,7 @@ export function FoodCard({
   animated?: boolean;
 }) {
   const styles = useStyles();
+  const words = useStrings().food.card;
 
   const card = (
     <Card>
@@ -106,7 +108,7 @@ export function FoodCard({
           style={styles.cardBody}
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`${food.name} details`}
+          accessibilityLabel={words.details(food.name)}
         >
           <FoodSummary food={food} fields={fields} />
         </Pressable>
@@ -146,6 +148,7 @@ export function FoodPickCard({
   onTogglePin: () => void;
 }) {
   const styles = useStyles();
+  const words = useStrings().food.card;
 
   return (
     <View style={[styles.pick, selected && styles.pickSelected]}>
@@ -154,7 +157,7 @@ export function FoodPickCard({
         onPress={onPress}
         accessibilityRole={multiple ? 'checkbox' : 'button'}
         accessibilityState={multiple ? { checked: selected } : { selected }}
-        accessibilityLabel={multiple ? food.name : `Choose ${food.name}`}
+        accessibilityLabel={multiple ? food.name : words.choose(food.name)}
       >
         {multiple ? (
           <View style={styles.mark}>

@@ -11,6 +11,7 @@ import { ValueTable } from './value-table';
 import { WindowFrame } from '../layout/window-frame';
 import { parseNumber } from '@/lib';
 import { totalsForItems } from '@/features/nutrition';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Food, NutritionField } from '@/types';
 
@@ -56,6 +57,8 @@ export function FoodEntrySheet({
   visible, fields, foods, onClose, onSave, onAddFood,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.food.entry;
 
   const [foodId, setFoodId] = useState<string | null>(null);
   /*
@@ -102,19 +105,19 @@ export function FoodEntrySheet({
     */}
     <WindowFrame
       visible={visible && !picking}
-      title="What food did you eat?"
-      subtitle="One food and its weight — the day adds it up for you."
+      title={words.title}
+      subtitle={words.subtitle}
       onClose={onClose}
       footer={
         <>
           <Button
             variant="secondary"
-            label="Cancel"
+            label={t.common.cancel}
             onPress={onClose}
             style={styles.action}
           />
           <Button
-            label="Add it"
+            label={words.addIt}
             onPress={() => {
               if (food && weight !== null && weight > 0) onSave(food.id, weight);
             }}
@@ -125,7 +128,7 @@ export function FoodEntrySheet({
     >
       <View style={styles.section}>
         <SectionDivider
-          label="Food"
+          label={words.food}
           icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
         />
 
@@ -140,17 +143,17 @@ export function FoodEntrySheet({
             style={styles.chosen}
             onPress={() => setPicking(true)}
             accessibilityRole="button"
-            accessibilityLabel={`${food.name}. Change the food`}
+            accessibilityLabel={words.changeFood(food.name)}
           >
             <View style={styles.chosenSummary}>
               <FoodSummary food={food} fields={fields} nameLines={2} />
             </View>
-            <Text style={styles.change}>Change</Text>
+            <Text style={styles.change}>{words.change}</Text>
           </Pressable>
         ) : (
           <Button
             variant="secondary"
-            label="Choose a food"
+            label={words.chooseFood}
             onPress={() => setPicking(true)}
           />
         )}
@@ -166,7 +169,7 @@ export function FoodEntrySheet({
         <>
           <View style={styles.section}>
             <SectionDivider
-              label="How much of it"
+              label={words.howMuch}
               icon={<ScalesIcon size={13} color={colors.textSecondary} />}
             />
             {/*
@@ -182,7 +185,7 @@ export function FoodEntrySheet({
                   value={grams}
                   onChangeText={setGrams}
                   keyboardType="decimal-pad"
-                  accessibilityLabel={`${food.name} weight in grams`}
+                  accessibilityLabel={t.food.weightInGrams(food.name)}
                 />
                 <Text style={styles.gramsUnit}>g</Text>
               </View>
@@ -191,7 +194,7 @@ export function FoodEntrySheet({
 
           <View style={styles.section}>
             <SectionDivider
-              label="What it comes to"
+              label={words.comesTo}
               icon={<SparkleIcon size={13} color={colors.textSecondary} />}
             />
             {/*
@@ -202,17 +205,13 @@ export function FoodEntrySheet({
             <ValueTable fields={tableFields} values={totals} />
             {carried.length === 0 ? (
               <Text style={styles.totalsEmpty}>
-                {weight === null
-                  ? 'Type a weight and its values appear here.'
-                  : 'This food has no values on it yet. Edit it in Settings to add some.'}
+                {weight === null ? words.typeWeight : words.noValuesOnIt}
               </Text>
             ) : null}
           </View>
         </>
       ) : (
-        <Text style={styles.hint}>
-          Choose a food, or add one that is not in your library yet.
-        </Text>
+        <Text style={styles.hint}>{words.hint}</Text>
       )}
     </WindowFrame>
 

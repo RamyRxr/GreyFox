@@ -8,6 +8,7 @@ import {
 } from '@/features/gym';
 import { usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
+import { useStrings } from '@/i18n';
 
 interface Props {
   visible: boolean;
@@ -44,6 +45,7 @@ interface Props {
 export function ExerciseDetailHost({
   visible, exerciseId, onClose, onEdit, onDelete,
 }: Props) {
+  const t = useStrings();
   const exercise = useExercise(exerciseId ?? undefined);
   const groups = useMuscleGroups();
   const measurementOptions = useMeasurementOptions();
@@ -86,7 +88,7 @@ export function ExerciseDetailHost({
         visible={visible && session === null}
         exercise={exercise ?? null}
         groupName={
-          groups.find((group) => group.id === exercise?.muscleGroupId)?.name ?? 'Gym'
+          groups.find((group) => group.id === exercise?.muscleGroupId)?.name ?? t.tabs.gym
         }
         measurementName={
           measurementOptions.find((option) => option.id === exercise?.measurementKind)
@@ -113,7 +115,7 @@ export function ExerciseDetailHost({
 
       <SessionDetailSheet
         visible={visible && session !== null}
-        exerciseName={exercise?.name ?? 'Exercise'}
+        exerciseName={exercise?.name ?? t.gym.exercise}
         entry={session}
         basis={basis}
         restSeconds={settings.restTimerSeconds}

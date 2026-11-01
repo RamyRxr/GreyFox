@@ -14,6 +14,7 @@ import { ArrowUUpLeftIcon, CheckIcon, GearIcon, PencilSimpleIcon } from 'phospho
 
 import { Card } from './card';
 import { PressableScale } from '../ui/pressable-scale';
+import { useStrings } from '@/i18n';
 import { colors, makeStyles, springs, typography } from '@/theme';
 
 interface Props {
@@ -70,9 +71,13 @@ interface Props {
  */
 export function PanelCard({
   title, subtitle, children, editing, dimmed, onToggleEdit, onDiscard,
-  editLabel = 'Edit', doneLabel = 'Done', onSettings,
+  editLabel: editLabelProp, doneLabel: doneLabelProp, onSettings,
 }: Props) {
   const styles = useStyles();
+  const t = useStrings();
+  const words = t.ui.panel;
+  const editLabel = editLabelProp ?? t.common.edit;
+  const doneLabel = doneLabelProp ?? t.common.done;
 
   const showDiscard = !!editing && !!onDiscard;
   /*
@@ -82,7 +87,7 @@ export function PanelCard({
     "Discard changes to undefined" is never an acceptable announcement, so the
     controls fall back to a generic noun rather than interpolating nothing.
   */
-  const name = title ?? 'this panel';
+  const name = title ?? words.thisPanel;
 
   return (
     <Card dimmed={dimmed}>
@@ -109,10 +114,10 @@ export function PanelCard({
                 style={[styles.pill, styles.discardPill]}
                 onPress={onDiscard}
                 accessibilityRole="button"
-                accessibilityLabel={`Discard changes to ${name}`}
+                accessibilityLabel={words.discardChanges(name)}
               >
                 <ArrowUUpLeftIcon size={13} color={colors.warm} />
-                <Text style={[styles.pillLabel, { color: colors.warm }]}>Discard</Text>
+                <Text style={[styles.pillLabel, { color: colors.warm }]}>{words.discard}</Text>
               </PressableScale>
             </Animated.View>
           ) : null}
@@ -133,7 +138,7 @@ export function PanelCard({
                 style={[styles.pill, styles.settingsPill]}
                 onPress={onSettings}
                 accessibilityRole="button"
-                accessibilityLabel={`Settings for ${name}`}
+                accessibilityLabel={words.settingsFor(name)}
               >
                 <GearIcon size={16} color={colors.textSecondary} />
               </PressableScale>
@@ -167,6 +172,7 @@ function EditPill({
   title: string;
 }) {
   const styles = useStyles();
+  const words = useStrings().ui.panel;
 
   /*
     Pulled out of the worklet rather than read inside it.
@@ -212,7 +218,7 @@ function EditPill({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ expanded: editing }}
-      accessibilityLabel={editing ? `${doneLabel} editing ${title}` : `${editLabel} ${title}`}
+      accessibilityLabel={editing ? words.doneEditing(doneLabel, title) : words.edit(editLabel, title)}
     >
       <Animated.View style={[styles.pill, fill, wrapper]}>
         {/* Sizing face: invisible, but it is what gives the pill its width. */}
