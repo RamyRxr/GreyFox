@@ -36,9 +36,11 @@ Five tabs, four data domains.
 - **Gym** — a personal exercise library organised by muscle group, with as many photos and videos per exercise as you want. Workout day templates ("Push Day"), set-by-set logging of reps and weight, a rest timer that keeps running across tabs, and history per exercise.
 - **Graphs** — read-only trends. Hours, nutrition, gym and cardio each with their own Week / Month / Year view, goal lines, deltas against the previous period, and a tap-through to any single day.
 - **Cardio** — record a walk, run or ride with the phone's GPS: time, distance, pace and route, drawn live on a map and kept afterwards. Recording carries on with the screen off and when its window is closed, comes back paused rather than lost if the app is killed, and announces each kilometre and a reached target out loud. Sessions, a week strip, per-activity history and charts; calories from a MET model per kind of activity. Pace is always derived, never stored.
-- **Settings** — light, dark or follow the system, colours, targets, graph visibility, templates, muscle-group order, the food and meal libraries, cardio activities, and backup.
+- **Settings** — English or French (or follow the phone), light, dark or follow the system, colours, targets, graph visibility, templates, muscle-group order, the food and meal libraries, cardio activities, and backup.
 
 A fresh install seeds a sensible default setup — three starter hour categories, the four standard nutrition fields, seven muscle groups, three ways of measuring an exercise, and four activities (Walking, Running, Trail running, Cycling) — so it is usable before you configure anything. It also comes with a starting library: 200 everyday foods with their values per 100 g, and 643 exercises in eleven groups, each with how to do it, the muscles it works and pictures of the movement. It sets no targets, because those are yours.
+
+The whole app reads in **English or French** — every screen, window, alert, notification and the spoken run alerts, with numbers and dates written the way each language writes them (`82,5 kg`, `mer. 28 oct.`). It follows the phone's language until you pick one. The names a fresh install creates (Sleep, Protein, Chest, Running…) follow the language too; anything you name yourself stays as you wrote it. Exercise and food names from the starting library are still English.
 
 ---
 
@@ -46,7 +48,7 @@ A fresh install seeds a sensible default setup — three starter hour categories
 
 | Layer | Stack |
 |---|---|
-| Framework | Expo SDK 57 · React Native 0.86 |
+| Framework | Expo SDK 58 · React Native 0.88 |
 | Language | TypeScript, `strict` |
 | Navigation | expo-router (file-based) |
 | Database | SQLite on-device (`expo-sqlite`) |
@@ -207,7 +209,7 @@ The app goes online for two things, and neither carries anything you have logged
 | [`docs/design-system.md`](docs/design-system.md) | Tokens, headers, and the visual rules. |
 | [`docs/theming.md`](docs/theming.md) | The light and dark palettes, the data colours, and the contrast figures behind them. |
 | [`docs/idea.md`](docs/idea.md) | The product: the tabs, the features, and how they relate. |
-| [`docs/privacy-policy.md`](docs/privacy-policy.md) | The privacy policy — the same file the app shows in Settings. |
+| [`docs/privacy-policy.md`](docs/privacy-policy.md) | The privacy policy — the same file the app shows in Settings. [`docs/privacy-policy.fr.md`](docs/privacy-policy.fr.md) is its French translation, shown when the app is in French. |
 
 ---
 
@@ -231,7 +233,7 @@ Screenshots and a demo video land with the first release build.
 - **Maps:** © OpenStreetMap contributors, tiles by OpenFreeMap, map style © OpenMapTiles.
 - **Open-source packages:** the app lists every one it ships with, and its licence, under Settings → About → Open-source licences.
 
-The app shows the same credits under **Settings → About**, and its privacy policy — [`docs/privacy-policy.md`](docs/privacy-policy.md), the one copy — under **Settings → Privacy policy**.
+The app shows the same credits under **Settings → About**, and its privacy policy — [`docs/privacy-policy.md`](docs/privacy-policy.md), or its French translation [`docs/privacy-policy.fr.md`](docs/privacy-policy.fr.md) — under **Settings → Privacy policy**.
 
 ---
 

@@ -17,7 +17,7 @@ This is the **start-here** document. The others go deeper on one thing each:
 | [`principles.md`](principles.md) | The rules the code follows: the five traps, what the tests must cover. |
 | [`design-system.md`](design-system.md) | What the tokens mean, the shared components, the visual rules. |
 | [`theming.md`](theming.md) | The colour values for both themes, measured. |
-| [`privacy-policy.md`](privacy-policy.md) | The privacy policy — the one copy, which the app itself shows. |
+| [`privacy-policy.md`](privacy-policy.md) | The privacy policy, which the app itself shows; `privacy-policy.fr.md` is the French translation, shown in French. |
 
 Where this document and one of those disagree, the specific one wins — it is
 closer to the code.
@@ -84,7 +84,7 @@ in a focus matrix), **pins** (things held at the top of their list), and
 
 | Layer | Choice | Why this one |
 |---|---|---|
-| Framework | **Expo** (SDK 57, React Native 0.86, React 19) | The standard way to build React Native. Cloud builds mean no Xcode; first-party modules cover SQLite, files, location, notifications and media. |
+| Framework | **Expo** (SDK 58, React Native 0.88, React 19) | The standard way to build React Native. Cloud builds mean no Xcode; first-party modules cover SQLite, files, location, notifications and media. |
 | Language | **TypeScript**, `strict` | SQLite hands back untyped rows; TypeScript is what stops that becoming a bug farm. |
 | Navigation | **expo-router** | File-based routing over React Navigation — a folder is a tab, a file is a screen. The same idea as the Next.js app router. |
 | Database | **expo-sqlite** | The data is genuinely relational — categories→entries, exercises→sets, meals→items. A real SQL database in one file. |
@@ -104,7 +104,7 @@ in a focus matrix), **pins** (things held at the top of their list), and
 | Sharing | **expo-sharing** | Hands a backup file to the share sheet. |
 | Updates | **expo-updates** (EAS Update) | JavaScript fixes reach an installed APK at its next launch, only if its native side matches. |
 | Languages | **`src/i18n`** + **expo-localization** | English and French. Typed dictionaries — French must have every key English has, or the app does not compile — read through `useStrings()`; `expo-localization` tells the app the phone's language when the setting is "System". |
-| Testing | **Jest**, `jest-expo` preset | 59 suites over the pure logic, the migrations and the config. |
+| Testing | **Jest**, `jest-expo` preset | 61 suites over the pure logic, the migrations, the languages and the config. |
 | Builds | **EAS Build** | The APK (and later the IPA) in the cloud — no Mac. |
 
 ### What is not used, and deliberately so
@@ -634,7 +634,7 @@ as a parameter so the next one is caught by a test. Others of the same kind:
 npm test
 ```
 
-**59 suites, 864 tests**, run by Jest with the `jest-expo` preset:
+**61 suites, 913 tests**, run by Jest with the `jest-expo` preset:
 
 - **`src/lib/__tests__/`** — every pure module: dates, periods, streaks, units,
   targets and goal history, volume and sets, records, meals, search, the GPS
@@ -644,6 +644,9 @@ npm test
   SQLite database (Node's `node:sqlite`), and every migration since `0007`
   tested on its own against data shaped like a phone that has not upgraded;
   plus the hours SQL, dated writes and the generated library data.
+- **`src/i18n/__tests__/`** — which language a setting comes to, plurals,
+  French dates and numbers, and the built-in names (Sleep → Sommeil only
+  while it is still the built-in name).
 - **`src/theme/__tests__/`** — the palette switch, and every text colour's
   contrast in both themes.
 - **`src/features/` and `src/components/` `__tests__`** — the workout entry
@@ -718,6 +721,6 @@ needs a $99-a-year Apple account for any install that lasts beyond seven days.
 | Change a colour, spacing or font | `src/theme/tokens.ts` |
 | Change a calculation | `src/lib/<thing>.ts` — and add a test |
 | Change what a fresh install starts with | `src/db/seed.ts`; the library's sources in `db/` |
-| Change the privacy policy | `docs/privacy-policy.md` — the app shows that file |
+| Change the privacy policy | `docs/privacy-policy.md` and its French translation `docs/privacy-policy.fr.md` — the app shows them; change both |
 | Understand a table | [`data-model.md`](data-model.md) |
 | Find a screen by name | [`screens.md`](screens.md) |

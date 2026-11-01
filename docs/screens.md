@@ -66,7 +66,7 @@ The tab was called Home until 2026-09-21, which is why its route is still
 | `settings-general` | `/settings/general` | Theme (dark, light, system), language, week start, default graph view, the daily log reminder. |
 | `settings-backup` | `/settings/backup` | Export, import, and **Delete all data**. |
 | `settings-about` | `/settings/about` | Version, credits — the exercise data's required credit, the food values, the maps — and the not-medical-advice line. |
-| `settings-privacy` | `/settings/privacy` | The privacy policy, drawn from `docs/privacy-policy.md` itself. |
+| `settings-privacy` | `/settings/privacy` | The privacy policy, drawn from `docs/privacy-policy.md` itself (`privacy-policy.fr.md` in French). |
 | `settings-licences` | `/settings/licences` | Every open-source package the app ships with, and its licence. |
 | `settings-home` | `/settings/home` | The hours categories: colour, graph visibility, daily target, archive. |
 | `settings-nutrition` | `/settings/nutrition` | The values nutrition is measured in — Kcal, Protein, anything added — and whether each shows on Today and on Graphs. |

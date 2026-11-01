@@ -244,7 +244,8 @@ Not in the app. What was written while building it.
 | `db-explanation.md` | **Project** | How SQLite works underneath — the file, the page format, why not JSON. |
 | `screens.md` | **Project** | Every screen by name and route, every window by component, and the retired names with where each went — the shared vocabulary. |
 | `design-system.md` | **Project** | The visual rules: the three header types, what each colour means, motion, the day circles, the shared components. |
-| `privacy-policy.md` | **App** | The privacy policy, and its **only** copy: the app shows this very file (Settings → Privacy policy), read in at build time, and it is what a store listing will link to. What the app keeps, the two things that go online, each permission, and how to delete everything. A test fails if `app.json` gains a permission the policy does not explain, or turns Android backup back on. |
+| `privacy-policy.md` | **App** | The privacy policy: the app shows this very file (Settings → Privacy policy), read in at build time, and it is what a store listing will link to. What the app keeps, the two things that go online, each permission, and how to delete everything. A test fails if `app.json` gains a permission the policy does not explain, or turns Android backup back on. |
+| `privacy-policy.fr.md` | **App** | The same policy in French, shown when the app is in French. A test checks it keeps the English one's sections in the same order and passes the same permission and backup checks — so a change to one without the other fails. |
 | `theming.md` | **Project** | The colour values for dark and light mode, measured, and why there are two colour systems. |
 | `idea.md` | **Project** | The product brief: the tabs, the features and how they relate. Began as the brief the app was built from, before any code; brought up to date with what the app became on 2026-10-14. |
 
@@ -254,8 +255,7 @@ Not in the app. What was written while building it.
 
 | File | Label | What it is |
 |---|---|---|
-| `check-i18n.mjs` | **Project** | Run with `npm run check:i18n`. Parses every screen with the TypeScript compiler and fails on English written straight into it — text between tags, words in `title`/`label`/`hint`/screen-reader props, alert texts, error messages — instead of read from `src/i18n`. Files whose page is not translated yet are listed in `i18n-pending.txt` and skipped; the list can only shrink, because a listed file with nothing left to translate fails the check too. |
-| `i18n-pending.txt` | **Project** | The files still waiting for their page. Each page's commit takes its files off. Empty means the whole app is translated. |
+| `check-i18n.mjs` | **Project** | Run with `npm run check:i18n`. Parses every screen with the TypeScript compiler and fails on English written straight into it — text between tags, words in `title`/`label`/`hint`/screen-reader props, alert texts, error messages — instead of read from `src/i18n`. The whole app is translated, so there is no list of exceptions: a line that is not for people (an error only a developer sees, a map credit) carries `// i18n-ignore`. |
 | `check-theme.mjs` | **Project** | Run with `npm run check:theme`. It reads every source file and fails if it finds a raw colour (like `#161826`) outside `src/theme/`, a colour frozen at module level, or a screen that shows colour without subscribing to the theme. This is what keeps "change the whole palette by editing one file" true, and what makes light mode work everywhere. |
 | `make-licences.mjs` | **Project** | Run with `npm run make:licences`. Writes `src/features/settings/licences-data.ts`: every package that ships with the app (`npm ls --omit=dev --all`) and its licence text — its own file, rejoined into paragraphs for a phone screen, or the standard text of the licence it declares when it publishes none. Run it whenever a dependency changes; a test fails if one is missing. |
 | `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the food table `db/200-foods-nutrition.md` and the exercise dataset `db/exercises-dataset/`, and writes `src/db/library-data.ts` — the starting library a fresh install opens with — `src/db/library-images.ts`, one `require` per picture it uses (the iOS bundle's), and `src/db/library-image-keys.json`, the same pictures as a list of keys (what the Android build copies in). Exercises are filed into the app's groups, given a measurement kind, steps written as numbered lines, and their pictures (the movement, then each main muscle). Anything it cannot read stops it and says where. Run it whenever a source changes. |
@@ -333,7 +333,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 |---|---|
 | `settings/index.tsx` | The hub: version, streak, last backup, and a row into each settings page. |
 | `settings/about.tsx` | The version, who made it, the **credits** — the exercise dataset's required credit with its link, the food values' source, the map's attribution — the not-medical-advice line, and links to the privacy policy and the licences. |
-| `settings/privacy.tsx` | The privacy policy, drawn from `docs/privacy-policy.md` itself rather than a second copy. |
+| `settings/privacy.tsx` | The privacy policy, drawn from `docs/privacy-policy.md` itself, or `privacy-policy.fr.md` in French, rather than a copy inside the code. |
 | `settings/licences.tsx` | Every open-source package GreyFox ships with and its licence, a screen at a time; a package's full text opens under it on a tap. |
 | `settings/general.tsx` | Theme (dark/light/system), week start, default graph period, language, and the **daily log reminder**: a switch that asks for notification permission when it is turned on, and a time stepper in quarter hours that appears while it is on. |
 | `settings/backup.tsx` | Export and import a backup, when the last one was made, and **Delete all data** — confirmed with what goes and when the last export was, offered an export first, and refused while a cardio session records. |
@@ -834,7 +834,7 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **59 test files, 864 tests.**
+not the look of the screens. Today: **61 test files, 913 tests.**
 
 | Folder | What is tested |
 |---|---|
@@ -843,6 +843,7 @@ not the look of the screens. Today: **59 test files, 864 tests.**
 | `src/features/gym/__tests__/` (2 files) | Turning typed set drafts into real sets, and the exercise summary line; and the workout across a change of day, through the store — dated when started, its day restored from a parked draft, yesterday's logged sets saved on yesterday, a plan with nothing logged cleared, today's left alone, and a failed save keeping the session. |
 | `src/features/settings/__tests__/` (2 files) | That the privacy policy explains every permission in `app.json` and says backup is off only while it is; and that the licences list every direct dependency, each with its text, and nothing available only under a copyleft licence. |
 | `src/components/gym/__tests__/to-points.test.ts` | Splitting cue text into points, and keeping a step's own number as its marker. |
+| `src/i18n/__tests__/` (4 files) | Which language a setting comes to and the plural rules of each; French dates and numbers (`mer. 28 oct.`, `82,5 kg`) beside English ones that must not change; and the built-in names — that every name the seed writes has a French one, that a name the user typed is never translated, and that a form saved showing the translation keeps the English name. |
 | `src/theme/__tests__/scheme.test.ts` | The palette switch, and every text colour at 4.5:1 or better on every surface, in both themes. |
 
 **How to add one:** put a file ending in `.test.ts` inside a `__tests__`
@@ -894,7 +895,7 @@ moved to the list below.
 | `package.json`, `package-lock.json` | Nothing installs; versions drift between your machine and the cloud build. |
 | `babel.config.js` | Migrations silently stop running on the phone (the `.sql` imports become empty), and the privacy policy screen is empty. |
 | `metro.config.js` | The bundler cannot import the migrations at all. |
-| `docs/privacy-policy.md` | The app does not build: the privacy screen imports it. Edit it freely; do not move or delete it. |
+| `docs/privacy-policy.md`, `docs/privacy-policy.fr.md` | The app does not build: the privacy screen imports them. Edit it freely; do not move or delete it. |
 | `tsconfig.json` | Every `@/…` import stops resolving. |
 | `eas.json` | Cloud builds (the APK you install) have no profiles. |
 
