@@ -155,6 +155,18 @@ export function entriesForDateQuery(date: DateKey) {
     .where(and(isNull(nutritionEntries.deletedAt), eq(nutritionEntries.entryDate, date)));
 }
 
+/** Every value logged with no meal behind it, every day — for the graphs and the CSV export. */
+export function allEntriesQuery() {
+  return db
+    .select({
+      entryDate: nutritionEntries.entryDate,
+      fieldId: nutritionEntries.fieldId,
+      value: nutritionEntries.value,
+    })
+    .from(nutritionEntries)
+    .where(isNull(nutritionEntries.deletedAt));
+}
+
 /* -------------------------------------------------------------- assembly */
 
 type PerFoodRow = { foodId: string; fieldId: string; per100g: number };

@@ -250,6 +250,11 @@ export interface PeriodInputs {
   nutritionTargets: TargetHistory;
   hourEntries: Record<DateKey, Record<string, number>>;
   meals: Record<DateKey, Meal[]>;
+  /**
+   * Values logged against a day with no meal behind them — date -> field -> value.
+   * Part of the day's total exactly as on Today; absent means none.
+   */
+  nutritionEntries?: Record<DateKey, Record<string, number>>;
   gymMinutes: Record<string, number>;
   workoutHistory: WorkoutSession[];
   /**
@@ -296,7 +301,7 @@ function computePeriod(period: GraphView, offset: number, input: PeriodInputs) {
   const {
     categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
     workoutHistory, volumeOf, sessions, weekStartsOn, today = todayKey(),
-    words = ENGLISH_PERIOD_WORDS, bodyWeights = [],
+    words = ENGLISH_PERIOD_WORDS, bodyWeights = [], nutritionEntries = {},
   } = input;
 
   const dates = periodDates(period, offset, weekStartsOn, today);
@@ -369,10 +374,14 @@ function computePeriod(period: GraphView, offset: number, input: PeriodInputs) {
     const changes = nutritionTargets[field.id];
 
     const daily = dates.map((date) => {
-      // What was eaten, and nothing else. See the note on hours above.
-      const logged = meals[date];
-      if (!logged || logged.length === 0) return 0;
-      return sum(logged.map((meal) => meal.values[field.id] ?? 0));
+      /*
+        The meals plus what was logged on its own — the day's total exactly as
+        Today shows it. This used to add the meals only, so a value typed in
+        with no meal behind it was on Today and missing from every graph.
+        Nothing logged is zero; see the note on hours above.
+      */
+      const fromMeals = sum((meals[date] ?? []).map((meal) => meal.values[field.id] ?? 0));
+      return fromMeals + (nutritionEntries[date]?.[field.id] ?? 0);
     });
 
     nutritionTotals[field.id] = {

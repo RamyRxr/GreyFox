@@ -4,7 +4,9 @@ import { useBodyWeights } from '@/features/body';
 import { useCardioSessions } from '@/features/cardio';
 import { useAllGymMinutes, useSessionVolume, useWorkoutHistory } from '@/features/gym';
 import { useAllHourEntries, useHourCategories, useHourTargets } from '@/features/hours';
-import { useAllMeals, useNutritionFields, useNutritionTargets } from '@/features/nutrition';
+import {
+  useAllMeals, useAllNutritionEntries, useNutritionFields, useNutritionTargets,
+} from '@/features/nutrition';
 import { useSettings } from '@/features/settings';
 import { useStrings } from '@/i18n';
 import { buildPeriodData, type PeriodData, type PeriodInputs } from '@/lib';
@@ -26,6 +28,7 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const nutritionTargets = useNutritionTargets();
   const hourEntries = useAllHourEntries();
   const meals = useAllMeals();
+  const nutritionEntries = useAllNutritionEntries();
   const gymMinutes = useAllGymMinutes();
   const workoutHistory = useWorkoutHistory();
   const sessions = useCardioSessions();
@@ -40,12 +43,12 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
 
   return useMemo(() => {
     const input: PeriodInputs = {
-      categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
-      workoutHistory, volumeOf, sessions, bodyWeights, weekStartsOn, words,
+      categories, fields, hourTargets, nutritionTargets, hourEntries, meals, nutritionEntries,
+      gymMinutes, workoutHistory, volumeOf, sessions, bodyWeights, weekStartsOn, words,
     };
     return buildPeriodData(period, offset, input);
   }, [
-    categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
-    workoutHistory, volumeOf, sessions, bodyWeights, weekStartsOn, words, period, offset,
+    categories, fields, hourTargets, nutritionTargets, hourEntries, meals, nutritionEntries,
+    gymMinutes, workoutHistory, volumeOf, sessions, bodyWeights, weekStartsOn, words, period, offset,
   ]);
 }

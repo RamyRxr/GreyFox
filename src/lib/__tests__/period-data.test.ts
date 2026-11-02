@@ -291,3 +291,21 @@ describe('buildPeriodData — body weight', () => {
     expect(data.body).toEqual({ kg: [null, null, null, null, null, null, null], latest: null, change: null, weighIns: 0 });
   });
 });
+
+describe('buildPeriodData — nutrition typed straight in', () => {
+  /*
+    A day's nutrition is its meals plus what was logged with no meal behind
+    it — a coffee, a supplement. Today has always added both; Graphs added
+    only the meals, so the coffee was on one screen and missing from the
+    other.
+  */
+  test('a value logged without a meal counts on the day, beside the meals', () => {
+    const data = buildPeriodData('week', 0, {
+      ...input,
+      nutritionEntries: { '2026-09-30': { kcal: 80 }, '2026-10-01': { kcal: 120 } },
+    });
+    // Mon 28 … Sun 4: 2,450 from the meal on Wednesday plus the coffee, 120 on Thursday.
+    expect(data.nutritionByField.kcal).toEqual([0, 0, 2530, 120, 0, 0, 0]);
+    expect(data.nutritionTotals.kcal.total).toBe(2650);
+  });
+});

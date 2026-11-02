@@ -227,6 +227,22 @@ export function useAllMeals(): Record<DateKey, Meal[]> {
   }, [rows, items, foods]);
 }
 
+/**
+ * Every value logged with no meal behind it: date -> field -> value.
+ *
+ * The other half of every day's total, for the screens that read many days
+ * at once — Graphs and the CSV export. Read per day, Today uses
+ * `useNutritionTotals`, which adds the same two halves.
+ */
+export function useAllNutritionEntries(): Record<DateKey, Record<string, number>> {
+  const rows = useRows(nutrition.allEntriesQuery());
+  return useMemo(() => {
+    const byDate: Record<DateKey, Record<string, number>> = {};
+    for (const row of rows) (byDate[row.entryDate] ??= {})[row.fieldId] = row.value;
+    return byDate;
+  }, [rows]);
+}
+
 /** Values logged straight against a day, with no meal behind them. */
 function useNutritionEntries(date: DateKey = todayKey()): Record<string, number> {
   const rows = useRows(nutrition.entriesForDateQuery(date), [date]);
