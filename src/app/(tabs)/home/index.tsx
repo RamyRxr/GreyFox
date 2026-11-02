@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { Card, Row, Screen, ScreenHeader, SectionDivider } from '@/components';
+import { BodySection } from '@/components/graphs/body-section';
 import { CardioSection } from '@/components/graphs/cardio-section';
 import { GymSection } from '@/components/graphs/gym-section';
 import { HoursSection } from '@/components/graphs/hours-section';
@@ -62,6 +63,8 @@ export default function HomeScreen() {
   const [gymOffset, setGymOffset] = useState(0);
   const [cardioView, setCardioView] = useState<GraphView>(defaultGraphView);
   const [cardioOffset, setCardioOffset] = useState(0);
+  const [bodyView, setBodyView] = useState<GraphView>(defaultGraphView);
+  const [bodyOffset, setBodyOffset] = useState(0);
 
   /*
     So the setting is *followed*, not merely read once.
@@ -86,18 +89,21 @@ export default function HomeScreen() {
     setNutritionView(defaultGraphView);
     setGymView(defaultGraphView);
     setCardioView(defaultGraphView);
+    setBodyView(defaultGraphView);
     // The position in history means nothing across a period change: "three
     // back" is three weeks or three years depending on which you just chose.
     setHoursOffset(0);
     setNutritionOffset(0);
     setGymOffset(0);
     setCardioOffset(0);
+    setBodyOffset(0);
   }
 
   const hoursData = usePeriodData(hoursView, hoursOffset);
   const nutritionData = usePeriodData(nutritionView, nutritionOffset);
   const gymData = usePeriodData(gymView, gymOffset);
   const cardioData = usePeriodData(cardioView, cardioOffset);
+  const bodyData = usePeriodData(bodyView, bodyOffset);
 
   /**
    * Which date a bar stands for.
@@ -167,6 +173,15 @@ export default function HomeScreen() {
         onStep={(direction) => setCardioOffset((current) => current + direction)}
         onNow={() => setCardioOffset(0)}
         onOpenDay={(index) => openDay(cardioData, index)}
+      />
+
+      <BodySection
+        data={bodyData}
+        view={bodyView}
+        offset={bodyOffset}
+        onView={(next) => { setBodyView(next); setBodyOffset(0); }}
+        onStep={(direction) => setBodyOffset((current) => current + direction)}
+        onNow={() => setBodyOffset(0)}
       />
 
       <SectionDivider label={words.browse} />

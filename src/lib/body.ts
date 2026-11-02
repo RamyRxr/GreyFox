@@ -70,3 +70,45 @@ export function weightMood(trend: WeightTrend): WeightMood {
   if (trend.current === null) return 'empty';
   return trend.daysSince === 0 ? 'fresh' : 'ageing';
 }
+
+/** What a weight chart's vertical axis needs. `maxValue` is the height above `offset`. */
+export interface WeightAxis {
+  offset: number;
+  stepValue: number;
+  noOfSections: number;
+  maxValue: number;
+}
+
+/** Steps a gridline may take, in kilograms. */
+const WEIGHT_STEPS = [0.5, 1, 2, 5, 10, 20];
+/** At most this many gaps between gridlines, so the labels stay readable. */
+const MAX_SECTIONS = 4;
+
+/**
+ * The scale for a weight line.
+ *
+ * Weight moves by a kilo or two over weeks, so an axis from zero would draw a
+ * flat line at the top of the chart and hide the very thing it is for. This
+ * starts just under the lightest reading and ends just over the heaviest, on
+ * round steps — half a kilo when the readings are close together — with at
+ * least a kilo of room so one reading still sits on a scale.
+ */
+export function weightAxis(values: readonly number[]): WeightAxis {
+  const lightest = values.length > 0 ? Math.min(...values) : 70;
+  const heaviest = values.length > 0 ? Math.max(...values) : 80;
+  const middle = (lightest + heaviest) / 2;
+  const low = Math.min(lightest, middle - 0.5);
+  const high = Math.max(heaviest, middle + 0.5);
+
+  for (const step of WEIGHT_STEPS) {
+    const offset = Math.floor(low / step) * step;
+    const sections = Math.max(2, Math.ceil((high - offset) / step));
+    if (sections <= MAX_SECTIONS) {
+      return { offset, stepValue: step, noOfSections: sections, maxValue: sections * step };
+    }
+  }
+  const step = WEIGHT_STEPS[WEIGHT_STEPS.length - 1];
+  const offset = Math.floor(low / step) * step;
+  const sections = Math.max(2, Math.ceil((high - offset) / step));
+  return { offset, stepValue: step, noOfSections: sections, maxValue: sections * step };
+}

@@ -98,6 +98,21 @@ export const graphs = {
     avgPace: 'avg min/km',
   },
 
+  /* --------------------------------------------------------------- body */
+  body: {
+    title: 'Body',
+    weight: 'Weight',
+    /** "81.5 kg" — the rule's figure and a point's reading. */
+    kg: (kg: number) => `${fixed(kg, 1)} kg`,
+    /** The change over the period, signed: "−1.0 kg", "+0.5 kg". */
+    change: (kg: number) => `${kg > 0 ? '+' : kg < 0 ? '−' : '±'}${fixed(Math.abs(kg), 1)} kg`,
+    nothingHere: 'No weight in this period',
+    logHint: 'Add your weight on Today, in the Body card. It counts until you add the next one.',
+    latest: 'latest',
+    overPeriod: 'change',
+    weighIns: (count: number) => word(count, 'weigh-in'),
+  },
+
   /* ---------------------------------------------------------- day details */
   day: {
     subtitle: 'Home · day',

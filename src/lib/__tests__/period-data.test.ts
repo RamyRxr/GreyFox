@@ -243,3 +243,51 @@ describe('buildPeriodData — English is what it always was', () => {
       .toEqual(['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']);
   });
 });
+
+describe('buildPeriodData — body weight', () => {
+  /*
+    Weigh-ins: 82 on 20 Sep, 81.5 on 29 Sep, 81 on 1 Oct. A weight counts
+    from its day until the next one replaces it, as on the Today body card.
+  */
+  const weighed: PeriodInputs = {
+    ...input,
+    bodyWeights: [
+      { entryDate: '2026-09-20', kg: 82 },
+      { entryDate: '2026-09-29', kg: 81.5 },
+      { entryDate: '2026-10-01', kg: 81 },
+    ],
+  };
+
+  test('each day of the week reads the weight in force, and days to come read nothing', () => {
+    const data = buildPeriodData('week', 0, weighed);
+    expect(data.body.kg).toEqual([82, 81.5, 81.5, 81, 81, null, null]);
+  });
+
+  test('the period says where it ended, how far it moved, and how often you weighed', () => {
+    const data = buildPeriodData('week', 0, weighed);
+    // 82 was in force the day before the week began; 81 at its end so far.
+    expect(data.body).toMatchObject({ latest: 81, change: -1, weighIns: 2 });
+  });
+
+  test('a year is read month by month, at each month’s end', () => {
+    const data = buildPeriodData('year', 0, weighed);
+    // Aug: nothing yet. Sep: 81.5 at the 30th. Oct: 81 so far. Nov on: to come.
+    expect(data.body.kg.slice(7)).toEqual([null, 81.5, 81, null, null]);
+  });
+
+  test('before the first weigh-in there is nothing, not zero', () => {
+    const data = buildPeriodData('month', -2, weighed);
+    expect(data.body.kg.every((kg) => kg === null)).toBe(true);
+    expect(data.body).toMatchObject({ latest: null, change: null, weighIns: 0 });
+  });
+
+  test('no change is claimed when there was no weight before the period', () => {
+    const data = buildPeriodData('month', -1, weighed);
+    expect(data.body).toMatchObject({ latest: 81.5, change: null, weighIns: 2 });
+  });
+
+  test('without a weight log, every figure is empty', () => {
+    const data = buildPeriodData('week', 0, input);
+    expect(data.body).toEqual({ kg: [null, null, null, null, null, null, null], latest: null, change: null, weighIns: 0 });
+  });
+});

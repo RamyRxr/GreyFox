@@ -2,11 +2,13 @@ import type {
   CardioSession, DateKey, GraphView, HourCategory, Meal, NutritionField, WorkoutSession,
 } from '@/types';
 
+import { addDays } from './dates';
 import { round1 } from './format';
 import {
   ENGLISH_PERIOD_WORDS, monthDates, periodDates, periodLabel, type PeriodWords,
 } from './periods';
 import { todayKey } from './streak';
+import { weightAt, type BodyWeightLog } from './volume';
 import { goalOver, type TargetHistory } from './target-history';
 
 /**
@@ -154,6 +156,19 @@ export interface PeriodData {
    * 2 km jog as heavily as a 20 km run.
    */
   cardioTotals: { km: number; activeDays: number; seconds: number; meters: number };
+  /**
+   * Body weight across the period.
+   *
+   * `kg` is, for each time bucket, the weight **in force** at its end — the
+   * latest weigh-in on or before it, the same rule as the body card on Today —
+   * so a week reads as a line rather than as the two days you stepped on the
+   * scales. A bucket still to come, or before the first weigh-in, is null:
+   * "no reading" and "0 kg" are different facts.
+   *
+   * `change` is the end of the period against the weight in force the day
+   * before it began; null when there was none to compare against.
+   */
+  body: { kg: (number | null)[]; latest: number | null; change: number | null; weighIns: number };
   /** The same totals one period earlier, for the delta chips. */
   previous: { hours: number; gymKg: number; cardioKm: number };
   /** False once `offset` reaches the current period — nothing ahead to show. */
@@ -248,6 +263,8 @@ export interface PeriodInputs {
    */
   volumeOf: (session: WorkoutSession) => number;
   sessions: CardioSession[];
+  /** Every weigh-in, oldest first. Absent means none. */
+  bodyWeights?: readonly BodyWeightLog[];
   weekStartsOn: 0 | 1;
   /** The day the periods are counted back from. Today, unless a test says. */
   today?: DateKey;
@@ -279,7 +296,7 @@ function computePeriod(period: GraphView, offset: number, input: PeriodInputs) {
   const {
     categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
     workoutHistory, volumeOf, sessions, weekStartsOn, today = todayKey(),
-    words = ENGLISH_PERIOD_WORDS,
+    words = ENGLISH_PERIOD_WORDS, bodyWeights = [],
   } = input;
 
   const dates = periodDates(period, offset, weekStartsOn, today);
@@ -439,6 +456,26 @@ function computePeriod(period: GraphView, offset: number, input: PeriodInputs) {
     meters: sum(inPeriod.map((session) => session.distanceM)),
   };
 
+  /* -------------------------------------------------------------- body */
+
+  /** The weight in force on a day, or null for a day still to come. */
+  const weightBy = (date: DateKey) => (date > today ? null : weightAt(bodyWeights, date));
+  const bodyKg = timeBuckets.map((bucket) => {
+    const last = bucket.dates[bucket.dates.length - 1];
+    // A bucket that has started but not finished is read as of today.
+    const asOf = last > today ? today : last;
+    return bucket.dates[0] > today ? null : weightBy(asOf);
+  });
+  const periodEnd = dates[dates.length - 1] > today ? today : dates[dates.length - 1];
+  const latest = dates[0] > today ? null : weightBy(periodEnd);
+  const before = weightAt(bodyWeights, addDays(dates[0], -1));
+  const body = {
+    kg: bodyKg,
+    latest,
+    change: latest !== null && before !== null ? round1(latest - before) : null,
+    weighIns: bodyWeights.filter((entry) => indexOf.has(entry.entryDate)).length,
+  };
+
   return {
     label: periodLabel(period, dates, words),
     dates,
@@ -454,6 +491,7 @@ function computePeriod(period: GraphView, offset: number, input: PeriodInputs) {
     cardioKm,
     gymTotals,
     cardioTotals,
+    body,
     /* The scalars the previous period is asked for. Taken off the per-date
        arrays rather than off the bars, so they do not change meaning when the
        bars are regrouped. */

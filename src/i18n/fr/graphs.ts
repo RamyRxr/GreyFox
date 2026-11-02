@@ -88,6 +88,18 @@ export const graphs: Strings['graphs'] = {
     avgPace: 'min/km moy.',
   },
 
+  body: {
+    title: 'Corps',
+    weight: 'Poids',
+    kg: (kg) => `${fixed(kg, 1)} kg`,
+    change: (kg) => `${kg > 0 ? '+' : kg < 0 ? '−' : '±'}${fixed(Math.abs(kg), 1)} kg`,
+    nothingHere: 'Aucun poids sur cette période',
+    logHint: "Ajoutez votre poids sur Aujourd'hui, dans la carte Corps. Il compte jusqu'au suivant.",
+    latest: 'dernier',
+    overPeriod: 'évolution',
+    weighIns: (count) => word(count, 'pesée', 'pesées'),
+  },
+
   day: {
     subtitle: 'Graphiques · jour',
     title: 'Détails du jour',

@@ -1,4 +1,4 @@
-import { weightMood, weightTrend } from '../body';
+import { weightAxis, weightMood, weightTrend } from '../body';
 import { weightAt, weightOn } from '../volume';
 
 /**
@@ -168,5 +168,48 @@ describe('weightAt — the honest reading', () => {
     // The guess stays where arithmetic needs one — it just stopped moving.
     expect(weightOn([{ entryDate: '2026-09-21', kg: 81 }], '2026-09-14')).toBe(81);
     expect(weightOn([], '2026-09-14')).toBe(0);
+  });
+});
+
+describe('weightAxis — a scale that shows a change of a kilo', () => {
+  /** Every gridline the axis would draw, as kilograms. */
+  const lines = (axis: ReturnType<typeof weightAxis>) =>
+    Array.from({ length: axis.noOfSections + 1 }, (_, index) => axis.offset + index * axis.stepValue);
+
+  test('starts near the lightest reading, not at zero', () => {
+    const axis = weightAxis([82, 81.5, 81]);
+    expect(axis.offset).toBeGreaterThan(70);
+    expect(axis.offset).toBeLessThanOrEqual(81);
+  });
+
+  test('every reading sits inside the scale', () => {
+    for (const values of [[82, 81.5, 81], [60, 95], [70], [100.4, 100.6]]) {
+      const axis = weightAxis(values);
+      const all = lines(axis);
+      expect(Math.min(...values)).toBeGreaterThanOrEqual(all[0]);
+      expect(Math.max(...values)).toBeLessThanOrEqual(all[all.length - 1]);
+    }
+  });
+
+  test('the top is offset plus the range, as the chart reads it', () => {
+    const axis = weightAxis([82, 81]);
+    expect(axis.maxValue).toBeCloseTo(axis.noOfSections * axis.stepValue);
+  });
+
+  test('gridlines land on round numbers', () => {
+    for (const value of lines(weightAxis([82.3, 80.9]))) {
+      expect(Math.round(value * 2) / 2).toBeCloseTo(value);
+    }
+  });
+
+  test('a single reading still gets a scale around it', () => {
+    const axis = weightAxis([75]);
+    expect(axis.noOfSections).toBeGreaterThanOrEqual(2);
+    expect(lines(axis)[0]).toBeLessThan(75);
+  });
+
+  test('no readings gives a plain default rather than NaN', () => {
+    const axis = weightAxis([]);
+    expect(Number.isFinite(axis.offset) && Number.isFinite(axis.maxValue)).toBe(true);
   });
 });

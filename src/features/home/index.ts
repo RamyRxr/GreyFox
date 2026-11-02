@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useBodyWeights } from '@/features/body';
 import { useCardioSessions } from '@/features/cardio';
 import { useAllGymMinutes, useSessionVolume, useWorkoutHistory } from '@/features/gym';
 import { useAllHourEntries, useHourCategories, useHourTargets } from '@/features/hours';
@@ -28,6 +29,7 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
   const gymMinutes = useAllGymMinutes();
   const workoutHistory = useWorkoutHistory();
   const sessions = useCardioSessions();
+  const bodyWeights = useBodyWeights();
   const settings = useSettings();
   const weekStartsOn = settings.startOfWeek;
   /* The headings and bar letters, in the app's language. */
@@ -39,11 +41,11 @@ export function usePeriodData(period: GraphView, offset: number): PeriodData {
   return useMemo(() => {
     const input: PeriodInputs = {
       categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
-      workoutHistory, volumeOf, sessions, weekStartsOn, words,
+      workoutHistory, volumeOf, sessions, bodyWeights, weekStartsOn, words,
     };
     return buildPeriodData(period, offset, input);
   }, [
     categories, fields, hourTargets, nutritionTargets, hourEntries, meals, gymMinutes,
-    workoutHistory, volumeOf, sessions, weekStartsOn, words, period, offset,
+    workoutHistory, volumeOf, sessions, bodyWeights, weekStartsOn, words, period, offset,
   ]);
 }
