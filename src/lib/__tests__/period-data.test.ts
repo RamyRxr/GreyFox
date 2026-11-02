@@ -52,10 +52,12 @@ const kcal: NutritionField = {
 };
 
 const workout = (date: DateKey, minutes: number, exercises: number): WorkoutSession => ({
+  id: `workout-${date}`,
   date,
   templateName: null,
   minutes,
   entries: Array.from({ length: exercises }, (_, index) => ({
+    id: `entry-${date}-${index}`,
     exerciseId: `ex${index}`,
     name: `Exercise ${index}`,
     sets: [],

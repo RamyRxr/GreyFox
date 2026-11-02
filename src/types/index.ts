@@ -494,10 +494,14 @@ export interface WorkoutEntry {
  * has to stand on its own.
  */
 export interface WorkoutSession {
+  /** The `workouts` row, so a finished session can be corrected or deleted. */
+  id: string;
   date: DateKey;
   templateName: string | null;
   minutes: number;
   entries: {
+    /** The `workout_exercises` row this exercise's sets belong to. */
+    id: string;
     exerciseId: string;
     name: string;
     sets: SessionSet[];

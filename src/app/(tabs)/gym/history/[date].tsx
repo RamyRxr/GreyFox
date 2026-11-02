@@ -1,18 +1,20 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import {
-  BarbellIcon, CaretRightIcon, FloppyDiskIcon,
+  BarbellIcon, CaretRightIcon, FloppyDiskIcon, PencilSimpleIcon,
 } from 'phosphor-react-native';
 
 import {
-  Badge, Card, DetailHero, EmptyState, Screen, ScreenHeader,
+  Badge, Button, Card, DetailHero, EmptyState, Screen, ScreenHeader,
   SectionDivider, StatRow, StatTile, StepButton,
 } from '@/components';
+import { SessionEntrySheet } from '@/components/gym/session-entry-sheet';
+import { useUndo } from '@/components/ui/undo-bar';
 import {
-  mediaSource, useExerciseThumbnails, useLoadResolver, useSessionVolume,
-  useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
+  mediaSource, useBasisResolver, useExerciseThumbnails, useLoadResolver, useSessionEdits,
+  useSessionVolume, useTemplateActions, useWorkoutHistory, useWorkoutTemplates,
 } from '@/features/gym';
 import { useStrings } from '@/i18n';
 import { countSets, groupSets } from '@/lib';
@@ -37,13 +39,23 @@ export default function WorkoutSessionScreen() {
   const thumbnails = useExerciseThumbnails();
   const templates = useWorkoutTemplates();
   const { saveTemplate } = useTemplateActions();
+  const { replaceSessionEntry, deleteSession, restoreSession } = useSessionEdits();
+  const basisOf = useBasisResolver();
+  const undo = useUndo();
+  /** The exercise whose sets are being corrected, by its `workout_exercises` id. */
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [index, setIndex] = useState(() => {
     const found = history.findIndex((session) => session.date === params.date);
     return found === -1 ? 0 : found;
   });
 
-  const session = history[index];
+  /*
+    Clamped: deleting the last session in the list would otherwise leave the
+    index pointing past the end. Deleting one in the middle shows the next
+    older one, which is what is now in its place.
+  */
+  const session = history[Math.min(index, history.length - 1)];
 
   /*
     What each set moved and what the day came to, both scored against the body
@@ -60,15 +72,18 @@ export default function WorkoutSessionScreen() {
 
   if (!session) {
     return (
-      <Screen>
-        <ScreenHeader variant="page" title={words.session.title} subtitle={words.workoutLog} />
-        <Card>
-          <EmptyState
-            title={words.session.notFound}
-            hint={words.session.notFoundHint}
-          />
-        </Card>
-      </Screen>
+      <>
+        <Screen>
+          <ScreenHeader variant="page" title={words.session.title} subtitle={words.workoutLog} />
+          <Card>
+            <EmptyState
+              title={words.session.notFound}
+              hint={words.session.notFoundHint}
+            />
+          </Card>
+        </Screen>
+        {undo.bar}
+      </>
     );
   }
 
@@ -113,22 +128,40 @@ export default function WorkoutSessionScreen() {
     });
   };
 
+  const editing = session.entries.find((entry) => entry.id === editingId) ?? null;
+
+  const confirmDelete = () => {
+    Alert.alert(words.session.deleteTitle, words.session.deleteBody, [
+      { text: t.common.cancel, style: 'cancel' },
+      {
+        text: words.session.deleteSession,
+        style: 'destructive',
+        onPress: () => {
+          const { id, date } = session;
+          deleteSession(id);
+          undo.offer(words.session.deleted(date), () => restoreSession(id));
+        },
+      },
+    ]);
+  };
+
   // history[0] is the newest, so "newer" means a lower index.
   const hasNewer = index > 0;
   const hasOlder = index < history.length - 1;
 
   return (
+    <>
     <Screen>
       {/*
         The header says what kind of screen this is; the session names itself
         in the body. See `DetailHero`.
 
-        The control is "save as template", which is the only verb a *finished*
-        session has. Nothing here can be edited — it is a record of what
-        happened — but a session worth reading back is usually one worth
-        repeating, and this is the moment you know that. It is disabled once
-        a template of the same shape exists, rather than silently making a
-        second copy of it.
+        The control is "save as template": a session worth reading back is
+        usually one worth repeating, and this is the moment you know that. It
+        is disabled once a template of the same shape exists, rather than
+        silently making a second copy of it. Correcting the session — a
+        weight typed wrong, a session logged twice — is on each exercise's
+        pencil and on Delete at the bottom.
       */}
       <ScreenHeader
         variant="page"
@@ -257,23 +290,50 @@ export default function WorkoutSessionScreen() {
               </View>
 
               {/* On the right, where the way onward lives on every other row. */}
-              <Pressable
-                style={styles.open}
-                onPress={() => router.push(`/gym/exercise/${entry.exerciseId}`)}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={words.seeDetailsFor(entry.name)}
-              >
-                <Text style={styles.openLabel}>{words.details}</Text>
-                <CaretRightIcon size={13} color={colors.accent} />
-              </Pressable>
+              <View style={styles.rowActions}>
+                <Pressable
+                  style={styles.open}
+                  onPress={() => router.push(`/gym/exercise/${entry.exerciseId}`)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={words.seeDetailsFor(entry.name)}
+                >
+                  <Text style={styles.openLabel}>{words.details}</Text>
+                  <CaretRightIcon size={13} color={colors.accent} />
+                </Pressable>
+                <Pressable
+                  style={styles.edit}
+                  onPress={() => setEditingId(entry.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={words.session.editSets(entry.name)}
+                >
+                  <PencilSimpleIcon size={13} color={colors.textSecondary} />
+                  <Text style={styles.editLabel}>{words.session.edit}</Text>
+                </Pressable>
+              </View>
             </View>
           </Card>
         );
       })}
 
       <Text style={styles.hint}>{words.session.stepHint}</Text>
+
+      <Button variant="danger" label={words.session.deleteSession} onPress={confirmDelete} />
+
+      <SessionEntrySheet
+        key={editing?.id ?? 'none'}
+        entry={editing}
+        basis={editing ? basisOf(editing.exerciseId) : 'weight_reps'}
+        onClose={() => setEditingId(null)}
+        onSave={(sets, note) => {
+          if (editing) replaceSessionEntry(editing.id, sets, note);
+          setEditingId(null);
+        }}
+      />
     </Screen>
+    {undo.bar}
+    </>
   );
 }
 
@@ -363,6 +423,18 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.accentMuted,
   },
   openLabel: { ...typography.label, color: t.colors.accent },
+  rowActions: { gap: t.spacing.xs, alignItems: 'stretch' },
+  edit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 9,
+    borderRadius: t.radius.sm,
+    backgroundColor: t.colors.inset,
+  },
+  editLabel: { ...typography.label, color: t.colors.textSecondary },
   hint: {
     ...typography.caption,
     color: t.colors.textFaint,

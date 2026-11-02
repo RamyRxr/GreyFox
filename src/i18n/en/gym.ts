@@ -158,6 +158,19 @@ export const gym = {
     /** When a session left open past its day cannot be saved. */
     bankFailedTitle: 'An earlier workout could not be saved',
     bankFailedBody: (detail: string) => `It is still open in today's workout. ${detail}`.trim(),
+    /* Correcting a finished session. */
+    edit: 'Edit',
+    editSets: (exercise: string) => `Edit the sets of ${exercise}`,
+    editTitle: 'Edit sets',
+    noteLabel: 'Note',
+    noSetsLeft: 'No sets left — saving takes this exercise out of the session.',
+    removeExercise: 'Remove from this session',
+    removeTitle: (exercise: string) => `Remove ${exercise}?`,
+    removeBody: 'Its sets are taken out of this session, its records and the graphs.',
+    deleteSession: 'Delete this session',
+    deleteTitle: 'Delete this session?',
+    deleteBody: 'Every exercise and set in it is removed from your history, records and graphs.',
+    deleted: (date: string) => `Session of ${date} deleted`,
   },
 
   /* ------------------------------------------------- one exercise's page */

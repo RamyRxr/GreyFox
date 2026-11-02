@@ -33,6 +33,7 @@ export {
 export { mediaSource } from './media-source';
 
 export { useWorkoutTemplates, useTemplateActions } from './templates';
+export { useSessionEdits } from './session-edits';
 
 export {
   settleWorkoutDay, useGymActions, useWorkout, useWorkoutDayRollover, useWorkoutEntry,

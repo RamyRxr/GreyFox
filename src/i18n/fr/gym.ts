@@ -137,6 +137,18 @@ export const gym: Strings['gym'] = {
     stepHint: 'Utilisez les flèches ci-dessus pour parcourir vos séances précédentes.',
     bankFailedTitle: "Une séance précédente n'a pas pu être enregistrée",
     bankFailedBody: (detail) => `Elle est toujours ouverte dans la séance du jour. ${detail}`.trim(),
+    edit: 'Modifier',
+    editSets: (exercise) => `Modifier les séries de ${exercise}`,
+    editTitle: 'Modifier les séries',
+    noteLabel: 'Note',
+    noSetsLeft: 'Plus aucune série : enregistrer retire cet exercice de la séance.',
+    removeExercise: 'Retirer de cette séance',
+    removeTitle: (exercise) => `Retirer ${exercise} ?`,
+    removeBody: 'Ses séries sont retirées de cette séance, de vos records et des graphiques.',
+    deleteSession: 'Supprimer cette séance',
+    deleteTitle: 'Supprimer cette séance ?',
+    deleteBody: 'Chaque exercice et chaque série sont retirés de votre historique, de vos records et des graphiques.',
+    deleted: (date) => `Séance du ${date} supprimée`,
   },
 
   detail: {
