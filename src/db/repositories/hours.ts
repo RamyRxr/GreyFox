@@ -142,6 +142,37 @@ export function setHourEntry(categoryId: string, date: DateKey, hours: number | 
   }
 }
 
+/* ------------------------------------------------------------- stopwatch */
+
+/** Starts a category's stopwatch at `startedAt`. See `lib/hour-timer.ts`. */
+export function startHourTimer(categoryId: string, startedAt: string): void {
+  db.update(hourCategories)
+    .set({ timerStartedAt: startedAt, updatedAt: stamp() })
+    .where(eq(hourCategories.id, categoryId))
+    .run();
+}
+
+/**
+ * Stops a category's stopwatch: each day's new total written, and the start
+ * cleared, together — so a stopwatch is never both logged and still running.
+ * `writes` is `stopwatchWrites`' decision; a day it found no room in is
+ * left alone.
+ */
+export function stopHourTimer(
+  categoryId: string,
+  writes: readonly { date: DateKey; hours: number; added: number }[],
+): void {
+  db.transaction(() => {
+    for (const write of writes) {
+      if (write.added > 0) setHourEntry(categoryId, write.date, write.hours);
+    }
+    db.update(hourCategories)
+      .set({ timerStartedAt: null, updatedAt: stamp() })
+      .where(eq(hourCategories.id, categoryId))
+      .run();
+  });
+}
+
 /**
  * A new category, and its first goal if it was given one.
  *

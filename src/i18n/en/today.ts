@@ -120,6 +120,18 @@ export const today = {
     progressTitle: 'Your progress in each category',
     progressEmpty: 'Add a category with a daily target and its progress shows here.',
     unaccounted: (hours: number) => `${hours.toFixed(1)} h unaccounted`,
+    /** The stopwatch under the grid. */
+    timer: {
+      title: 'Stopwatch',
+      hint: 'Start one when you begin. Stopping logs the time on the days it ran.',
+      start: (name: string) => `Start the stopwatch for ${name}`,
+      running: (name: string) => `${name} running`,
+      stop: 'Stop',
+      stopLabel: (name: string) => `Stop ${name} and log the time`,
+      lostTitle: 'Not all of it fitted',
+      lostBody: (hours: number) =>
+        `${hours.toFixed(2)} h did not fit in the day's 24 hours and were not logged.`,
+    },
     freeToAim: (free: number, day: number) => `${free.toFixed(1)} h of ${day} still free to aim at`,
     addCategory: 'Add category',
     /** `hours` and `total` are already rounded to a tenth. */

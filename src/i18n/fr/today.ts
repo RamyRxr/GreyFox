@@ -117,6 +117,17 @@ export const today: Strings['today'] = {
     progressTitle: 'Vos progrès par catégorie',
     progressEmpty: "Ajoutez une catégorie avec un objectif quotidien et sa progression s'affichera ici.",
     unaccounted: (hours) => `${tenth(hours)} h non attribuées`,
+    timer: {
+      title: 'Chronomètre',
+      hint: "Lancez-le en commençant. L'arrêter note le temps sur les jours où il a tourné.",
+      start: (name) => `Lancer le chronomètre pour ${name}`,
+      running: (name) => `${name} en cours`,
+      stop: 'Arrêter',
+      stopLabel: (name) => `Arrêter ${name} et noter le temps`,
+      lostTitle: "Tout n'a pas pu être noté",
+      lostBody: (hours) =>
+        `${hours.toFixed(2).replace('.', ',')} h ne tenaient pas dans les 24 heures de la journée et n'ont pas été notées.`,
+    },
     freeToAim: (free, day) => `${tenth(free)} h sur ${day} encore libres pour vos objectifs`,
     addCategory: 'Nouvelle catégorie',
     refused: (name, hours, total, day) =>

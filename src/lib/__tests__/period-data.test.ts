@@ -37,6 +37,7 @@ const category = (id: string, sortOrder: number): HourCategory => ({
   showTargetOnGraph: false,
   sortOrder,
   archivedAt: null,
+  timerStartedAt: null,
 });
 
 const kcal: NutritionField = {

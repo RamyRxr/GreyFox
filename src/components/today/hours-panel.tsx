@@ -7,10 +7,11 @@ import { StackedBar } from '../charts/stacked-bar';
 import { PanelCard } from '../layout/panel-card';
 import { PanelDivider, SectionDivider } from '../layout/section-divider';
 import { AddCell, Grid, GridCell } from './grid-cell';
+import { HourTimerStrip } from './hour-timer-strip';
 import { targetToText } from './panel-goals';
 import type { HoursPanelState, RefusedHours } from './use-hours-panel';
 import { useStrings } from '@/i18n';
-import { HOURS_IN_DAY, parseNumber, round1 } from '@/lib';
+import { HOURS_IN_DAY, parseNumber, round1, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { DateKey } from '@/types';
 
@@ -172,6 +173,8 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
           ))}
           {hoursEdit.editing ? <AddCell label={words.addCategory} onPress={onAddCategory} /> : null}
         </Grid>
+
+        {hoursEdit.editing ? null : <HourTimerStrip categories={categories} isToday={date === todayKey()} />}
       </PanelCard>
     </>
   );

@@ -1,0 +1,1 @@
+ALTER TABLE `hour_categories` ADD `timer_started_at` text;

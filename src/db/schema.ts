@@ -175,6 +175,16 @@ export const hourCategories = sqliteTable('hour_categories', {
   showTargetOnGraph: integer('show_target_on_graph', { mode: 'boolean' }).notNull(),
   sortOrder: integer('sort_order').notNull(),
   archivedAt: text('archived_at'),
+  /**
+   * When this category's stopwatch was started, or null when it is not
+   * running. Added in `0017`.
+   *
+   * In the database rather than in memory because a stopwatch is left
+   * running for hours, and the phone is free to kill the app in that time:
+   * the start has to be there when it comes back. Stopping writes the time
+   * into `hour_entries` and clears this.
+   */
+  timerStartedAt: text('timer_started_at'),
 });
 
 export const hourEntries = sqliteTable('hour_entries', {

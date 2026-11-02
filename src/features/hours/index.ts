@@ -7,6 +7,7 @@ import { useStrings } from '@/i18n';
 import { withBuiltInNames } from '@/i18n/built-in';
 import { groupTargetChanges, todayKey, type TargetHistory } from '@/lib';
 import type { DateKey, HourCategory } from '@/types';
+import { stopHourTimerOf } from './timer';
 
 export type { HoursSnapshot } from '@/db/repositories/hours';
 
@@ -151,8 +152,16 @@ export function useRestoreAllHourCategories() {
   return guard(hours.restoreAllHourCategories);
 }
 
+/**
+ * Archives a category — stopping its stopwatch first, if it is running.
+ * An archived category leaves Today, so a stopwatch left on it would run on
+ * where nothing shows it; its time is logged instead.
+ */
 export function useArchiveHourCategory() {
-  return guard(hours.archiveHourCategory);
+  return guard((id: string) => {
+    stopHourTimerOf(id);
+    hours.archiveHourCategory(id);
+  });
 }
 
 export function useRestoreHourCategory() {
@@ -167,3 +176,5 @@ export function useReadHoursSnapshot() {
 export function useRestoreHoursSnapshot() {
   return guard(hours.restoreHoursSnapshot);
 }
+
+export { useHourTimer } from './timer';
