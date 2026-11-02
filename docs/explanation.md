@@ -104,7 +104,7 @@ in a focus matrix), **pins** (things held at the top of their list), and
 | Sharing | **expo-sharing** | Hands a backup file to the share sheet. |
 | Updates | **expo-updates** (EAS Update) | JavaScript fixes reach an installed APK at its next launch, only if its native side matches. |
 | Languages | **`src/i18n`** + **expo-localization** | English and French. Typed dictionaries — French must have every key English has, or the app does not compile — read through `useStrings()`; `expo-localization` tells the app the phone's language when the setting is "System". |
-| Testing | **Jest**, `jest-expo` preset | 61 suites over the pure logic, the migrations, the languages and the config. |
+| Testing | **Jest**, `jest-expo` preset | 67 suites over the pure logic, the migrations, the languages and the config. |
 | Builds | **EAS Build** | The APK (and later the IPA) in the cloud — no Mac. |
 
 ### What is not used, and deliberately so
@@ -634,12 +634,14 @@ as a parameter so the next one is caught by a test. Others of the same kind:
 npm test
 ```
 
-**61 suites, 913 tests**, run by Jest with the `jest-expo` preset:
+**67 suites, 987 tests**, run by Jest with the `jest-expo` preset:
 
 - **`src/lib/__tests__/`** — every pure module: dates, periods, streaks, units,
   targets and goal history, volume and sets, records, meals, search, the GPS
   filters, the recording clock, calories, alerts, the starting library's
-  import plan, muscles, what "Delete all data" deletes.
+  import plan, muscles, what "Delete all data" deletes, the rest clock, the
+  hours stopwatch (split at midnight, capped at 24 hours), sessions typed in
+  by hand and corrected, and the CSV export.
 - **`src/db/__tests__/`** — the whole migration chain replayed into a real
   SQLite database (Node's `node:sqlite`), and every migration since `0007`
   tested on its own against data shaped like a phone that has not upgraded;

@@ -28,7 +28,7 @@ Up to date as of 2026-10-14.
 | `workout` | `/today/workout` | The live gym session: its exercises in order, each one's progress, the session clock, Finish. Empty, it offers a template or a pick of exercises. A session belongs to the day it started: once that day is over it is saved on that day (or cleared, if nothing was logged), so each day starts empty. |
 | `set-logger` | `/today/workout/[exerciseId]` | One exercise, between sets: what you did last time, the sets so far (a set can hold drop parts), the rest timer, a note — then the exercise's photos and videos, its target muscles and its links, and a row into the exercise page. |
 | `today-exercise` | `/today/exercise/[id]` | An exercise's page, reached from the set logger — the same page the Gym tab shows, in this tab's stack so Back returns to the session. |
-| `today-cardio` | `/today/cardio` | Today's cardio: what is done, a run in progress, and the one way to start one. |
+| `today-cardio` | `/today/cardio` | Today's cardio: what is done, a run in progress, the way to start one, and **Add a session by hand** for what the phone did not record. |
 
 ## Gym — the library and the record
 
@@ -38,7 +38,7 @@ Up to date as of 2026-10-14.
 | `exercise-list` | `/gym/group/[groupId]` | One group's exercises, pinned ones first, each with its heaviest load and best set. Edit mode pins, renames and archives. |
 | `exercise-detail` | `/gym/exercise/[id]` | One exercise: times done, best load, average reps, every set by day, **Muscles worked**, photos and videos, links, how to do it, history. |
 | `gym-history` | `/gym/history` | Every finished session, newest first. |
-| `gym-session` | `/gym/history/[date]` | One finished session, with the ones either side a tap away. |
+| `gym-session` | `/gym/history/[date]` | One finished session, with the ones either side a tap away. Each exercise can be **edited** (`SessionEntrySheet`), and the session **deleted**, with Undo. |
 
 ## Cardio — the week and the record
 
@@ -55,7 +55,7 @@ The tab was called Home until 2026-09-21, which is why its route is still
 
 | Name | Route | What it is |
 |---|---|---|
-| `graphs` | `/home` | **One page** for every domain's trends — hours, nutrition, gym, cardio — split by labelled rules. Each section keeps its own period (day, week, month, year): March's training says nothing about wanting to see March's sleep. |
+| `graphs` | `/home` | **One page** for every domain's trends — hours, nutrition, gym, cardio, body weight — split by labelled rules. Each section keeps its own period (day, week, month, year): March's training says nothing about wanting to see March's sleep. |
 | `day-details` | `/home/day/[date]` | One day across all four domains. Reached by tapping a chart point. |
 
 ## Settings
@@ -64,7 +64,7 @@ The tab was called Home until 2026-09-21, which is why its route is still
 |---|---|---|
 | `settings` | `/settings` | The hub: version, streak and last backup, then the app's screens and one per domain. |
 | `settings-general` | `/settings/general` | Theme (dark, light, system), language, week start, default graph view, the daily log reminder. |
-| `settings-backup` | `/settings/backup` | Export, import, and **Delete all data**. |
+| `settings-backup` | `/settings/backup` | Export, import, the **Spreadsheet** section (hours, nutrition, workouts, cardio or body weight as a CSV file), and **Delete all data**. |
 | `settings-about` | `/settings/about` | Version, credits — the exercise data's required credit, the food values, the maps — and the not-medical-advice line. |
 | `settings-privacy` | `/settings/privacy` | The privacy policy, drawn from `docs/privacy-policy.md` itself (`privacy-policy.fr.md` in French). |
 | `settings-licences` | `/settings/licences` | Every open-source package the app ships with, and its licence. |
@@ -87,7 +87,8 @@ Opened over a screen rather than navigated to. Each is a component in
 | Cardio | `StartWindow` | Pick an activity, then a target — calories, distance, duration or none — then Start. |
 | | `LiveWindow` | The run being recorded: the route on a map, distance, duration, speed, calories, Pause / Resume / Finish. Its × closes the window, not the run. |
 | | `SummaryWindow` | A finished session at a glance. |
-| | `DetailsWindow` | One session in full: the route, the figures, and three charts — speed, time per km, and calories. |
+| | `DetailsWindow` | One session in full: the route, the figures, and three charts — speed, time per km, and calories. **Edit** and **Delete** in its header. |
+| | `SessionFormWindow` | A session **typed in by hand** (from `today-cardio`) or a finished one **corrected** (from `DetailsWindow`): activity, day, start time, moving time, distance, and the calories it will store. |
 | | `ActivityWindow` | One activity's history, with a carousel of routes. |
 | | `SessionsWindow` | A list of sessions: all of them, one activity's, or one day's from the week strip. |
 | Gym | `ExerciseFormSheet` | Create or edit an exercise. |
@@ -96,6 +97,7 @@ Opened over a screen rather than navigated to. Each is a component in
 | | `WorkoutBuilderHost` | Every way into today's workout: pick exercises, start from a template, make a new exercise. |
 | | `GroupExercisesWindow` | One group's exercises, from Gym settings. |
 | | `SessionDetailSheet` | One day of one exercise, set by set, from its history. |
+| | `SessionEntrySheet` | Correct one exercise of a finished session, from `gym-session`: its sets in the live logger's set cards, its note, or remove it from the session. |
 | Food | `MealsSheet` | The day's meals, from Today's nutrition. |
 | | `MealEntrySheet`, `MealDetailSheet`, `MealFormSheet` | Log a meal, read one, build a saved meal. |
 | | `FoodEntrySheet`, `FoodDetailSheet`, `FoodFormSheet` | Add a food to a meal at a weight, read a food per 100 g, create or edit one. |

@@ -219,8 +219,9 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0014_starting_library.sql` | Adds `settings.library_version` (0), which says which starting library a phone has been given. 0 on every existing phone, so each is given the library once on its next launch. |
 | `0015_exercise_muscles.sql` | Adds `exercises.primary_muscles` and `exercises.secondary_muscles`, the muscles each exercise works, for the "Muscles worked" map. Empty on every existing exercise until the starting library fills them in. |
 | `0016_language_codes.sql` | The language setting stores `en`, `fr` or `system` (follow the phone). The seed's `English` — never a choice, the control did nothing — becomes `system`; `Français` becomes `fr`. |
+| `0017_hour_timer.sql` | Adds `hour_categories.timer_started_at`, the start of a category's stopwatch (null when not running), so a stopwatch survives the app being killed. A plain `ADD COLUMN`: the table is not rebuilt, so the `0012` name triggers stay. |
 | `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
-| `meta/0000_snapshot.json` … `0015_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
+| `meta/0000_snapshot.json` … `0017_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
 | `migrations.js` | Imports every `.sql` file and the journal into one object. `src/app/_layout.tsx` hands it to `useMigrations`, which applies them on the phone. Written by `drizzle-kit`, never by hand. |
 
 **How you make a new one:** edit `src/db/schema.ts`, then run
@@ -300,7 +301,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | `today/workout/index.tsx` | The live gym session: the exercises added so far, their progress, the session clock, and Finish. |
 | `today/workout/[exerciseId].tsx` | The **set logger** — the screen you hold between sets. Shows the two records to beat, a card per set (reps × weight, drops), the rest timer, a note, then the exercise's photos and videos, its target muscles (the library's muscle pictures, or the body map) and its links, and a way to the exercise's full page. |
 | `today/exercise/[id].tsx` | The full exercise page, opened from the set logger. It shows the same `ExerciseDetailPage` as the Gym tab, but in Today's stack, so Back returns to your sets instead of dropping you on the Gym tab. |
-| `today/cardio.tsx` | Today's cardio: sessions done today, a session in progress, and the single Start button that opens the pick-activity-then-target window. |
+| `today/cardio.tsx` | Today's cardio: sessions done today, a session in progress, the Start button that opens the pick-activity-then-target window, and **Add a session by hand** for what the phone did not record. |
 
 ### Gym tab
 
@@ -310,13 +311,13 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | `gym/group/[groupId].tsx` | Every exercise in one muscle group as library cards, split into Pinned and All exercises, with add, edit, pin and delete-group. |
 | `gym/exercise/[id]/index.tsx` | One exercise's full page (`ExerciseDetailPage`): media, description, history, best sets. |
 | `gym/history/index.tsx` | Every finished session, newest first, with totals — "what have I actually been training". |
-| `gym/history/[date].tsx` | One finished session in detail, with arrows that jump to the previous/next **session** (not the previous calendar day, which is usually a rest day). |
+| `gym/history/[date].tsx` | One finished session in detail, with arrows that jump to the previous/next **session** (not the previous calendar day, which is usually a rest day). Each exercise has **Edit** (its sets, in `session-entry-sheet.tsx`), and the session can be deleted, with Undo. |
 
 ### Graphs tab (the folder is still called `home`)
 
 | File | What it does and why |
 |---|---|
-| `home/index.tsx` | Read-only trends: Hours, Nutrition, Gym and Cardio, each with its own Day/Week/Month/Year switch and its own position in history. Only holds the four period cursors; each section is a component in `components/graphs/`. The folder is `home` because the tab was called Home until 2026-09-21 and renaming the route would break links. |
+| `home/index.tsx` | Read-only trends: Hours, Nutrition, Gym, Cardio and Body, each with its own Day/Week/Month/Year switch and its own position in history. Only holds the five period cursors; each section is a component in `components/graphs/`. The folder is `home` because the tab was called Home until 2026-09-21 and renaming the route would break links. |
 | `home/day/[date].tsx` | **Day details**: everything logged on one day across all four domains, opened by tapping a bar or from "Day details". |
 
 ### Cardio tab
@@ -336,7 +337,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | `settings/privacy.tsx` | The privacy policy, drawn from `docs/privacy-policy.md` itself, or `privacy-policy.fr.md` in French, rather than a copy inside the code. |
 | `settings/licences.tsx` | Every open-source package GreyFox ships with and its licence, a screen at a time; a package's full text opens under it on a tap. |
 | `settings/general.tsx` | Theme (dark/light/system), week start, default graph period, language, and the **daily log reminder**: a switch that asks for notification permission when it is turned on, and a time stepper in quarter hours that appears while it is on. |
-| `settings/backup.tsx` | Export and import a backup, when the last one was made, and **Delete all data** — confirmed with what goes and when the last export was, offered an export first, and refused while a cardio session records. |
+| `settings/backup.tsx` | Export and import a backup, when the last one was made, the **Spreadsheet** section (each area as a CSV file), and **Delete all data** — confirmed with what goes and when the last export was, offered an export first, and refused while a cardio session records. |
 | `settings/home.tsx` | **Hours categories** (the name is left over from when hours lived on Home): add, rename, recolour, set goals, archive and restore. Goals must fit in 24 hours; archiving keeps every past chart intact. |
 | `settings/nutrition.tsx` | Nutrition **fields** (Kcal, Protein…): add, edit, set goals, archive. |
 | `settings/foods-meals.tsx` | The food library and saved recipes: add, edit, pin, delete with undo. |
@@ -445,11 +446,12 @@ app they are in.
 
 | File | What it is and why it exists |
 |---|---|
-| `graph-parts.tsx` | What the four sections share: the maximum number of lines per chart (8), axis labels, chart headings, the settings button, legend swatches, and the bar-chart styles. |
+| `graph-parts.tsx` | What the five sections share: the maximum number of lines per chart (8), axis labels, chart headings, the settings button, legend swatches, and the bar-chart styles. |
 | `hours-section.tsx` | Hours per day/week/month/year: the trend chart per category with dashed goals, and the totals card. |
 | `nutrition-section.tsx` | Nutrition, one chart **per unit** (kcal and grams on one axis would flatten the grams), plus totals. |
 | `gym-section.tsx` | Minutes at the gym and exercises done, as bar charts, plus time, sessions and volume. Tap a bar to open that day. |
 | `cardio-section.tsx` | Distance per day or month as a bar chart, plus total km, active days and average pace. |
+| `body-section.tsx` | Body weight: a line of the weight in force at each bar's end (days to come draw nothing), on a scale that starts just under the lightest reading so a kilo's change is visible, plus the latest weight, the change over the period and the number of weigh-ins. |
 
 ### `today/` — pieces of the Today screen
 
@@ -465,6 +467,7 @@ app they are in.
 | `grid-styles.ts` | The stylesheet the grid, its cells and the goal editor share, so a cell keeps its exact shape when edit mode opens. |
 | `use-hours-panel.ts` | The hook that runs the Hours panel: the day's values, goals, the 24-hour budget check for goals *and* for logged hours (a value that would take the day past 24 is refused and explained under the day bar), edit mode and undo. Lifted out of `today/index.tsx`, which was too large. |
 | `use-nutrition-panel.ts` | The same for the Nutrition panel. |
+| `hour-timer-strip.tsx` | The hours **stopwatch**, under the Hours grid: a play chip per category on today's page, and while one runs, a bar with its clock and Stop that shows on any day. Says so when part of a run did not fit in a day's 24 hours. |
 | `body-weight-card.tsx` | Your weight for the day (and height), with the trend since the last weigh-in. Weight is on Today because bodyweight exercises need it to count volume. |
 | `category-picker.tsx` | "Which muscle group?" — asked before a new exercise is created, with a way to add a new group. |
 | `celebration.tsx` | The personal-record moment: a burst and a gold pulse when you beat your best weight. Closes itself. |
@@ -513,6 +516,7 @@ app they are in.
 | `set-card.tsx` | In the set logger: one set as a card — reps and load boxes, drop sets, repeat last numbers, remove. |
 | `mark-panel.tsx` | The two record panels at the top of the set logger ("what to beat"). |
 | `session-detail-sheet.tsx` | One day of one exercise, set by set, with a bar behind each set showing its size. |
+| `session-entry-sheet.tsx` | **Correcting a finished session**: one exercise's sets in the same set cards as the live logger, its note, and "Remove from this session". Saves through `toWorkoutSets`, so a drop set stays a drop set. |
 | `finished-session-card.tsx` | A workout that is already done, shown on its day. |
 | `rest-timer-ring.tsx` | The rest timer with a ring that drains; start, pause and stop. Starts only when you ask — rest begins when the bar is racked, not when a number is typed. |
 | `rest-timer-chip.tsx` | A small floating countdown that follows you across screens while rest runs. |
@@ -536,7 +540,8 @@ app they are in.
 | `live-window.tsx` | **The recording window**: the clock, the live map, distance/speed/calories, pause/resume/finish, and a banner for each run alert. Closing it does not stop the run. |
 | `in-progress-card.tsx` | The card on Today's cardio page for a session that is still running. |
 | `summary-window.tsx` | What Finish opens: the day, the target against what was done, and the four figures. |
-| `details-window.tsx` | One finished session: figures, route map, and three charts. |
+| `details-window.tsx` | One finished session: figures, route map, and three charts — with Edit and Delete in its header. Keyed on the session's `updatedAt` by `cardio-windows.tsx`, so it comes back fresh after a correction. |
+| `session-form-window.tsx` | **A session typed in by hand, or a finished one corrected**: activity, day, start time, moving time, distance, and the calories it will store, worked out live. The typing is read by `lib/cardio-manual.ts`. |
 | `session-charts.tsx` | Those three charts: speed per minute, calories building up, and km splits. |
 | `chart-kit.tsx` | Shared bits for those charts: axis scaling, tooltip, styles. |
 | `session-figures.tsx` | The figures for a session (distance, time, speed, calories), with the target if there was one. |
@@ -552,7 +557,7 @@ app they are in.
 | `activity-chart.tsx` | That window's distance chart (week, month or year), built from the Graphs chart's parts. |
 | `record-cards.tsx` | The activity's records in a 2×2 grid — longest distance, longest duration, fastest (by average speed, never a noisy GPS peak) and overall average speed. Tapping one of the first three opens the session that holds it. |
 | `sessions-window.tsx` | "All sessions" for an activity or for everything. |
-| `cardio-windows.tsx` | Draws whichever cardio windows are open, from the window stack. |
+| `cardio-windows.tsx` | Draws whichever cardio windows are open, from the window stack — including the session form and the delete confirmation. |
 | `window-stack.ts` | A hook that keeps the stack of open cardio windows (activity → session → …) and closes them when you leave the tab. |
 | `cardio-type-form.tsx` | The fields of an activity (name, kind, weekly goals), used by the add and edit routes. |
 
@@ -582,8 +587,10 @@ components that show the data.
 | `nutrition/foods-provider.tsx` | Reads the food library **once** for the whole app; every `useFoods` reads that one copy. It used to be read separately in about eighteen places at launch, which with a thousand foods held Today's figures up by over a second. Mounted in `app/_layout.tsx`. |
 | `settings/licences-data.ts` | The open-source licences, **generated** by `scripts/make-licences.mjs`. Never edited by hand. |
 | `settings/erase.ts` | "Delete all data" end to end: clears the image loader's photo cache and the map's tile cache (a rough record of where the runs were), deletes the database and every photo and clip, and restarts the app as a fresh install. |
+| `settings/csv-export.ts` | **The spreadsheet export**: builds each area's CSV with `lib/csv.ts` in the app's language (commas in English, semicolons and decimal commas in French), writes it to the cache folder and opens the share sheet; `count` says how many rows each area holds. |
 | `settings/reminder.ts` | The daily reminder as the phone schedules it: its own notification channel, the permission request, one repeating notification under one identifier (so a new time replaces the old), and `syncReminder`, run at launch by `useReminderSync` so the phone's schedule always matches the settings row — after a restored backup, say. Inside Expo Go nothing is scheduled and switching it on answers `unavailable`. |
 | `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
+| `hours/timer.ts` | **The hours stopwatch**: `useHourTimer` starts one (stopping and logging whatever was running — one at a time) and stops it, reading the clock and what is already logged and letting `lib/hour-timer.ts` decide what fits; resolves how much did not. `stopHourTimerOf` is what archiving a category calls first. |
 | `days/index.ts` | `useLoggedDates` — the **one** definition of "a day that counts" (any hours, meal or cardio), used by both the streak and every day circle so they can never disagree — `useWeek`, a week's seven days with their state (done, today-empty, missed, future), and `dayState`, the rule behind those states, which the Cardio tab's strip uses too with "has a session" in place of "has anything". |
 | `home/index.ts` | `usePeriodData(period, offset)` — reads what the Graphs tab needs from the database and hands it to `buildPeriodData` in `lib/period-data.ts`, which does the arithmetic. The Graphs screen only draws. |
 | `body/index.ts` | Body weights: every weigh-in, the weight in force on a date, a resolver used by gym volume maths, the trend since the last weigh-in, and setting a day's weight. |
@@ -591,6 +598,8 @@ components that show the data.
 | `pins/index.ts` | Pinned favourites (exercises, foods, recipes, templates): toggle a pin, the pinned ids, and helpers that sort pinned items first. |
 | `editing/index.ts` | `useEditSession` — makes an edit mode undoable. The app saves on every keystroke (so nothing is lost to a forgotten Save); this takes a snapshot when editing opens and can put it back. Used by the Today panels' undo. |
 | `native/restart.ts` | `restartApp` — starts the app's JavaScript again after a restore or a deletion, through `expo-updates` in an installed app and the developer reload in a development build. `expo-updates` is loaded only at that moment, so a build without it cannot fail to start. |
+| `native/haptics.ts` | The two haptic moments: a short tick when a set is logged and a stronger buzz when a rest ends. `expo-haptics` is native, so on an APK built before it each call fails quietly instead of crashing. |
+| `native/notification-gate.ts` | **The one notification handler**: shows and sounds whatever arrives while the app is open, unless the feature that scheduled it says it is no longer due. Each kind of alert registers its own check by identifier (the cardio duration target, the rest timer). |
 | `native/index.ts` | **The two native modules Expo Go does not have** — MapLibre and `expo-notifications` — loaded with `require` only outside Expo Go, plus `IN_EXPO_GO`. Importing either inside Expo Go throws while the file loads, which stopped the whole app from starting; with this, Expo Go (the only way onto an iPhone without a Mac or a paid Apple account) runs everything except the route map, the notifications and background recording, and those screens say so. |
 | `media/index.ts` | `pickFromLibrary` — opens the phone's photo library for a food photo or an exercise's photos and clips. The permission request and the "could not open your library" alert are written once here; the picker hands back a temporary file, which the caller then copies in (`db/media-files.ts`). |
 
@@ -603,6 +612,8 @@ components that show the data.
 | `library-source.ts`, `library-source.android.ts` | Where a starting-library picture is read from. Metro picks the `.android.ts` file on Android: `file:///android_asset/library/<key>.webp`, inside the APK. Elsewhere the `require`d image. Split so the 1,165 `require`s never reach an Android bundle — every `require`d image is an asset of every EAS update, and an update may carry at most 1,000. |
 | `media-source.ts` | What an image shows for one of an exercise's pictures: a file someone added, or a starting-library picture built into the app (`library:<key>`). Passes a library picture as its bare address so `expo-image` decodes it at the size of its box — a 512 px picture in a 40 px thumbnail, not 1 MB of pixels per card. |
 | `templates.ts` | Workout templates and their actions: save one from the form, delete/restore, add/remove one exercise. |
+| `session-edits.ts` | `useSessionEdits` — correcting a **finished** session: replace one exercise's sets, delete the whole session, and restore it (Undo). |
+| `rest-alert.ts` | `useRestAlert`, mounted at the root: schedules a notification for the moment the rest ends, on its own "Rest timer" channel, so the phone rings with the screen locked; pause, stop and restart cancel it, a rest that runs out leaves it to ring. Asks for permission the first time a rest starts. |
 | `session.ts` | The workout **in progress**. `settleWorkoutDay` saves or clears a session whose day is over (run at launch, on returning to the app and on opening the workout; see `lib/workout-day.ts`), and Finish records a session on its own day. `useWorkout`, `useWorkoutEntry(exerciseId)` and `useGymActions` — start from a template, add/remove exercises, change sets and notes, mark an exercise done, start/pause/resume the clock, cancel, finish (plus the exercise-library writes). The session lives in memory (`stores/workout.ts`) until Finish writes it to the database. |
 | `entry.ts` | Helpers for one exercise in the session: turn typed drafts into real sets (`toWorkoutSets`), empty set/part factories, "is this exercise done", and a one-line summary. |
 | `history.ts` | Finished workouts: every session, sessions on a day, one exercise's history, last performed, best sets, heaviest load ever, top-set trend, minutes per day, a template's past sessions, and resolvers that score a set's load (bodyweight counts). |
@@ -624,6 +635,8 @@ it has more files.
 | `live.ts` | Hooks for the live window: the active recording, a clock that ticks each second while running, and the live figures (distance, moving time, speed, calories). |
 | `series.ts` | `useSessionSeries` — builds a finished session's charts: speed per minute, the calorie curve, and km splits. |
 | `track.ts` | `useSessionTrack` — reads a session's GPS points for the map. In its own file to break an import cycle. |
+| `corrections.ts` | `useSessionCorrections` — a session **typed in by hand** (priced with the same calorie model, named the way the recorder names one), a finished session **corrected** (calories recomputed only when activity, time or distance changed), and a finished session **deleted** with its route. |
+| `weight.ts` | `sessionWeight` — the weight a session's calories use: the latest weigh-in on or before its day, or 70 kg. Shared by the recorder and the form, so a typed session and a recorded one on the same day are priced alike. |
 
 ---
 
@@ -675,7 +688,7 @@ Feature hooks call these; screens never do.
 | `gym/media.ts` | Exercise photos/clips: copies a picked file into the app's own storage and stores **only its file name** (trap 5 in `docs/principles.md`), removes the file when detached, and rebuilds the full path at render time. |
 | `food-images.ts` | A food's photo, the same way: copied into `food-images/` under a new name each time, so a replaced photo never shows the old one from the image cache. Also `adoptLegacyFoodImages`, run at launch, which copies in photos saved before this — when food photos stored the picker's temporary path — and clears the ones whose file is already gone. |
 | `gym/templates.ts` | Workout templates and the exercises in them. `saveTemplate` is the only way a template is written — its fields and its exercise list together, in one transaction — used by the Gym tab, the workout builder, Gym settings and "save as template". |
-| `gym/sessions.ts` | Finished workouts, their exercises and sets; `finishWorkout` turns the in-memory session into rows. |
+| `gym/sessions.ts` | Finished workouts, their exercises and sets; `finishWorkout` turns the in-memory session into rows; `replaceSessionEntry` corrects one exercise of a finished session, and `deleteSession` / `restoreSession` delete and bring back a whole session under one stamp. |
 | `cardio.ts` | Activities, sessions, GPS track points; start a recording (the row is written at Start), append points as they arrive, checkpoint progress, finish, discard, find an unfinished recording. |
 | `body.ts` | Body weights: read all, set a day's weight. |
 | `todos.ts` | Tasks per day: add, tick, remove, move. |
@@ -741,6 +754,8 @@ in `lib/__tests__/` that runs in Node in seconds.
 | `records.ts` | Which of two sets is the better one, and the best of a list: most reps for a bodyweight exercise, heaviest load (body weight included) for everything else, then reps. Also whether a load beats every earlier set. A personal record is always calculated, never stored, so correcting an old set can never leave a stale "best". |
 | `draft-sets.ts` | The rules for editing sets before they are saved: add a set or a drop, remove one, change a value, repeat the last set. Removing a set's only part removes the set. |
 | `templates.ts` | Whether a finished session counts as having done its template (at least four fifths of the template's exercises performed) — this is what "times done" counts — `templateExerciseChanges`, what saving the template form adds to and takes out of its exercises, and `templateSearchText`, what a template is found by in a search (its name, description and exercises). |
+| `session-edit.ts` | A finished session's sets turned back into the drafts the set editor types into, a drop set kept as one set, decimals in the language's separator. |
+| `rest-clock.ts` | The rest timer's arithmetic: a running timer is the moment it ends, and what is left is that moment minus the clock — so a phone locked for a minute comes back with the right time. Pause, resume, and whether it ended "just now" (buzz) or long ago (the notification already rang). |
 | `body.ts` | What the body-weight card should say: the weight in force on a day, the reading before it (for the difference), how many days old it is, and whether it is empty, fresh or getting old. A weight carries forward until it is replaced — and a past day never sees a reading taken after it. |
 
 ### Nutrition
@@ -759,12 +774,15 @@ in `lib/__tests__/` that runs in Node in seconds.
 | `cardio-energy.ts` | **Calories**, from a MET model per kind of activity (walking, running, trail, cycling — sources cited in the file), scaled by your weight and speed. Replaced a flat "km × 62" rule that treated a bike ride like a run. |
 | `cardio-target.ts` | A session target (none, distance, duration or calories): parsing it from input, storing it in columns and reading it back, and progress toward it. |
 | `cardio-alerts.ts` | What a run alert says and when one is due: each new kilometre ("2 km · 12:40 · last km 6:15") and "Target reached", tracked in a *ledger* so nothing is announced twice — even after the app is killed and the session put back. |
+| `cardio-manual.ts` | A session typed by hand: reads hours, minutes, seconds, a distance with a comma or a point and a start time (`07:30`, `7h30`); refuses no time, no distance and a speed past 80 km/h; and decides when a correction recomputes calories. |
 | `cardio-stats.ts` | Summaries: a week's figures, an activity's stats and records, sessions grouped by day, and totals per day or month for the activity chart. |
 
 ### Other
 
 | File | What it does and why |
 |---|---|
+| `hour-timer.ts` | The hours stopwatch's arithmetic: a run cut at each local midnight, each day's share added to what is logged and capped at the room left in its 24 hours (what did not fit is reported), and the running clock as `1:05:07`. |
+| `csv.ts` | **The spreadsheet export**: the CSV text (byte-order mark, CRLF, quoting, a leading apostrophe on anything that would run as a formula) and each area's rows — hours and nutrition per day, workouts per set part, cardio per session, weigh-ins. |
 | `split-bar.ts` | Splits the 24-hour bar into its coloured parts, clamping so the parts never spill past the bar. |
 | `media-files.ts` | The pure half of stored media: the extension a copy keeps (strict, so its name always passes the restore's check), telling a stored photo from one just picked, and spotting a value saved as a full path before photos were copied in. |
 | `document.ts` | Reads a plain Markdown document — a title, `##` sections, paragraphs and `-` points — into the parts the privacy screen draws. Anything else is kept as text rather than dropped. |
@@ -785,7 +803,7 @@ would be two sources of truth for one number.
 | File | What it holds and why |
 |---|---|
 | `workout.ts` | The **workout in progress**. It holds half-typed text (`'8'`, `'77.'`), which is not yet data, so it lives here until Finish turns it into rows. After every change it is parked in the `workout_draft` table, and `hydrateWorkoutDraft` puts it back at launch — so killing the app mid-workout loses nothing. Old parked shapes are upgraded, not thrown away. |
-| `rest-timer.ts` | The rest countdown. In a store so it keeps running when you leave the set logger; `useRestTimerTick`, mounted once in the root layout, ticks it every second. |
+| `rest-timer.ts` | The rest countdown. In a store so it keeps running when you leave the set logger. It keeps **the time the rest ends**, not a count — Android pauses the app while the screen is locked, and a count froze — so `useRestTimerTick`, mounted once in the root layout, re-reads the clock four times a second and once more on coming back to the app. A rest that ends with the app open buzzes. |
 | `cardio-recording.ts` | The cardio session **being recorded**: its id, clock, distance, GPS state, target, alert ledger, last alert. In a store so closing the live window does not stop the run. |
 | `exercise-draft.ts` | A half-written new exercise. Closing the form with the X parks it here and the next "new exercise" picks it up; Cancel or Save clears it. |
 
@@ -834,12 +852,12 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **61 test files, 913 tests.**
+not the look of the screens. Today: **67 test files, 987 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (36 files) | One test file per `lib/` module: dates, the picker's group filter, the workout's day, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, reading a Markdown document, the muscle map's placement, body, split bar, backup files, and all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats). |
-| `src/db/__tests__/` (15 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration`, `language-codes-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled — in the iOS `require` map and in the list the Android build copies in; `library-images-plugin` tests that copy plan, refusing any key shaped like a path; `file-system-sync` fails if file handles are read or written with the asynchronous calls SDK 58 introduced, which the backup code cannot wait for. |
+| `src/lib/__tests__/` (41 files) | One test file per `lib/` module: dates, the picker's group filter, the workout's day, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, reading a Markdown document, the muscle map's placement, body, split bar, backup files, all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats), the rest clock, a session's sets back into drafts, sessions typed by hand, the stopwatch split at midnight and capped at 24 hours, and the CSV export (quoting, formulas, both languages' styles, totals that match Today). |
+| `src/db/__tests__/` (16 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration`, `language-codes-migration`, `hour-timer-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled — in the iOS `require` map and in the list the Android build copies in; `library-images-plugin` tests that copy plan, refusing any key shaped like a path; `file-system-sync` fails if file handles are read or written with the asynchronous calls SDK 58 introduced, which the backup code cannot wait for. |
 | `src/features/gym/__tests__/` (2 files) | Turning typed set drafts into real sets, and the exercise summary line; and the workout across a change of day, through the store — dated when started, its day restored from a parked draft, yesterday's logged sets saved on yesterday, a plan with nothing logged cleared, today's left alone, and a failed save keeping the session. |
 | `src/features/settings/__tests__/` (2 files) | That the privacy policy explains every permission in `app.json` and says backup is off only while it is; and that the licences list every direct dependency, each with its text, and nothing available only under a copyleft licence. |
 | `src/components/gym/__tests__/to-points.test.ts` | Splitting cue text into points, and keeping a step's own number as its marker. |

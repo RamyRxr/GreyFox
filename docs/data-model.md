@@ -1,6 +1,6 @@
 # GreyFox — data model
 
-The database is a single SQLite file on the device. This document is the source of truth for its shape: **31 tables**, after seventeen migrations (`0000`–`0016`). Up to date as of 2026-10-14.
+The database is a single SQLite file on the device. This document is the source of truth for its shape: **31 tables**, after eighteen migrations (`0000`–`0017`). Up to date as of 2026-11-02.
 
 It was first written before any code, because migrations are permanent: version 1.2 must open a database that version 1.0 created on a real phone, full of real data. There is no reset. It has been kept up with every migration since.
 
@@ -10,7 +10,7 @@ Derived from the 24-screen prototype the app was designed from (`Final UI.dc.htm
 
 ## Built — and what changed on the way
 
-The schema went live with migration `0000` and is at `0015`.
+The schema went live with migration `0000` and is at `0017`.
 [`src/db/schema.ts`](../src/db/schema.ts) is the executable form of this
 document; where the two disagree, this one is right and the code is a bug.
 
@@ -28,6 +28,8 @@ the code is worse than no document:
 | `part_number` on `workout_sets` (`0008`) | Drop sets. See [`workout_sets`](#workout_sets). |
 | `last_backup_at`, `reminder_*`, `library_version` on `settings` (`0011`, `0013`, `0014`) | The hub's "last backup", the daily reminder, and which starting library a phone has. |
 | `primary_muscles`, `secondary_muscles` on `exercises` (`0015`) | The "Muscles worked" map. |
+| `language` holds a code (`0016`) | `'en'`, `'fr'` or `'system'`, rather than a display name. |
+| `timer_started_at` on `hour_categories` (`0017`) | The hours stopwatch. See [`hour_categories`](#hour_categories). |
 | `name` beside `description` on `meals` | The name is how you find it in a list; the description is what was in it. Merged, every meal was titled with its own ingredients. |
 | `show_target_on_graph` on categories and fields | The dashed target line became a per-series switch. One global "all goals or none" was the wrong control for a chart where one of five is the one worth seeing. |
 | `color`, `show_on_graph`, `show_target_on_graph` on `nutrition_fields` | Nutrition reached parity with hours: a value is a colour on Today, a slice of a bar and a line on a chart, not just a number. |
@@ -156,7 +158,17 @@ show_on_graph           INTEGER  NOT NULL   -- 0/1
 show_target_on_graph    INTEGER  NOT NULL   -- 0/1: the dashed goal line
 sort_order              INTEGER  NOT NULL
 archived_at             TEXT
+timer_started_at        TEXT                -- ISO 8601; the stopwatch's start, null when not running (0017)
 ```
+
+`timer_started_at` is the hours stopwatch: set when a category's stopwatch
+starts, cleared when it stops. It is a column rather than app state because a
+stopwatch runs for hours and the phone may kill the app in that time — the
+start has to be in the file when the app comes back. Stopping writes the time
+into `hour_entries`, cut at each local midnight and capped at each day's 24
+hours (`lib/hour-timer.ts`), and clears the column in the same transaction.
+One runs at a time. Added in `0017` with `ALTER TABLE … ADD`, so the table
+was not rebuilt and the `0012` name triggers stay.
 
 Maps 1:1 onto `settings-home` — an on-graph toggle, a goal-line toggle, a color, and a target per day. The target is not on this row any more: it has a date, so it lives in `hour_category_targets` below. `target_hours_per_day` was dropped in `0009`.
 
@@ -528,6 +540,8 @@ Hanging off `workout_exercises` rather than carrying both `workout_id` and `exer
 
 The distinction only matters in two places. Anything that **sums or maximises** — volume, top set, total reps, personal records — reads the flat list of rows and is correct without knowing a set was split, because the rows are exactly the pieces of work. Anything that **counts sets or draws one** has to group first; `countSets` and `groupSets` in `src/lib/sets.ts` are that grouping, and every `sets.length` that meant "how many sets" now goes through them.
 
+**A finished session can be corrected.** Editing one exercise soft-deletes its set rows and writes the new ones in one transaction (`replaceSessionEntry`), numbered by the same grouping `finishWorkout` uses — matching old rows to new would be guesswork when sets were added, removed or regrouped. No sets left takes the exercise out of the session, and a session with no exercise left is deleted, the same "never an empty session" rule as at finish. Deleting a whole session soft-deletes it, its `workout_exercises` and their sets under **one stamp**, so Undo (`restoreSession`) brings back exactly those rows and nothing deleted earlier. Records and volume are computed on read, so they follow every correction.
+
 ### `workout_draft` — added in `0003`
 
 ```
@@ -602,6 +616,8 @@ Three things worth calling out:
 **`calories` is stored, and equals the model.** Finish computes it with `timelineCalories` from the saved points and the whole seconds the row stores — exactly what the details window recomputes — so the calorie curve ends on the stored number. See [Calories](#calories-a-met-model-per-kind) below. Sessions saved before the model keep the number they were saved with; their curve is scaled to it.
 
 **Pace is not stored.** It is `duration ÷ distance`, computed on read. A stored pace column goes stale the first time a session's distance is edited, and nothing reports it.
+
+**A session can be typed in, corrected or deleted.** One added by hand (a treadmill, a run the phone did not record) is a `completed` row with **no track points**, which every screen already reads as "no route recorded"; its calories come from the same model, as one even effort. A correction rewrites `cardio_type_id`, `session_date`, `started_at`, `duration_seconds`, `distance_m` and `calories`, moving `ended_at` with the start; the route of a recorded session is left as it was. Calories are recomputed only when the activity, time or distance changed (`caloriesAfterCorrection`), so a recording's minute-by-minute figure is not replaced by a rougher one. Deleting is soft and takes the row and its track points together.
 
 **The `target_*` columns** hold the one target chosen before Start — calories, distance or duration; never two. `lib/cardio-target.ts` reads and writes them as a single union so nothing above the repository can hold two at once. `target_pace_s_per_km` is no longer written: the UI speaks speed, not pace. These are per-session targets and are unrelated to the weekly goals on `cardio_types`.
 
