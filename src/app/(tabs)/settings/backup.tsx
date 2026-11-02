@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import {
-  DownloadSimpleIcon, TrashIcon, UploadSimpleIcon, WarningIcon,
+  DownloadSimpleIcon, TableIcon, TrashIcon, UploadSimpleIcon, WarningIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/db/backup';
 import { restartApp } from '@/features/native';
 import { useSettings } from '@/features/settings';
+import { CSV_AREAS, useCsvExports, type CsvArea } from '@/features/settings/csv-export';
 import { eraseEverything } from '@/features/settings/erase';
 import { useStrings } from '@/i18n';
 import { useCardioRecording } from '@/stores/cardio-recording';
@@ -35,6 +36,8 @@ export default function BackupSettingsScreen() {
   const { lastBackupAt } = useSettings();
   const [busy, setBusy] = useState(false);
   const recording = useCardioRecording((state) => state.active !== null);
+  const csv = useCsvExports();
+  const csvWords = words.csv;
 
   const fail = (what: string, cause: unknown) =>
     Alert.alert(what, cause instanceof Error ? cause.message : String(cause));
@@ -49,6 +52,19 @@ export default function BackupSettingsScreen() {
       }
     } catch (cause) {
       fail(words.exportFailed, cause);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** One area as a spreadsheet, through the share sheet. */
+  const runCsv = async (area: CsvArea) => {
+    if (busy || csv.count(area) === 0) return;
+    setBusy(true);
+    try {
+      if (!(await csv.exportArea(area))) Alert.alert(words.noShareSheet, words.noShareSheetBody);
+    } catch (cause) {
+      fail(csvWords.failed, cause);
     } finally {
       setBusy(false);
     }
@@ -198,6 +214,32 @@ export default function BackupSettingsScreen() {
 
       <Text style={styles.note}>{words.note}</Text>
 
+      {/*
+        A copy to read, not to restore from: one area per file, in the
+        separator and decimal the app's language uses, so the spreadsheet
+        on this phone's language opens it in columns.
+      */}
+      <SectionDivider
+        label={csvWords.section}
+        icon={<TableIcon size={13} color={colors.textSecondary} />}
+      />
+
+      <Card>
+        <Text style={[styles.body, styles.intro]}>{csvWords.intro}</Text>
+        {CSV_AREAS.map((area) => {
+          const rows = csv.count(area);
+          return (
+            <Row
+              key={area}
+              label={csvWords[area]}
+              sub={rows === 0 ? csvWords.nothingYet : csvWords.rows(rows)}
+              icon={<TableIcon size={17} color={rows === 0 ? colors.textFaint : colors.accent} />}
+              onPress={rows === 0 ? undefined : () => { void runCsv(area); }}
+            />
+          );
+        })}
+      </Card>
+
       <SectionDivider
         label={words.deleteSection}
         icon={<TrashIcon size={13} color={colors.textSecondary} />}
@@ -224,6 +266,7 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: t.spacing.lg,
     paddingBottom: t.spacing.md,
   },
+  intro: { paddingTop: t.spacing.md },
   note: {
     ...typography.caption,
     color: t.colors.textFaint,

@@ -66,6 +66,22 @@ export const settings = {
   },
   /** Backup & restore — its title is `hub.backup`. */
   backup: {
+    /** Settings → Backup & restore → Spreadsheet. */
+    csv: {
+      section: 'Spreadsheet',
+      intro:
+        'Each area as a CSV file for Excel, Numbers or Google Sheets. It is a copy to read — '
+        + 'to restore the app, use the backup above.',
+      hours: 'Hours',
+      nutrition: 'Nutrition',
+      workouts: 'Workouts',
+      cardio: 'Cardio',
+      body: 'Body weight',
+      rows: (count: number) => (count === 1 ? '1 row' : `${count} rows`),
+      nothingYet: 'Nothing logged yet',
+      shareTitle: 'Share the spreadsheet',
+      failed: 'The spreadsheet could not be written',
+    },
     onlyCopy: 'The phone is the only copy',
     onlyCopyBody:
       'Nothing is uploaded anywhere. Uninstalling the app deletes every entry, every exercise and '

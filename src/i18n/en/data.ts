@@ -14,6 +14,24 @@ export const data = {
    * is this English one, and said by `guard` in the app's language.
    */
   pastGoal: 'A past day keeps the goal it had. Goals can be changed from today on.',
+  /** The spreadsheet export's column titles. */
+  csv: {
+    date: 'Date',
+    startTime: 'Start',
+    activity: 'Activity',
+    movingMinutes: 'Moving time (min)',
+    distanceKm: 'Distance (km)',
+    calories: 'Calories (kcal)',
+    speedKmh: 'Speed (km/h)',
+    template: 'Template',
+    exercise: 'Exercise',
+    set: 'Set',
+    part: 'Drop',
+    reps: 'Reps',
+    weightKg: 'Weight (kg)',
+    note: 'Note',
+    bodyKg: 'Body weight (kg)',
+  },
   backup: {
     /** The share sheet's title. */
     shareTitle: 'GreyFox backup',

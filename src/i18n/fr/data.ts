@@ -6,6 +6,23 @@ export const data: Strings['data'] = {
   notSaved: "Échec de l'enregistrement",
   pastGoal:
     "Un jour passé garde l'objectif qu'il avait. Les objectifs se modifient à partir d'aujourd'hui.",
+  csv: {
+    date: 'Date',
+    startTime: 'Début',
+    activity: 'Activité',
+    movingMinutes: 'Temps en mouvement (min)',
+    distanceKm: 'Distance (km)',
+    calories: 'Calories (kcal)',
+    speedKmh: 'Vitesse (km/h)',
+    template: 'Programme',
+    exercise: 'Exercice',
+    set: 'Série',
+    part: 'Dégressive',
+    reps: 'Répétitions',
+    weightKg: 'Charge (kg)',
+    note: 'Note',
+    bodyKg: 'Poids (kg)',
+  },
   backup: {
     shareTitle: 'Sauvegarde GreyFox',
     notGreyFox: (missing) =>

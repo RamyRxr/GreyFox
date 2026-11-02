@@ -69,6 +69,21 @@ export const settings: Strings['settings'] = {
     cardioSub: 'Activités et objectifs de la semaine',
   },
   backup: {
+    csv: {
+      section: 'Tableur',
+      intro:
+        "Chaque rubrique en fichier CSV pour Excel, Numbers ou Google Sheets. C'est une copie à lire : "
+        + "pour restaurer l'application, utilisez la sauvegarde ci-dessus.",
+      hours: 'Heures',
+      nutrition: 'Nutrition',
+      workouts: 'Séances de muscu',
+      cardio: 'Cardio',
+      body: 'Poids',
+      rows: (count) => `${count} ${oneOrOther('fr', count, 'ligne', 'lignes')}`,
+      nothingYet: "Rien de noté pour l'instant",
+      shareTitle: 'Partager le tableur',
+      failed: "Le tableur n'a pas pu être écrit",
+    },
     onlyCopy: 'Ce téléphone est la seule copie',
     onlyCopyBody:
       "Rien n'est envoyé nulle part. Désinstaller l'application supprime chaque saisie, chaque exercice "
