@@ -4,12 +4,13 @@ import { Alert } from 'react-native';
 import { ActivityWindow } from './activity-window';
 import { DetailsWindow } from './details-window';
 import { LiveWindow } from './live-window';
+import { SessionFormWindow } from './session-form-window';
 import { SessionsWindow } from './sessions-window';
 import { StartWindow } from './start-window';
 import { SummaryWindow } from './summary-window';
 import type { StackEntry, WindowStack } from './window-stack';
 import {
-  startRecording, useActiveRecording, useCardioSessions, useCardioTypesById,
+  startRecording, useActiveRecording, useCardioSessions, useCardioTypesById, useSessionCorrections,
 } from '@/features/cardio';
 import { useStrings } from '@/i18n';
 import type { CardioSession, CardioType } from '@/types';
@@ -66,6 +67,7 @@ interface WindowProps {
 function Window({ entry, visible, stack, sessions, sessionsById, typesById }: WindowProps) {
   const t = useStrings();
   const active = useActiveRecording();
+  const { deleteSession } = useSessionCorrections();
   const openDetails = (sessionId: string) => stack.open({ kind: 'details', sessionId });
 
   switch (entry.kind) {
@@ -122,6 +124,36 @@ function Window({ entry, visible, stack, sessions, sessionsById, typesById }: Wi
           session={session}
           typeName={type?.name ?? 'Cardio'}
           kind={type?.kind ?? 'walking'}
+          onClose={stack.close}
+          onEdit={() => stack.open({ kind: 'session-form', sessionId: session.id, date: session.sessionDate })}
+          onDelete={() => {
+            const words = t.cardio.detailsWindow;
+            Alert.alert(words.deleteTitle, words.deleteBody, [
+              { text: t.common.cancel, style: 'cancel' },
+              {
+                text: words.delete,
+                style: 'destructive',
+                onPress: () => {
+                  stack.close();
+                  deleteSession(session.id);
+                },
+              },
+            ]);
+          }}
+        />
+      );
+    }
+
+    case 'session-form': {
+      const session = entry.sessionId === null ? null : sessionsById.get(entry.sessionId) ?? null;
+      // A correction whose session is gone (deleted elsewhere) has nothing left to edit.
+      if (entry.sessionId !== null && session === null) return null;
+      return (
+        <SessionFormWindow
+          visible={visible}
+          session={session}
+          date={entry.date}
+          typesById={typesById}
           onClose={stack.close}
         />
       );

@@ -82,6 +82,8 @@ export const cardio: Strings['cardio'] = {
     historyEmpty: 'Les séances précédentes apparaîtront ici.',
     seeAll: 'Tout voir',
     seeAllLabel: "Voir toutes les séances dans l'onglet Cardio",
+    addByHand: 'Ajouter une séance à la main',
+    addByHandHint: "Tapis, vélo d'appartement ou sortie oubliée",
   },
 
   settings: {
@@ -248,6 +250,37 @@ export const cardio: Strings['cardio'] = {
     noRouteCharts:
       "Aucun pour cette séance. La vitesse par minute et le temps au km se mesurent sur le parcours, et cette séance n'en a pas.",
     noRouteHint: "La localisation n'était pas disponible pendant cette séance.",
+    edit: 'Modifier',
+    editLabel: 'Modifier cette séance',
+    delete: 'Supprimer',
+    deleteLabel: 'Supprimer cette séance',
+    deleteTitle: 'Supprimer cette séance ?',
+    deleteBody: 'Elle est retirée de vos totaux, records et graphiques, avec son parcours.',
+  },
+  sessionForm: {
+    newTitle: 'Ajouter une séance',
+    newSubtitle: "Pour un tapis, un vélo d'appartement ou une sortie non enregistrée",
+    editTitle: 'Modifier la séance',
+    activity: 'Activité',
+    day: 'Jour',
+    previousDay: 'Jour précédent',
+    nextDay: 'Jour suivant',
+    startTime: 'Début',
+    duration: 'Temps en mouvement',
+    hours: 'h',
+    minutes: 'min',
+    seconds: 's',
+    distance: 'Distance',
+    calories: 'Calories',
+    caloriesHint: "Calculées à partir de l'activité, du temps, de la distance et de votre poids ce jour-là.",
+    recordedNote:
+      "Le parcours reste tel qu'il a été enregistré. Les totaux, records et graphiques utilisent les valeurs saisies ici.",
+    problems: {
+      duration: "Indiquez la durée. Les minutes et les secondes vont jusqu'à 59.",
+      distance: 'Indiquez la distance, au-dessus de 0 km.',
+      speed: 'Personne ne va aussi vite. Vérifiez la distance et le temps.',
+      time: "Indiquez l'heure de début, par exemple 07:30.",
+    },
   },
   activityWindow: {
     since: (count, month) => `${sessions(count)} depuis ${month}`,

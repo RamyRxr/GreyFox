@@ -20,7 +20,9 @@ export type CardioWindow =
   | { kind: 'details'; sessionId: string }
   | { kind: 'day'; date: DateKey }
   | { kind: 'all'; typeId: string | null }
-  | { kind: 'activity'; typeId: string; view: ActivityView };
+  | { kind: 'activity'; typeId: string; view: ActivityView }
+  /** A session typed in by hand (`sessionId` null, on `date`), or a finished one corrected. */
+  | { kind: 'session-form'; sessionId: string | null; date: DateKey };
 
 export type StackEntry = CardioWindow & { id: number };
 

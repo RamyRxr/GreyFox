@@ -141,6 +141,83 @@ export function updateCardioType(
     .run();
 }
 
+/* ------------------------------------------------- by hand, and corrected */
+
+/** What a session written by hand, or a correction, sets. */
+export interface SessionFigures {
+  cardioTypeId: string;
+  sessionDate: DateKey;
+  startedAt: Timestamp;
+  durationSeconds: number;
+  distanceM: number;
+  calories: number;
+}
+
+/**
+ * A session nobody recorded — a treadmill, a ride the phone was not on.
+ *
+ * Written finished, with no route: every screen already reads a session with
+ * no points as "no route recorded", and its figures come from the row alone.
+ * It ends when its moving time says it does, since there were no pauses to
+ * know about.
+ */
+export function addManualSession(figures: SessionFigures, title: string): string {
+  const entity = newEntity();
+  db.insert(cardioSessions)
+    .values({
+      ...entity,
+      ...figures,
+      status: 'completed',
+      endedAt: new Date(new Date(figures.startedAt).getTime() + figures.durationSeconds * 1000).toISOString(),
+      title,
+    })
+    .run();
+  return entity.id;
+}
+
+/**
+ * Corrects a finished session's activity, day, start, time, distance and
+ * calories. The route is left as recorded: a GPS glitch is corrected in the
+ * totals every list, record and graph reads, not by redrawing the map.
+ *
+ * The end moves with the start, keeping however long the session lasted
+ * with its pauses.
+ */
+export function correctSession(sessionId: string, figures: SessionFigures): void {
+  const row = db
+    .select({ startedAt: cardioSessions.startedAt, endedAt: cardioSessions.endedAt })
+    .from(cardioSessions)
+    .where(eq(cardioSessions.id, sessionId))
+    .get();
+  if (!row) return;
+  const start = new Date(figures.startedAt).getTime();
+  const lasted = row.endedAt === null
+    ? figures.durationSeconds * 1000
+    : new Date(row.endedAt).getTime() - new Date(row.startedAt).getTime();
+  db.update(cardioSessions)
+    .set({ ...figures, endedAt: new Date(start + lasted).toISOString(), updatedAt: stamp() })
+    .where(eq(cardioSessions.id, sessionId))
+    .run();
+}
+
+/**
+ * Deletes a finished session and its route, together and soft — the same
+ * shape as `discardRecording`, for a session that had already been saved.
+ */
+export function deleteFinishedSession(sessionId: string): void {
+  const now = stamp();
+  db.transaction((tx) => {
+    tx.update(cardioSessions)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(cardioSessions.id, sessionId))
+      .run();
+    tx.update(cardioTrackPoints)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(and(eq(cardioTrackPoints.sessionId, sessionId), isNull(cardioTrackPoints.deletedAt)))
+      .run();
+  });
+}
+
 /* ------------------------------------------------------------- recording */
 
 /**

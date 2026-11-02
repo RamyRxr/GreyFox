@@ -113,3 +113,4 @@ export {
 export { useActiveRecording, useLiveFigures, useNow, type LiveFigures } from './live';
 export { useSessionSeries, type SessionSeries } from './series';
 export { useSessionTrack } from './track';
+export { useSessionCorrections, type SessionInput } from './corrections';

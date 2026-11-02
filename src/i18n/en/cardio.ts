@@ -84,6 +84,8 @@ export const cardio = {
     historyEmpty: 'Earlier sessions will appear here.',
     seeAll: 'See all',
     seeAllLabel: 'See all sessions on the Cardio tab',
+    addByHand: 'Add a session by hand',
+    addByHandHint: 'Treadmill, indoor bike, or a run you forgot to record',
   },
 
   /** Settings → Cardio. */
@@ -253,6 +255,38 @@ export const cardio = {
     noRouteCharts:
       'None for this session. Speed per minute and time per km are measured from the route, and this session has none.',
     noRouteHint: 'Location was not available while this session ran.',
+    edit: 'Edit',
+    editLabel: 'Edit this session',
+    delete: 'Delete',
+    deleteLabel: 'Delete this session',
+    deleteTitle: 'Delete this session?',
+    deleteBody: 'It is removed from your totals, records and graphs, with its route.',
+  },
+  /** One session written by hand, or a finished one corrected. */
+  sessionForm: {
+    newTitle: 'Add a session',
+    newSubtitle: 'For a treadmill, an indoor bike, or a run the phone did not record',
+    editTitle: 'Edit session',
+    activity: 'Activity',
+    day: 'Day',
+    previousDay: 'Previous day',
+    nextDay: 'Next day',
+    startTime: 'Started at',
+    duration: 'Moving time',
+    hours: 'h',
+    minutes: 'min',
+    seconds: 's',
+    distance: 'Distance',
+    calories: 'Calories',
+    caloriesHint: 'Worked out from the activity, the time, the distance and your weight on that day.',
+    recordedNote:
+      'The route stays as it was recorded. Totals, records and graphs use the figures set here.',
+    problems: {
+      duration: 'Enter how long it lasted. Minutes and seconds go up to 59.',
+      distance: 'Enter the distance, above 0 km.',
+      speed: 'That is faster than anyone moves. Check the distance and the time.',
+      time: 'Enter the start time as 07:30.',
+    },
   },
   activityWindow: {
     since: (count: number, month: string) => `${sessions(count)} since ${month}`,

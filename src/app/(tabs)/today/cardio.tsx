@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import {
-  CaretRightIcon, ClockCounterClockwiseIcon, PlayIcon, SneakerMoveIcon,
+  CaretRightIcon, ClockCounterClockwiseIcon, PencilSimpleIcon, PlayIcon, SneakerMoveIcon,
 } from 'phosphor-react-native';
 
 import { Card, Screen, ScreenHeader, SectionDivider } from '@/components';
@@ -125,6 +125,26 @@ export default function TodayCardioScreen() {
               </View>
               <CaretRightIcon size={15} color={colors.textFaint} />
             </Pressable>
+            {/*
+              For what the phone did not record: a treadmill, an indoor bike,
+              a run where the phone stayed at home. Filed on today, which the
+              form can move.
+            */}
+            <Pressable
+              style={({ pressed }) => [styles.pick, styles.byHand, pressed && styles.pressed]}
+              onPress={() => windows.open({ kind: 'session-form', sessionId: null, date: today })}
+              accessibilityRole="button"
+              accessibilityLabel={words.addByHand}
+            >
+              <View style={styles.pickIcon}>
+                <PencilSimpleIcon size={18} color={colors.accent} />
+              </View>
+              <View style={styles.pickText}>
+                <Text style={styles.pickTitle}>{words.addByHand}</Text>
+                <Text style={styles.pickSub}>{words.addByHandHint}</Text>
+              </View>
+              <CaretRightIcon size={15} color={colors.textFaint} />
+            </Pressable>
           </Card>
         </View>
 
@@ -219,4 +239,6 @@ const useStyles = makeStyles((t) => ({
     minHeight: 44,
   },
   seeAllLabel: { ...typography.label, fontWeight: '600', color: t.colors.accent },
+  /* The second row of the card, under Start. */
+  byHand: { borderTopWidth: 1, borderTopColor: t.colors.divider },
 }));

@@ -37,3 +37,4 @@ export * from './exercise-filter';
 export * from './workout-day';
 export * from './rest-clock';
 export * from './session-edit';
+export * from './cardio-manual';

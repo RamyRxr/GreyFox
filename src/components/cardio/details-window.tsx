@@ -1,6 +1,6 @@
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import {
-  ChartBarIcon, FireIcon, GaugeIcon, MapTrifoldIcon, TimerIcon,
+  ChartBarIcon, FireIcon, GaugeIcon, MapTrifoldIcon, PencilSimpleIcon, TimerIcon, TrashIcon,
 } from 'phosphor-react-native';
 
 import { WindowFrame } from '../layout/window-frame';
@@ -20,6 +20,10 @@ interface Props {
   typeName: string;
   kind: CardioKind;
   onClose: () => void;
+  /** Opens the correction form for this session. */
+  onEdit: () => void;
+  /** Asks, then deletes this session and its route. */
+  onDelete: () => void;
 }
 
 /**
@@ -30,7 +34,7 @@ interface Props {
  * stored copy of any of them would go stale the first time a session was
  * corrected, and nothing would say so.
  */
-export function DetailsWindow({ visible, session, typeName, kind, onClose }: Props) {
+export function DetailsWindow({ visible, session, typeName, kind, onClose, onEdit, onDelete }: Props) {
   const styles = useStyles();
   const t = useStrings();
   const words = t.cardio.detailsWindow;
@@ -44,6 +48,28 @@ export function DetailsWindow({ visible, session, typeName, kind, onClose }: Pro
       title={t.dates.fullDate(session.sessionDate)}
       subtitle={`${typeName} · ${formatTimeOfDay(session.startedAt)}`}
       onClose={onClose}
+      actions={
+        <View style={styles.actions}>
+          <Pressable
+            onPress={onEdit}
+            hitSlop={8}
+            style={styles.action}
+            accessibilityRole="button"
+            accessibilityLabel={words.editLabel}
+          >
+            <PencilSimpleIcon size={16} color={colors.text} />
+          </Pressable>
+          <Pressable
+            onPress={onDelete}
+            hitSlop={8}
+            style={styles.action}
+            accessibilityRole="button"
+            accessibilityLabel={words.deleteLabel}
+          >
+            <TrashIcon size={16} color={colors.warm} />
+          </Pressable>
+        </View>
+      }
     >
       {series.hasRoute ? (
         <CardioRouteMap points={series.points} mode="fit" height={Math.round(height * 0.3)} />
@@ -124,4 +150,10 @@ const useStyles = makeStyles((t) => ({
   },
   noRouteTitle: { ...typography.row, color: t.colors.textSecondary },
   noRouteHint: { ...typography.caption, fontSize: 12, color: t.colors.textFaint, textAlign: 'center' },
+  actions: { flexDirection: 'row', gap: t.spacing.sm },
+  action: {
+    width: 36, height: 36, borderRadius: t.radius.sm,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: t.colors.surface,
+  },
 }));

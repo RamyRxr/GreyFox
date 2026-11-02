@@ -1,22 +1,22 @@
 import * as Location from 'expo-location';
 
-import * as bodyRepo from '@/db/repositories/body';
 import * as repo from '@/db/repositories/cardio';
 import type { RecordedPoint } from '@/db/repositories/cardio';
 import { IN_EXPO_GO } from '@/features/native';
 import { builtInName } from '@/i18n/built-in';
 import { currentStrings } from '@/i18n/current';
 import {
-  acceptFix, buildTimeline, DEFAULT_BODY_WEIGHT_KG, EMPTY_LEDGER, EMPTY_TRACK, fixMovingSeconds,
+  acceptFix, buildTimeline, EMPTY_LEDGER, EMPTY_TRACK, fixMovingSeconds,
   movingSecondsAt, pauseClock, resumeClock, startClock, targetColumns,
-  targetFromColumns, timelineCalories, todayKey, weightAt, type CardioTarget,
+  targetFromColumns, timelineCalories, todayKey, type CardioTarget,
   type RecordingClock, type TrackState,
 } from '@/lib';
 import {
   alertsAtFix, beginAlerts, endAlerts, pauseAlerts, resetAlerts, restoreAlerts, resumeAlerts,
 } from './run-alerts';
+import { sessionWeight } from './weight';
 import { useCardioRecording, type ActiveRecording, type GpsState } from '@/stores/cardio-recording';
-import type { CardioType, DateKey } from '@/types';
+import type { CardioType } from '@/types';
 
 /**
  * The cardio recorder: location in, database out, one session at a time.
@@ -101,22 +101,6 @@ function setGps(gps: GpsState): void {
   update({ gps });
 }
 
-/* ------------------------------------------------------------ weight */
-
-/**
- * The weight a session's calories are computed with: the latest logged on or
- * before its date, or the 70 kg default.
- *
- * `weightAt`, not `weightOn`. `weightOn` returns **0** when nothing is logged,
- * which would make every run cost 0 kcal and look like a bug in the model
- * rather than a missing weigh-in.
- */
-function sessionWeight(date: DateKey): { kg: number; isDefault: boolean } {
-  const logged = weightAt(bodyRepo.bodyWeightsQuery().all(), date);
-  return logged !== null && logged > 0
-    ? { kg: logged, isDefault: false }
-    : { kg: DEFAULT_BODY_WEIGHT_KG, isDefault: true };
-}
 
 /* ------------------------------------------------------------ writes */
 
