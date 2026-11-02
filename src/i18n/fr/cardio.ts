@@ -249,7 +249,7 @@ export const cardio: Strings['cardio'] = {
     speedAndSplits: 'Vitesse et temps au km',
     noRouteCharts:
       "Aucun pour cette séance. La vitesse par minute et le temps au km se mesurent sur le parcours, et cette séance n'en a pas.",
-    noRouteHint: "La localisation n'était pas disponible pendant cette séance.",
+    noRouteHint: "Ajoutée à la main, ou la localisation n'était pas disponible pendant la séance.",
     edit: 'Modifier',
     editLabel: 'Modifier cette séance',
     delete: 'Supprimer',
@@ -274,7 +274,7 @@ export const cardio: Strings['cardio'] = {
     calories: 'Calories',
     caloriesHint: "Calculées à partir de l'activité, du temps, de la distance et de votre poids ce jour-là.",
     recordedNote:
-      "Le parcours reste tel qu'il a été enregistré. Les totaux, records et graphiques utilisent les valeurs saisies ici.",
+      "Un parcours enregistré reste tel quel. Les totaux, records et graphiques utilisent les valeurs saisies ici.",
     problems: {
       duration: "Indiquez la durée. Les minutes et les secondes vont jusqu'à 59.",
       distance: 'Indiquez la distance, au-dessus de 0 km.',

@@ -120,6 +120,13 @@ function Window({ entry, visible, stack, sessions, sessionsById, typesById }: Wi
       const type = typesById.get(session.cardioTypeId);
       return (
         <DetailsWindow
+          /*
+            Keyed on when the session last changed. This window stays mounted,
+            hidden, while the correction form is open over it, and Android did
+            not redraw a hidden Modal: closing the form showed the figures from
+            before the save. A correction now brings back a fresh window.
+          */
+          key={session.updatedAt}
           visible={visible}
           session={session}
           typeName={type?.name ?? 'Cardio'}

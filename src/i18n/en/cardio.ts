@@ -254,7 +254,7 @@ export const cardio = {
     speedAndSplits: 'Speed and splits',
     noRouteCharts:
       'None for this session. Speed per minute and time per km are measured from the route, and this session has none.',
-    noRouteHint: 'Location was not available while this session ran.',
+    noRouteHint: 'Added by hand, or location was not available while it ran.',
     edit: 'Edit',
     editLabel: 'Edit this session',
     delete: 'Delete',
@@ -280,7 +280,7 @@ export const cardio = {
     calories: 'Calories',
     caloriesHint: 'Worked out from the activity, the time, the distance and your weight on that day.',
     recordedNote:
-      'The route stays as it was recorded. Totals, records and graphs use the figures set here.',
+      'A recorded route stays as it was. Totals, records and graphs use the figures set here.',
     problems: {
       duration: 'Enter how long it lasted. Minutes and seconds go up to 59.',
       distance: 'Enter the distance, above 0 km.',

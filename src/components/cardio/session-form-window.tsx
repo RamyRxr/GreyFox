@@ -66,7 +66,14 @@ export function SessionFormWindow({ visible, session, date, typesById, onClose }
     ? [current, ...liveTypes]
     : liveTypes;
 
-  const [typeId, setTypeId] = useState(session?.cardioTypeId ?? liveTypes[0]?.id ?? '');
+  /*
+    The activity picked, or null for the default: the session's own, else the
+    first activity. Worked out on every render rather than once, because the
+    activities load a moment after the window opens — read at that first
+    render, the default was "none" and nothing was selected.
+  */
+  const [picked, setTypeId] = useState<string | null>(null);
+  const typeId = picked ?? session?.cardioTypeId ?? types[0]?.id ?? '';
   const [day, setDay] = useState<DateKey>(session?.sessionDate ?? date);
   const [text, setText] = useState<SessionFormText>(() => textFor(session, t.numbers.decimal));
   const [tried, setTried] = useState(false);

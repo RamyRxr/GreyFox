@@ -1,7 +1,6 @@
 import { Directory, File, FileMode, Paths, type FileHandle } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { currentStrings } from '@/i18n/current';
 import { chunkLengths, isSafeMediaName } from '@/lib';
 import { EXERCISE_MEDIA_FOLDER, FOOD_IMAGE_FOLDER } from './media-files';
 
@@ -147,6 +146,14 @@ export function unpackMedia(backup: SQLiteDatabase): boolean {
       // A missing part is a clip with a hole in it. Refused, rather than
       // restored as a file that is quietly corrupt.
       if (row.part !== expected) {
+        /*
+          Loaded here, not imported at the top: `i18n/current` reads the
+          settings through the database client, and the client imports this
+          file (through `database-file`) — a cycle that could hand the client
+          a module not yet defined. Only a damaged backup needs these words.
+        */
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { currentStrings } = require('@/i18n/current') as typeof import('@/i18n/current');
         throw new Error(currentStrings().data.backup.damagedMedia);
       }
       expected += 1;

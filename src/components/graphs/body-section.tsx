@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { ScalesIcon } from 'phosphor-react-native';
 
@@ -15,6 +15,10 @@ import { chart, colors } from '@/theme';
 
 /** Room on the left for "82.5". */
 const Y_LABEL_WIDTH = 34;
+/** Space before the first point and after the last, so neither the dot nor its day letter is cut. */
+const EDGE = 12;
+/** Wide enough for "28" under a point a month packs ten pixels apart. */
+const LABEL_WIDTH = 26;
 const CHART_HEIGHT = 140;
 
 /**
@@ -41,14 +45,31 @@ export function BodySection({ data, view, offset, onView, onStep, onNow }: Secti
   const known = kg.filter((value): value is number => value !== null);
   const axis = weightAxis(known);
 
-  const points = kg.map((value, index) => ({
-    value: value ?? undefined,
-    label: labels[index],
-    hideDataPoint: value === null,
-  }));
   // Spread the buckets over the card's width, however many there are.
   const plotWidth = Math.max(0, width - Y_LABEL_WIDTH - 24);
-  const spacing = kg.length > 1 ? plotWidth / (kg.length - 1) : plotWidth;
+  const spacing = kg.length > 1 ? (plotWidth - 2 * EDGE) / (kg.length - 1) : plotWidth;
+
+  /*
+    Each label drawn wider than the gap between two points and centred on its
+    own: given only the gap, a month's "14" came out as "…". Most of a month's
+    labels are empty strings anyway — see `axisFor`.
+  */
+  const points = kg.map((value, index) => ({
+    value: value ?? undefined,
+    hideDataPoint: value === null,
+    labelComponent: labels[index]
+      ? () => (
+        <View style={{ width: LABEL_WIDTH, marginLeft: (spacing - LABEL_WIDTH) / 2 }}>
+          <Text style={[styles.axisLabel, { textAlign: 'center' }]} numberOfLines={1}>{labels[index]}</Text>
+        </View>
+      )
+      : undefined,
+  }));
+  /* Written out rather than left to the chart, which rounded 81.5 to 82 and printed each twice. */
+  const yLabels = Array.from(
+    { length: axis.noOfSections + 1 },
+    (_, index) => t.format.count(axis.offset + index * axis.stepValue, 1),
+  );
 
   return (
     <>
@@ -83,8 +104,8 @@ export function BodySection({ data, view, offset, onView, onStep, onNow }: Secti
                 width={plotWidth}
                 height={CHART_HEIGHT}
                 spacing={spacing}
-                initialSpacing={0}
-                endSpacing={0}
+                initialSpacing={EDGE}
+                endSpacing={EDGE}
                 disableScroll
                 thickness={2}
                 color={colors.accent}
@@ -99,7 +120,7 @@ export function BodySection({ data, view, offset, onView, onStep, onNow }: Secti
                 yAxisLabelWidth={Y_LABEL_WIDTH}
                 yAxisColor="transparent"
                 yAxisTextStyle={styles.axisLabel}
-                formatYLabel={(label: string) => t.format.count(Number(label), 1)}
+                yAxisLabelTexts={yLabels}
                 xAxisColor={colors.divider}
                 xAxisLabelTextStyle={styles.axisLabel}
                 rulesType="solid"
