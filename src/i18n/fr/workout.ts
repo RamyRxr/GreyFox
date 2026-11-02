@@ -156,6 +156,12 @@ export const workout: Strings['workout'] = {
     ringResting: 'au repos',
     ringIdle: 'minuteur de repos',
     hint: 'Ne démarre que si vous appuyez sur lecture',
+    alert: {
+      channelName: 'Minuteur de repos',
+      channelDescription: 'Quand le repos entre deux séries est terminé.',
+      title: 'Repos terminé',
+      body: (seconds) => `${seconds} s de repos écoulées : place à la série suivante.`,
+    },
   },
 
   finished: {

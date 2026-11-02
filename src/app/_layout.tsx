@@ -10,6 +10,7 @@ import migrations from '../../drizzle/migrations';
 import { db, useFirstRunSeed } from '@/db';
 import { useReminderSync } from '@/features/settings/reminder';
 import { useCardioRecovery } from '@/features/cardio/recovery';
+import { useRestAlert } from '@/features/gym/rest-alert';
 import { settleWorkoutDay, useWorkoutDayRollover } from '@/features/gym/session';
 /*
   For its side effect: defines the background location task before anything
@@ -50,6 +51,7 @@ import { colors, makeStyles, ThemeProvider, typography, useTheme } from '@/theme
  */
 export default function RootLayout() {
   useRestTimerTick();
+  useRestAlert();
   /* The settings row is not readable yet, so the gate speaks the phone's language. */
   const t = useStrings();
   const { success, error } = useMigrations(db, migrations);

@@ -3,6 +3,7 @@ import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 
 import { notificationsModule as Notifications } from '@/features/native';
+import { gateNotification } from '@/features/native/notification-gate';
 import { builtInName } from '@/i18n/built-in';
 import { currentStrings } from '@/i18n/current';
 import { alertSpeech, alertText, type CardioAlert } from '@/lib';
@@ -87,21 +88,11 @@ function targetAlertStillDue(): boolean {
 }
 
 /*
-  Without a handler, a notification that arrives while the app is open is
-  delivered silently. Alerts should sound whether the screen is on or off —
-  except a duration alert that is no longer due, which is dropped whole.
+  Alerts sound whether the screen is on or off — except a duration alert that
+  is no longer due, which is dropped whole. The handler itself is shared; see
+  `notification-gate`.
 */
-Notifications?.setNotificationHandler({
-  handleNotification: async (notification) => {
-    const show = notification.request.identifier !== TARGET_ID || targetAlertStillDue();
-    return {
-      shouldShowBanner: show,
-      shouldShowList: show,
-      shouldPlaySound: show,
-      shouldSetBadge: false,
-    };
-  },
-});
+gateNotification(TARGET_ID, targetAlertStillDue);
 
 /**
  * Makes the channel and asks for permission to post — at Start, the moment

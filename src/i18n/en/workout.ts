@@ -177,6 +177,13 @@ export const workout = {
     ringResting: 'resting',
     ringIdle: 'rest timer',
     hint: 'Starts only when you press play',
+    /** The notification when a rest runs out, delivered with the screen off too. */
+    alert: {
+      channelName: 'Rest timer',
+      channelDescription: 'When a rest between sets is over.',
+      title: 'Rest over',
+      body: (seconds: number) => `${seconds} s of rest are up — time for the next set.`,
+    },
   },
 
   /** A session already finished today. */

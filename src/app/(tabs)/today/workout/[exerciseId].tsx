@@ -17,6 +17,7 @@ import { MarkPanel, measure } from '@/components/gym/mark-panel';
 import { MuscleMap } from '@/components/gym/muscle-map';
 import { SetCard } from '@/components/gym/set-card';
 import { useWeightResolver } from '@/features/body';
+import { confirmFeedback } from '@/features/native/haptics';
 import {
   mediaSource, toWorkoutSets, useExercise, useExerciseHistory, useExerciseMedia, useGymActions,
   useMeasurementBasis, useMuscleGroups, useWorkoutEntry,
@@ -148,7 +149,10 @@ export default function SetLoggerScreen() {
     Adding a set does not start the rest timer: rest begins when the bar is
     racked, not when a number is typed.
   */
-  const addSet = () => setWorkoutSets(exerciseId, withNewSet(sets));
+  const addSet = () => {
+    confirmFeedback();
+    setWorkoutSets(exerciseId, withNewSet(sets));
+  };
   const removeSet = (index: number) => setWorkoutSets(exerciseId, withoutSet(sets, index));
   /* A drop belongs to the set it was dropped from — see `withNewPart`. */
   const addPart = (index: number) => setWorkoutSets(exerciseId, withNewPart(sets, index));
@@ -166,7 +170,9 @@ export default function SetLoggerScreen() {
 
   /** Fills a set's first part from the suggestion, so a repeat is one tap. */
   const repeatInto = (index: number) => {
-    if (suggestion) setWorkoutSets(exerciseId, withRepeat(sets, index, suggestion, bodyweight));
+    if (!suggestion) return;
+    confirmFeedback();
+    setWorkoutSets(exerciseId, withRepeat(sets, index, suggestion, bodyweight));
   };
 
   return (
