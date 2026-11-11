@@ -27,7 +27,7 @@ La sauvegarde automatique des applications d'Android est désactivée pour GreyF
 ## Autorisations
 
 - Localisation, uniquement pendant l'enregistrement d'une séance de cardio, pour mesurer la distance, l'allure et le parcours. Elle est demandée la première fois que vous enregistrez, et seulement « pendant l'utilisation de l'application ». GreyFox ne demande jamais la localisation en arrière-plan et ne vous suit pas quand vous n'enregistrez pas.
-- Notifications, pour les alertes de course pendant une séance et, si vous l'activez, le rappel quotidien. Chacune est demandée au moment où elle sert pour la première fois.
+- Notifications, pour les alertes de course pendant une séance, pour la fin d'un temps de repos entre deux séries pendant une séance de musculation et, si vous l'activez, le rappel quotidien. Chacune est demandée au moment où elle sert pour la première fois.
 - Photos et vidéos, uniquement quand vous choisissez d'en ajouter une à un exercice ou à un aliment, avec le sélecteur de votre téléphone.
 
 ## Code d'autres entreprises

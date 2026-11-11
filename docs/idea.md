@@ -68,14 +68,17 @@ the week strip move to past days (to fill a gap) and future ones (to prepare).
   description, a planned length and its own rest time. Start today's workout
   from one, or pick exercises as you go.
 - **Logging.** In today's workout: sets of reps × weight, a set can hold drop
-  parts, a note per exercise, a rest timer that keeps counting across tabs.
+  parts, a note per exercise, a short tick as each set is logged, and a rest
+  timer that keeps counting across tabs and with the screen locked, and rings
+  and vibrates when the rest is over.
 - **History.** Every session, every exercise's sets by day, personal bests
-  (always worked out, never stored).
+  (always worked out, never stored). A finished session can be corrected — a
+  weight, a set — or deleted, with Undo; the records and graphs follow.
 
 ## 3. Graphs — read-only trends
 
-- **Every domain on one page** — hours, nutrition, gym, cardio — each section
-  with its own period: day, week, month or year.
+- **Every domain on one page** — hours, nutrition, gym, cardio and body
+  weight — each section with its own period: day, week, month or year.
 - Each hours category and nutrition value has **its own colour**, the same
   everywhere in the app, and can show its **target as a dashed line**.
 - Tap a point to open that day across all four domains.
@@ -94,13 +97,17 @@ the week strip move to past days (to fill a gap) and future ones (to prepare).
 - **The record.** Each session keeps its route, its figures, and charts of
   speed, time per km and calories. The Cardio tab shows the week, each
   activity's history, and every session.
+- **By hand, and corrections.** A session the phone did not record — a
+  treadmill, a run you forgot — can be typed in. A finished run can be
+  corrected or deleted, and the totals, records and graphs follow.
 - **Weekly goals** per activity, by distance or number of sessions.
 
 ## 5. Settings
 
 - **App:** General (theme — dark, light or system — language, week start,
   default graph period, a daily reminder to log), Backup & restore (export,
-  import, delete everything), About & credits, Privacy policy.
+  import, spreadsheets as CSV, delete everything), About & credits, Privacy
+  policy.
 - **Domains:** Hours (categories), Nutrition (the values), Foods & Meals,
   Graphs (what is drawn), Gym (templates, rest timer, muscle groups), Cardio
   (activities and goals).

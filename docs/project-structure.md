@@ -302,7 +302,7 @@ call hooks; the heavy lifting lives in `components/`, `features/` and `lib/`.
 | File | What it does and why |
 |---|---|
 | `today/index.tsx` | **The write surface, for any day.** The date stepper and week strip move it to any past or future day. Holds the plan (to-do list), the hours grid, the nutrition grid, meals, body weight, and the two doors into Gym and Cardio. |
-| `today/workout/index.tsx` | The live gym session: the exercises added so far, their progress, the session clock, and Finish. |
+| `today/workout/index.tsx` | The live gym session: how many exercises are logged (a count, and a bar with one segment per exercise that fills as each is logged), the exercises added so far, and the session card — a status, the clock, and round Discard, Finish and Pause / Resume buttons. Discard asks before it throws the session away. |
 | `today/workout/[exerciseId].tsx` | The **set logger** — the screen you hold between sets. Shows the two records to beat, a card per set (reps × weight, drops), the rest timer, a note, then the exercise's photos and videos, its target muscles (the library's muscle pictures, or the body map) and its links, and a way to the exercise's full page. |
 | `today/exercise/[id].tsx` | The full exercise page, opened from the set logger. It shows the same `ExerciseDetailPage` as the Gym tab, but in Today's stack, so Back returns to your sets instead of dropping you on the Gym tab. |
 | `today/cardio.tsx` | Today's cardio: sessions done today, a session in progress, the Start button that opens the pick-activity-then-target window, and **Add a session by hand** for what the phone did not record. |
@@ -843,6 +843,7 @@ mode, can change here without touching anything else.
 |---|---|
 | `index.ts` | **The shared shapes** of the app's data in TypeScript — `HourCategory`, `Meal`, `Exercise`, `WorkoutSet`, `CardioSession`, `Settings`, `TodoItem` and the rest — plus small types like `DateKey` (a `'YYYY-MM-DD'` string) and `GraphView`. The contract between screens and data: a screen knows what an `Exercise` looks like without knowing it came from SQLite. |
 | `markdown.d.ts` | Tells TypeScript that importing a `.md` file gives its text, as the build makes it do. |
+| `images.d.ts` | Tells TypeScript that importing a `.png` gives its asset id, a number that `expo-image` takes as a `source` — how `logo.tsx` loads the header mark. |
 
 ---
 

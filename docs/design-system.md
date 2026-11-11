@@ -39,13 +39,18 @@ Two related fixes:
 
 ### The mark
 
-Every header opens with the GreyFox mark, centred. It does two jobs: it keeps
-the app's identity present on screens that are otherwise anonymous, and it
-gives the title somewhere to sit other than jammed against the status bar —
-which is what made the old headers feel cramped.
+Every tab root opens with the GreyFox mark, centred; a pushed page or a window
+carries none, because there the bar is the way back and the page's name. It
+keeps the app's identity present on the screens you land on, and it gives the
+title somewhere to sit other than jammed against the status bar — which is what
+made the old headers feel cramped.
 
-It is an SVG path, not an image, so it recolours with the theme and costs
-nothing in the bundle.
+It is the silver fox from the logo, as a picture (`assets/images/logo.png`,
+drawn about 28 points tall), so it does not recolour with the theme: the
+artwork carries its own dark outline and silver rim, which is what lets it read
+on the dark surface and the light one. Until 2026-11-11 it was a path drawn in
+the accent colour. The app icon and the splash are cut from the same artwork,
+so the three are one fox.
 
 ### Dates
 

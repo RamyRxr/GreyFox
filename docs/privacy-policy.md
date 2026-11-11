@@ -27,7 +27,7 @@ Android's automatic app backup is switched off for GreyFox, so none of this is c
 ## Permissions
 
 - Location, only while you record a cardio session, to measure distance, pace and the route. It is asked for the first time you record, and only "while using the app". GreyFox never asks for location in the background and does not follow you when you are not recording.
-- Notifications, for run alerts during a session and, if you switch it on, the daily reminder. Each is asked for when it is first needed.
+- Notifications, for run alerts during a session, for the end of a rest between sets in a workout and, if you switch it on, the daily reminder. Each is asked for when it is first needed.
 - Photos and videos, only when you choose to add one to an exercise or a food, through your phone's own picker.
 
 ## Other companies' code
