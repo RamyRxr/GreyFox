@@ -52,7 +52,6 @@ export function NutritionPanel({
       <SectionDivider
         label={words.title}
         icon={<ForkKnifeIcon size={13} color={colors.textSecondary} />}
-        caption={words.caption}
         value={meals.length === 0 ? undefined : words.meals(meals.length)}
       />
 

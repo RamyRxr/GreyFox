@@ -317,8 +317,6 @@ export default function WorkoutSessionScreen() {
         );
       })}
 
-      <Text style={styles.hint}>{words.session.stepHint}</Text>
-
       <Button variant="danger" label={words.session.deleteSession} onPress={confirmDelete} />
 
       <SessionEntrySheet
@@ -435,10 +433,4 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.inset,
   },
   editLabel: { ...typography.label, color: t.colors.textSecondary },
-  hint: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
 }));

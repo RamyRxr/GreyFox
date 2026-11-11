@@ -7,9 +7,6 @@ const word = (count: number, one: string, other: string) => oneOrOther('fr', cou
 /** "7,5" — the same fixed decimals as English, with a decimal comma. */
 const fixed = (value: number, decimals: number) => value.toFixed(decimals).replace('.', ',');
 
-/** The span a chart covers, as "this …" — French agrees it with the noun. */
-const THIS = { day: 'ce jour', week: 'cette semaine', month: 'ce mois', year: 'cette année' };
-
 /** See `en/graphs.ts`. */
 export const graphs: Strings['graphs'] = {
   title: 'Graphiques',
@@ -31,15 +28,6 @@ export const graphs: Strings['graphs'] = {
     chartTitle: {
       day: 'Heures par catégorie', week: 'Heures par jour', month: 'Heures par jour', year: 'Heures par mois',
     },
-    caption: (view) => {
-      const where = {
-        day: 'Où est passée votre journée',
-        week: 'Où est passée votre semaine',
-        month: 'Où est passé votre mois',
-        year: 'Où est passée votre année',
-      }[view];
-      return `${where}, catégorie par catégorie. Les pointillés sont vos objectifs quotidiens.`;
-    },
     settings: 'Réglages du graphique des heures',
     empty: "Notez d'abord quelques jours.",
   },
@@ -56,7 +44,6 @@ export const graphs: Strings['graphs'] = {
               : unit;
       return `${name} par ${view === 'year' ? 'mois' : 'jour'}`;
     },
-    caption: (names, unit, view) => `${names.join(', ')} — en ${unit}, sur ${THIS[view]}.`,
     settings: 'Réglages des graphiques de nutrition',
   },
 

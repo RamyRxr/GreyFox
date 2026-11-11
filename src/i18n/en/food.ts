@@ -23,9 +23,6 @@ export const food = {
   weightInGrams: (name: string) => `${name} weight in grams`,
   /** A unit chip, for a screen reader: "Measure in g". */
   measureIn: (unit: string) => `Measure in ${unit}`,
-  /** The note under a meal: why its totals are never stored. */
-  mealStoresFoods:
-    'A meal stores its foods and weights, never its totals. Correcting a food corrects every meal that contains it.',
 
   /** A food's card, in the library and in the picker. */
   card: {
@@ -40,8 +37,6 @@ export const food = {
     valuesPerHundred: 'Values per 100 g',
     noValues: 'No values yet',
     noValuesHint: 'Tap the pencil above to add what is on the label.',
-    note:
-      'Stored per 100 g, the way a label is written. Logging a portion needs only its weight — the arithmetic happens on read.',
   },
 
   /** Logging one food at one weight. */
@@ -90,7 +85,6 @@ export const food = {
     colourHint:
       'The colour is what identifies it on Today and on the chart. Its daily goal, if it gets one, is set in Settings.',
     createValue: 'Create nutrition',
-    perHundredCaption: 'As written on the label. Every portion is scaled from these.',
     pickOne: 'Pick at least one value above, or this food adds nothing to a meal.',
     perHundredGrams: (name: string) => `${name} per 100 grams`,
     /** Ends the photo permission message: "GreyFox needs access to your photos …". */

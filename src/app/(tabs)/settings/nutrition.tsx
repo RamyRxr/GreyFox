@@ -1,4 +1,3 @@
-import { Text } from 'react-native';
 import {
   ArchiveIcon, CarrotIcon, PencilSimpleIcon, QuestionIcon,
 } from 'phosphor-react-native';
@@ -14,7 +13,7 @@ import {
 } from '@/features/nutrition';
 import { useStrings } from '@/i18n';
 import { targetOn, todayKey } from '@/lib';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, useTheme } from '@/theme';
 
 /**
  * The values nutrition is measured in — Kcal, Protein, anything added later.
@@ -30,7 +29,8 @@ import { colors, makeStyles, typography } from '@/theme';
  * why it earns a screen rather than a footnote.
  */
 export default function NutritionSettingsScreen() {
-  const styles = useStyles();
+  /* No styles of its own, but the icons below read colours: subscribe so they repaint. */
+  useTheme();
   const t = useStrings();
   const words = t.settings.nutrition;
 
@@ -105,18 +105,6 @@ export default function NutritionSettingsScreen() {
         />
 
       </Card>
-
-      <Text style={styles.note}>{words.note}</Text>
     </Screen>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  note: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 16,
-  },
-}));

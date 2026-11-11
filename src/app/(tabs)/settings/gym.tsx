@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
 import { ClipboardTextIcon, SquaresFourIcon, TimerIcon } from 'phosphor-react-native';
 
 import {
@@ -20,7 +19,7 @@ import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useSettings } from '@/features/settings';
 import { useStrings } from '@/i18n';
 import { templateSearchText } from '@/lib';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, useTheme } from '@/theme';
 import type { Exercise, WorkoutTemplate } from '@/types';
 
 /**
@@ -49,7 +48,8 @@ const PREVIEW = 3;
  * and loses your place.
  */
 export default function GymSettingsScreen() {
-  const styles = useStyles();
+  /* No styles of its own, but the icons below read colours: subscribe so they repaint. */
+  useTheme();
   const t = useStrings();
   const words = t.settings.gym;
 
@@ -271,7 +271,6 @@ export default function GymSettingsScreen() {
           label={words.muscleGroups}
           icon={<SquaresFourIcon size={13} color={colors.textSecondary} />}
           value={String(groups.length)}
-          caption={words.groupsCaption}
         />
 
         <MuscleGroupGrid
@@ -281,8 +280,6 @@ export default function GymSettingsScreen() {
           onMove={moveGroup}
           onAdd={() => setAddingGroup(true)}
         />
-
-        <Text style={styles.note}>{words.note}</Text>
       </Screen>
 
       {/*
@@ -435,12 +432,3 @@ export default function GymSettingsScreen() {
     </>
   );
 }
-
-const useStyles = makeStyles((t) => ({
-  note: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
-}));

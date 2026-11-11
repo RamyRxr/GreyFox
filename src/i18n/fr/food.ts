@@ -21,8 +21,6 @@ export const food: Strings['food'] = {
   removeFood: (name) => `Retirer ${name}`,
   weightInGrams: (name) => `${name}, poids en grammes`,
   measureIn: (unit) => `Mesurer en ${unit}`,
-  mealStoresFoods:
-    'Un repas garde ses aliments et leurs poids, jamais ses totaux. Corriger un aliment corrige tous les repas qui le contiennent.',
 
   card: {
     details: (name) => `${name}, détails`,
@@ -35,8 +33,6 @@ export const food: Strings['food'] = {
     valuesPerHundred: 'Valeurs pour 100 g',
     noValues: "Aucune valeur pour l'instant",
     noValuesHint: "Touchez le crayon ci-dessus pour ajouter ce qui figure sur l'étiquette.",
-    note:
-      "Enregistré pour 100 g, comme sur une étiquette. Pour noter une portion, il suffit de son poids : le calcul se fait à l'affichage.",
   },
 
   entry: {
@@ -83,7 +79,6 @@ export const food: Strings['food'] = {
     colourHint:
       "La couleur l'identifie sur Aujourd'hui et sur le graphique. Son objectif quotidien, s'il en a un, se règle dans Réglages.",
     createValue: 'Créer la valeur',
-    perHundredCaption: "Comme sur l'étiquette. Chaque portion est calculée à partir de ces valeurs.",
     pickOne: "Choisissez au moins une valeur ci-dessus, sinon cet aliment n'ajoute rien à un repas.",
     perHundredGrams: (name) => `${name} pour 100 grammes`,
     pickReason: 'pour en ajouter une à un aliment',

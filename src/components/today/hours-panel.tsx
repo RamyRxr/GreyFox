@@ -7,16 +7,13 @@ import { StackedBar } from '../charts/stacked-bar';
 import { PanelCard } from '../layout/panel-card';
 import { PanelDivider, SectionDivider } from '../layout/section-divider';
 import { AddCell, Grid, GridCell } from './grid-cell';
-import { HourTimerStrip } from './hour-timer-strip';
 import { targetToText } from './panel-goals';
 import type { HoursPanelState, RefusedHours } from './use-hours-panel';
 import { useStrings } from '@/i18n';
-import { HOURS_IN_DAY, parseNumber, round1, todayKey } from '@/lib';
+import { HOURS_IN_DAY, parseNumber, round1 } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
-import type { DateKey } from '@/types';
 
 interface Props {
-  date: DateKey;
   /**
    * Everything `useHoursPanel` returns. The screen holds the hook rather than
    * this component, because the dialog that adds a category has to render
@@ -37,7 +34,7 @@ interface Props {
  * the same file as every other section of Today, which had changed more than
  * sixty times.
  */
-export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings }: Props) {
+export function HoursPanel({ panel, dimmed, onAddCategory, onOpenSettings }: Props) {
   const styles = useStyles();
   const t = useStrings();
   const words = t.today.hours;
@@ -54,7 +51,6 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
         label={words.title}
         icon={<ClockIcon size={13} color={colors.textSecondary} />}
         value={words.total(totalHours)}
-        caption={words.caption}
       />
 
       {/*
@@ -173,8 +169,6 @@ export function HoursPanel({ date, panel, dimmed, onAddCategory, onOpenSettings 
           ))}
           {hoursEdit.editing ? <AddCell label={words.addCategory} onPress={onAddCategory} /> : null}
         </Grid>
-
-        {hoursEdit.editing ? null : <HourTimerStrip categories={categories} isToday={date === todayKey()} />}
       </PanelCard>
     </>
   );

@@ -98,7 +98,6 @@ export const cardio = {
     keepRoutes: 'Keep route data',
     keepRoutesHint: 'Every session stores its full track for the map',
     on: 'On',
-    note: 'Distances are kilometres and pace is min/km throughout — the app is metric only.',
     distanceGoal: (distance: string) => `${distance}/week`,
     sessionGoal: (count: number) => `${sessions(count)}/week`,
     noGoal: 'No weekly goal',

@@ -141,8 +141,6 @@ export function MealDetailSheet({
               </View>
             );
           })}
-
-          <Text style={styles.note}>{t.food.mealStoresFoods}</Text>
         </>
       ) : null}
     </SheetFrame>
@@ -221,13 +219,5 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.textFaint,
     textAlign: 'center',
     paddingVertical: t.spacing.lg,
-  },
-  note: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-    paddingTop: t.spacing.md,
   },
 }));

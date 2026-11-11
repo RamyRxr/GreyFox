@@ -37,8 +37,6 @@ export const graphs = {
     chartTitle: {
       day: 'Hours per category', week: 'Hours per day', month: 'Hours per day', year: 'Hours per month',
     } satisfies Record<GraphView, string>,
-    caption: (view: GraphView) =>
-      `Where your ${view} went, category by category. Dashed lines are your daily goals.`,
     settings: 'Graph settings for hours',
     empty: 'Log a few days first.',
   },
@@ -62,8 +60,6 @@ export const graphs = {
               : unit;
       return `${name} per ${view === 'year' ? 'month' : 'day'}`;
     },
-    caption: (names: string[], unit: string, view: GraphView) =>
-      `${names.join(', ')} — measured in ${unit}, across this ${view}.`,
     settings: 'Graph settings for nutrition',
   },
 

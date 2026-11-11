@@ -30,8 +30,6 @@ export interface Entity {
 export interface HourCategory extends Entity {
   name: string;
   color: string;
-  /** When its stopwatch was started; null when it is not running. See `lib/hour-timer.ts`. */
-  timerStartedAt: string | null;
   /*
     No goal here. A category's goal depends on which day you ask about, so it
     lives in `hour_category_targets` and is read with `targetOn` for a date —

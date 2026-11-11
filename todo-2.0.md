@@ -41,7 +41,7 @@ checked on the emulator, and what is left, in the order to do it.
 | 5 | Body weight in Graphs | Yes — `242a791` | Yes (found and fixed two axis bugs) |
 | 6 | Haptics on a logged set and at the end of rest | Yes — `1659a6c` | **Cannot be** until a new APK is built — see step 3 |
 | 7 | CSV export | Yes — `35bf481` | Yes — Hours file read back byte by byte, share sheet opens |
-| 8 | Stopwatch for an hours category | Yes — `4889278` | Yes — start, app killed and reopened, still running, stop logged 0.03 h |
+| 8 | Stopwatch for an hours category | Written in `4889278`, then **removed on 2026-11-11** at Ramy's call | — |
 
 Found on the way and fixed:
 
@@ -103,8 +103,8 @@ npx eas-cli build -p android --profile preview
 ```
 
 Install it **over** the old app — never uninstall first, that deletes the
-data. Export a backup before installing, to be safe. Migration `0017` (the
-stopwatch column) runs by itself on first launch.
+data. Export a backup before installing, to be safe. Migration `0017` (a column
+the removed stopwatch used, now unused) runs by itself on first launch.
 
 ### 4. Check on the phone what the emulator did not
 
@@ -138,31 +138,16 @@ the suggested set; a buzz when a rest ends with the app open.
    totals and records.
 
 **In French**: switch Settings → General → Language to Français and glance at
-the new screens — the edit sheet, the session form, the stopwatch strip, the
-Spreadsheet section, the Body section.
+the new screens — the edit sheet, the session form, the Spreadsheet section,
+the Body section.
 
-### 5. Update the docs
+### 5. Update the docs — done
 
-Not done yet:
-
-- `docs/data-model.md` — migration `0017_hour_timer`, column
-  `hour_categories.timer_started_at` (18 migrations now).
-- `docs/project-structure.md` — new files: `lib/rest-clock.ts`,
-  `lib/session-edit.ts`, `lib/cardio-manual.ts`, `lib/csv.ts`,
-  `lib/hour-timer.ts`, `features/native/haptics.ts`,
-  `features/native/notification-gate.ts`, `features/gym/rest-alert.ts`,
-  `features/gym/session-edits.ts`, `features/cardio/corrections.ts`,
-  `features/cardio/weight.ts`, `features/hours/timer.ts`,
-  `features/settings/csv-export.ts`, `components/gym/session-entry-sheet.tsx`,
-  `components/cardio/session-form-window.tsx`,
-  `components/graphs/body-section.tsx`,
-  `components/today/hour-timer-strip.tsx`; test counts (67 suites, 987
-  tests).
-- `docs/screens.md` — the session edit sheet, the cardio session form.
-- `README.md` — the feature list: stopwatch, correcting sessions, adding a
-  run by hand, body weight on Graphs, CSV export, haptics; the test badge
-  and the Project status numbers.
-- `docs/explanation.md` — test counts.
+`docs/data-model.md`, `docs/project-structure.md`, `docs/screens.md` and
+`docs/explanation.md` were brought up to date with this round on 2026-11-02, and
+the README on 2026-11-11. The hours stopwatch was removed on 2026-11-11, and its
+lines were taken out of the docs again; migration `0017` and its column stay,
+marked unused.
 
 ### 6. Still open from the earlier review
 

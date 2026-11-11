@@ -19,14 +19,11 @@ export const today = {
     },
     /** The title on any day but today: the weekday, taken from the full date. */
     dayTitle: (fullDate: string) => fullDate.split(',')[0],
-    streakStart: 'Log anything today to start a streak',
     activeDays: (n: number) => `${n} of 7 days active this week`,
     futureNote:
       'Planning ahead. Entries here stay put, and the streak picks them up when the day arrives.',
     pastNote: 'Filling in a past day. Clearing a field removes the entry rather than storing a zero.',
     plan: 'Plan',
-    planMatrix: 'Sort the day by what is urgent and what actually matters.',
-    planSimple: 'Give the day a direction by writing down what you mean to do.',
     body: 'Body',
     bodyDone: 'Done editing body',
     bodyEdit: 'Edit weight and height',
@@ -116,22 +113,9 @@ export const today = {
   hours: {
     title: 'Hours',
     total: (hours: number) => `${hours.toFixed(1)} h`,
-    caption: 'Give the day a shape by setting a target for what matters.',
     progressTitle: 'Your progress in each category',
     progressEmpty: 'Add a category with a daily target and its progress shows here.',
     unaccounted: (hours: number) => `${hours.toFixed(1)} h unaccounted`,
-    /** The stopwatch under the grid. */
-    timer: {
-      title: 'Stopwatch',
-      hint: 'Start one when you begin. Stopping logs the time on the days it ran.',
-      start: (name: string) => `Start the stopwatch for ${name}`,
-      running: (name: string) => `${name} running`,
-      stop: 'Stop',
-      stopLabel: (name: string) => `Stop ${name} and log the time`,
-      lostTitle: 'Not all of it fitted',
-      lostBody: (hours: number) =>
-        `${hours.toFixed(2)} h did not fit in the day's 24 hours and were not logged.`,
-    },
     freeToAim: (free: number, day: number) => `${free.toFixed(1)} h of ${day} still free to aim at`,
     addCategory: 'Add category',
     /** `hours` and `total` are already rounded to a tenth. */
@@ -142,7 +126,6 @@ export const today = {
   /** The Nutrition section. */
   nutrition: {
     title: 'Nutrition',
-    caption: 'Set a target for each value and the day tells you where it stands.',
     meals: (n: number) => `${n} ${s(n, 'meal', 'meals')}`,
     progressTitle: 'Your progress in each value',
     progressEmpty: 'Add a value with a daily target and its progress shows here.',

@@ -85,10 +85,6 @@ export const gym: Strings['gym'] = {
       "Rien d'épinglé pour l'instant. Touchez le crayon ci-dessus, puis l'épingle d'un exercice, pour le garder ici.",
     restEmpty: 'Tous les exercices de ce groupe sont épinglés.',
     discard: 'Abandonner',
-    note:
-      "L'archivage retire un exercice de la bibliothèque et des programmes. "
-      + 'Chaque série déjà notée reste dans votre historique. Seul le nom '
-      + "attend Enregistrer : épingles et archives s'appliquent aussitôt.",
     windowEmpty: 'Aucun exercice de ce groupe ne correspond.',
     windowNew: 'Ajouter un exercice à ce groupe',
   },
@@ -134,7 +130,6 @@ export const gym: Strings['gym'] = {
     newer: 'Séance suivante',
     position: (n, total) => `Séance ${n} sur ${total}`,
     topSet: 'Meilleure série',
-    stepHint: 'Utilisez les flèches ci-dessus pour parcourir vos séances précédentes.',
     bankFailedTitle: "Une séance précédente n'a pas pu être enregistrée",
     bankFailedBody: (detail) => `Elle est toujours ouverte dans la séance du jour. ${detail}`.trim(),
     edit: 'Modifier',
@@ -173,9 +168,6 @@ export const gym: Strings['gym'] = {
       + 'descendre, ce que doit faire ressentir la dernière répétition.',
     history: 'Historique',
     historyEmptyHint: 'Chaque jour où vous notez cet exercice ajoute une ligne ici.',
-    note:
-      'Touchez un jour pour voir la séance série par série. La flamme marque la '
-      + 'charge la plus lourde jamais soulevée sur cet exercice.',
     best: 'Record',
   },
 

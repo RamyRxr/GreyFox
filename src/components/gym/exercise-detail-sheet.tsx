@@ -385,9 +385,6 @@ export function ExerciseDetailSheet({
           </Animated.View>
         ))
       )}
-
-      <Text style={styles.note}>{words.note}</Text>
-
     </SheetFrame>
   );
 }
@@ -533,12 +530,4 @@ const useStyles = makeStyles((t) => ({
     fontVariant: ['tabular-nums'],
   },
   historyWeightBest: { color: t.colors.gold },
-
-  note: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 16,
-  },
 }));

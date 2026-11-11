@@ -266,8 +266,8 @@ GreyFox/
 │   └── types/          domain types
 ├── drizzle/            the migrations — committed, never edited once shipped
 ├── db/                 the starting library's sources
-├── scripts/            make-library, make-licences, make-icons, check-theme,
-│                       make-test-data
+├── scripts/            make-library, make-licences, make-icons, make-logo-cutout,
+│                       check-theme, make-test-data
 ├── assets/             icons and the splash
 └── docs/
 ```

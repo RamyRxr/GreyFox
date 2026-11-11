@@ -293,9 +293,6 @@ export default function GraphsSettingsScreen() {
           body={words.everythingLegend}
         />
       </Card>
-
-      <Text style={styles.note}>{words.note}</Text>
-
     </Screen>
 
     {/* Outside Screen — its ScrollView clips offscreen children. */}
@@ -456,11 +453,4 @@ const useStyles = makeStyles((t) => ({
   toggles: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   toggleCell: { alignItems: 'center', gap: 3 },
   disabled: { opacity: 0.35 },
-
-  note: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
 }));

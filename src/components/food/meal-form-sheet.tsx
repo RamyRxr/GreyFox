@@ -157,9 +157,6 @@ export function MealFormSheet({
           showTotals={false}
         />
       </View>
-
-      <Text style={styles.note}>{t.food.mealStoresFoods}</Text>
-
     </SheetFrame>
 
     {/*
@@ -248,14 +245,6 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surface,
     borderTopWidth: 1,
     borderTopColor: t.colors.edgeHighlight,
-  },
-  note: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-    paddingTop: t.spacing.sm,
   },
   action: { flex: 1 },
 }));

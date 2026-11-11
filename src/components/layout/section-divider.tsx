@@ -16,14 +16,6 @@ interface Props {
    * At the end of the rule it reads as belonging to the section instead.
    */
   action?: ReactNode;
-  /**
-   * A line under the rule saying what the section is *for*.
-   *
-   * A label names a section; it does not explain why it is worth filling in.
-   * Kept short and centred so it reads as a caption on the rule rather than as
-   * the first line of the content below it.
-   */
-  caption?: string;
 }
 
 /**
@@ -33,11 +25,15 @@ interface Props {
  * a gap to separate them — but weaker than a card, which would imply the
  * sections are peers of the cards inside them. A rule with the name set into
  * it does that: it reads as a chapter break rather than as another container.
+ *
+ * It takes no caption on purpose. A line of explanation under every heading
+ * was removed from the whole app, and the option went with it so none can
+ * come back unnoticed.
  */
-export function SectionDivider({ label, icon, value, action, caption }: Props) {
+export function SectionDivider({ label, icon, value, action }: Props) {
   const styles = useStyles();
 
-  const rule = (
+  return (
     <View style={styles.row}>
       <View style={styles.line} />
       <View style={styles.labelGroup}>
@@ -49,15 +45,6 @@ export function SectionDivider({ label, icon, value, action, caption }: Props) {
       {action}
     </View>
   );
-
-  if (!caption) return rule;
-
-  return (
-    <View style={styles.withCaption}>
-      {rule}
-      <Text style={styles.caption}>{caption}</Text>
-    </View>
-  );
 }
 
 const useStyles = makeStyles((t) => ({
@@ -66,16 +53,6 @@ const useStyles = makeStyles((t) => ({
     alignItems: 'center',
     gap: t.spacing.md,
     paddingTop: t.spacing.md,
-    paddingBottom: t.spacing.xs,
-  },
-  withCaption: { gap: 2 },
-  caption: {
-    ...typography.caption,
-    fontSize: 14,
-    color: t.colors.textMuted,
-    textAlign: 'center',
-    lineHeight: 19,
-    paddingHorizontal: t.spacing.lg,
     paddingBottom: t.spacing.xs,
   },
   line: { flex: 1, height: 1, backgroundColor: t.colors.divider },

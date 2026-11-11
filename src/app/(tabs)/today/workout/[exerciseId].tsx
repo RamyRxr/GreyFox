@@ -205,7 +205,6 @@ export default function SetLoggerScreen() {
         label={words.marksToBeat}
         icon={<FireIcon size={13} color={colors.gold} weight="fill" />}
         value={todayTop ? words.todayMark(measure(todayTop, basis, t)) : undefined}
-        caption={words.marksCaption}
       />
 
       <View style={styles.marks}>
@@ -241,7 +240,6 @@ export default function SetLoggerScreen() {
         label={words.sets}
         icon={<BarbellIcon size={13} color={colors.accent} />}
         value={sets.length > 0 ? words.setsLogged(doneCount, sets.length) : undefined}
-        caption={words.setsCaption}
       />
 
       {sets.length === 0 ? (
@@ -327,7 +325,6 @@ export default function SetLoggerScreen() {
         label={words.restTimer}
         icon={<TimerIcon size={13} color={colors.accent} />}
         value={t.format.rest(settings.restTimerSeconds)}
-        caption={words.restCaption}
       />
 
       <Card>
@@ -341,7 +338,6 @@ export default function SetLoggerScreen() {
       <SectionDivider
         label={words.note}
         icon={<NoteIcon size={13} color={colors.textSecondary} />}
-        caption={words.noteCaption}
       />
 
       <Card>
@@ -368,7 +364,6 @@ export default function SetLoggerScreen() {
         label={words.media}
         icon={<ImagesIcon size={13} color={colors.textSecondary} />}
         value={movement.length > 0 ? String(movement.length) : undefined}
-        caption={words.mediaCaption}
       />
 
       <Card>
@@ -438,7 +433,6 @@ export default function SetLoggerScreen() {
       <SectionDivider
         label={words.exercise}
         icon={<BarbellIcon size={13} color={colors.textSecondary} />}
-        caption={words.exerciseCaption}
       />
 
       <Card>

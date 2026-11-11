@@ -1,93 +1,116 @@
 /**
- * Draws every app icon from the GreyFox mark — the same fox the app draws in
- * `src/components/layout/logo.tsx`, so the icon on the home screen and the
- * logo in the header are one shape.
+ * Makes every app icon, and the header mark, from the GreyFox logo: the fox
+ * cut out of its background at `docs/logo/greyfox-logo.png` (made from the
+ * original artwork by `scripts/make-logo-cutout.mjs`). The icon on the home
+ * screen, the splash and the mark in the header are one picture.
  *
- * Run it after changing the mark or its colours:
+ * Run it after changing the cut-out or the colour behind the icon:
  *
- *   npm install --no-save @resvg/resvg-js
+ *   npm install --no-save sharp
  *   node scripts/make-icons.mjs
  *
- * `--no-save` puts the SVG renderer in node_modules for this run without
+ * `--no-save` puts the image library in node_modules for this run without
  * adding it to package.json or the lockfile. The app never needs it, and a
  * native package in the lockfile is exactly the kind of thing that has broken
  * the cloud build's install before.
  *
- * The files it writes are native assets: a phone shows them only after a new
- * build (`eas build`), not after a reload.
+ * Everything it writes except `logo.png` is a native asset: a phone shows it
+ * only after a new build (`eas build`), not after a reload.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { Resvg } = require('@resvg/resvg-js');
+const sharp = require('sharp');
 
-const IMAGES = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'images');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SOURCE = join(ROOT, 'docs', 'logo', 'greyfox-logo.png');
+const IMAGES = join(ROOT, 'assets', 'images');
 
-/*
-  The mark on its 24-unit grid, copied from `logo.tsx`. Change both together.
-  The head and ears are one path; the eyes and snout are cut through it.
-*/
-const HEAD = 'M2.6 2.2l5 3.3A9.9 9.9 0 0 1 12 4.7c1.6 0 3.1.3 4.4.8l5-3.3-.7 5.6c1 1.4 1.5 3 1.5 4.7 0 4.7-4.3 8.6-10.2 9.5C6.1 21 1.8 17.1 1.8 12.4c0-1.7.5-3.3 1.5-4.7L2.6 2.2z';
-const EYES = 'M8.2 11.1h1.9M13.9 11.1h1.9';
-const SNOUT = 'M12 13.9l-1.7 1.5h3.4L12 13.9z';
-
-/** The dark theme's accent (`theme/tokens.ts`), and the surface `app.json` puts behind the icon and splash. */
-const ACCENT = '#9384f7';
+/** The surface `app.json` puts behind the icon and the splash. */
 const SURFACE = '#161826';
-/** One-colour icons are white: Android tints them itself. */
-const WHITE = '#ffffff';
-
-/** The middle of the head on its grid. */
-const CENTRE = { x: 12, y: 12.05 };
-/** How far the furthest point of the head — an ear tip — reaches from that middle. */
-const REACH = 13.62;
-/** The head's width on its grid, ear to ear at the widest. */
-const WIDTH = 20.4;
 
 /**
  * The share of an Android adaptive icon that survives every launcher's mask.
  *
  * The layer is 108 units across, and a launcher may crop it to a circle, a
  * squircle or a square; only a circle 66 units across is guaranteed to be
- * visible. The fox is scaled so its ear tips stay inside that circle, with a
- * little air.
+ * visible. The fox is scaled so its furthest point stays inside that circle,
+ * with a little air.
  */
 const ADAPTIVE_SAFE = 66 / 108;
 
-function adaptiveScale(size) {
-  return ((size * ADAPTIVE_SAFE) / 2 / REACH) * 0.95;
+/** The header mark's height in pixels. It is drawn at about 30 points, so this is sharp at 3×. */
+const MARK_HEIGHT = 320;
+
+const logo = await sharp(readFileSync(SOURCE)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const FOX_W = logo.info.width;
+const FOX_H = logo.info.height;
+const logoPng = await sharp(logo.data, { raw: logo.info }).png().toBuffer();
+
+/*
+  Where to centre the fox. Its box is not its weight: the tails sit to the
+  right and the head to the left, so centring the box looks lopsided. Halfway
+  between the centre of the box and the centre of the weight looks right.
+*/
+let sumX = 0;
+let sumY = 0;
+let weight = 0;
+for (let y = 0; y < FOX_H; y += 1) {
+  for (let x = 0; x < FOX_W; x += 1) {
+    const a = logo.data[(y * FOX_W + x) * 4 + 3] / 255;
+    sumX += x * a;
+    sumY += y * a;
+    weight += a;
+  }
+}
+const MIDDLE = {
+  x: (sumX / weight + FOX_W / 2) / 2,
+  y: (sumY / weight + FOX_H / 2) / 2,
+};
+
+/** How far the furthest solid point of the fox is from that middle. */
+let REACH = 0;
+for (let y = 0; y < FOX_H; y += 2) {
+  for (let x = 0; x < FOX_W; x += 2) {
+    if (logo.data[(y * FOX_W + x) * 4 + 3] < 128) continue;
+    REACH = Math.max(REACH, Math.hypot(x - MIDDLE.x, y - MIDDLE.y));
+  }
 }
 
-/**
- * The fox at `scale`, centred on (cx, cy). The eyes and snout are real holes
- * (a mask, not a painted shape), so whatever sits behind the icon shows
- * through them — the launcher's background layer, or the splash colour.
- */
-function fox(color, scale, cx, cy) {
-  const tx = cx - CENTRE.x * scale;
-  const ty = cy - CENTRE.y * scale;
-  return [
-    `<g transform="translate(${tx} ${ty}) scale(${scale})">`,
-    '<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">',
-    `<path d="${HEAD}" fill="white"/>`,
-    `<path d="${EYES}" stroke="black" stroke-width="1.7" stroke-linecap="round" fill="none"/>`,
-    `<path d="${SNOUT}" fill="black"/>`,
-    '</mask></defs>',
-    `<path d="${HEAD}" fill="${color}" mask="url(#cut)"/>`,
-    '</g>',
-  ].join('');
+const adaptiveScale = (size) => ((size * ADAPTIVE_SAFE) / 2 / REACH) * 0.96;
+/** The scale that makes the fox `share` of the picture's height. */
+const heightScale = (size, share) => (size * share) / FOX_H;
+
+/** A square picture, `background` or transparent, with the fox at `scale` in the middle. */
+async function square(size, background, scale) {
+  const fox = await sharp(logoPng)
+    .resize({ width: Math.round(FOX_W * scale), height: Math.round(FOX_H * scale), kernel: 'lanczos3' })
+    .png()
+    .toBuffer();
+  return sharp({
+    create: { width: size, height: size, channels: 4, background: background ?? { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite([{
+      input: fox,
+      left: Math.round(size / 2 - MIDDLE.x * scale),
+      top: Math.round(size / 2 - MIDDLE.y * scale),
+    }])
+    .png()
+    .toBuffer();
 }
 
-function svg({ size, background, color, scale }) {
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`,
-    background ? `<rect width="${size}" height="${size}" fill="${background}"/>` : '',
-    color ? fox(color, scale, size / 2, size / 2) : '',
-    '</svg>',
-  ].join('');
+/** The same shape in white, nothing else: Android tints it itself. */
+async function whiteShape(png) {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < info.width * info.height; i += 1) {
+    data[i * 4] = 255;
+    data[i * 4 + 1] = 255;
+    data[i * 4 + 2] = 255;
+  }
+  return sharp(data, { raw: info }).png().toBuffer();
 }
 
 const ICONS = [
@@ -96,23 +119,20 @@ const ICONS = [
     // rounds the corners itself, and a pre-rounded icon gets rounded twice.
     file: 'icon.png',
     size: 1024,
-    background: SURFACE,
-    color: ACCENT,
-    scale: 28,
+    make: () => square(1024, SURFACE, heightScale(1024, 0.7)),
   },
   {
     // Android's adaptive icon, front layer: the fox alone on transparency,
     // inside the safe circle.
     file: 'android-icon-foreground.png',
     size: 512,
-    color: ACCENT,
-    scale: adaptiveScale(512),
+    make: () => square(512, null, adaptiveScale(512)),
   },
   {
     // The back layer: flat, the same surface as `backgroundColor` in app.json.
     file: 'android-icon-background.png',
     size: 512,
-    background: SURFACE,
+    make: () => sharp({ create: { width: 512, height: 512, channels: 4, background: SURFACE } }).png().toBuffer(),
   },
   {
     // One colour, on transparency. Android 13+ tints it for themed icons, and
@@ -120,29 +140,34 @@ const ICONS = [
     // coloured image would show as a white square.
     file: 'android-icon-monochrome.png',
     size: 432,
-    color: WHITE,
-    scale: adaptiveScale(432),
+    make: async () => whiteShape(await square(432, null, adaptiveScale(432))),
   },
   {
-    // The splash screen draws this at `imageWidth` (76) on the splash colour,
-    // so the fox fills the image: any padding here would shrink it on screen.
+    // The splash screen draws this at `imageWidth` on the splash colour, so
+    // the fox fills the image: any padding here would shrink it on screen.
     file: 'splash-icon.png',
     size: 512,
-    color: ACCENT,
-    scale: (512 * 0.9) / WIDTH,
+    make: () => square(512, null, heightScale(512, 0.92)),
   },
   {
     // The browser tab, if the app is ever run on the web.
     file: 'favicon.png',
     size: 48,
-    color: ACCENT,
-    scale: (48 * 0.9) / WIDTH,
+    make: () => square(48, null, heightScale(48, 0.92)),
   },
 ];
 
-mkdirSync(IMAGES, { recursive: true });
 for (const icon of ICONS) {
-  const png = new Resvg(svg(icon)).render().asPng();
+  const png = await icon.make();
   writeFileSync(join(IMAGES, icon.file), png);
   process.stdout.write(`${icon.file}  ${icon.size}×${icon.size}  ${(png.length / 1024).toFixed(1)} KB\n`);
 }
+
+// The header mark: the fox alone, not square, at the size the app draws it.
+const mark = await sharp(logoPng).resize({ height: MARK_HEIGHT, kernel: 'lanczos3' }).png().toBuffer();
+const markInfo = await sharp(mark).metadata();
+writeFileSync(join(IMAGES, 'logo.png'), mark);
+process.stdout.write(
+  `logo.png  ${markInfo.width}×${markInfo.height}  ${(mark.length / 1024).toFixed(1)} KB`
+  + `  (width ÷ height = ${(markInfo.width / markInfo.height).toFixed(4)}, used by src/components/layout/logo.tsx)\n`,
+);

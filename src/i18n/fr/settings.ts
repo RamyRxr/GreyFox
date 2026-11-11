@@ -26,10 +26,6 @@ export const settings: Strings['settings'] = {
     reminderOff: "Un rappel pour noter votre journée, à l'heure de votre choix.",
     time: 'Heure',
     reminderTime: "l'heure du rappel",
-    note:
-      'Le début de semaine compte dans tous les totaux des graphiques : le changer regroupe votre historique autrement, sans le modifier. '
-      + "La vue des graphiques est la période sur laquelle s'ouvre chaque section. "
-      + "Le rappel vient du téléphone lui-même : rien n'est envoyé nulle part pour le délivrer.",
     reminderFailed: "Le rappel n'a pas pu être programmé",
     expoGoTitle: 'Indisponible dans Expo Go',
     expoGoBody:
@@ -231,9 +227,6 @@ export const settings: Strings['settings'] = {
       "La masque d'Aujourd'hui et des aliments sans toucher à un seul repas noté. Les graphiques "
       + "passés la gardent, et vous pouvez la restaurer plus haut. Ce n'est pas une suppression, "
       + "et il n'y en a pas.",
-    note:
-      'Les aliments et les repas enregistrés se trouvent dans Réglages → Aliments et repas. '
-      + 'Un aliment est une ligne de chiffres sous ces valeurs : elles viennent donc en premier.',
   },
   graphs: {
     subtitle: (settings) => `${settings} · ce que tracent les graphiques`,
@@ -274,9 +267,6 @@ export const settings: Strings['settings'] = {
       'Les deux interrupteurs en haut de chaque section agissent sur toutes les lignes à la fois. '
       + 'Ils ne sont activés que si toutes les lignes le sont : une seule ligne désactivée '
       + "désactive aussi l'interrupteur général.",
-    note:
-      "Rien ici ne change ce qui est enregistré. Cela décide seulement de ce que trace l'onglet "
-      + 'Graphiques : les chiffres restent les mêmes.',
     drawLine: (name) => `Tracer ${name} sur le graphique`,
     drawTarget: (name) => `Tracer la ligne d'objectif de ${name}`,
   },
@@ -292,11 +282,6 @@ export const settings: Strings['settings'] = {
     addTemplate: 'Ajouter un programme',
     restTimer: 'Minuteur de repos',
     muscleGroups: 'Groupes musculaires',
-    groupsCaption:
-      "Touchez-en un pour voir ses exercices. Les flèches règlent l'ordre dans lequel l'onglet Muscu les affiche.",
-    note:
-      'Ces groupes sont un point de départ, pas une liste figée. En supprimer un retire aussi ses '
-      + 'exercices de la bibliothèque ; les séries déjà notées restent dans votre historique.',
     allTemplates: 'Tous les programmes',
     searchTemplates: 'Rechercher un programme ou un exercice',
     newGroup: 'Nouveau groupe musculaire',

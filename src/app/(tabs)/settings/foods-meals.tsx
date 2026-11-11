@@ -15,7 +15,7 @@ import {
 } from '@/features/nutrition';
 import { usePinFirst, usePinnedIds, useTogglePin } from '@/features/pins';
 import { useStrings } from '@/i18n';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, makeStyles, typography, useTheme } from '@/theme';
 import type { Food, MealItem, NutritionField, SavedMeal } from '@/types';
 
 /**
@@ -43,7 +43,8 @@ const DETAILED_PORTIONS = 2;
  * editor pushes everything below it down the screen and loses your place.
  */
 export default function FoodsMealsSettingsScreen() {
-  const styles = useStyles();
+  /* No styles of its own, but the icons below read colours: subscribe so they repaint. */
+  useTheme();
   const t = useStrings();
   const words = t.settings.foodsMeals;
 
@@ -245,9 +246,6 @@ export default function FoodsMealsSettingsScreen() {
         empty library only hid the way out of being empty.
       */}
       <AddButton label={words.addMeal} onPress={() => mealForm.show('new')} />
-
-      <Text style={styles.note}>{t.food.mealStoresFoods}</Text>
-
     </Screen>
 
     {/*
@@ -457,12 +455,5 @@ const useStyles = makeStyles((t) => ({
     fontSize: 12,
     color: t.colors.textFaint,
     fontVariant: ['tabular-nums'],
-  },
-  /* A link, not a button. It goes somewhere; it does not do anything. */
-  note: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
   },
 }));

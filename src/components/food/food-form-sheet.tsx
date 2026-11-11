@@ -422,7 +422,6 @@ export function FoodFormSheet({
       <SectionDivider
         label={t.food.perHundredTitle}
         icon={<ScalesIcon size={13} color={colors.textSecondary} />}
-        caption={words.perHundredCaption}
       />
 
       {carried.length === 0 ? (

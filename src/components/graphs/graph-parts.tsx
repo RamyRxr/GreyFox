@@ -85,20 +85,15 @@ export function axisFor(buckets: PeriodBucket[]) {
 */
 
 /**
- * A chart's title, and one line saying what it is a chart *of*.
+ * A chart's title, with its settings button beside it.
  *
- * A `CardLabel` alone gave every chart on the page a four-word heading in
- * 10pt uppercase — enough to tell them apart, not enough to say what any of
- * them meant. A chart with several coloured lines and a dashed one needs a
- * sentence: which lines those are, what the dashes mean, and over what span.
- * That sentence is cheap and it is the difference between a chart you read and
- * a chart you look at.
+ * It used to carry a second line saying what the chart plots. That line was
+ * removed along with the other explanatory text under headings.
  */
 export function ChartHeading({
-  title, caption, action,
+  title, action,
 }: {
   title: string;
-  caption: string;
   action?: ReactNode;
 }) {
   const styles = useGraphStyles();
@@ -109,7 +104,6 @@ export function ChartHeading({
         <Text style={styles.headingTitle} numberOfLines={1}>{title}</Text>
         {action}
       </View>
-      <Text style={styles.headingCaption}>{caption}</Text>
     </View>
   );
 }
@@ -130,9 +124,8 @@ export function LegendSwatch({ color, label }: { color: string; label: string })
  * and the look of every bar chart on the page.
  */
 export const useGraphStyles = makeStyles((t) => ({
-  /* A chart's own heading: a real title, and a line saying what it plots. */
+  /* A chart's own heading: a real title. */
   heading: {
-    gap: 3,
     paddingTop: t.spacing.md,
     paddingBottom: t.spacing.sm,
     paddingHorizontal: t.spacing.lg,
@@ -145,7 +138,6 @@ export const useGraphStyles = makeStyles((t) => ({
     letterSpacing: -0.2,
     color: t.colors.text,
   },
-  headingCaption: { ...typography.caption, fontSize: 14, color: t.colors.textMuted, lineHeight: 19 },
 
   /* Beside the chart's own name, where the question about it is asked. */
   sectionSettings: {

@@ -119,8 +119,6 @@ export function WorkoutStartScreen({ onChangeSurface }: Props) {
             sub={words.pickExercisesSub}
             onPress={() => onChangeSurface('exercises')}
           />
-
-          <Text style={styles.introNote}>{words.note}</Text>
         </Screen>
 
       </>
@@ -189,13 +187,6 @@ const useStyles = makeStyles((t) => ({
     textAlign: 'center',
     lineHeight: 18,
     paddingHorizontal: t.spacing.lg,
-  },
-  introNote: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 16,
   },
   mode: {
     flexDirection: 'row',

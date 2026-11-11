@@ -99,10 +99,6 @@ export const gym = {
       'Nothing pinned yet. Tap the pencil above, then the pin on an exercise, to keep it up here.',
     restEmpty: 'Every exercise in this group is pinned.',
     discard: 'Discard',
-    note:
-      'Archiving hides an exercise from the library and from templates. '
-      + 'Every set you have logged against it stays in your history. Only '
-      + 'the name waits for Save — pins and archives apply as you make them.',
     /** The window opened from a group's tile in Gym settings. */
     windowEmpty: 'No exercise in this group matches that.',
     windowNew: 'Add an exercise to this group',
@@ -154,7 +150,6 @@ export const gym = {
     newer: 'Newer session',
     position: (n: number, total: number) => `Session ${n} of ${total}`,
     topSet: 'Top set',
-    stepHint: 'Use the arrows above to step through previous sessions.',
     /** When a session left open past its day cannot be saved. */
     bankFailedTitle: 'An earlier workout could not be saved',
     bankFailedBody: (detail: string) => `It is still open in today's workout. ${detail}`.trim(),
@@ -194,9 +189,6 @@ export const gym = {
       + 'descend, what the last rep should feel like.',
     history: 'History',
     historyEmptyHint: 'Every day you log this exercise gets a row here.',
-    note:
-      'Tap any day to see that session set by set. The flame marks the heaviest '
-      + 'you have ever gone on this exercise.',
     best: 'Best',
   },
 

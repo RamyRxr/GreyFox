@@ -29,7 +29,7 @@ the code is worse than no document:
 | `last_backup_at`, `reminder_*`, `library_version` on `settings` (`0011`, `0013`, `0014`) | The hub's "last backup", the daily reminder, and which starting library a phone has. |
 | `primary_muscles`, `secondary_muscles` on `exercises` (`0015`) | The "Muscles worked" map. |
 | `language` holds a code (`0016`) | `'en'`, `'fr'` or `'system'`, rather than a display name. |
-| `timer_started_at` on `hour_categories` (`0017`) | The hours stopwatch. See [`hour_categories`](#hour_categories). |
+| `timer_started_at` on `hour_categories` (`0017`) | An hours stopwatch, later removed from the app. The column stays, unused. See [`hour_categories`](#hour_categories). |
 | `name` beside `description` on `meals` | The name is how you find it in a list; the description is what was in it. Merged, every meal was titled with its own ingredients. |
 | `show_target_on_graph` on categories and fields | The dashed target line became a per-series switch. One global "all goals or none" was the wrong control for a chart where one of five is the one worth seeing. |
 | `color`, `show_on_graph`, `show_target_on_graph` on `nutrition_fields` | Nutrition reached parity with hours: a value is a colour on Today, a slice of a bar and a line on a chart, not just a number. |
@@ -158,17 +158,14 @@ show_on_graph           INTEGER  NOT NULL   -- 0/1
 show_target_on_graph    INTEGER  NOT NULL   -- 0/1: the dashed goal line
 sort_order              INTEGER  NOT NULL
 archived_at             TEXT
-timer_started_at        TEXT                -- ISO 8601; the stopwatch's start, null when not running (0017)
+timer_started_at        TEXT                -- unused since the stopwatch was removed (0017)
 ```
 
-`timer_started_at` is the hours stopwatch: set when a category's stopwatch
-starts, cleared when it stops. It is a column rather than app state because a
-stopwatch runs for hours and the phone may kill the app in that time — the
-start has to be in the file when the app comes back. Stopping writes the time
-into `hour_entries`, cut at each local midnight and capped at each day's 24
-hours (`lib/hour-timer.ts`), and clears the column in the same transaction.
-One runs at a time. Added in `0017` with `ALTER TABLE … ADD`, so the table
-was not rebuilt and the `0012` name triggers stay.
+`timer_started_at` is unused. Migration `0017` added it for an hours stopwatch,
+which was later taken out of the app, and nothing reads or writes it now. It
+stays because a migration that has been written is never edited. It was added
+with `ALTER TABLE … ADD`, so the table was not rebuilt and the `0012` name
+triggers stay.
 
 Maps 1:1 onto `settings-home` — an on-graph toggle, a goal-line toggle, a color, and a target per day. The target is not on this row any more: it has a date, so it lives in `hour_category_targets` below. `target_hours_per_day` was dropped in `0009`.
 

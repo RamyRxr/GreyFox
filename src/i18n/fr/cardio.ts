@@ -96,8 +96,6 @@ export const cardio: Strings['cardio'] = {
     keepRoutes: 'Conserver les parcours',
     keepRoutesHint: 'Chaque séance garde son tracé complet pour la carte',
     on: 'Activé',
-    note:
-      "Les distances sont en kilomètres et l'allure en min/km partout : l'application est uniquement métrique.",
     distanceGoal: (distance) => `${distance}/semaine`,
     sessionGoal: (count) => `${sessions(count)}/semaine`,
     noGoal: 'Aucun objectif hebdomadaire',

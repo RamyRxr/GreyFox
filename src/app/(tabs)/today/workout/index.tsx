@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
 import {
-  BarbellIcon, ChartLineUpIcon, CheckIcon, ClipboardTextIcon, PauseIcon,
-  PlayIcon, PlusIcon, StopIcon, TimerIcon, TrashIcon, XCircleIcon,
+  BarbellIcon, CheckIcon, ClipboardTextIcon, PauseIcon,
+  PlayIcon, PlusIcon, TrashIcon, XIcon,
 } from 'phosphor-react-native';
 
 import {
-  type BuilderSurface, Card, MatrixClock, ProgressBar, RestTimerChip,
+  type BuilderSurface, MatrixClock, PressableScale, RestTimerChip,
   FinishedSessionCard, Screen, ScreenHeader, SectionDivider, WorkoutBuilderHost,
   WorkoutStartScreen,
 } from '@/components';
@@ -16,16 +16,11 @@ import {
   type LastPerformed, isEntryComplete, measurementBasis, mediaSource, settleWorkoutDay,
   summariseEntry, toWorkoutSets, useExerciseThumbnails, useExercises, useGymActions,
   useLastPerformedAll, useMeasurementOptions, useSessionsOn, useWorkout, useWorkoutTemplates,
-  volumeKg,
 } from '@/features/gym';
-import { useWeightOn } from '@/features/body';
 import { useStrings } from '@/i18n';
 import { countSets, formatClock, todayKey } from '@/lib';
 import { colors, makeStyles, typography } from '@/theme';
 import type { Exercise, MeasurementKind, WorkoutEntry } from '@/types';
-
-/** Rough minutes per remaining exercise, for the "time left" estimate. */
-const MINUTES_PER_EXERCISE = 5;
 
 /**
  * The live session.
@@ -68,8 +63,6 @@ export default function WorkoutScreen() {
   useFocusEffect(useCallback(() => { settleWorkoutDay(); }, []));
 
   const measurements = useMeasurementOptions();
-  /* What a set of pull-ups actually moved today. See `weightOn`. */
-  const bodyweight = useWeightOn(todayKey());
   const thumbnails = useExerciseThumbnails();
   /* Sessions already filed today, shown under the one in progress. */
   const finished = useSessionsOn(todayKey());
@@ -98,14 +91,21 @@ export default function WorkoutScreen() {
 
   const done = workout.entries.filter(isEntryComplete).length;
   const remaining = workout.entries.length - done;
-  const totalKg = workout.entries.reduce((sum, entry) => {
-    const exercise = byId.get(entry.exerciseId);
-    return sum + volumeKg(
-      toWorkoutSets(entry),
-      measurementBasis(measurements, exercise?.measurementKind ?? ""),
-      bodyweight,
-    );
-  }, 0);
+
+  /*
+    Asks first. One tap used to throw away every set of the session, and the
+    button is now a full-size target beside Finish, so a slip is easy.
+  */
+  const confirmDiscard = () => {
+    Alert.alert(words.discardTitle, words.discardBody, [
+      { text: t.common.cancel, style: 'cancel' },
+      {
+        text: words.discard,
+        style: 'destructive',
+        onPress: () => { cancelWorkout(); router.back(); },
+      },
+    ]);
+  };
 
   return (
     <>
@@ -119,80 +119,81 @@ export default function WorkoutScreen() {
       <RestTimerChip />
 
       {/*
-        One control that changes shape rather than two that compete.
+        One card for the running session, with the clock as its centre.
 
-        Before a session starts there is a single Start; once running, that same
-        slot becomes Pause and Finish side by side. Finish never sits at the
-        bottom of a screen you have not started, and Pause never appears where
-        there is nothing to pause.
+        A small status pill, the clock large under it, and the three things you
+        can do with a session as round buttons. Finish is the biggest and
+        haloed, because it is how a normal day ends. Pause and Resume are one
+        slot that changes shape. Discard is the smallest, outlined in the warm
+        colour, at the far edge, and it asks before it throws a session away,
+        because one tap would otherwise wipe every set. Before a session starts
+        this slot is a single Start button instead.
       */}
       {workout.startedAt ? (
-        <View style={styles.sessionBlock}>
-          <View style={styles.sessionRow}>
-            <TimerIcon
-              size={17}
-              color={workout.pausedAt ? colors.gold : colors.accent}
+        <View style={styles.sessionCard}>
+          <View style={styles.statusPill}>
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: workout.pausedAt ? colors.gold : colors.accent },
+              ]}
             />
-            <Text style={styles.sessionLabel}>
+            <Text style={styles.statusLabel}>
               {workout.pausedAt ? t.workout.paused : words.running}
             </Text>
-            {/*
-              Keyed on the pause, so a resume mounts a fresh clock whose first
-              `now` is the moment of resuming. See the note inside it.
-            */}
-            <ElapsedClock
-              key={workout.pausedAt ?? 'running'}
-              startedAt={workout.startedAt}
-              pausedAt={workout.pausedAt}
-              pausedMs={workout.pausedMs}
-            />
-          </View>
-
-          <View style={styles.sessionControls}>
-            <Pressable
-              style={[styles.sessionButton, styles.pauseButton]}
-              onPress={workout.pausedAt ? resumeWorkout : pauseWorkout}
-              accessibilityRole="button"
-            >
-              {workout.pausedAt ? (
-                <PlayIcon size={15} color={colors.text} weight="fill" />
-              ) : (
-                <PauseIcon size={15} color={colors.text} weight="fill" />
-              )}
-              <Text style={styles.pauseLabel}>
-                {workout.pausedAt ? words.resume : words.pause}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={[styles.sessionButton, styles.finishButton]}
-              onPress={() => { finishWorkout(); router.back(); }}
-              accessibilityRole="button"
-            >
-              <StopIcon size={15} color={colors.onAccent} weight="fill" />
-              <Text style={styles.finishLabel}>{words.finish}</Text>
-            </Pressable>
           </View>
 
           {/*
-            Quieter than the other two, and separate from them.
-
-            Starting a session and then not doing it is ordinary — the rack
-            is taken, the shoulder is complaining — and the only ways out
-            were to finish a workout that did not happen or leave it open
-            forever. It is a text button rather than a third block because
-            the two above are what you press on a normal day, and a
-            discard should never be as easy to hit as Finish.
+            Keyed on the pause, so a resume mounts a fresh clock whose first
+            `now` is the moment of resuming. See the note inside it.
           */}
-          <Pressable
-            style={styles.cancelSession}
-            onPress={() => { cancelWorkout(); router.back(); }}
-            accessibilityRole="button"
-            accessibilityLabel={words.discardLabel}
-          >
-            <XCircleIcon size={15} color={colors.warm} />
-            <Text style={styles.cancelLabel}>{words.discard}</Text>
-          </Pressable>
+          <ElapsedClock
+            key={workout.pausedAt ?? 'running'}
+            startedAt={workout.startedAt}
+            pausedAt={workout.pausedAt}
+            pausedMs={workout.pausedMs}
+          />
+
+          <View style={styles.controls}>
+            <SessionControl
+              label={words.discard}
+              accessibilityLabel={words.discardLabel}
+              size={50}
+              fill="transparent"
+              ring={colors.warm + '66'}
+              labelColor={colors.warm}
+              onPress={confirmDiscard}
+            >
+              <XIcon size={20} color={colors.warm} weight="bold" />
+            </SessionControl>
+
+            <SessionControl
+              label={words.finish}
+              size={62}
+              fill={colors.accent}
+              ring={colors.accent}
+              halo={colors.accentMuted}
+              labelColor={colors.text}
+              onPress={() => { finishWorkout(); router.back(); }}
+            >
+              <CheckIcon size={28} color={colors.onAccent} weight="bold" />
+            </SessionControl>
+
+            <SessionControl
+              label={workout.pausedAt ? words.resume : words.pause}
+              size={50}
+              fill={colors.inset}
+              ring={workout.pausedAt ? colors.gold + '99' : colors.divider}
+              labelColor={colors.textSecondary}
+              onPress={workout.pausedAt ? resumeWorkout : pauseWorkout}
+            >
+              {workout.pausedAt ? (
+                <PlayIcon size={20} color={colors.gold} weight="fill" />
+              ) : (
+                <PauseIcon size={20} color={colors.text} weight="fill" />
+              )}
+            </SessionControl>
+          </View>
         </View>
       ) : (
         <Pressable
@@ -205,50 +206,28 @@ export default function WorkoutScreen() {
         </Pressable>
       )}
 
-      <SectionDivider
-        label={words.progress}
-        icon={<ChartLineUpIcon size={13} color={colors.textSecondary} />}
-      />
-
       {/*
-        The count leads, the bar follows it, and the two facts that are not
-        the count are pills underneath.
+        Just the count and a segmented bar, with no card around them.
 
-        It used to be a label reading "3 of 6 done" with the volume set as
-        small accent text at the far end of the same line, a bar, and a
-        second sentence under that — four things at three sizes competing
-        across two rows, none of them the one number you look at.
+        The count leads, centred, and the bar has one segment per exercise,
+        filled as each is logged. A continuous bar at 0% was a dark track on a
+        dark page and looked empty rather than "nothing yet"; segments are
+        always visible, and they show which exercises are done, not only how
+        many. The volume and "minutes left" pills are gone: the first repeated
+        what the finished session shows, and the second was a guess.
       */}
-      <Card>
-        <View style={styles.progressWrap}>
-          <View style={styles.progressHead}>
-            <Text style={styles.progressCount}>
-              {done}
-              <Text style={styles.progressOf}>/{workout.entries.length}</Text>
-            </Text>
-            <Text style={styles.progressWord}>
-              {remaining === 0 ? words.allLogged : words.exercisesLogged}
-            </Text>
-          </View>
-
-          <ProgressBar progress={done / workout.entries.length} />
-
-          <View style={styles.progressStats}>
-            <View style={styles.progressPill}>
-              <BarbellIcon size={12} color={colors.gold} />
-              <Text style={styles.progressPillText}>{t.workout.moved(t.format.kg(totalKg))}</Text>
-            </View>
-            {remaining > 0 ? (
-              <View style={styles.progressPill}>
-                <TimerIcon size={12} color={colors.textSecondary} />
-                <Text style={styles.progressPillText}>
-                  {words.minutesLeft(remaining * MINUTES_PER_EXERCISE)}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+      <View style={styles.progress}>
+        <View style={styles.progressHead}>
+          <Text style={styles.progressCount}>
+            {done}
+            <Text style={styles.progressOf}>/{workout.entries.length}</Text>
+          </Text>
+          <Text style={styles.progressWord}>
+            {remaining === 0 ? words.allLogged : words.exercisesLogged}
+          </Text>
         </View>
-      </Card>
+        <SessionProgress entries={workout.entries} />
+      </View>
 
       <SectionDivider
         label={words.exercises}
@@ -286,7 +265,6 @@ export default function WorkoutScreen() {
             label={t.workout.doneToday}
             icon={<CheckIcon size={13} color={colors.accent} weight="bold" />}
             value={String(finished.length)}
-            caption={words.doneTodayCaption}
           />
           {finished.map((session, index) => (
             <FinishedSessionCard
@@ -455,6 +433,89 @@ function summariseTop(summary: string): string {
   return parts[parts.length - 1];
 }
 
+interface SessionControlProps {
+  label: string;
+  /** Read by a screen reader instead of the visible label, when that is too short to say it. */
+  accessibilityLabel?: string;
+  /** Diameter of the round button. */
+  size: number;
+  fill: string;
+  ring: string;
+  labelColor: string;
+  /** A soft ring around the button, for the one that matters most. */
+  halo?: string;
+  onPress: () => void;
+  /** The icon. */
+  children: ReactNode;
+}
+
+/**
+ * One round control of the running session, with its word under it.
+ *
+ * Every control sits in the same 76pt slot whatever its own size, so the three
+ * words line up on one line and each tap target stays comfortably large even
+ * when the button itself is small.
+ */
+function SessionControl({
+  label, accessibilityLabel, size, fill, ring, labelColor, halo, onPress, children,
+}: SessionControlProps) {
+  const styles = useStyles();
+
+  return (
+    <PressableScale
+      style={styles.control}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+    >
+      <View style={[styles.slot, halo ? { backgroundColor: halo } : null]}>
+        <View
+          style={[
+            styles.disc,
+            {
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              backgroundColor: fill,
+              borderColor: ring,
+            },
+          ]}
+        >
+          {children}
+        </View>
+      </View>
+      <Text style={[styles.controlLabel, { color: labelColor }]} numberOfLines={2}>
+        {label}
+      </Text>
+    </PressableScale>
+  );
+}
+
+/**
+ * One segment per exercise, in the accent once it is logged.
+ *
+ * Empty segments are a quiet tint of the accent rather than the inset colour:
+ * inset is almost the page colour, so an untouched bar read as nothing at all.
+ */
+function SessionProgress({ entries }: { entries: WorkoutEntry[] }) {
+  const styles = useStyles();
+
+  return (
+    <View
+      style={styles.segments}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {entries.map((entry) => (
+        <View
+          key={entry.exerciseId}
+          style={[styles.segment, isEntryComplete(entry) && styles.segmentDone]}
+        />
+      ))}
+    </View>
+  );
+}
+
 /**
  * The session clock.
  *
@@ -496,8 +557,8 @@ function ElapsedClock({
   return (
     <MatrixClock
       value={formatClock(seconds)}
-      dotSize={3}
-      gap={1.5}
+      dotSize={4}
+      gap={2}
       color={pausedAt ? colors.gold : colors.accent}
     />
   );
@@ -507,8 +568,13 @@ const useStyles = makeStyles((t) => ({
   /* --- the empty screen, which is really the builder --- */
 
   list: { gap: t.spacing.sm },
-  progressWrap: { padding: t.spacing.lg, gap: t.spacing.md },
-  progressHead: { flexDirection: 'row', alignItems: 'baseline', gap: t.spacing.sm },
+  progress: { gap: t.spacing.md, paddingVertical: t.spacing.xs },
+  progressHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+    gap: t.spacing.sm,
+  },
   progressCount: {
     fontSize: 30,
     fontWeight: '700',
@@ -518,23 +584,14 @@ const useStyles = makeStyles((t) => ({
   },
   progressOf: { fontSize: 19, fontWeight: '600', color: t.colors.textFaint },
   progressWord: { ...typography.caption, fontSize: 12.5, color: t.colors.textMuted },
-  progressStats: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm },
-  progressPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+  segments: { flexDirection: 'row', gap: t.spacing.xs },
+  segment: {
+    flex: 1,
+    height: 8,
     borderRadius: t.radius.pill,
-    backgroundColor: t.colors.inset,
+    backgroundColor: t.colors.accentMuted,
   },
-  progressPillText: {
-    ...typography.caption,
-    fontSize: 12,
-    fontWeight: '600',
-    color: t.colors.textSecondary,
-    fontVariant: ['tabular-nums'],
-  },
+  segmentDone: { backgroundColor: t.colors.accent },
   startSession: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -545,41 +602,52 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.accent,
   },
   startSessionLabel: { fontSize: 13.5, fontWeight: '600', color: t.colors.onAccent },
-  sessionBlock: {
+  sessionCard: {
+    alignItems: 'center',
+    gap: t.spacing.xl,
+    padding: t.spacing.xl,
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.lg,
     borderTopWidth: 1,
     borderTopColor: t.colors.edgeHighlight,
-    overflow: 'hidden',
   },
-  sessionRow: {
+  statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: t.spacing.md,
-    paddingVertical: t.spacing.md,
-    paddingHorizontal: t.spacing.lg,
+    gap: 7,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.inset,
   },
-  sessionControls: {
-    flexDirection: 'row',
-    gap: t.spacing.sm,
-    padding: t.spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.colors.divider,
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusLabel: {
+    ...typography.caption,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: t.colors.textSecondary,
   },
-  sessionButton: {
-    flex: 1,
+  controls: {
+    alignSelf: 'stretch',
     flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  /* A third of the row each, so a label can use the room it is given at any text size. */
+  control: { flex: 1, alignItems: 'center', gap: 6 },
+  slot: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingVertical: 12,
-    borderRadius: t.radius.md,
   },
-  pauseButton: { backgroundColor: t.colors.inset, borderWidth: 1, borderColor: t.colors.divider },
-  pauseLabel: { fontSize: 13.5, fontWeight: '600', color: t.colors.text },
-  finishButton: { backgroundColor: t.colors.accent },
-  finishLabel: { fontSize: 13.5, fontWeight: '600', color: t.colors.onAccent },
-  sessionLabel: { ...typography.row, color: t.colors.text, flex: 1 },
+  disc: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  controlLabel: {
+    ...typography.label,
+    fontSize: 12.5,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -598,36 +666,6 @@ const useStyles = makeStyles((t) => ({
     borderTopColor: t.colors.edgeHighlight,
   },
   cardDone: { backgroundColor: t.colors.inset },
-  /*
-    A real control, not a grey sentence.
-
-    It was faint caption text reading "Cancel workout · nothing is saved",
-    which at that weight looked like a disclaimer rather than something you
-    could press. Bordered and warm-tinted now — clearly a button, clearly
-    the destructive one, and still quieter than Pause and Finish above it.
-  */
-  /*
-    Sized to its words and centred, not stretched across the card.
-
-    A full-width outlined button reads as a peer of Pause and Finish above
-    it, which is exactly what a discard must not be. It also sat against the
-    card's bottom edge; the margin gives it the same air the row above has.
-  */
-  cancelSession: {
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    marginTop: t.spacing.lg,
-    marginBottom: t.spacing.xs,
-    paddingVertical: 9,
-    paddingHorizontal: t.spacing.lg,
-    borderRadius: t.radius.pill,
-    borderWidth: 1,
-    borderColor: t.colors.warm + '44',
-  },
-  cancelLabel: { ...typography.label, fontSize: 13, fontWeight: '600', color: t.colors.warm },
   grow: { flexDirection: 'row', gap: t.spacing.sm },
   growButton: {
     flex: 1,

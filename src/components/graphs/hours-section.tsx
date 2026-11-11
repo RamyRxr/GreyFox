@@ -91,7 +91,6 @@ export function HoursSection({
       <Card>
         <ChartHeading
           title={words.hours.chartTitle[view]}
-          caption={words.hours.caption(view)}
           action={
             <View style={styles.cardActions}>
               <DeltaChip current={total} previous={data.previous.hours} unit="h" />

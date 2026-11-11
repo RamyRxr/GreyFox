@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { BarbellIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native';
 
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/features/gym';
 import { useTogglePin } from '@/features/pins';
 import { useStrings } from '@/i18n';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, makeStyles } from '@/theme';
 
 /**
  * `exercise-list` — the exercises filed under one muscle group.
@@ -238,8 +238,6 @@ export default function ExerciseListScreen() {
               style={styles.footerAction}
             />
           </View>
-
-          <Text style={styles.note}>{words.group.note}</Text>
         </>
       ) : null}
     </Screen>
@@ -291,10 +289,4 @@ const useStyles = makeStyles((t) => ({
 
   footer: { flexDirection: 'row', gap: t.spacing.sm },
   footerAction: { flex: 1 },
-  note: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
 }));

@@ -176,13 +176,13 @@ export const hourCategories = sqliteTable('hour_categories', {
   sortOrder: integer('sort_order').notNull(),
   archivedAt: text('archived_at'),
   /**
-   * When this category's stopwatch was started, or null when it is not
-   * running. Added in `0017`.
+   * Unused. Added in `0017` for an hours stopwatch that was later taken out
+   * of the app; nothing reads or writes it.
    *
-   * In the database rather than in memory because a stopwatch is left
-   * running for hours, and the phone is free to kill the app in that time:
-   * the start has to be there when it comes back. Stopping writes the time
-   * into `hour_entries` and clears this.
+   * It stays because a migration that has been written is never edited, and
+   * removing the column would mean another migration on a table whose
+   * copied-name triggers (`0012`) have to survive it, for no gain. Like
+   * `meal_values`, it is a shape that outlived its use.
    */
   timerStartedAt: text('timer_started_at'),
 });

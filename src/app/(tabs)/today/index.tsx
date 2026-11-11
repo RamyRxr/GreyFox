@@ -132,7 +132,7 @@ export default function TodayScreen() {
 
       <HeroStreak
         streak={streak}
-        caption={streak === 0 ? words.streakStart : words.activeDays(activeDays)}
+        caption={words.activeDays(activeDays)}
       />
 
       <DayStrip selected={date} onSelectDay={setDate} allowFuture />
@@ -154,7 +154,6 @@ export default function TodayScreen() {
       <SectionDivider
         label={words.plan}
         icon={<ListChecksIcon size={13} color={colors.textSecondary} />}
-        caption={settings.todoMode === 'matrix' ? words.planMatrix : words.planSimple}
       />
 
       <TodoCard
@@ -169,7 +168,6 @@ export default function TodayScreen() {
       />
 
       <HoursPanel
-        date={date}
         panel={hours}
         dimmed={nutrition.nutritionEdit.editing}
         onAddCategory={() => setDialog('category')}

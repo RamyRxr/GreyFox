@@ -13,7 +13,7 @@ weekly, monthly and yearly trends. No account, no server, no internet needed.
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-on--device-003B57?logo=sqlite&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-ready-3DDC84?logo=android&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-913%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-975%20passing-brightgreen)
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Fran%C3%A7ais-8B7CF6)
 
 <br/>
@@ -71,9 +71,12 @@ with steps, the muscles it works and pictures of the movement.
   and a progress bar, plus how much of the 24 hours is still unaccounted for.
 - **Nutrition**: kcal, protein, carbs and fat (or any value you add), typed directly or
   built from meals made of foods in your library.
-- **Workout**: pick exercises or a saved programme, log each set's reps and weight, and
-  let the rest timer keep running while you switch tabs.
-- **Cardio**: start a walk, run or ride from here.
+- **Workout**: pick exercises or a saved programme and log each set's reps and weight,
+  with a short tick when a set is logged. The **rest timer** keeps time with the screen
+  locked, and the phone rings and vibrates when the rest is over.
+- **Cardio**: start a walk, run or ride from here, or add a session by hand: a treadmill,
+  an indoor bike, a run you forgot to record.
+- **Body weight** for the day, with your height and the change since the last weigh-in.
 - **To-do list**, as a simple list or as a priority matrix.
 - **Streak** and a week strip, so any past day is one tap away and still editable.
 
@@ -91,6 +94,8 @@ with steps, the muscles it works and pictures of the movement.
 - Programmes ("Push Day", "Leg Day") to start a workout in one tap.
 - A workout log with time, sets and volume per session, the best set flagged, and
   per-exercise records.
+- **Correct a finished workout**: change a weight, add or remove sets, or delete the whole
+  session (Undo brings it back). The records and graphs follow.
 
 ### Graphs: read-only trends
 
@@ -99,8 +104,9 @@ with steps, the muscles it works and pictures of the movement.
 <img src="docs/screenshots/03-nutrition.png" alt="Nutrition" width="230" />
 </p>
 
-Hours, nutrition, gym and cardio each get a **Day / Week / Month / Year** view with goal
-lines, totals, and the change against the previous period. Tap any day to open it.
+Hours, nutrition, gym, cardio and body weight each get a **Day / Week / Month / Year**
+view with goal lines, totals, and the change against the previous period. Tap any day to
+open it.
 
 ### Cardio: GPS recording
 
@@ -116,6 +122,9 @@ lines, totals, and the change against the previous period. Tap any day to open i
 - **Spoken alerts** at every kilometre and when a target is reached.
 - Calories estimated from a per-activity MET model.
 - Per-activity charts and records, with a carousel of past routes.
+- **Correct a finished run** (activity, time, distance; the calories are worked out again)
+  or delete it, route included. A session added by hand takes its calories from your
+  weight on that day.
 
 ### Settings: everything is configurable
 
@@ -128,7 +137,9 @@ lines, totals, and the change against the previous period. Tap any day to open i
 - What each graph shows.
 - Programmes, the rest timer and muscle-group order.
 - The food and meal library, and cardio activities.
-- **Backup & restore**, privacy policy, credits, and open-source licences.
+- **Backup & restore**, which also exports hours, nutrition, workouts, cardio and body
+  weight as CSV files for a spreadsheet.
+- Privacy policy, credits, and open-source licences.
 
 <br clear="right"/>
 
@@ -360,7 +371,7 @@ src/
 ├── i18n/         English and French dictionaries, number and date formats per language
 ├── theme/        Light and dark colour tokens, spacing, type; the only place a colour is written
 └── types/        Shared TypeScript types
-drizzle/          Versioned SQL migrations (17), applied on launch
+drizzle/          Versioned SQL migrations (18), applied on launch
 scripts/          Checks (colours, translations), test-data and icon generators
 docs/             Architecture, data model, screens, theming, privacy policy
 ```
@@ -402,13 +413,15 @@ The full reasoning is in [`docs/architecture.md`](docs/architecture.md) and
 | Languages | Typed dictionaries in `src/i18n` + expo-localization |
 | Location | expo-location + expo-task-manager (foreground service) |
 | Maps | MapLibre on OpenFreeMap tiles, no API key |
-| Run alerts | expo-notifications + expo-speech |
+| Alerts | expo-notifications (run alerts, the rest timer, the daily reminder) + expo-speech |
+| Haptics | expo-haptics |
 | Charts | react-native-gifted-charts on react-native-svg |
 | Animation | react-native-reanimated |
 | Icons | Phosphor |
 | Styling | StyleSheet + a theme token file, light and dark |
 | Media | expo-image-picker → expo-file-system → expo-image / expo-video |
 | Backup | SQLite `VACUUM INTO`, with photos and clips packed into the same file |
+| Spreadsheets | CSV files written with expo-file-system and handed to expo-sharing |
 | Testing | Jest (`jest-expo`) |
 | Builds & updates | EAS Build, EAS Update (runtime version from a fingerprint of the native side) |
 
@@ -422,15 +435,16 @@ The full reasoning is in [`docs/architecture.md`](docs/architecture.md) and
 - **Backup:** Settings → Backup & restore → **Export** writes one file containing the
   database with every photo and clip packed inside. It is handed to the share sheet, so
   you can save it to Google Drive, iCloud Drive or anywhere else. It is an ordinary SQLite file
-  you can open in any viewer, and each row carries readable names beside its ids.
+  you can open in any viewer, and each row carries readable names beside its ids. The CSV
+  spreadsheets on the same screen leave the phone the same way, only when you share one.
 - **Restore or move phones:** **Import** checks that the file really is a GreyFox backup,
   shows what is in it, and only then replaces the data. If anything fails part-way, the
   old database is put back.
 - **Delete all data** erases everything and the app starts fresh.
 - **Uninstalling deletes everything.** Export first.
 - **Permissions, only when needed.** Location is asked at your first recording, "while
-  using the app" only. Notifications are asked at the same moment, or when you switch on
-  the daily reminder.
+  using the app" only. Notifications are asked the first time they are needed: at your
+  first recording, at your first rest timer, or when you switch on the daily reminder.
 - **Online for two things only**, and neither carries your data:
   - an update check when the app opens;
   - map tiles from OpenFreeMap when a route is on screen.
@@ -454,7 +468,8 @@ The full policy is the one the app shows: [`docs/privacy-policy.md`](docs/privac
 | `npx drizzle-kit generate` | Generate a migration after changing the schema |
 | `node scripts/make-test-data.mjs` | Write `greyfox-test-data.db`: eight weeks of test data to import |
 | `npm run make:licences` | Rebuild the open-source licence list the app shows, after a dependency changes |
-| `node scripts/make-icons.mjs` | Redraw the app icons from the logo |
+| `node scripts/make-icons.mjs` | Make the app icons and the header mark from the logo's cut-out |
+| `node scripts/make-logo-cutout.mjs` | Cut the fox out of the original logo artwork in `docs/logo` |
 
 `android/` and `ios/` are generated by prebuild and gitignored. Change `app.json`
 instead of editing them. `npm run android` builds locally and needs the Android SDK and
@@ -483,8 +498,8 @@ native side, so an update only reaches APKs with exactly that native side.
 | | |
 |---|---|
 | Tabs | 5: Today, Gym, Graphs, Cardio, Settings |
-| Database | 31 tables, 17 migrations |
-| Tests | 913 tests in 61 suites: the pure logic, every migration, both languages, contrast in both themes |
+| Database | 31 tables, 18 migrations |
+| Tests | 975 tests in 66 suites: the pure logic, every migration, both languages, contrast in both themes |
 | Languages | English and French, complete |
 | Starting library | 643 exercises, 200 foods |
 | Running on | the Android emulator and a Samsung Galaxy S25 |
@@ -493,7 +508,8 @@ native side, so an update only reaches APKs with exactly that native side.
 
 - **Android first.** The same code builds for iOS; it has not been run there yet.
 - **GPS recording is proven on the emulator**; long locked-screen runs on a real phone
-  are still being checked.
+  are still being checked. So are the rest timer's locked-screen alert and the haptics,
+  which are written and tested but not yet tried on a phone.
 - **No cloud sync.** One phone, one database. The schema is ready for it later (UUID keys,
   `updated_at` and soft deletes everywhere), but v1 does not have it.
 - **Metric only.** kg, g, m, km, min/km.

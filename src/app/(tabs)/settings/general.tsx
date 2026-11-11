@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Linking, Text, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
 import { BellIcon, CalendarBlankIcon, PaintBrushIcon } from 'phosphor-react-native';
 
@@ -12,7 +12,7 @@ import { LANGUAGE_SETTINGS, useStrings } from '@/i18n';
 import {
   LAST_REMINDER_MINUTES, REMINDER_STEP_MINUTES, formatMinuteOfDay,
 } from '@/lib';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, makeStyles } from '@/theme';
 import type { GraphView } from '@/types';
 
 /*
@@ -224,18 +224,10 @@ export default function GeneralSettingsScreen() {
           />
         ) : null}
       </Card>
-
-      <Text style={styles.note}>{words.note}</Text>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   timeStepper: { width: TIME_STEPPER_WIDTH },
-  note: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
 }));

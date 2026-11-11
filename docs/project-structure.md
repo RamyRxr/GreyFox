@@ -176,13 +176,16 @@ the build fails if one is missing.
 | `images/android-icon-foreground.png` | Android "adaptive icon" front layer — the fox alone on transparency. Android cuts the icon into circles, squircles or squares depending on the phone, so the fox is kept inside the middle circle that survives every cut. |
 | `images/android-icon-background.png` | The adaptive icon's back layer: flat, the same colour as `backgroundColor` in `app.json`. |
 | `images/android-icon-monochrome.png` | A white version on transparency, used for Android 13+ themed icons **and** as the small icon on run-alert notifications (`app.json` → `expo-notifications`). It has to be one colour: Android tints it itself, and a coloured image shows as a white square. |
-| `images/splash-icon.png` | The fox on the splash screen while the app loads. |
+| `images/splash-icon.png` | The fox on the splash screen while the app loads, drawn at the `imageWidth` set for `expo-splash-screen` in `app.json`. |
 | `images/favicon.png` | The browser-tab icon if the app is ever run on the web. |
+| `images/logo.png` | The mark in the header (212×320): the fox alone on transparency, shown by `src/components/layout/logo.tsx`. Not a native asset: it is bundled with the screens like any other picture. |
 
-All six are **drawn by `scripts/make-icons.mjs`** from the same fox the header
-shows (`src/components/layout/logo.tsx`), so the icon and the logo are one
-shape. Change the logo, run the script, and every icon follows. They are
-native assets: a phone shows a new icon only after a new build, not after a
+All seven are **made by `scripts/make-icons.mjs`** from one picture — the logo
+cut out of its background, `docs/logo/greyfox-logo.png` — so the icon, the
+splash and the mark in the header are one fox. That cut-out is itself made by
+`scripts/make-logo-cutout.mjs` from the original artwork, `docs/logo/greyfox
+logo.jpg`. Change either, run the scripts, and every file follows. The icons
+are native assets: a phone shows a new icon only after a new build, not after a
 reload.
 
 ---
@@ -219,7 +222,7 @@ has shipped must never change** — a fix is always a *new* migration.
 | `0014_starting_library.sql` | Adds `settings.library_version` (0), which says which starting library a phone has been given. 0 on every existing phone, so each is given the library once on its next launch. |
 | `0015_exercise_muscles.sql` | Adds `exercises.primary_muscles` and `exercises.secondary_muscles`, the muscles each exercise works, for the "Muscles worked" map. Empty on every existing exercise until the starting library fills them in. |
 | `0016_language_codes.sql` | The language setting stores `en`, `fr` or `system` (follow the phone). The seed's `English` — never a choice, the control did nothing — becomes `system`; `Français` becomes `fr`. |
-| `0017_hour_timer.sql` | Adds `hour_categories.timer_started_at`, the start of a category's stopwatch (null when not running), so a stopwatch survives the app being killed. A plain `ADD COLUMN`: the table is not rebuilt, so the `0012` name triggers stay. |
+| `0017_hour_timer.sql` | Adds `hour_categories.timer_started_at`, for an hours stopwatch that was later taken out of the app. The column stays, unused: a migration that has been written is never edited. A plain `ADD COLUMN`: the table is not rebuilt, so the `0012` name triggers stay. |
 | `meta/_journal.json` | The ordered list of migrations. Drizzle uses it to know what comes after what. |
 | `meta/0000_snapshot.json` … `0017_snapshot.json` | A full picture of the schema after each migration. `drizzle-kit` compares the newest snapshot with `src/db/schema.ts` to work out what the *next* migration must do. |
 | `migrations.js` | Imports every `.sql` file and the journal into one object. `src/app/_layout.tsx` hands it to `useMigrations`, which applies them on the phone. Written by `drizzle-kit`, never by hand. |
@@ -261,7 +264,8 @@ Not in the app. What was written while building it.
 | `make-licences.mjs` | **Project** | Run with `npm run make:licences`. Writes `src/features/settings/licences-data.ts`: every package that ships with the app (`npm ls --omit=dev --all`) and its licence text — its own file, rejoined into paragraphs for a phone screen, or the standard text of the licence it declares when it publishes none. Run it whenever a dependency changes; a test fails if one is missing. |
 | `make-library.mjs` | **Project** | Run with `npm run make:library`. Reads the food table `db/200-foods-nutrition.md` and the exercise dataset `db/exercises-dataset/`, and writes `src/db/library-data.ts` — the starting library a fresh install opens with — `src/db/library-images.ts`, one `require` per picture it uses (the iOS bundle's), and `src/db/library-image-keys.json`, the same pictures as a list of keys (what the Android build copies in). Exercises are filed into the app's groups, given a measurement kind, steps written as numbered lines, and their pictures (the movement, then each main muscle). Anything it cannot read stops it and says where. Run it whenever a source changes. |
 | `make-test-data.mjs` | **Project** | Writes `greyfox-test-data.db`, a backup holding eight weeks of believable data — hours, foods, meals, workouts, cardio sessions with routes, weights, to-dos — to import on a phone for testing or screenshots (Settings → Backup & restore → Import; the app restarts itself on it). It builds the file by running every migration in `drizzle/`, so it always matches the current schema. `--end`, `--weeks` and `--out` change what it writes. Needs only Node. |
-| `make-icons.mjs` | **Project** | Draws every app icon in `assets/images/` from the fox in `logo.tsx` (see [§5](#5--assets)). Run it only after changing the logo or its colours: `npm install --no-save @resvg/resvg-js`, then `node scripts/make-icons.mjs`. `--no-save` installs the SVG renderer for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
+| `make-icons.mjs` | **Project** | Makes every app icon in `assets/images/`, and the header's `logo.png`, from the logo's cut-out `docs/logo/greyfox-logo.png` (see [§5](#5--assets)). Run it only after changing the cut-out or the colour behind the icon: `npm install --no-save sharp`, then `node scripts/make-icons.mjs`. `--no-save` installs the image library for that one run without adding it to `package.json` — the app never needs it, and a native package in the lockfile is the kind of thing that has broken the cloud build before. |
+| `make-logo-cutout.mjs` | **Project** | Cuts the fox out of the original artwork, `docs/logo/greyfox logo.jpg`, and writes `docs/logo/greyfox-logo.png`. Run it only if the artwork changes, with the same `--no-save` install of `sharp`. It finds the fox by growing the backdrop in from the picture's border and stopping at hard edges, so the soft drop shadow in the artwork is not mistaken for part of the fox. |
 
 ---
 
@@ -417,7 +421,7 @@ app they are in.
 | `section-divider.tsx` | `SectionDivider`, the rule with a label that separates sections ("── HOURS 9.0 h ──"), and `PanelDivider`. |
 | `stat-tile.tsx` | `StatTile` (a big figure with a label under it) and `StatRow` (a row of them). |
 | `detail-hero.tsx` | The large name-and-details header at the top of a detail page (an exercise, a template). |
-| `logo.tsx` | The GreyFox logo mark (optionally with the name). |
+| `logo.tsx` | The GreyFox mark — the silver fox from the logo, as a picture (`assets/images/logo.png`) — optionally with the name. It does not recolour with the theme: the artwork carries its own outline and light. |
 | `window-frame.tsx` | **The standard window**: title, subtitle, close X, scrolling body, pinned footer for Save/Cancel, and four sizes (`fit`, `tall`, `large`, `full`). Rises above the keyboard. A tap on the backdrop does *not* close it, so a stray tap never throws away typing. |
 | `sheet-frame.tsx` | The other shell: a full-screen page with a back caret, for places you *go* rather than things you do. Can also render without its own modal, so one surface can be a window in Settings and a whole page elsewhere, and can hand its scrolling to a list inside it. |
 | `browse-sheet.tsx` | "See all": the whole list of something (foods, meals, exercises) with a search bar over it. Search matches words in any order, ignoring case and accents, best matches first. `virtualized` draws only the rows on screen, for the 200 foods and 643 exercises. `filter` puts a control centred under the search row (the caller narrows the items), and `resetKey` scrolls the list back to the top when it changes. |
@@ -467,7 +471,6 @@ app they are in.
 | `grid-styles.ts` | The stylesheet the grid, its cells and the goal editor share, so a cell keeps its exact shape when edit mode opens. |
 | `use-hours-panel.ts` | The hook that runs the Hours panel: the day's values, goals, the 24-hour budget check for goals *and* for logged hours (a value that would take the day past 24 is refused and explained under the day bar), edit mode and undo. Lifted out of `today/index.tsx`, which was too large. |
 | `use-nutrition-panel.ts` | The same for the Nutrition panel. |
-| `hour-timer-strip.tsx` | The hours **stopwatch**, under the Hours grid: a play chip per category on today's page, and while one runs, a bar with its clock and Stop that shows on any day. Says so when part of a run did not fit in a day's 24 hours. |
 | `body-weight-card.tsx` | Your weight for the day (and height), with the trend since the last weigh-in. Weight is on Today because bodyweight exercises need it to count volume. |
 | `category-picker.tsx` | "Which muscle group?" — asked before a new exercise is created, with a way to add a new group. |
 | `celebration.tsx` | The personal-record moment: a burst and a gold pulse when you beat your best weight. Closes itself. |
@@ -590,7 +593,6 @@ components that show the data.
 | `settings/csv-export.ts` | **The spreadsheet export**: builds each area's CSV with `lib/csv.ts` in the app's language (commas in English, semicolons and decimal commas in French), writes it to the cache folder and opens the share sheet; `count` says how many rows each area holds. |
 | `settings/reminder.ts` | The daily reminder as the phone schedules it: its own notification channel, the permission request, one repeating notification under one identifier (so a new time replaces the old), and `syncReminder`, run at launch by `useReminderSync` so the phone's schedule always matches the settings row — after a restored backup, say. Inside Expo Go nothing is scheduled and switching it on answers `unavailable`. |
 | `settings/index.ts` | `useSettings` (the one settings row — read directly on the first frame so no screen ever sees "no settings"), `useUpdateSettings`, and `useStreak` (consecutive logged days). |
-| `hours/timer.ts` | **The hours stopwatch**: `useHourTimer` starts one (stopping and logging whatever was running — one at a time) and stops it, reading the clock and what is already logged and letting `lib/hour-timer.ts` decide what fits; resolves how much did not. `stopHourTimerOf` is what archiving a category calls first. |
 | `days/index.ts` | `useLoggedDates` — the **one** definition of "a day that counts" (any hours, meal or cardio), used by both the streak and every day circle so they can never disagree — `useWeek`, a week's seven days with their state (done, today-empty, missed, future), and `dayState`, the rule behind those states, which the Cardio tab's strip uses too with "has a session" in place of "has anything". |
 | `home/index.ts` | `usePeriodData(period, offset)` — reads what the Graphs tab needs from the database and hands it to `buildPeriodData` in `lib/period-data.ts`, which does the arithmetic. The Graphs screen only draws. |
 | `body/index.ts` | Body weights: every weigh-in, the weight in force on a date, a resolver used by gym volume maths, the trend since the last weigh-in, and setting a day's weight. |
@@ -781,7 +783,6 @@ in `lib/__tests__/` that runs in Node in seconds.
 
 | File | What it does and why |
 |---|---|
-| `hour-timer.ts` | The hours stopwatch's arithmetic: a run cut at each local midnight, each day's share added to what is logged and capped at the room left in its 24 hours (what did not fit is reported), and the running clock as `1:05:07`. |
 | `csv.ts` | **The spreadsheet export**: the CSV text (byte-order mark, CRLF, quoting, a leading apostrophe on anything that would run as a formula) and each area's rows — hours and nutrition per day, workouts per set part, cardio per session, weigh-ins. |
 | `split-bar.ts` | Splits the 24-hour bar into its coloured parts, clamping so the parts never spill past the bar. |
 | `media-files.ts` | The pure half of stored media: the extension a copy keeps (strict, so its name always passes the restore's check), telling a stored photo from one just picked, and spotting a value saved as a full path before photos were copied in. |
@@ -852,11 +853,11 @@ that are *imported* starting from `expo-router/entry`, and no app file imports a
 test. They are run on your computer with `npm test` (Jest).
 
 Following `docs/principles.md`, they cover the logic where a mistake would be silent,
-not the look of the screens. Today: **67 test files, 987 tests.**
+not the look of the screens. Today: **66 test files, 975 tests.**
 
 | Folder | What is tested |
 |---|---|
-| `src/lib/__tests__/` (41 files) | One test file per `lib/` module: dates, the picker's group filter, the workout's day, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, reading a Markdown document, the muscle map's placement, body, split bar, backup files, all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats), the rest clock, a session's sets back into drafts, sessions typed by hand, the stopwatch split at midnight and capped at 24 hours, and the CSV export (quoting, formulas, both languages' styles, totals that match Today). |
+| `src/lib/__tests__/` (40 files) | One test file per `lib/` module: dates, the picker's group filter, the workout's day, periods, the Graphs period data, stored media, the reminder time, streak, format, targets, goal history, day hours, sets, set drafts, records, volume, templates, meals, meal portions, food search and picking order, the starting library's import plan, library picture names, what "Delete all data" deletes, reading a Markdown document, the muscle map's placement, body, split bar, backup files, all the cardio maths (GPS filters, series, clock, energy, targets, alerts, stats), the rest clock, a session's sets back into drafts, sessions typed by hand, and the CSV export (quoting, formulas, both languages' styles, totals that match Today). |
 | `src/db/__tests__/` (16 files) | **Migrations are replayed against a real SQLite database** (Node's built-in `node:sqlite`) with data shaped like a phone that has not upgraded yet — so a migration that would lose data fails here, not on your phone. `goal-history-migration`, `palette-migration`, `set-parts-migration`, `cardio-kinds-migration`, `last-backup-migration`, `daily-reminder-migration`, `readable-names-migration`, `starting-library-migration`, `exercise-muscles-migration`, `language-codes-migration`, `hour-timer-migration` each test one migration (`readable-names` also checks, after every migration, that the name triggers still exist); `hours-sql` tests the hours writes and indexes; `dated-write` tests the one-value-per-day and goal-change rules; `library-data` checks that the generated starting library holds nothing the app would choke on — including that every exercise has steps and main muscles the map can place, and that every picture it names is a file that ships, and only those are bundled — in the iOS `require` map and in the list the Android build copies in; `library-images-plugin` tests that copy plan, refusing any key shaped like a path; `file-system-sync` fails if file handles are read or written with the asynchronous calls SDK 58 introduced, which the backup code cannot wait for. |
 | `src/features/gym/__tests__/` (2 files) | Turning typed set drafts into real sets, and the exercise summary line; and the workout across a change of day, through the store — dated when started, its day restored from a parked draft, yesterday's logged sets saved on yesterday, a plan with nothing logged cleared, today's left alone, and a failed save keeping the session. |
 | `src/features/settings/__tests__/` (2 files) | That the privacy policy explains every permission in `app.json` and says backup is off only while it is; and that the licences list every direct dependency, each with its text, and nothing available only under a copyleft licence. |
@@ -908,7 +909,7 @@ moved to the list below.
 |---|---|
 | `src/` | Everything — it is the app. (A single file can go only when nothing imports it; the typecheck tells you.) |
 | `drizzle/` — **every file** | A phone that has not run a missing migration can never update its database. Old migrations are needed forever, even after new ones exist. |
-| `assets/` | The build fails. To change an icon, redraw it with `scripts/make-icons.mjs` and keep the file names. |
+| `assets/` | The build fails. To change an icon, change `docs/logo/greyfox-logo.png`, run `scripts/make-icons.mjs`, and keep the file names. |
 | `app.json` | No app name, icons, permissions or native plugins — location, notifications and maps stop working. |
 | `package.json`, `package-lock.json` | Nothing installs; versions drift between your machine and the cloud build. |
 | `babel.config.js` | Migrations silently stop running on the phone (the `.sql` imports become empty), and the privacy policy screen is empty. |
@@ -923,7 +924,7 @@ moved to the list below.
 |---|---|
 | `drizzle.config.ts` | Needed to generate every future migration. |
 | `eslint.config.js`, `scripts/check-theme.mjs` | The lint and colour checks. |
-| `scripts/make-icons.mjs` | Redraws the icons if the logo ever changes. |
+| `scripts/make-icons.mjs`, `scripts/make-logo-cutout.mjs`, `docs/logo/` | Remake the icons, and the cut-out they come from, if the logo ever changes; `docs/logo/` holds the original artwork and the cut-out. |
 | `scripts/make-library.mjs`, `db/` | Regenerate the starting library; `db/` holds its sources. |
 | `scripts/make-licences.mjs` | Regenerates the licences screen when a dependency changes. |
 | `scripts/make-test-data.mjs` | Builds a test backup with eight weeks of data. |

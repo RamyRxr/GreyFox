@@ -156,7 +156,7 @@ export function ScreenHeader({
           Removing it lets the bar read as what it is: the way back, the name,
           and the one thing you can do here.
         */}
-        {variant === 'root' ? <Logo size={20} /> : <View style={styles.middle} />}
+        {variant === 'root' ? <Logo size={28} /> : <View style={styles.middle} />}
 
         <View style={[styles.side, styles.sideRight]}>
           {variant === 'page' && control ? control : null}

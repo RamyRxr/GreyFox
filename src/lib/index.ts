@@ -39,4 +39,3 @@ export * from './rest-clock';
 export * from './session-edit';
 export * from './cardio-manual';
 export * from './csv';
-export * from './hour-timer';

@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { Text } from 'react-native';
 
 import { SneakerMoveIcon, RecordIcon } from 'phosphor-react-native';
 
@@ -9,7 +8,7 @@ import {
 import { useCardioTypes } from '@/features/cardio';
 import { useStrings, type Strings } from '@/i18n';
 import { MAX_ACCURACY_M } from '@/lib';
-import { colors, makeStyles, typography } from '@/theme';
+import { colors, useTheme } from '@/theme';
 
 /**
  * `settings-cardio`.
@@ -19,7 +18,8 @@ import { colors, makeStyles, typography } from '@/theme';
  * min/km, with nothing to configure.
  */
 export default function CardioSettingsScreen() {
-  const styles = useStyles();
+  /* No styles of its own, but the icons below read colours: subscribe so they repaint. */
+  useTheme();
   const t = useStrings();
   const words = t.cardio.settings;
 
@@ -66,8 +66,6 @@ export default function CardioSettingsScreen() {
           value={words.on}
         />
       </Card>
-
-      <Text style={styles.note}>{words.note}</Text>
     </Screen>
   );
 }
@@ -79,12 +77,3 @@ function describeGoals(t: Strings, distanceM: number | null, sessions: number | 
   if (sessions) parts.push(words.sessionGoal(sessions));
   return parts.length > 0 ? parts.join(' · ') : words.noGoal;
 }
-
-const useStyles = makeStyles((t) => ({
-  note: {
-    ...typography.caption,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-  },
-}));

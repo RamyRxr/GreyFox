@@ -141,7 +141,6 @@ function UnitChart({
     <Card>
       <ChartHeading
         title={words.chartTitle(group.unit, view)}
-        caption={words.caption(plotted.map((field) => field.name), group.unit, view)}
         action={<GraphSettingsButton label={words.settings} />}
       />
       <TrendChart

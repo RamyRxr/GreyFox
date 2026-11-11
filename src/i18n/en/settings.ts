@@ -22,10 +22,6 @@ export const settings = {
     time: 'Time',
     /** What the time stepper changes, for its "Less"/"More" buttons. */
     reminderTime: 'reminder time',
-    note:
-      'Week start affects every total on Graphs: changing it regroups your history rather than altering it. '
-      + 'Default graph view is the period each section of Graphs opens on. '
-      + 'The reminder comes from the phone itself: nothing is sent anywhere to deliver it.',
     reminderFailed: 'The reminder could not be set',
     expoGoTitle: 'Not available in Expo Go',
     expoGoBody: 'Expo Go cannot schedule notifications. The reminder works in the installed app.',
@@ -242,9 +238,6 @@ export const settings = {
     archiveLegend:
       'Hides it from Today and from foods without touching a single meal you have logged. Past '
       + 'charts keep it, and it can be restored above. This is not delete, and there is no delete.',
-    note:
-      'Foods and saved meals live under Settings → Foods & Meals. A food is a row of numbers '
-      + 'under these values, so these come first.',
   },
   /** Graphs — its title is `hub.graphs`, its sections `hub.hours` and `hub.nutrition`. */
   graphs: {
@@ -287,9 +280,6 @@ export const settings = {
       'The two switches at the top of each section are the same switches, written across every '
       + 'row. They read as on only when every row is on, so a single row turned off turns the '
       + 'master off with it.',
-    note:
-      'Nothing here changes what is recorded. It only decides what the Home tab draws — the '
-      + 'numbers are the same either way.',
     drawLine: (name: string) => `Draw ${name} on the chart`,
     drawTarget: (name: string) => `Draw ${name}'s target line`,
   },
@@ -305,10 +295,6 @@ export const settings = {
     addTemplate: 'Add template',
     restTimer: 'Rest timer',
     muscleGroups: 'Muscle groups',
-    groupsCaption: 'Tap one to see its exercises. The arrows set the order the Gym tab shows them in.',
-    note:
-      'These groups are a starting point, not a fixed list. Deleting one takes its exercises out '
-      + 'of the library with it; the sets you have already logged against them stay in your history.',
     allTemplates: 'All templates',
     searchTemplates: 'Search templates or exercises',
     newGroup: 'New muscle group',

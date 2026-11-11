@@ -112,8 +112,6 @@ export function FoodDetailSheet({ visible, food, fields, onClose, onEdit }: Prop
               ))}
             </View>
           )}
-
-          <Text style={styles.note}>{words.note}</Text>
         </>
       ) : null}
     </SheetFrame>
@@ -168,13 +166,5 @@ const useStyles = makeStyles((t) => ({
     color: t.colors.textFaint,
     textAlign: 'center',
     paddingVertical: t.spacing.xl,
-  },
-  note: {
-    ...typography.caption,
-    fontSize: 12,
-    color: t.colors.textFaint,
-    textAlign: 'center',
-    lineHeight: 15,
-    paddingTop: t.spacing.sm,
   },
 }));

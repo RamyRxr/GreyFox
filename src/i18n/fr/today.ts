@@ -28,15 +28,12 @@ export const today: Strings['today'] = {
       const weekday = fullDate.split(' ')[0];
       return weekday.charAt(0).toUpperCase() + weekday.slice(1);
     },
-    streakStart: "Notez quoi que ce soit aujourd'hui pour lancer une série",
     activeDays: (n) => `${n} ${s(n, 'jour actif', 'jours actifs')} sur 7 cette semaine`,
     futureNote:
       "Vous préparez un jour à venir. Ce que vous notez ici reste en place et comptera dans vos jours d'affilée une fois ce jour arrivé.",
     pastNote:
       "Vous complétez un jour passé. Vider un champ supprime la valeur au lieu d'enregistrer un zéro.",
     plan: 'Au programme',
-    planMatrix: 'Triez la journée entre ce qui est urgent et ce qui compte vraiment.',
-    planSimple: 'Donnez un cap à la journée en notant ce que vous comptez faire.',
     body: 'Corps',
     bodyDone: 'Terminer la modification',
     bodyEdit: 'Modifier le poids et la taille',
@@ -113,21 +110,9 @@ export const today: Strings['today'] = {
   hours: {
     title: 'Heures',
     total: (hours) => `${tenth(hours)} h`,
-    caption: 'Structurez la journée en fixant un objectif pour ce qui compte.',
     progressTitle: 'Vos progrès par catégorie',
     progressEmpty: "Ajoutez une catégorie avec un objectif quotidien et sa progression s'affichera ici.",
     unaccounted: (hours) => `${tenth(hours)} h non attribuées`,
-    timer: {
-      title: 'Chronomètre',
-      hint: "Lancez-le en commençant. L'arrêter note le temps sur les jours où il a tourné.",
-      start: (name) => `Lancer le chronomètre pour ${name}`,
-      running: (name) => `${name} en cours`,
-      stop: 'Arrêter',
-      stopLabel: (name) => `Arrêter ${name} et noter le temps`,
-      lostTitle: "Tout n'a pas pu être noté",
-      lostBody: (hours) =>
-        `${hours.toFixed(2).replace('.', ',')} h ne tenaient pas dans les 24 heures de la journée et n'ont pas été notées.`,
-    },
     freeToAim: (free, day) => `${tenth(free)} h sur ${day} encore libres pour vos objectifs`,
     addCategory: 'Nouvelle catégorie',
     refused: (name, hours, total, day) =>
@@ -136,7 +121,6 @@ export const today: Strings['today'] = {
 
   nutrition: {
     title: 'Nutrition',
-    caption: 'Fixez un objectif pour chaque valeur et la journée vous dit où vous en êtes.',
     meals: (n) => `${n} repas`,
     progressTitle: 'Vos progrès par valeur',
     progressEmpty: "Ajoutez une valeur avec un objectif quotidien et sa progression s'affichera ici.",
